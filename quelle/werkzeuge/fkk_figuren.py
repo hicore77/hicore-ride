@@ -41,7 +41,7 @@ def build_body(key, B):
     # Vereinfachen: Augen getrennt lassen (klein), Körper auf ca. 4.400 Dreiecke
     ise = np.array([o in eyeset for o in orig])
     fe = ise[F].all(1)
-    Pb, Fb = fast_simplification.simplify(P.astype(np.float32), F[~fe].astype(np.int32), target_reduction=1 - 4300 / (~fe).sum(), agg=6)
+    Pb, Fb = fast_simplification.simplify(P.astype(np.float32), F[~fe].astype(np.int32), target_reduction=1 - B.get('tris', 4300) / (~fe).sum(), agg=6)
     # Augen: eigene, kleine Netze (ohne Vereinfachung), Indizes anhängen
     eF = F[fe]; eu = np.unique(eF); er = -np.ones(len(P), int); er[eu] = np.arange(len(eu)) + len(Pb)
     Pn = np.concatenate([Pb, P[eu]]); Fn = np.concatenate([Fb, er[eF]])
@@ -184,6 +184,26 @@ def paint(Bd, vm, ind, uv, R):
         bik &= (y > cy - 0.25)
         bf = np.asarray(Image.fromarray((bik * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.8)), np.float32) / 255
         col = col * (1 - bf[..., None]) + (sl * (0.85 + 0.15 * n1))[..., None].transpose(0, 1, 2) * bf[..., None] if False else col * (1 - bf[..., None]) + sl * (0.88 + 0.12 * n1)[..., None] * bf[..., None]
+    # 0.31.0 Badekleidung für die bewegten Figuren (bade_anim.py): Bikini-Oberteil, Badehose
+    if B.get('top'):
+        tc = np.array(B['top'], np.float32) / 255
+        nl = S['breast.L']['tail']; nr = S['breast.R']['tail']; ny_ = (nl[1] + nr[1]) / 2
+        cup = np.zeros_like(x, bool)
+        for nip in (nl, nr):
+            dd = np.sqrt((x - nip[0]) ** 2 + ((y - nip[1]) * 1.15) ** 2); cup |= (dd < 0.62) & (z > nip[2] - 0.9)
+        band = (abs(y - (ny_ - 0.42)) < 0.13) & (abs(x) < 1.75)
+        strap = np.zeros_like(cup)
+        for nip in (nl, nr):
+            t_ = np.clip((y - nip[1]) / 1.6, 0, 1); cx_ = nip[0] * (1 - t_) + np.sign(nip[0]) * 0.55 * t_
+            strap |= (y > nip[1]) & (y < nip[1] + 1.7) & (abs(x - cx_) < 0.07) & (z > 0)
+        top = (cup | band | strap) & (ey < 0.5) & (y < S['neck03']['head'][1])
+        tf = np.asarray(Image.fromarray((top * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.7)), np.float32) / 255
+        col = col * (1 - tf[..., None]) + tc * (0.86 + 0.14 * n1)[..., None] * tf[..., None]
+    if B.get('hose'):
+        hc_ = np.array(B['hose'], np.float32) / 255
+        ho = (y > cy - 1.0 + 0.25 * np.clip(abs(x) - 0.2, 0, 1)) & (y < cy + 1.75) & (abs(x) < 2.0) & (ey < 0.5)
+        hf_ = np.asarray(Image.fromarray((ho * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.8)), np.float32) / 255
+        col = col * (1 - hf_[..., None]) + hc_ * (0.84 + 0.16 * n1)[..., None] * hf_[..., None]
     # Haare
     hd = S['head']['head']; hcen = np.array([0, ey_y + 0.3, hd[2] - 0.1])
     rz = z - hcen[2]

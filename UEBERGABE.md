@@ -1,6 +1,6 @@
 # Hicore Ride: Übergabe (aktueller Stand)
 
-Stand: 29.11.2026. Online (main): **0.30.0** (unbekleidete Badegäste am Olbersdorfer See). Davor 0.29.1 (Zufahrten zum See), 0.29.0 (Blätter-Nahdetail).
+Stand: 29.11.2026. Online (main): **0.31.0** (bewegte Badegäste: Schwimmer, Umdrehen/Aufsetzen). Davor 0.30.0 (unbekleidete Badegäste), 0.29.1 (Zufahrten zum See). In Arbeit: 0.32.0 Läufer.
 Diese Datei ist bewusst kurz und enthält nur, was ein neuer Thread zum Weiterarbeiten braucht.
 Alles Ältere (Entscheidungsgeschichte, frühere Versionen, Hardware-Details, Asset-Herkunft) steht in **`docs/ARCHIV.md`**. Nur bei Bedarf gezielt darin suchen (`grep`), nicht ganz lesen.
 
@@ -100,7 +100,8 @@ rm -rf webgpu-spiel/data webgpu-spiel/props && cp -r quelle/gpu/data quelle/gpu/
 
 | Version | Inhalt |
 |---|---|
-| **0.30.0** | **Unbekleidete Badegäste am Olbersdorfer See (FKK-Strand, teils oben ohne) aus MakeHuman-Daten (CC0), eigener Schalter** |
+| **0.31.0** | **Bewegte Badegäste (MakeHuman, ein BatchedMesh): Schwimmer mit Brustzügen und Bugwelle, Liegende drehen sich um / setzen sich auf** |
+| 0.30.0 | Unbekleidete Badegäste am Olbersdorfer See (FKK-Strand, teils oben ohne) aus MakeHuman-Daten (CC0), eigener Schalter |
 | 0.29.1 | Zufahrten: Wegenden auf der Fahrbahn, Brücken, echte Schleifen (Zum See am Kreisel Pethau) werden ans Straßennetz angebunden; lose Wegenden auf Straßen 725 → 3 |
 | 0.29.0 | Blätter-Nahdetail: alle Baumarten (Buche, Eiche, Birke, Ahorn, Linde, Esche, Obstbäume, Büsche, Kiefer, Fichte) mit Higgsfield-Zweigfotos als Blattkarten (1024 px), Detail nimmt über Mipmaps stufenlos ab |
 
