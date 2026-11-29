@@ -643,14 +643,30 @@ function zwInit(){ const R=window.LCD; if (ZW.wd===WORLD && ZW.lcd===R && ZW.gd=
     ex[id]={n:cells.length, x:Math.round(mx), z:Math.round(mz), lake}; });
   /* Spiegelhöhe auch in Landzellen bis 2 Zellen neben dem Wasser (für die Interpolation am Ufer) */
   for (let pass=0;pass<2;pass++){ const add=[]; for (let k=0;k<W*H;k++){ if (!isNaN(lvl[k])) continue; const x=k%W, z=(k/W)|0; let s=1e9; for (let dz=-1;dz<=1;dz++) for (let dx=-1;dx<=1;dx++){ const X=x+dx, Z=z+dz; if (X<0||Z<0||X>=W||Z>=H) continue; const v=lvl[Z*W+X]; if (!isNaN(v) && v<s) s=v; } if (s<1e9) add.push(k,s); } for (let i=0;i<add.length;i+=2){ lvl[add[i]]=add[i+1]; near[add[i]]=1; } }
-  Object.assign(ZW,{on:true, W, H, c, x0:R.x0, z0:R.z0, lab, lvl, dep, near, ex, nL, nR}); window.ZGLAKES={lakes:nL, rivers:nR}; return true; }
+  /* 0.30.1: Wegstücke in Wassernähe (Index für den Damm unter Uferwegen, zwWayD) */
+  const WS=new Map(); let nWS=0; if (!window.OLD_ZWWAY && WAYS_ON){ const WY=waysData(); const wet=(x,z)=>{ const i=Math.floor((x-R.x0)/c), j=Math.floor((z-R.z0)/c); for (let a=-1;a<=1;a++) for (let b=-1;b<=1;b++){ const X=i+a, Z=j+b; if (X>=0&&Z>=0&&X<W&&Z<H && !isNaN(lvl[Z*W+X])) return true; } return false; };
+    if (WY) for (const Wy of WY){ if (Wy.fl&24) continue; const P=Wy.P, hw=Math.max(0.6,Math.min(2.5,(Wy.w||2)/2)); for (let j=0;j+3<P.length;j+=2){ const ax=P[j], az=P[j+1], bx=P[j+2], bz=P[j+3], l=Math.hypot(bx-ax,bz-az), m=Math.max(1,Math.ceil(l/8)); let hit=false; for (let t=0;t<=m && !hit;t++) hit=wet(ax+(bx-ax)*t/m, az+(bz-az)*t/m); if (!hit) continue;
+      nWS++; for (let t=0;t<=m;t++){ const k=Math.floor((ax+(bx-ax)*t/m)/20)+','+Math.floor((az+(bz-az)*t/m)/20); let L=WS.get(k); if (!L) WS.set(k,L=[]); if (L[L.length-1]!==hw || L[L.length-5]!==ax || L[L.length-4]!==az) L.push(ax,az,bx,bz,hw); } } } }
+  Object.assign(ZW,{on:true, W, H, c, x0:R.x0, z0:R.z0, lab, lvl, dep, near, ex, nL, nR, ws:WS}); window.ZGLAKES={lakes:nL, rivers:nR, waySeg:nWS}; return true; }
+/* 0.30.1: Abstand zum Rand des nächsten Wegs in Wassernähe (m), 1e9 = keiner im Umkreis von ca. 20 m */
+function zwWayD(x,z){ const WS=ZW.ws; if (!WS || !WS.size) return 1e9; const cx=Math.floor(x/20), cz=Math.floor(z/20); let best=1e9;
+  for (let a=-1;a<=1;a++) for (let b=-1;b<=1;b++){ const l=WS.get((cx+a)+','+(cz+b)); if (!l) continue; for (let i=0;i<l.length;i+=5){ const ax=l[i], az=l[i+1], dx=l[i+2]-ax, dz=l[i+3]-az, ll=dx*dx+dz*dz||1, t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/ll)), d=Math.hypot(x-ax-dx*t,z-az-dz*t)-l[i+4]; if (d<best) best=d; } }
+  return best; }
+/* 0.30.1 (Heiko 29.11.: Bäume und Sträucher stehen im Wasser): liegt (x,z) sichtbar im Wasser (Gelände unter dem Spiegel)? m = Rand in m (prüft zusätzlich 4 Punkte im Abstand m).
+   Gilt für alle Gewässer des Zittauer Gebirges; genutzt beim Setzen von Bäumen, Sträuchern, Gras und über inPond() für Felsen, Zäune und Deko. Alt: window.OLD_ZWWET */
+function zwWet(x,z,m){ if (window.OLD_ZWWET || !ZW.on || !WORLD || WORLD.id!=='zittau') return false; const one=(x,z)=>{ const q=zwAt(x,z); if (!q || q.wf<0.02) return false; return terrainH(x,z)<q.L+0.3; };
+  if (one(x,z)) return true; if (!m) return false; return one(x+m,z)||one(x-m,z)||one(x,z+m)||one(x,z-m); }
 /* Wasseranteil, Spiegel und Tiefe an (x,z), bilinear über die 4 nächsten Zellmitten; null = kein Wasser in der Nähe */
 function zwAt(x,z){ const gx=(x-ZW.x0)/ZW.c-0.5, gz=(z-ZW.z0)/ZW.c-0.5, ix=Math.floor(gx), iz=Math.floor(gz); if (ix<0||iz<0||ix>=ZW.W-1||iz>=ZW.H-1) return null; const fx=gx-ix, fz=gz-iz, W=ZW.W, k=iz*W+ix;
   const L=ZW.lvl; if (isNaN(L[k])||isNaN(L[k+1])||isNaN(L[k+W])||isNaN(L[k+W+1])) return null; const wa=[ZW.lab[k]>=0?1:0, ZW.lab[k+1]>=0?1:0, ZW.lab[k+W]>=0?1:0, ZW.lab[k+W+1]>=0?1:0]; if (!(wa[0]||wa[1]||wa[2]||wa[3])) return null;
   const w00=(1-fx)*(1-fz), w10=fx*(1-fz), w01=(1-fx)*fz, w11=fx*fz, D=ZW.dep;
   return {wf:wa[0]*w00+wa[1]*w10+wa[2]*w01+wa[3]*w11, L:L[k]*w00+L[k+1]*w10+L[k+W]*w01+L[k+W+1]*w11, d:D[k]*w00+D[k+1]*w10+D[k+W]*w01+D[k+W+1]*w11}; }
 function zwH(x,z,h){ const q=zwAt(x,z); if (!q) return h; const n=gnNear(x,z,30), rd=smooth01(((n.k>=0?n.d-(n.w||6)/2:30)-6)/12); if (rd<=0) return h;
-  const T=q.L+0.6-2.0*q.wf-q.wf*q.wf*Math.min(4,0.45*q.d), s=smooth01((q.wf-0.3)/0.3), h1=Math.max(h,T)*(1-s)+Math.min(h,T)*s; return h+(h1-h)*rd; }
+  const T=q.L+0.6-2.0*q.wf-q.wf*q.wf*Math.min(4,0.45*q.d), s=smooth01((q.wf-0.3)/0.3), h1=Math.max(h,T)*(1-s)+Math.min(h,T)*s; let hr=h+(h1-h)*rd;
+  /* 0.30.1 (Heiko 29.11.: Weg führt durchs Wasser): Uferwege liegen oft am Rand der 10-m-Wasserzellen und wurden mit der Seemulde abgesenkt. Unter Wegen bleibt das Gelände jetzt
+     mindestens 0,45 m über dem Spiegel (voll bis 4 m neben dem Wegrand, bis 12 m ausgeblendet), wie ein flacher Uferdamm. Brücken ausgenommen. Alt: window.OLD_ZWWAY */
+  if (ZW.ws && hr<q.L+0.45){ const wd=zwWayD(x,z); if (wd<12){ const f=1-smooth01((wd-4)/8); hr+=(q.L+0.45-hr)*f; } }
+  return hr; }
 /* Wasserfläche: Zellen des Wassers plus ein Ring Landzellen (dort liegt das Gelände über dem Spiegel und schneidet die Uferlinie) */
 function buildZgLakes(grp){ if (!zwInit()) return; const W=ZW.W, H=ZW.H, c=ZW.c, v=[], uv=[], idx=[]; let n=0; const lv=(X,Z)=>{ let s=0, m=0; for (const [a,b] of [[X-1,Z-1],[X,Z-1],[X-1,Z],[X,Z]]){ if (a<0||b<0||a>=W||b>=H) continue; const l=ZW.lvl[b*W+a]; if (!isNaN(l)){ s+=l; m++; } } return m?s/m:NaN; };
   const vm=new Map(), vid=(X,Z)=>{ const key=Z*(W+1)+X; let i=vm.get(key); if (i===undefined){ const y=lv(X,Z); i=n++; vm.set(key,i); const x=ZW.x0+X*c, z=ZW.z0+Z*c; v.push(x,y+0.02,z); uv.push(x/9,z/9); } return i; };
@@ -961,7 +977,8 @@ function zanStep(dt, bath){ if (ZAN.st!==2) return; const bm=ZAN.bm, wk=ZAN.wake
       if ((p.st==='swim'||p.st==='swim2') && nw<ZAN.max){ const s=1+0.12*Math.sin(p.u*6.283); _zaq.setFromAxisAngle(UPV,p.yaw); m.compose(_zav.set(p.x,p.L+0.03,p.z),_zaq,_zas.set(2.3*s,1,4.2)); m.multiply(_zam.makeTranslation(0,0,-0.33)); _zas.set(1,1,1); wk.setMatrixAt(nw++,m); } } });
   else if (!on){ ZO.cells.forEach(c=>{ if (c.anim){ c.rebuild=true; } }); }
   for (let i=n;i<ZAN.used;i++) bm.setVisibleAt(ZAN.slots[i],false); ZAN.used=n; bm.visible=n>0; wk.count=nw; wk.visible=nw>0; if (nw) wk.instanceMatrix.needsUpdate=true; }
-function inPond(x,z,m){ for (const p of ponds){ const dx=x-p.x, dz=z-p.z; if (dx*dx+dz*dz<(p.r+(m||2))*(p.r+(m||2))) return true; } return (SANDR.length>0 && sandHit(x,z,m||2)) || (BASTEI!==null && basteiHit(x,z,m||2)); }
+function inPond(x,z,m){ for (const p of ponds){ const dx=x-p.x, dz=z-p.z; if (dx*dx+dz*dz<(p.r+(m||2))*(p.r+(m||2))) return true; } if (ZW.on && zwWet(x,z,Math.max(0,m||0))) return true;   /* 0.30.1: auch Seen/Flüsse im Zittauer Gebirge */
+  return (SANDR.length>0 && sandHit(x,z,m||2)) || (BASTEI!==null && basteiHit(x,z,m||2)); }
 /* ---------- Elbsandstein: Elbe und Sandsteinfelsen ---------- */
 let riverD=null, RIVER=null, SANDR=[], SANDT=[];
 function sandHit(x,z,m){ for (const r of SANDR){ const R=r.r*1.36*(r.e||1)+m, dx=x-r.x, dz=z-r.z; if (dx>R||dx<-R||dz>R||dz<-R) continue; if (dx*dx+dz*dz<R*R) return true; } return false; }
@@ -3169,12 +3186,12 @@ function* gtForestGen(i,j){ if (!GN.fo && !window.LCD) return null; const S=GT.S
     for (let n=0;n<2;n++){ const xx=x+(rnd()-0.5)*5, zz=z+(rnd()-0.5)*5, kt=rnd()<0.5?'bushA':'bushB'; if (!fk[kt]) return; const s0=0.9+rnd()*0.7; e.set((rnd()-0.5)*0.1,rnd()*6.28,(rnd()-0.5)*0.1); q.setFromEuler(e); sc.set(s0*2.3,s0*(0.55+rnd()*0.25),s0*2.3); p.set(xx,terrainH(xx,zz)-0.15,zz); m.compose(p,q,sc);
       const f=0.42+rnd()*0.16; col.setRGB(f*0.78,f*1.0,f*0.7); (by[kt]=by[kt]||[]).push([m.clone(),col.clone()]); } };
   /* 0.17.0: Felsen (OSM) dieser Kachel; dort keine Bäume */ let RL=null; try{ RL=gtRockList(i,j,BL); }catch(e){ console.warn('felsen',e); } const rkHit=RL?gtRockHash(RL):null;
-  for (let gx=0; gx<S; gx+=step){ yield 0; for (let gz=0; gz<S; gz+=step){ if (gz>S/2 && gz-step<=S/2) yield 0; const x=x0+gx+rnd()*step*0.9, z=z0+gz+rnd()*step*0.9; if (DLV && dlWet(x,z)) continue; if (!gnForest(x,z)){ if (DLV) latsche(x,z); continue; } if (BL.length && nearB(x,z)) continue; if (rkHit && rkHit(x,z)) continue; if (GT.def&&GT.def.id==='zittau' && Math.hypot(x-HW.x,z-HW.z)<36) continue; { const zn=ZSB.near(x,z,10); if (zn.d<(zn.g==='s'?7:5)) continue; } if (ZSB.cuts){ const cd=ZSB.cutD(x,z); if (cd && cd.r<6) continue; } if (ZG_NOTREE.length && ZG_NOTREE.some(q=>{ const u=(x-q.x)/q.ax, v=(z-q.z)/q.az; return u*u+v*v<1; })) continue; const n=gnNear(x,z,40); if (n.d<n.w/2+5.5) continue; if (waysNear(x,z,2.2)) continue; const inner=n.d>34 && gnForest(x+30,z) && gnForest(x-30,z) && gnForest(x,z+30) && gnForest(x,z-30) && (window.NO_WAYWALD || !WAYS_ON || !waysNear(x,z,16));   /* 0.19.0 (Hicore): an befahrbaren Waldwegen volle Dichte, nur tief im Wald ausgedünnt */ if (inner && rnd()>KEEP) continue;   /* 0.7.2: wie in echt sieht man nur die ersten Reihen; im Waldinneren nur noch lockere Kronen */
+  for (let gx=0; gx<S; gx+=step){ yield 0; for (let gz=0; gz<S; gz+=step){ if (gz>S/2 && gz-step<=S/2) yield 0; const x=x0+gx+rnd()*step*0.9, z=z0+gz+rnd()*step*0.9; if (DLV && dlWet(x,z)) continue; if (!gnForest(x,z)){ if (DLV) latsche(x,z); continue; } if (BL.length && nearB(x,z)) continue; if (rkHit && rkHit(x,z)) continue; if (GT.def&&GT.def.id==='zittau' && Math.hypot(x-HW.x,z-HW.z)<36) continue; { const zn=ZSB.near(x,z,10); if (zn.d<(zn.g==='s'?7:5)) continue; } if (ZSB.cuts){ const cd=ZSB.cutD(x,z); if (cd && cd.r<6) continue; } if (ZG_NOTREE.length && ZG_NOTREE.some(q=>{ const u=(x-q.x)/q.ax, v=(z-q.z)/q.az; return u*u+v*v<1; })) continue; const n=gnNear(x,z,40); if (n.d<n.w/2+5.5) continue; if (waysNear(x,z,2.2)) continue; if (zwWet(x,z,2.5)) continue;   /* 0.30.1: kein Baum im Wasser */ const inner=n.d>34 && gnForest(x+30,z) && gnForest(x-30,z) && gnForest(x,z+30) && gnForest(x,z-30) && (window.NO_WAYWALD || !WAYS_ON || !waysNear(x,z,16));   /* 0.19.0 (Hicore): an befahrbaren Waldwegen volle Dichte, nur tief im Wald ausgedünnt */ if (inner && rnd()>KEEP) continue;   /* 0.7.2: wie in echt sieht man nur die ersten Reihen; im Waldinneren nur noch lockere Kronen */
     const h=terrainH(x,z); if (GT.def && GT.def.id==='dolo' && h>760 && rnd()<(h-760)/220) continue;   /* Baumgrenze ca. 1.950–2.200 m */
     const k=pick(h>440?GT.mixHi:h>380?(rnd()<0.5?GT.mixHi:GT.mixLo):GT.mixLo), s0=(inner?1.25:1.0)+rnd()*0.6; e.set((rnd()-0.5)*0.05,rnd()*6.28,(rnd()-0.5)*0.05); q.setFromEuler(e); sc.set(s0*(0.85+rnd()*0.3),s0*(0.85+rnd()*0.4),s0*(0.85+rnd()*0.3)); p.set(x,h-0.1,z); m.compose(p,q,sc);
     const f=0.72+rnd()*0.35; col.setRGB(f*(0.92+rnd()*0.12),f*(0.97+rnd()*0.06),f*(0.85+rnd()*0.15)); (by[k]=by[k]||[]).push([m.clone(),col.clone()]); } }
   { const OT=gtOsmTrees(), L=OT&&OT.get(i+','+j); if (L) for (let k=0;k<L.length;k+=3){ if (k%300===0) yield 0; const x=L[k], z=L[k+1], t=L[k+2], bush=t===6||t===7||t===8, dop=t>=16; if ((dop||t===8) && window.NO_DOPT) continue; const DS=GT.dopN||(GT.dopN={all:0,road:0,rock:0,way:0,bld:0}); if (dop) DS.all++;
-      const n=gnNear(x,z,30); if (n.d<n.w/2+(bush?2.0:dop?2.2:2.6)){ if (dop) DS.road++; continue; } if (rkHit && rkHit(x,z)){ if (dop) DS.rock++; continue; } if (waysNear(x,z,bush?0.6:dop?1.3:1.6)){ if (dop) DS.way++; continue; } if (BL.length && (dop ? BL.some(o=>bldNearP(o,x,z,1.0))&&++DS.bld : (()=>{ for (const o of BL){ const R=o.r+(bush?0.6:1.8), dx=x-o.cx, dz=z-o.cz; if (dx*dx+dz*dz<R*R) return true; } return false; })())) continue;
+      const n=gnNear(x,z,30); if (n.d<n.w/2+(bush?2.0:dop?2.2:2.6)){ if (dop) DS.road++; continue; } if (rkHit && rkHit(x,z)){ if (dop) DS.rock++; continue; } if (waysNear(x,z,bush?0.6:dop?1.3:1.6)){ if (dop) DS.way++; continue; } if (zwWet(x,z,bush?1.2:2.0)){ DS.wet=(DS.wet||0)+1; continue; }   /* 0.30.1: keine Bäume/Sträucher im Wasser */ if (BL.length && (dop ? BL.some(o=>bldNearP(o,x,z,1.0))&&++DS.bld : (()=>{ for (const o of BL){ const R=o.r+(bush?0.6:1.8), dx=x-o.cx, dz=z-o.cz; if (dx*dx+dz*dz<R*R) return true; } return false; })())) continue;
       if (bush && (MINI || (LITE && rnd()<0.4))) continue; const fr4=t===4 && !gnInner(x,z) && (Math.sin(Math.floor(x/120)*12.9898+Math.floor(z/120)*78.233)*43758.5453%1+1)%1<0.4;   /* Obstbaumreihen an Landstraßen */
       const r=rnd(), kt=t===1?(r<0.75?'spruce':'pine'):t===2?'linden2':t===3?'oak':t===4?(fr4?FRU[Math.floor(rnd()*4)]:r<0.4?'linden2':r<0.7?'maple':r<0.85?'oak':'ash'):t===5?FRU[Math.floor(r*5)%5]:t===6?(r<0.6?'bushA':'bushB'):t===7?(r<0.45?'bushA':r<0.85?'bushB':'birch'):t===8?(r<0.5?'bushA':'bushB'):(r<0.3?'beech':r<0.5?'maple':r<0.65?'ash':r<0.8?'oak':'birch');
       if (dop){ const hm=3+((t-16)%120)/4, con=t>=136, r2=rnd(), kd=con?(r2<0.78?'spruce':'pine'):(r2<0.22?'beech':r2<0.34?'beech2':r2<0.5?'maple':r2<0.64?'ash':r2<0.76?'oak':r2<0.88?'linden2':'birch'), kk=fk[kd]?kd:(con?'spruce':'beech'); if (!fk[kk]) continue;
@@ -3731,6 +3748,9 @@ function gtSideMesh(i,j,fineOnly){ const L=gtSideIdx().get(i+','+j); if (!L || !
     if (skMax>0.1){ const fo=gnForest(P[0][0],P[0][1])?7:6;
       for (let side=0;side<2;side++){ const s0=pos.length/3; let n=0;
         for (let k=side;k<SK.length;k+=2){ const [x,z,y,ux,uz,fl,al]=SK[k], d=0.05+fl*1.7, ox=x+ux*d, oz=z+uz*d;
+          /* 0.30.1 (Heiko 29.11.: gerade Striche links und rechts neben dem Feldweg): die Böschung lief auf dem ganzen Wegstück mit, sobald es irgendwo angehoben war, und stand als 10 cm schmaler
+             (im Wald brauner) Streifen am Wegrand. Jetzt nur dort, wo der Weg wirklich über dem Gelände liegt, sonst ohne Fläche. Alt: window.OLD_SKIRTALL */
+          if (fl<0.12 && !window.OLD_SKIRTALL) pos.push(x,y-0.01,z, x,y-0.01,z); else
           pos.push(x,y-0.01,z, ox,terrMeshY(ox,oz)-0.06,oz); uv.push(0.5,al,0.5,al); wl.push(fo,0,4,ro,fo,0,4,ro); n++; }
         for (let q=1;q<n;q++){ const v=s0+q*2; if (side===0) idx.push(v-1,v+1,v-2, v-2,v+1,v); else idx.push(v-2,v,v-1, v-1,v,v+1); } } } });
   if (!idx.length) return null;
@@ -8754,15 +8774,25 @@ function bmOpen(pick){ BM.pick=!!pick; if (!bmNet()){ BM.pick=false; return; } B
   $('bmHint').textContent=pick?'Tippe auf eine Straße, dort startest du. Ziehen zum Verschieben, + und − zum Zoomen.':'Das Spiel läuft weiter. Ziehen zum Verschieben, + und − zum Zoomen.'; bmDraw(); }
 function bmClose(){ BM.on=false; $('bigmap').classList.remove('on'); }
 function bmDraw(){ if (!BM.on) return; const cv=$('bmCv'), dpr=Math.min(2,devicePixelRatio||1), W=cv.clientWidth, H=cv.clientHeight; if (cv.width!==Math.round(W*dpr)){ cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr); }
-  const g=cv.getContext('2d'); g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,W,H); g.fillStyle='rgba(28,40,30,.9)'; g.fillRect(0,0,W,H);
-  const sc=BM.sc, tx=x=>W/2+(x-BM.cx)*sc, tz=z=>H/2+(z-BM.cz)*sc; g.save(); g.setTransform(dpr*sc,0,0,dpr*sc,dpr*(W/2-BM.cx*sc),dpr*(H/2-BM.cz*sc)); g.lineJoin='round'; g.lineCap='round';
-  const SRCd=bmSrc()||{}; if (SRCd.sat){ const S2=SRCd.sat; [S2.f,S2.n].forEach(I=>{ if (I&&I.im) try{ g.drawImage(I.im, I.x0, I.z0, I.w*I.c, I.h*I.c); }catch(e){} }); }   /* 0.25.0: Satellitenbild als Kartengrund */
+  const sc=BM.sc, tx=x=>W/2+(x-BM.cx)*sc, tz=z=>H/2+(z-BM.cz)*sc, SRCd=bmSrc()||{}, ML=BM.pick&&selWorld!=='zittau'?null:mapLayers();
+  /* 0.30.1: Kartengrund (Satellit, Wasser, Wege, Straßen, Bergwertungen, Namen) nur bei Verschieben/Zoomen neu zeichnen, der 500-ms-Takt malt nur Strecke und Pfeil darüber */
+  const bk=[BM.cx,BM.cz,sc,cv.width,cv.height,SRCd.key,MAPL.key,BM.sel?1:0].join('|'); let base=BM.base; if (!base){ base=BM.base=document.createElement('canvas'); }
+  if (BM.bk!==bk || window.OLD_MAPWAYS){ BM.bk=bk; if (base.width!==cv.width||base.height!==cv.height){ base.width=cv.width; base.height=cv.height; } const g=base.getContext('2d');
+  g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,W,H); g.fillStyle='rgba(28,40,30,.9)'; g.fillRect(0,0,W,H);
+  g.save(); g.setTransform(dpr*sc,0,0,dpr*sc,dpr*(W/2-BM.cx*sc),dpr*(H/2-BM.cz*sc)); g.lineJoin='round'; g.lineCap='round';
+  if (SRCd.sat){ const S2=SRCd.sat; [S2.f,S2.n].forEach(I=>{ if (I&&I.im) try{ g.drawImage(I.im, I.x0, I.z0, I.w*I.c, I.h*I.c); }catch(e){} }); }   /* 0.25.0: Satellitenbild als Kartengrund */
+  if (ML) mapPaint(g, ML, sc, [BM.cx-W/2/sc, BM.cx+W/2/sc, BM.cz-H/2/sc, BM.cz+H/2/sc], false);
   g.strokeStyle='rgba(235,238,240,.75)'; g.lineWidth=Math.max(2.2/sc,6); g.stroke(BM.net);
   if (BM.cl){ g.strokeStyle='rgba(255,70,70,.85)'; g.lineWidth=Math.max(3.2/sc,8); g.stroke(BM.cl); }
-  if (S.running && pts.length>1 && !BM.pick){ const P=new Path2D(); for (let i=0;i<pts.length;i+=2) i?P.lineTo(pts[i].x,pts[i].z):P.moveTo(pts[i].x,pts[i].z); g.strokeStyle='#ff8a1f'; g.lineWidth=Math.max(3/sc,8); g.stroke(P); }
   g.restore();
+  if (ML && sc>0.07){ g.font='italic 600 13px system-ui'; g.textAlign='center'; ML.lbl.forEach(l=>{ const x=W/2+(l.x-BM.cx)*sc, y=H/2+(l.z-BM.cz)*sc; g.fillStyle='rgba(205,230,255,.95)'; g.strokeStyle='rgba(0,0,0,.6)'; g.lineWidth=3; g.strokeText(l.t,x,y); g.fillText(l.t,x,y); }); }
   g.font='600 13px system-ui'; g.textAlign='center'; (SRCd.pois||[]).forEach(p=>{ const big=p[0]==='town'||p[0]==='village'; if (!big && !(p[0]==='peak'&&sc>0.12) && !(p[0]==='hamlet'&&sc>0.1)) return; const x=tx(p[3]), y=tz(p[4]); if (x<-50||y<-20||x>W+50||y>H+20) return;
     g.fillStyle=p[0]==='peak'?'rgba(200,230,200,.9)':'#fff'; g.strokeStyle='rgba(0,0,0,.75)'; g.lineWidth=3; const t=(p[0]==='peak'?'▲ ':'')+p[1]; g.strokeText(t,x,y); g.fillText(t,x,y); });
+  BM.nb=(BM.nb||0)+1; }
+  const g=cv.getContext('2d'); g.setTransform(1,0,0,1,0,0); g.clearRect(0,0,cv.width,cv.height); g.drawImage(base,0,0); g.setTransform(dpr,0,0,dpr,0,0);
+  g.save(); g.setTransform(dpr*sc,0,0,dpr*sc,dpr*(W/2-BM.cx*sc),dpr*(H/2-BM.cz*sc)); g.lineJoin='round'; g.lineCap='round';
+  if (S.running && pts.length>1 && !BM.pick){ const P=new Path2D(); for (let i=0;i<pts.length;i+=2) i?P.lineTo(pts[i].x,pts[i].z):P.moveTo(pts[i].x,pts[i].z); g.strokeStyle='#ff8a1f'; g.lineWidth=Math.max(3/sc,8); g.stroke(P); }
+  g.restore();
   if (BM.sel){ const x=tx(BM.sel.x), y=tz(BM.sel.z); g.fillStyle='#3fb950'; g.strokeStyle='#fff'; g.lineWidth=3; g.beginPath(); g.arc(x,y,9,0,7); g.fill(); g.stroke(); }
   if (S.running && pts.length>1 && !BM.pick){ const a=posAt(S.dist), b=posAt(S.dist+6*((S.dir||1)<0?-1:1)), x=tx(a.x), y=tz(a.z); g.save(); g.translate(x,y); g.rotate(Math.atan2(b.x-a.x,-(b.z-a.z))); g.fillStyle='#fff'; g.strokeStyle='#111'; g.lineWidth=2; g.beginPath(); g.moveTo(0,-13); g.lineTo(9,10); g.lineTo(0,5); g.lineTo(-9,10); g.closePath(); g.fill(); g.stroke(); g.restore(); }
   g.fillStyle='rgba(255,255,255,.85)'; g.font='bold 16px system-ui'; g.textAlign='left'; g.fillText('N ↑',14,H-40); }
@@ -8796,13 +8826,42 @@ function zgApplyStart0(sp){ if (!sp || !NET || !NET.graph) return false; const D
   const r=gRoute(seq, 'start'); r.main=true;
   NET.main=r; NET.rc={'':r}; NET.revMain=null; NET.appl.clear(); NET.pend=null; setRoute(r);
   let si=0, sd=1e9; const r1=r.ents[0].r1; for (let i=0;i<r.pts.length && r.cum[i]<=r1+1;i++){ const d=Math.hypot(r.pts[i].x-sp.x,r.pts[i].z-sp.z); if (d<sd){ sd=d; si=i; } } S.dist=r.cum[si]; return true; }
+/* 0.30.1 (Heiko 29.11.: auf der Karte auch Schotter-, Feld-, Waldwege, Pfade und den Olbersdorfer See): Kartenebenen einmal je Welt vorzeichnen.
+   Wege (ways.bin, Nebenstraßen side2.bin) als Path2D je 1-km-Feld (nur sichtbare Felder werden gezeichnet), Gewässer aus den Wasserzellen (ZW, gleiche Fläche wie im Spiel),
+   Strände, Parkplätze, Campingplätze aus den OSM-Objekten. Minikarte: Hintergrund (Straßen, Wege, Wasser) liegt in einem eigenen Bild (3,6 km) und wird nur neu gezeichnet,
+   wenn man sich 700 m vom Bildmittelpunkt entfernt; vorher wurde das ganze Straßennetz alle 250 ms neu gezeichnet. Große Karte: Grund wird nur bei Verschieben/Zoomen neu gezeichnet. Alt: window.OLD_MAPWAYS */
+const MAPL={key:null};
+function mapLayers(){ if (window.OLD_MAPWAYS || !WORLD || WORLD.id!=='zittau') return null; const key=WORLD.id+'|'+(ZW.on?1:0)+'|'+(DATA.cur||''); if (MAPL.key===key) return MAPL.L; MAPL.key=key; MAPL.L=null;
+  const C=1000, cells=new Map(), cell=(x,z)=>{ const k=Math.floor(x/C)+','+Math.floor(z/C); let o=cells.get(k); if (!o) cells.set(k,o={trk:new Path2D(), pth:new Path2D(), sid:new Path2D(), n:0}); return o; };
+  const add=(P,kind)=>{ if (P.length<4) return; const o=cell(P[0],P[1]); o[kind].moveTo(P[0],P[1]); for (let j=2;j<P.length;j+=2) o[kind].lineTo(P[j],P[j+1]); o.n++; };
+  try{ const WY=waysData(); if (WY) WY.forEach(W=>{ if (W.fl&16) return; add(W.P, W.c===10||W.c===13?'trk':'pth'); }); }catch(e){ console.warn('karte wege',e); }
+  try{ if (window.ZGSIDE){ const bin=atob(window.ZGSIDE), u=new Uint8Array(bin.length); for (let i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i); const dv=new DataView(u.buffer), N=dv.getUint32(0,true); let o=4;
+    for (let r=0;r<N;r++){ const c=dv.getUint8(o), fl=dv.getUint8(o+3), n=dv.getUint16(o+4,true); o+=6; const P=new Float32Array(n*2); let x=0,z=0; for (let j=0;j<n;j++){ x+=dv.getInt16(o,true); z+=dv.getInt16(o+2,true); o+=4; P[2*j]=x/2; P[2*j+1]=z/2; }
+      if (fl&16) continue; if (window.ZGWAYS && WAYS_ON && (c===8||c===9)) continue; add(P,'sid'); } } }catch(e){ console.warn('karte nebenstr',e); }
+  let wat=null; if (ZW.on){ wat=new Path2D(); const W=ZW.W, H=ZW.H, c=ZW.c; for (let j=0;j<H;j++){ let i=0; while (i<W){ if (ZW.lab[j*W+i]<0){ i++; continue; } let e=i; while (e<W && ZW.lab[j*W+e]>=0) e++; wat.rect(ZW.x0+i*c, ZW.z0+j*c, (e-i)*c, c); i=e; } } }
+  const ar={sand:new Path2D(), park:new Path2D(), camp:new Path2D()}; let na=0; try{ const D=window.ZGOBJ; if (D) D.a.forEach(a=>{ const k=a[0], t=k==='strand'?'sand':k==='parking'?'park':k==='camp'?'camp':null; if (!t) return; const P=zoPoly(a[1]); if (P.length<3) return; ar[t].moveTo(P[0][0],P[0][1]); for (let i=1;i<P.length;i++) ar[t].lineTo(P[i][0],P[i][1]); ar[t].closePath(); na++; }); }catch(e){}
+  MAPL.L={C, cells, wat, ar, na, lbl:[{t:'Olbersdorfer See', x:2786, z:-4300}]}; return MAPL.L; }
+/* Ebenen in ein Canvas zeichnen; g hat bereits die Welt→Pixel-Abbildung (sc = Pixel je m), bb = sichtbarer Ausschnitt [x0,x1,z0,z1] */
+function mapPaint(g, L, sc, bb, mini){ if (!L) return; if (L.wat){ g.fillStyle=mini?'rgba(70,140,200,.85)':'rgba(64,132,196,.9)'; g.fill(L.wat); }
+  if (!mini && sc>0.04){ g.fillStyle='rgba(222,200,140,.85)'; g.fill(L.ar.sand); g.fillStyle='rgba(150,155,162,.55)'; g.fill(L.ar.park); g.fillStyle='rgba(120,170,110,.45)'; g.fill(L.ar.camp); }
+  const C=L.C, list=[]; for (let i=Math.floor(bb[0]/C); i<=Math.floor(bb[1]/C); i++) for (let j=Math.floor(bb[2]/C); j<=Math.floor(bb[3]/C); j++){ const o=L.cells.get(i+','+j); if (o) list.push(o); }
+  const px=v=>v/sc; g.setLineDash([]);
+  g.strokeStyle=mini?'rgba(200,205,210,.5)':'rgba(205,210,214,.6)'; g.lineWidth=px(mini?1.6:Math.max(1.4,Math.min(4,sc*5))); list.forEach(o=>g.stroke(o.sid));
+  g.strokeStyle=mini?'rgba(214,190,140,.75)':'rgba(222,196,140,.85)'; g.lineWidth=px(mini?1.3:Math.max(1.2,Math.min(3,sc*3.5))); list.forEach(o=>g.stroke(o.trk));
+  g.setLineDash([px(mini?3:4), px(mini?2.5:3)]); g.strokeStyle=mini?'rgba(214,190,140,.65)':'rgba(222,196,140,.8)'; g.lineWidth=px(mini?1:Math.max(1,Math.min(2.4,sc*2.6))); list.forEach(o=>g.stroke(o.pth)); g.setLineDash([]); }
 function mmDraw(){ const cv=$('mmap'); if (!cv) return; const on=!!(S.running && builtWorld && pts.length>1); document.body.classList.toggle('mmOn',on); if (!on || !cv.getClientRects().length) return;
   const g=cv.getContext('2d'), W=cv.width, H=cv.height, R=900, sc=W/(2*R), dir=(S.dir||1)<0?-1:1, a=posAt(S.dist), b=posAt(S.dist+6*dir); let hx=b.x-a.x, hz=b.z-a.z; const hl=Math.hypot(hx,hz)||1; hx/=hl; hz/=hl;
   const D=(typeof GN!=='undefined' && GN.d)?GN.d:null, nk=builtWorld+'|'+(D?D.edges.length:0); if (MM.key!==nk){ MM.key=nk; MM.net=null; if (D){ const P=new Path2D(); D.edges.forEach(E=>{ E.P.forEach((q,i)=>i?P.lineTo(q.x,q.z):P.moveTo(q.x,q.z)); }); MM.net=P; } }
   if (MM.rk!==L+'|'+pts.length+'|'+pts[0].x){ MM.rk=L+'|'+pts.length+'|'+pts[0].x; const P=new Path2D(); for (let i=0;i<pts.length;i+=2) i?P.lineTo(pts[i].x,pts[i].z):P.moveTo(pts[i].x,pts[i].z); MM.rt=P; }
   g.setTransform(1,0,0,1,0,0); g.clearRect(0,0,W,H); g.save(); g.beginPath(); g.arc(W/2,H/2,W/2-2,0,7); g.clip(); g.fillStyle='rgba(30,38,30,.55)'; g.fillRect(0,0,W,H);
   g.setTransform(sc,0,0,sc,W/2-a.x*sc,H/2-a.z*sc); g.lineJoin='round'; g.lineCap='round';
-  if (MM.net){ g.strokeStyle='rgba(220,225,230,.55)'; g.lineWidth=5/sc*0.5; g.stroke(MM.net); }
+  const ML=mapLayers();
+  if (ML){ const BW=W*2, need=!MM.bg || MM.bgk!==MAPL.key+'|'+nk || Math.abs(a.x-MM.bx)>700 || Math.abs(a.z-MM.bz)>700;   /* 0.30.1: Hintergrund vorgezeichnet */
+    if (need){ if (!MM.bg){ MM.bg=document.createElement('canvas'); MM.bg.width=BW; MM.bg.height=BW; } MM.bgk=MAPL.key+'|'+nk; MM.bx=Math.round(a.x); MM.bz=Math.round(a.z); const q=MM.bg.getContext('2d'); q.setTransform(1,0,0,1,0,0); q.clearRect(0,0,BW,BW);
+      q.setTransform(sc,0,0,sc,BW/2-MM.bx*sc,BW/2-MM.bz*sc); q.lineJoin='round'; q.lineCap='round'; const hw=BW/2/sc; mapPaint(q, ML, sc, [MM.bx-hw,MM.bx+hw,MM.bz-hw,MM.bz+hw], true);
+      if (MM.net){ q.strokeStyle='rgba(225,230,234,.7)'; q.lineWidth=5/sc*0.5; q.stroke(MM.net); } MM.nbg=(MM.nbg||0)+1; }
+    g.setTransform(1,0,0,1,0,0); g.drawImage(MM.bg, W/2-(a.x-MM.bx)*sc-BW/2, H/2-(a.z-MM.bz)*sc-BW/2); g.setTransform(sc,0,0,sc,W/2-a.x*sc,H/2-a.z*sc); }
+  else if (MM.net){ g.strokeStyle='rgba(220,225,230,.55)'; g.lineWidth=5/sc*0.5; g.stroke(MM.net); }
   if (MM.rt){ g.strokeStyle='#ff8a1f'; g.lineWidth=9/sc*0.5; g.stroke(MM.rt); }
   g.setTransform(1,0,0,1,0,0); g.translate(W/2,H/2); g.rotate(Math.atan2(hx,-hz)); g.fillStyle='#fff'; g.strokeStyle='#111'; g.lineWidth=3; g.beginPath(); g.moveTo(0,-20); g.lineTo(13,14); g.lineTo(0,7); g.lineTo(-13,14); g.closePath(); g.fill(); g.stroke(); g.restore();
   g.fillStyle='rgba(255,255,255,.85)'; g.font='bold 26px system-ui'; g.textAlign='center'; g.fillText('N',W/2,30); }
@@ -9034,7 +9093,7 @@ function worldStats(def){
   return {km:len/1000, up:Math.round(up)};
 }
 function renderWorlds(){
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.32.2 Beta · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.32.3 Beta · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`;
   const box=$('worlds'); box.innerHTML='';
   if (!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) selWorld='insel';
   WORLDS.forEach(def=>{ if (!wVis(def)) return;
