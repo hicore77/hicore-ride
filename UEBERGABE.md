@@ -1,6 +1,6 @@
 # Hicore Ride: Übergabe (aktueller Stand)
 
-Stand: 29.11.2026. Online (main): **0.32.2** (Wahrzeichen-Texturen unter „Hoch“ kleiner). Davor 0.32.1 (Grafik-Neustart ohne Fahrtabbruch, Blattfotos auf Mittel halbe Auflösung), 0.32.0 (Läufer am Olbersdorfer See).
+Stand: 29.11.2026. Online (main): **0.32.3** (Seeufer, Karte mit Wegen und Gewässern, weniger Abbiegehinweise, Wegbrücken). Davor 0.32.2 (Wahrzeichen-Texturen kleiner), 0.32.1 (Grafik-Neustart ohne Fahrtabbruch).
 Diese Datei ist bewusst kurz und enthält nur, was ein neuer Thread zum Weiterarbeiten braucht.
 Alles Ältere (Entscheidungsgeschichte, frühere Versionen, Hardware-Details, Asset-Herkunft) steht in **`docs/ARCHIV.md`**. Nur bei Bedarf gezielt darin suchen (`grep`), nicht ganz lesen.
 
@@ -100,9 +100,9 @@ rm -rf webgpu-spiel/data webgpu-spiel/props && cp -r quelle/gpu/data quelle/gpu/
 
 | Version | Inhalt |
 |---|---|
-| **0.32.2** | **Unter „Hoch“: 10 Wahrzeichen (`LANDMARKS`) höchstens 512 px, Oybin-Berg und Burg Oybin 1024 px (`lmTexCap` in `capPropTex`, voll: `window.LM_HI`); gemessen −44 MB ohne Burg** |
+| **0.32.3** | **Seeufer (keine Bäume/Gras im Wasser, Uferwege nicht unter Wasser), keine Böschungsstriche an Feldwegen, Karte/Minikarte mit Wegen und Gewässern, weniger Abbiegehinweise, Wegbrücken nicht mehr auf der Fahrbahn** |
+| 0.32.2 | Unter „Hoch“: 10 Wahrzeichen (`LANDMARKS`) höchstens 512 px, Oybin-Berg und Burg Oybin 1024 px (`lmTexCap` in `capPropTex`, voll: `window.LM_HI`); gemessen −44 MB ohne Burg |
 | 0.32.1 | Grafik-Neustart: Geräteverlust/stehende Bildschleife erkannt, nur der Renderer wird neu gebaut, Fahrt/Aufzeichnung/HUD/Bluetooth laufen weiter; Knopf „⟳ Grafik“; Blattfotos 1024 px nur ab Hoch |
-| 0.32.0 | Läufer: einzelne Badegäste stehen auf, gehen ins Wasser, schwimmen, kommen zurück (Mittel 1, Hoch 2, Ultra 3 je Strand) |
 
 **Kacheln/Rand (0.17.0):** Details (Datenquellen, `rand_auffuellen.py`, `kacheln.py`, `KC`/`kcTick`/`kcReady`, Felsen, Zäune, Wanderer `HIKE`, Tests `tkc`/`thike`) jetzt in `docs/ARCHIV.md`.
 
@@ -122,6 +122,15 @@ rm -rf webgpu-spiel/data webgpu-spiel/props && cp -r quelle/gpu/data quelle/gpu/
 **Drivo 0.25.1–0.25.5:** Details (Bluefy-optionalServices als Text, Elite-Widerstand `[0x01, g*10+10]` auf 347b0010, Kadenz aus 0015 Byte 3, `bt-test.html`, Schalter `OLD_BTOPT`, `NO_ELITESLOPE`, `OLD_ELICAD`) jetzt in `docs/ARCHIV.md`.
 
 **0.29.0 Blätter, 0.29.1 Zufahrten zum See:** Details (`LEAF_PH`, `OLD_LEAFPH`, `LEAF_LO`, `tleaf2`; `OLD_ZUF`, `rgBuildWays`, `tzuf.js` mit `tzuf_ev/`) jetzt in `docs/ARCHIV.md`.
+
+**0.32.3 Seeufer, Karte, Abbiegehinweise, Wegbrücken** (Heiko 29.11. 17:43 und 18:32, iPad, Olbersdorfer See und Olbersdorf)
+- Gewässer kommen aus ESA WorldCover (10-m-Zellen, `ZW`/`zwInit`), nicht aus OSM-Umrissen. Uferwege liegen oft genau am Zellrand und wurden mit der Seemulde abgesenkt. Jetzt: Wegstücke in Wassernähe als Index (`ZW.ws`, `zwWayD`), unter Wegen bleibt das Gelände in `zwH` mindestens 0,45 m über dem Spiegel (voll bis 4 m neben dem Wegrand, bis 12 m ausgeblendet). Wegpunkte unter Wasser 24 → 0 (`tests/tkarte.js` STAT). Alt: `OLD_ZWWAY`.
+- `zwWet(x,z,m)`: Punkt sichtbar im Wasser (min. aus `terrainH` und 10-m-Netz `terrMeshY` unter Spiegel+0,3). Genutzt im Kachelwald (Wald- und OSM-/Luftbildbäume, Sträucher, Zähler `GT.wetN`, `GT.dopN.wet`) und in `inPond()` (Gras, Felsen, Zäune, Deko). Alt: `OLD_ZWWET`. In der Cloud wird der Wald am See nicht gebaut, die Wirkung auf Bäume ist dort nicht als Bild prüfbar.
+- Striche neben Feldwegen: die Böschung (`gtSideMesh`, Schürze bei angehobenen Wegen) lief am ganzen Wegstück mit, sobald es irgendwo angehoben war, als 10 cm schmaler (im Wald brauner) Streifen am Wegrand. Jetzt nur, wo der Weg ≥ 0,12 m über dem Gelände liegt. Alt: `OLD_SKIRTALL`.
+- Karte: `mapLayers()` zeichnet einmal je Welt Wege (`ways.bin`, Feld-/Schotter-/Radwege durchgezogen, Pfade/Fußwege gestrichelt), Nebenstraßen (`side2.bin`), Wasser (Zellen aus `ZW`), Strände/Parkplätze/Camping (`ZGOBJ`) als Path2D je 1-km-Feld; `mapPaint()`. Große Karte: Grund liegt in `BM.base` und wird nur bei Verschieben/Zoomen neu gemalt (Cloud 28 ms), der 500-ms-Takt malt nur Strecke/Pfeil. Minikarte: Hintergrund in `MM.bg` (3,6 km), neu erst nach 700 m; vorher wurde das ganze Netz alle 250 ms gezeichnet, also eher weniger CPU als vorher. Alt: `OLD_MAPWAYS`.
+- Abbiegehinweise (`gHideOpt` in `gMakePend`): nie Fußwege (ways c 12), Treppen (15), Gehwege (side c 9); an Kreiseln (25 m) mit jedem Rad nur Hauptnetz; Rennrad zusätzlich ohne Wege, Zufahrten, verkehrsberuhigte Bereiche (side c ≥ 5). Kreisel Olbersdorf (Oybiner/Bertsdorfer Straße, 1374/−1666): Rennrad 7 → 3 Möglichkeiten. Befahrbarkeit unverändert, geplante Route wird nie ausgeblendet. Alt: `OLD_OPTHIDE`. Test: `SP='{"x":3480,"z":-4610,"n":"T"}' BK=road PRE='window.MAXD=9000' EVF=tzuf_ev/abzweige.js node tzuf.js`.
+- Wegbrücken (`buildWayBridges`): seit 0.29.1 reichen angebundene Brücken bis zum Straßenknoten. Teile auf der Fahrbahn (+0,8 m) werden abgeschnitten, Stücke quer über die Straße ohne echte Höhe (< 4,5 m) fallen weg (`window.WBCLIP` zählt). Alt: `OLD_WBCLIP`.
+- Offen: Heikos iPad-Urteil (Ufer, Karte lesbar?, Abbiegehinweise jetzt richtig dosiert?, Brücken Olbersdorf). Wasserkanten auf der Karte sind treppig (10-m-Zellen); genauer ginge es mit OSM-Wasserflächen über die Sandbox.
 
 **0.32.1 Grafik-Neustart ohne Fahrtabbruch** (Heiko 29.11. 18:32: in Olbersdorf Bild eingefroren, Zählung/Watt/Drivo-Widerstand liefen weiter)
 - Ursache dieser Art: GPU-Gerät (WebGPU) bzw. WebGL-Kontext verloren, meist Speicherdruck. three.js setzt dann `renderer._isDeviceLost` und zeichnet still nichts mehr; `frame()` rechnet Logik, HUD, Aufzeichnung und `sendGrade` im selben rAF-Takt weiter. Bisher nur geloggt (WebGPU) bzw. Seite neu geladen (WebGL-Kontext, Fahrt weg).
@@ -187,6 +196,7 @@ rm -rf webgpu-spiel/data webgpu-spiel/props && cp -r quelle/gpu/data quelle/gpu/
 
 ## 6. Nächste Schritte
 
+00000000. 0.32.3 am iPad: Olbersdorfer See Ostufer (Weg trocken, keine Bäume im Wasser), Karte und Minikarte lesbar?, Kreisel Olbersdorf mit Rennrad/MTB, Brücken an der Straße in Olbersdorf.
 00000000. 0.32.1 am iPad: „⟳ Grafik“ während der Fahrt tippen (Dauer, Fahrt läuft weiter?); bei echtem Einfrieren `localStorage['hicoreRide.gfxLog']` bzw. Hinweis-Text notieren. Bei weiteren Ausfällen Texturen senken (siehe 0.32.1).
 0000000. 0.31.0/0.32.0 am iPad: CPU-ms am See auf Mittel mit vorher (11–12 ms) vergleichen; Schwimmer, Umdrehen, Läufer glaubwürdig? Falls zu teuer: `ZAN_WALK`/Anzahl senken oder `NO_ZANIM`.
 000000. 0.30.0 am iPad: FKK-Strand (gegenüber Captain Hook) und Nordstrand ansehen, Figuren glaubwürdig? Schweben/versinken? FPS auf Mittel am See. Mögliche Verbesserungen: Handtücher unter Liegenden, mehr Posen/Körper, Gesichter feiner (Kopf hat schon doppelte Texturfläche).
