@@ -12,7 +12,7 @@ const {chromium}=require('playwright'); const serve=require('./serve');
    const f=$('fps'); f.style.display='block'; f.textContent='29 FPS · max 30 · CPU 9.8 ms'; toast('Testmodus ohne Trainer: Bergwertungen und Sprints zählen nicht'); clearTimeout(toastT); return {j, sg:sg.name}; });
  console.log(JSON.stringify(info));
  const box=async()=>g.evaluate(()=>{ const r=id=>{ const e=id[0]=='.'?document.querySelector(id):$(id); if (!e) return null; const cs=getComputedStyle(e); if (cs.display==='none'||(id==='toast'&&!e.classList.contains('show'))) return null; const q=e.getBoundingClientRect(); return [Math.round(q.top),Math.round(q.bottom),Math.round(q.left),Math.round(q.right)]; };
-   const o={}; for (const id of ['.hud','fps','segbox','junc','toast','.prof','.ctrl','.board','mmap','.side']) o[id]=r(id); const k=Object.keys(o).filter(x=>o[x]); const ov=[];
+   const o={}; for (const id of ['.hud','fps','segbox','junc','toast','.prof','.ctrl','.board','mmap','.side','bHud']) o[id]=r(id); const k=Object.keys(o).filter(x=>o[x]); const ov=[];
    for (let i=0;i<k.length;i++) for (let m=i+1;m<k.length;m++){ const A=o[k[i]],B=o[k[m]]; if (A[0]<B[1]&&B[0]<A[1]&&A[2]<B[3]&&B[2]<A[3]) ov.push(k[i]+'/'+k[m]); } return {o,ov}; });
  await g.waitForTimeout(400); console.log('ipad', JSON.stringify(await box()));
  await g.screenshot({path:OUT+'/hud_ipad_'+TAG+'.jpg', quality:85, timeout:300000});
