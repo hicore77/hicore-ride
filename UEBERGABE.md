@@ -1,6 +1,6 @@
 # Hicore Ride: Übergabe (aktueller Stand)
 
-Stand: 29.11.2026. Online (main): **0.32.3** (Seeufer, Karte mit Wegen und Gewässern, weniger Abbiegehinweise, Wegbrücken). Davor 0.32.2 (Wahrzeichen-Texturen kleiner), 0.32.1 (Grafik-Neustart ohne Fahrtabbruch).
+Stand: 29.11.2026. Online (main): **0.33.0** (Anzeige neu: Höhenprofil klein oben rechts, Abbiegeleiste unten). Davor 0.32.3 (Seeufer, Karte mit Wegen und Gewässern, weniger Abbiegehinweise), 0.32.2 (Wahrzeichen-Texturen kleiner).
 Diese Datei ist bewusst kurz und enthält nur, was ein neuer Thread zum Weiterarbeiten braucht.
 Alles Ältere (Entscheidungsgeschichte, frühere Versionen, Hardware-Details, Asset-Herkunft) steht in **`docs/ARCHIV.md`**. Nur bei Bedarf gezielt darin suchen (`grep`), nicht ganz lesen.
 
@@ -100,9 +100,11 @@ rm -rf webgpu-spiel/data webgpu-spiel/props && cp -r quelle/gpu/data quelle/gpu/
 
 | Version | Inhalt |
 |---|---|
-| **0.32.3** | **Seeufer (keine Bäume/Gras im Wasser, Uferwege nicht unter Wasser), keine Böschungsstriche an Feldwegen, Karte/Minikarte mit Wegen und Gewässern, weniger Abbiegehinweise, Wegbrücken nicht mehr auf der Fahrbahn** |
+| **0.33.0** | **HUD neu (Heiko 29.11.): Höhenprofil klein unter der Minikarte, Abbiegehinweis als flache Leiste unten (an der Stelle des alten Profils), „Fahrer auf der Strecke“ nur mit Mitfahrern** |
+| 0.32.3 | Seeufer (keine Bäume/Gras im Wasser, Uferwege nicht unter Wasser), keine Böschungsstriche an Feldwegen, Karte/Minikarte mit Wegen und Gewässern, weniger Abbiegehinweise, Wegbrücken nicht mehr auf der Fahrbahn |
 | 0.32.2 | Unter „Hoch“: 10 Wahrzeichen (`LANDMARKS`) höchstens 512 px, Oybin-Berg und Burg Oybin 1024 px (`lmTexCap` in `capPropTex`, voll: `window.LM_HI`); gemessen −44 MB ohne Burg |
-| 0.32.1 | Grafik-Neustart: Geräteverlust/stehende Bildschleife erkannt, nur der Renderer wird neu gebaut, Fahrt/Aufzeichnung/HUD/Bluetooth laufen weiter; Knopf „⟳ Grafik“; Blattfotos 1024 px nur ab Hoch |
+
+**0.33.0 HUD-Umbau** (Heiko 29.11. 17:47): Klasse `body.hl2` (gesetzt in `applyHud`, alt: `window.OLD_HUDLAY`). CSS-Block direkt nach `.ctrl{…}`, Handy-Teil in `@media (max-width:700px)`, Handy quer in `@media (max-height:520px) and (min-width:701px)` (Profil unten rechts neben der Leiste). `#junc` sitzt per CSS unten (`bottom:16px`, `display:flex` über `jDisp()`), ist nicht mehr im `hudStack`; „Danach“ (`.j2`) ohne Zieltext. Profil `.prof` 190×46 px unter `#mmap` (Handy 104×32 über der Minikarte), Beschriftung kurz („13,1 km · 247 Hm“), Punkte kleiner. `.board` nur mit Mitfahrern (`body.solo`). Test `thud.js` prüft jetzt auch `.prof`, `.ctrl`, `.board`, `#mmap`, `.side` auf Überlappung, `XV=844x390,820x1180` für weitere Fenstergrößen. Bilder vorschau/330_*. Offen: Heikos Urteil am iPad; bei vielen Abzweigen (5+) wird die Leiste breit, ggf. Knöpfe kürzen.
 
 **Kacheln/Rand (0.17.0):** Details (Datenquellen, `rand_auffuellen.py`, `kacheln.py`, `KC`/`kcTick`/`kcReady`, Felsen, Zäune, Wanderer `HIKE`, Tests `tkc`/`thike`) jetzt in `docs/ARCHIV.md`.
 
