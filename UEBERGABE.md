@@ -1,6 +1,6 @@
 # Hicore Ride: Übergabe (aktueller Stand)
 
-Stand: 29.11.2026. Online (main): **0.29.0** (Blätter-Nahdetail). Fertig im PR: **0.29.1** (Zufahrten: Wege ans Straßennetz angebunden, Olbersdorfer See erreichbar).
+Stand: 29.11.2026. Online (main): **0.30.0** (unbekleidete Badegäste am Olbersdorfer See). Davor 0.29.1 (Zufahrten zum See), 0.29.0 (Blätter-Nahdetail).
 Diese Datei ist bewusst kurz und enthält nur, was ein neuer Thread zum Weiterarbeiten braucht.
 Alles Ältere (Entscheidungsgeschichte, frühere Versionen, Hardware-Details, Asset-Herkunft) steht in **`docs/ARCHIV.md`**. Nur bei Bedarf gezielt darin suchen (`grep`), nicht ganz lesen.
 
@@ -100,9 +100,9 @@ rm -rf webgpu-spiel/data webgpu-spiel/props && cp -r quelle/gpu/data quelle/gpu/
 
 | Version | Inhalt |
 |---|---|
-| **0.29.1** | **Zufahrten: Wegenden auf der Fahrbahn, Brücken, echte Schleifen (Zum See am Kreisel Pethau) werden ans Straßennetz angebunden; lose Wegenden auf Straßen 725 → 3** |
+| **0.30.0** | **Unbekleidete Badegäste am Olbersdorfer See (FKK-Strand, teils oben ohne) aus MakeHuman-Daten (CC0), eigener Schalter** |
+| 0.29.1 | Zufahrten: Wegenden auf der Fahrbahn, Brücken, echte Schleifen (Zum See am Kreisel Pethau) werden ans Straßennetz angebunden; lose Wegenden auf Straßen 725 → 3 |
 | 0.29.0 | Blätter-Nahdetail: alle Baumarten (Buche, Eiche, Birke, Ahorn, Linde, Esche, Obstbäume, Büsche, Kiefer, Fichte) mit Higgsfield-Zweigfotos als Blattkarten (1024 px), Detail nimmt über Mipmaps stufenlos ab |
-| 0.28.0 | Texturatlas und Bündeln: OSM-Objekte je Zelle als ein BatchedMesh mit Atlas, Schmetterlinge 1 statt ca. 64 Zeichenaufrufe, Schilder-Atlas je Kachel, Ampeln zusammengefasst, Wegbrücken in 4-km-Zellen |
 
 **Kacheln/Rand (0.17.0):** Details (Datenquellen, `rand_auffuellen.py`, `kacheln.py`, `KC`/`kcTick`/`kcReady`, Felsen, Zäune, Wanderer `HIKE`, Tests `tkc`/`thike`) jetzt in `docs/ARCHIV.md`.
 
@@ -140,13 +140,12 @@ rm -rf webgpu-spiel/data webgpu-spiel/props && cp -r quelle/gpu/data quelle/gpu/
 - Messung (`tatlas.js`, Zittau Start, Mittel): Zeichenaufrufe gleich, CPU render gleich (19,0 vs 19,1 ms), Texturen geschätzt +33 MB mit allen Arten (362 statt 329 MB Schätzung aller Szenentexturen; mit `LEAF_LO` ca. 25 MB weniger). Tests: `tests/tleaf2.js` (Baum einer Art isoliert vor Himmel, `KS`, `DS` Abstände zur Krone, `PRE`), `tests/tleaf.js` (Baum in der Welt, braucht Kacheln, langsam). Bilder vorschau/290_*. `terr2` none.
 - Offen: Am iPad prüfen: Übergang nah/fern unsichtbar?, FPS auf Mittel, Ladezeit (+3,5 MB), Speicher (bei Abstürzen/Rucklern `LEAF_LO` als Standard für Mittel). Lärche/Zirbe (Dolomiten) nutzen weiter Kiefer.
 
-**0.28.0 Texturatlas und Bündeln** (Heiko 27.11.: Atlas dort, wo er Ruckeln oder Speicher spart; Vorbereitung für Blätter-Nahdetail)
-- Messwerkzeug `tests/tatlas.js`: zählt Zeichenaufrufe je Gruppe über einen Haken in `renderer._renderObjectDirect`, CPU-Zeit von render, geschätzten Texturspeicher. `W=zittau|dolo`, `CAM='[x,z,h,lx,lz]'` oder `CAMJS`, `DEEP=<Gruppenanfang>` für Feinaufschlüsselung, `PRE` für Schalter, `EXTRA` für eigene Abfragen. Läuft mit `?gl=1` (WebGPU über SwiftShader verlor bei Zittau das Gerät). `renderer.info.render.drawCalls` ist unzuverlässig (zählt Nachbearbeitung mit), Hakenwert nehmen.
-- Befund vorher: am See 311 Zeichenaufrufe, davon 96 Ampeln (8 Meshes je Ampel, bis ins Zentrum im Bild), ca. 50 OSM-Objekte (je Modell und Zelle ein InstancedMesh), 21 Wegbrücken. Überall ca. 64 für 16 Schmetterlinge (2 Flügel + Körper, zweiseitig-transparent = doppelt gezeichnet). Häuser sind schon je Kachel und Material gebündelt (4 je Kachel, Wand-Atlas gibt es seit früher), Dolomiten-Tiere nur ca. 8 Aufrufe an einer Herde (Skelett je Tier, Bündeln lohnt nicht).
-- `ZA`/`zaGeo`/`zaBatch` (vor `zoBuild`): feste OSM-Objekte je Ebene und Zelle als `THREE.BatchedMesh`; Seemodelle teilen den Atlas 2048² (16 Felder à 512, wird erst mit dem ersten Seemodell angelegt), einfarbige Bank/Schild/Stein ein Material ohne Textur. Schwimmer bleiben Instanzen. Alt `OLD_ZOATLAS`.
-- `buildFauna`: Flügel-Atlas, alle Falter ein BatchedMesh, alphaTest statt Transparenz. Alt `OLD_BFATLAS`. `signMerge` (aus `gtFinishStep`): Schilder einer Kachel in einem Atlas (Regalpackung 1024 breit), Pfosten je Farbe. Alt `OLD_SIGNATLAS`. `zgSignals`: Ampeln je Material ein Mesh (Lampen schalten weiter über `SIGS.ph`). Alt `OLD_SIGMERGE`. Wegbrücken 4-km-Zellen, alt `OLD_WBMERGE`.
-- Messung (Cloud, WebGL/SwiftShader, Stufe Mittel; CPU-Zeiten nur als Verhältnis brauchbar): See 311 → 179 Zeichenaufrufe, CPU render 9,8 → 8,2 ms; Jonsdorf-Start 544 → 426, 14,1 → 12,7 ms; Cortina-Start 189 → 116, 7,2 → 6,4 ms. Texturen (Schätzung aller Szenentexturen): See +7 MB (Atlas, dafür Einzeltexturen nicht mehr hochgeladen), Jonsdorf +3 MB (Schilder), Cortina +0,6 MB. Bilder vorschau/280_* (Wegweiser vorher/nachher gleich). Am iPad ungeprüft: FPS/CPU, BatchedMesh in Bluefy-WebGPU (falls Fehler: Schalter oben).
-- Weitere Kandidaten, nicht gemacht: Haus-Dachtexturen kacheln (Atlas bräuchte Shader-Umbruch, ca. 2 Aufrufe je Kachel Ersparnis), Fahrer/Rad (ca. 20 Aufrufe nah), Schmalspurbahn-Abschnitte (bis 32 am See), Wolken-Sprites (25).
+**0.30.0 Unbekleidete Badegäste (FKK-Strand, oben ohne)** (Heiko 29.11. 13:55: Higgsfield lehnt ab, Filter nicht umgehen; freie CC0-Modelle, sonst selbst modellieren; 14:24 Entwurf „erstmal so nehmen“)
+- Quelle: MakeHuman-Daten (github.com/makehumancommunity/makehuman, `makehuman/data`, CC0): Grundnetz hm08, Makro-Ziele, Skelett, Gewichte. Das Asset-Repo mit Hauttexturen/Haaren ist nicht erreichbar, deshalb Haut, Schambehaarung, Brustwarzen, Lippen, Haare, Brauen, Augen, Bikinihose selbst aus der 3D-Lage gemalt. Nur Erwachsene (Werkzeug lehnt < 18 ab), normale Strandposen.
+- Werkzeug `quelle/werkzeuge/mh_basis.py` + `fkk_figuren.py` (`MH=<…>/makehuman/data python3 fkk_figuren.py quelle/props [vorschau]`, pip `fast-simplification`, `xatlas`): Makro-Ziele → Vereinfachung auf ca. 4.400 Dreiecke → Gewichte vom nächsten Originalpunkt → UV per xatlas (Kopf mit 2,6-facher Fläche) → Bemalen (erst exakte Pixel, dann 1,2 px Rand nur in leere Pixel, sonst Farbflecken aus Nachbarfeldern) → Pose (eigene Gelenkwinkel, lineares Skinning) → GLB. Eingebaute Vorschau (Software-Renderer).
+- 11 Modelle `zs_fkk_{frau,mann}_{liegt,sitzt,steht}`, `zs_fkk_frau_bauch`, `zs_fkk_paar` (2 Materialien), `zs_oben_{liegt,bauch,sitzt}`; 6 Körper (Frau 29/56, Mann 33/58, oben ohne 34/48). Texturnamen `za:fkk_w`, `za:fkk_m`, `za:fkk_o` (je zwei Körper nebeneinander in 512²).
+- Spiel: `ZO_FKK`, Schalter Einstellungen → Welten → `zgFkk` (Standard an, `ZO.fkkOn`, `NO_FKK` schaltet ab), Modelle nur bei an geladen. `zaGeo`: Texturen mit Namen `za:…` teilen ein Atlasfeld (3 Felder statt 11, Atlas hat 16). `zoBeach`: FKK-Fläche (OSM „FKK“ bei 2647/−4243) nur unbekleidet (liegend, Bauch, sitzend, Paar, stehend, im Wasser stehend), normaler Strand: 35 % der liegenden Frauen oben ohne. Fehlen die Modelle noch, bekleidete als Ersatz und Neubau nach dem Laden.
+- Datenquellen im Menü und `docs/DATENQUELLEN.md`. Higgsfield: nichts verbraucht. Bilder vorschau/300_*. Atlas danach fast voll (15 von 16 Feldern am Nordstrand belegt): weitere texturierte Seemodelle fallen auf Einzelmeshes zurück (`ZA.bad`), dann Feldgröße oder zweiten Atlas erwägen. Nicht geprüft: FPS am iPad, Wirkung aus der Nähe auf dem iPad.
 
 **0.27.0 Zittau originalgetreu (OSM-Objekte, Olbersdorfer See):** Details (`osm_objekte.py`, `ZO`/`zoInit`/`zoStep`, `zgBad`, `OLD_ZGPROPS`, Test `tzo`) jetzt in `docs/ARCHIV.md`.
 
@@ -192,6 +191,7 @@ rm -rf webgpu-spiel/data webgpu-spiel/props && cp -r quelle/gpu/data quelle/gpu/
 
 ## 6. Nächste Schritte
 
+000000. 0.30.0 am iPad: FKK-Strand (gegenüber Captain Hook) und Nordstrand ansehen, Figuren glaubwürdig? Schweben/versinken? FPS auf Mittel am See. Mögliche Verbesserungen: Handtücher unter Liegenden, mehr Posen/Körper, Gesichter feiner (Kopf hat schon doppelte Texturfläche).
 00000. 0.29.1 am iPad: August-Bebel-Straße Richtung Olbersdorf mit MTB/Gravel rechts zum See abbiegen, Kreisel Pethau „Zum See“ bis Captain Hook; fehlen noch Abzweige? Danach evtl. Parkplatzgassen/Zufahrten am See aus OSM ergänzen (fehlen bewusst).
 0000. 0.29.0 am iPad: nah an Bäume heranfahren (Blattadern sichtbar?), wegfahren (Übergang zu Bildbäumen ab ca. 60 m unsichtbar?), FPS auf Mittel.
 000. 0.28.0 am iPad: FPS/CPU-Anzeige auf Mittel am See und in Jonsdorf mit 0.27.0-Werten vergleichen (vorher 8,8–10 ms am See), Strand/Camping/Schilder/Ampeln unverändert? Danach Blätter-Nahdetail.
