@@ -5088,7 +5088,12 @@ function zwInit(){ const R=window.LCD; if (ZW.wd===WORLD && ZW.lcd===R && ZW.gd=
   const WS=new Map(); let nWS=0; if (!window.OLD_ZWWAY && WAYS_ON){ const WY=waysData(); const wet=(x,z)=>{ const i=Math.floor((x-R.x0)/c), j=Math.floor((z-R.z0)/c); for (let a=-1;a<=1;a++) for (let b=-1;b<=1;b++){ const X=i+a, Z=j+b; if (X>=0&&Z>=0&&X<W&&Z<H && !isNaN(lvl[Z*W+X])) return true; } return false; };
     if (WY) for (const Wy of WY){ if (Wy.fl&24) continue; const P=Wy.P, hw=Math.max(0.6,Math.min(2.5,(Wy.w||2)/2)); for (let j=0;j+3<P.length;j+=2){ const ax=P[j], az=P[j+1], bx=P[j+2], bz=P[j+3], l=Math.hypot(bx-ax,bz-az), m=Math.max(1,Math.ceil(l/8)); let hit=false; for (let t=0;t<=m && !hit;t++) hit=wet(ax+(bx-ax)*t/m, az+(bz-az)*t/m); if (!hit) continue;
       nWS++; for (let t=0;t<=m;t++){ const k=Math.floor((ax+(bx-ax)*t/m)/20)+','+Math.floor((az+(bz-az)*t/m)/20); let L=WS.get(k); if (!L) WS.set(k,L=[]); if (L[L.length-1]!==hw || L[L.length-5]!==ax || L[L.length-4]!==az) L.push(ax,az,bx,bz,hw); } } } }
-  Object.assign(ZW,{on:true, W, H, c, x0:R.x0, z0:R.z0, lab, lvl, dep, near, ex, nL, nR, ws:WS}); window.ZGLAKES={lakes:nL, rivers:nR, waySeg:nWS}; return true; }
+  /* 0.34.3 (Heiko 29.11.: Seeufer bis ca. 70° steil, „40 Grad reichen“): vorzeichenbehafteter Uferabstand je Zelle (Wasser negativ, Land positiv bis 5 Zellen) und Spiegelhöhe bis 6 Zellen ins Land, für zwSD */
+  const SF=new Float32Array(W*H), LX=new Float32Array(lvl), ld=new Uint8Array(W*H); { let fr=[]; for (let k=0;k<W*H;k++) if (lab[k]>=0){ const x=k%W, z=(k/W)|0; for (const [dx,dz] of N4){ const X=x+dx, Z=z+dz; if (X<0||Z<0||X>=W||Z>=H) continue; const q=Z*W+X; if (lab[q]<0 && !ld[q]){ ld[q]=1; fr.push(q); } } }
+    for (let d=2; d<=5 && fr.length; d++){ const nf=[]; fr.forEach(k=>{ const x=k%W, z=(k/W)|0; for (const [dx,dz] of N4){ const X=x+dx, Z=z+dz; if (X<0||Z<0||X>=W||Z>=H) continue; const q=Z*W+X; if (lab[q]<0 && !ld[q]){ ld[q]=d; nf.push(q); } } }); fr=nf; }
+    for (let k=0;k<W*H;k++) SF[k]=lab[k]>=0 ? -(dep[k]-0.5)*c : ld[k] ? (ld[k]-0.5)*c : 5.5*c;
+    for (let pass=0;pass<6;pass++){ const add=[]; for (let k=0;k<W*H;k++){ if (!isNaN(LX[k])) continue; const x=k%W, z=(k/W)|0; let m=1e9; for (let dz=-1;dz<=1;dz++) for (let dx=-1;dx<=1;dx++){ const X=x+dx, Z=z+dz; if (X<0||Z<0||X>=W||Z>=H) continue; const v=LX[Z*W+X]; if (!isNaN(v) && v<m) m=v; } if (m<1e9) add.push(k,m); } for (let i=0;i<add.length;i+=2) LX[add[i]]=add[i+1]; } }
+  Object.assign(ZW,{on:true, W, H, c, x0:R.x0, z0:R.z0, lab, lvl, dep, near, ex, nL, nR, ws:WS, sf:SF, lx:LX}); window.ZGLAKES={lakes:nL, rivers:nR, waySeg:nWS}; return true; }
 /* 0.30.1: Abstand zum Rand des nächsten Wegs in Wassernähe (m), 1e9 = keiner im Umkreis von ca. 20 m */
 function zwWayD(x,z){ const WS=ZW.ws; if (!WS || !WS.size) return 1e9; const cx=Math.floor(x/20), cz=Math.floor(z/20); let best=1e9;
   for (let a=-1;a<=1;a++) for (let b=-1;b<=1;b++){ const l=WS.get((cx+a)+','+(cz+b)); if (!l) continue; for (let i=0;i<l.length;i+=5){ const ax=l[i], az=l[i+1], dx=l[i+2]-ax, dz=l[i+3]-az, ll=dx*dx+dz*dz||1, t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/ll)), d=Math.hypot(x-ax-dx*t,z-az-dz*t)-l[i+4]; if (d<best) best=d; } }
@@ -5102,7 +5107,17 @@ function zwAt(x,z){ const gx=(x-ZW.x0)/ZW.c-0.5, gz=(z-ZW.z0)/ZW.c-0.5, ix=Math.
   const L=ZW.lvl; if (isNaN(L[k])||isNaN(L[k+1])||isNaN(L[k+W])||isNaN(L[k+W+1])) return null; const wa=[ZW.lab[k]>=0?1:0, ZW.lab[k+1]>=0?1:0, ZW.lab[k+W]>=0?1:0, ZW.lab[k+W+1]>=0?1:0]; if (!(wa[0]||wa[1]||wa[2]||wa[3])) return null;
   const w00=(1-fx)*(1-fz), w10=fx*(1-fz), w01=(1-fx)*fz, w11=fx*fz, D=ZW.dep;
   return {wf:wa[0]*w00+wa[1]*w10+wa[2]*w01+wa[3]*w11, L:L[k]*w00+L[k+1]*w10+L[k+W]*w01+L[k+W+1]*w11, d:D[k]*w00+D[k+1]*w10+D[k+W]*w01+D[k+W+1]*w11}; }
-function zwH(x,z,h){ const q=zwAt(x,z); if (!q) return h; const n=gnNear(x,z,30), rd=smooth01(((n.k>=0?n.d-(n.w||6)/2:30)-6)/12); if (rd<=0) return h;
+/* 0.34.3: Uferabstand s (m, Wasser negativ) und Spiegel L an (x,z), bilinear; null = weit weg vom Wasser */
+function zwSD(x,z){ if (!ZW.sf) return null; const gx=(x-ZW.x0)/ZW.c-0.5, gz=(z-ZW.z0)/ZW.c-0.5, ix=Math.floor(gx), iz=Math.floor(gz); if (ix<0||iz<0||ix>=ZW.W-1||iz>=ZW.H-1) return null; const W=ZW.W, k=iz*W+ix, X=ZW.lx, F=ZW.sf;
+  if (isNaN(X[k])||isNaN(X[k+1])||isNaN(X[k+W])||isNaN(X[k+W+1])) return null; const fx=gx-ix, fz=gz-iz, w00=(1-fx)*(1-fz), w10=fx*(1-fz), w01=(1-fx)*fz, w11=fx*fz;
+  return {s:F[k]*w00+F[k+1]*w10+F[k+W]*w01+F[k+W+1]*w11, L:X[k]*w00+X[k+1]*w10+X[k+W]*w01+X[k+W+1]*w11}; }
+/* Uferform: Land höchstens ca. 32° (0,62 m je m) zum Wasser hin (gemessen danach max. 43° statt 75°), unter Wasser flacher, bis 3,5 m Tiefe; ab 28 m vom Ufer ausgeblendet. Straßen wie bisher ausgenommen. Alt: window.OLD_ZWSOFT */
+function zwHsoft(x,z,h){ const g=zwSD(x,z); if (!g) return h; const s=g.s, L=g.L; if (s>42) return h; const n=gnNear(x,z,30), rd=smooth01(((n.k>=0?n.d-(n.w||6)/2:30)-6)/12); if (rd<=0) return h;
+  let t; const SL=window.ZW_SLOPE||0.62; if (s<0) t=L-Math.min(3.5, 0.06-s*SL*0.7); else { const hi=L+0.15+s*SL, lo=L+0.06+s*0.04; t=Math.max(lo,Math.min(h,hi)); t=h+(t-h)*(1-smooth01((s-28)/14)); }
+  let hr=h+(t-h)*rd;
+  if (ZW.ws && hr<L+0.45){ const wd=zwWayD(x,z); if (wd<12){ const f=1-smooth01((wd-4)/8); hr+=(L+0.45-hr)*f; } }   /* Uferdamm unter Wegen wie 0.32.3 */
+  return hr; }
+function zwH(x,z,h){ if (!window.OLD_ZWSOFT && ZW.sf) return zwHsoft(x,z,h); const q=zwAt(x,z); if (!q) return h; const n=gnNear(x,z,30), rd=smooth01(((n.k>=0?n.d-(n.w||6)/2:30)-6)/12); if (rd<=0) return h;
   const T=q.L+0.6-2.0*q.wf-q.wf*q.wf*Math.min(4,0.45*q.d), s=smooth01((q.wf-0.3)/0.3), h1=Math.max(h,T)*(1-s)+Math.min(h,T)*s; let hr=h+(h1-h)*rd;
   /* 0.30.1 (Heiko 29.11.: Weg führt durchs Wasser): Uferwege liegen oft am Rand der 10-m-Wasserzellen und wurden mit der Seemulde abgesenkt. Unter Wegen bleibt das Gelände jetzt
      mindestens 0,45 m über dem Spiegel (voll bis 4 m neben dem Wegrand, bis 12 m ausgeblendet), wie ein flacher Uferdamm. Brücken ausgenommen. Alt: window.OLD_ZWWAY */
@@ -13647,7 +13662,7 @@ function worldStats(def){
   return {km:len/1000, up:Math.round(up)};
 }
 function renderWorlds(){
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.34.2 Beta · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.34.3 Beta · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`;
   const box=$('worlds'); box.innerHTML='';
   if (!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) selWorld='insel';
   WORLDS.forEach(def=>{ if (!wVis(def)) return;
