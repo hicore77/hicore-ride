@@ -9221,7 +9221,7 @@ function worldStats(def){
   return {km:len/1000, up:Math.round(up)};
 }
 function renderWorlds(){
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.34.1 Beta · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.34.2 Beta · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`;
   const box=$('worlds'); box.innerHTML='';
   if (!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) selWorld='insel';
   WORLDS.forEach(def=>{ if (!wVis(def)) return;
@@ -9831,6 +9831,8 @@ let GFX_TREE_R=200, GFX_BUILD_R=200, BUILT_R=0, fpsAcc=0, fpsN=0, fpsT=0;
 // ---------- Wehende Blätter: lösen sich bei Böen von nahen Bäumen, trudeln, rutschen über die Straße ----------
 const LEAVES={ cols:[], im:null, n:90, L:[], acc:0, scanT:0, near:[], wind:new THREE.Vector3(),
   groundH(x,z){ if (NET && !NET._in && NET.cur!==NET.main) return withMain(()=>this.groundH(x,z)); if (XH){ const xc=xrNear(x,z,6); if (xc.d<((xc.k>=0&&XR[xc.k].w)||XW)/2) return xc.y+0.02; } if (typeof CHASH!=='undefined' && CHASH){ const cn=courseNear(x,z,16); if (cn.i>=0 && cn.d<CORR.CW+0.5){ const d=cum[cn.i]+cn.t*(cum[cn.i+1]-cum[cn.i]), a=pts[cn.i], b=pts[(cn.i+1)%N], side=((b.x-a.x)*(z-a.z)-(b.z-a.z)*(x-a.x))<0?1:-1; return profileH(d,side,cn.d); } } return terrainMeshH(x,z); },
+  /* 0.34.2 (Heiko 29.11.: am steilen Seeufer liegen Blätter waagerecht und ragen aus dem Hang): gelandete Blätter legen sich an die Hangneigung. Alt: window.OLD_LEAFTILT */
+  tilt(l){ if (window.OLD_LEAFTILT){ l.tq=null; return; } const d=0.6, hx=this.groundH(l.x+d,l.z)-this.groundH(l.x-d,l.z), hz=this.groundH(l.x,l.z+d)-this.groundH(l.x,l.z-d), n=new THREE.Vector3(-hx/(2*d),1,-hz/(2*d)).normalize(); if (n.y>0.995){ l.tq=null; return; } (l.tq||(l.tq=new THREE.Quaternion())).setFromUnitVectors(UPV,n); },
   init(){ const c=document.createElement('canvas'); c.width=c.height=64; const g=c.getContext('2d'); g.translate(32,34);
     g.beginPath(); g.moveTo(0,26); g.bezierCurveTo(20,14,18,-14,0,-28); g.bezierCurveTo(-18,-14,-20,14,0,26); g.fillStyle='#fff'; g.fill(); g.strokeStyle='rgba(0,0,0,.35)'; g.lineWidth=1.6; g.beginPath(); g.moveTo(0,28); g.lineTo(0,-24); g.stroke();
     for (let k=-2;k<=2;k++){ if(!k) continue; g.beginPath(); g.moveTo(0,k*7); g.lineTo(Math.sign(k)*12,k*7-8); g.moveTo(0,k*7); g.lineTo(-Math.sign(k)*12,k*7-8); g.stroke(); }
@@ -9851,10 +9853,10 @@ const LEAVES={ cols:[], im:null, n:90, L:[], acc:0, scanT:0, near:[], wind:new T
     const m=new THREE.Matrix4(), q=new THREE.Quaternion(), e=new THREE.Euler(), v=new THREE.Vector3(), sc=new THREE.Vector3(); let k=0;
     for (let i=0;i<this.L.length;i++){ const l=this.L[i]; if (!l.on) continue; l.life+=dt;
       if (!l.land){ l.ph+=dt*l.sp; const fl=Math.sin(l.ph); l.vy+=(-1.0-l.vy)*Math.min(1,dt*2.5); l.x+=(this.wind.x*0.9+Math.cos(l.ph*0.7)*0.6)*dt; l.z+=(this.wind.z*0.9+fl*0.6)*dt; l.y+=(l.vy+Math.abs(fl)*0.35)*dt;   // trudeln und pendeln
-        l.rx+=dt*l.sp*1.3; l.ry+=dt*0.9; l.rz+=dt*l.sp*0.7; l.gT-=dt; if (l.gT<=0){ l.gT=0.25; l.gy=this.groundH(l.x,l.z); } if (l.y<=l.gy+0.02){ l.y=l.gy+0.015; l.land=true; l.rx=-Math.PI/2+(Math.random()-0.5)*0.4; l.rz=0; } }
-      else { const push=Math.max(0,gust-0.55)*2.2; if (push>0){ l.x+=this.wind.x*push*0.5*dt; l.z+=this.wind.z*push*0.5*dt; l.ry+=dt*push*3; l.gT-=dt; if (l.gT<=0){ l.gT=0.3; l.y=this.groundH(l.x,l.z)+0.015; } } }   // bei Böen über den Asphalt rutschen
+        l.rx+=dt*l.sp*1.3; l.ry+=dt*0.9; l.rz+=dt*l.sp*0.7; l.gT-=dt; if (l.gT<=0){ l.gT=0.25; l.gy=this.groundH(l.x,l.z); } if (l.y<=l.gy+0.02){ l.y=l.gy+0.015; l.land=true; l.rx=-Math.PI/2+(Math.random()-0.5)*0.4; l.rz=0; this.tilt(l); } }
+      else { const push=Math.max(0,gust-0.55)*2.2; if (push>0){ l.x+=this.wind.x*push*0.5*dt; l.z+=this.wind.z*push*0.5*dt; l.ry+=dt*push*3; l.gT-=dt; if (l.gT<=0){ l.gT=0.3; l.y=this.groundH(l.x,l.z)+0.015; this.tilt(l); } } }   // bei Böen über den Asphalt rutschen
       const dx=l.x-P.x, dz=l.z-P.z; if (l.life>40 || dx*dx+dz*dz>70*70){ l.on=false; continue; }
-      e.set(l.rx,l.ry,l.rz); q.setFromEuler(e); v.set(l.x,l.y,l.z); sc.setScalar(l.sz); m.compose(v,q,sc); this.im.setMatrixAt(k,m); const c=this.cols; this.im.instanceColor.setXYZ(k,c[i*3],c[i*3+1],c[i*3+2]); k++; }
+      e.set(l.rx,l.ry,l.rz); q.setFromEuler(e); if (l.land && l.tq) q.premultiply(l.tq); v.set(l.x,l.y,l.z); sc.setScalar(l.sz); m.compose(v,q,sc); this.im.setMatrixAt(k,m); const c=this.cols; this.im.instanceColor.setXYZ(k,c[i*3],c[i*3+1],c[i*3+2]); k++; }
     this.im.instanceColor.needsUpdate=true;
     this.im.count=k; this.im.instanceMatrix.needsUpdate=true; }
 };
