@@ -26,6 +26,7 @@ const {chromium}=require('playwright'); const serve=require('./serve');
      let q=o, nm=''; while(q && !nm){ nm=q.name; q=q.parent; } window.__ON=nm; const ms=o.material?(Array.isArray(o.material)?o.material:[o.material]):[]; ms.forEach(m=>{ for (const k in m){ const v=m[k]; if (v && v.isTexture) tb(v); } const fx=m.userData&&m.userData.fx; if (fx) try{ JSON.stringify(fx,(kk,v)=>{ if (v && v.isTexture){ tb(v); return 0; } return v; }); }catch(e){} }); });
    const top=Object.entries(by).sort((a,b)=>b[1]-a[1]).slice(0,40).map(([k,v])=>k+' '+v.toFixed(1));
    const ri=renderer.info&&renderer.info.memory; return {texMB:+tex.toFixed(0), nTex:seen.size, geoMB:+geo.toFixed(0), nGeo:gs.size, info:ri, top, leafHi:leafHiRes(), gfx:$('gfx').value}; })));
+ if (process.env.STOPMEM){ await shot('m'); await p.evaluate(()=>{ const x=40,z=730; window._camFix=[x,terrainH(x,z)+4,z,76,terrainH(76,769)+8,769]; }); try{ await p.evaluate(()=>kcWait([{x:40,z:730}],700,240000)); }catch(e){} await frames(15); await shot('kirche_oybin'); await b.close(); return; }
  await shot('a_vorher'); if (process.env.CTRL){ await p.waitForTimeout(+process.env.CTRL); } let s0=await st(); await p.waitForTimeout(5000); const s0b=await st(); console.log('vorher', JSON.stringify(s0), 'Bilder in 5 s', s0b.frc-s0.frc, 'fN', s0b.fN-s0.fN); s0=s0b;
  await shcmp('vorher');
  // 1) Kontextverlust
