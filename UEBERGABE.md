@@ -1,6 +1,6 @@
 # Hicore Ride: Übergabe (aktueller Stand)
 
-Stand: 29.11.2026. Online (main): **0.32.0** (Läufer am Olbersdorfer See). Davor 0.31.0 (bewegte Badegäste: Schwimmer, Umdrehen/Aufsetzen), 0.30.0 (unbekleidete Badegäste).
+Stand: 29.11.2026. Online (main): **0.32.1** (Grafik-Neustart ohne Fahrtabbruch, Blattfotos auf Mittel halbe Auflösung). Davor 0.32.0 (Läufer am Olbersdorfer See), 0.31.0 (bewegte Badegäste).
 Diese Datei ist bewusst kurz und enthält nur, was ein neuer Thread zum Weiterarbeiten braucht.
 Alles Ältere (Entscheidungsgeschichte, frühere Versionen, Hardware-Details, Asset-Herkunft) steht in **`docs/ARCHIV.md`**. Nur bei Bedarf gezielt darin suchen (`grep`), nicht ganz lesen.
 
@@ -100,9 +100,9 @@ rm -rf webgpu-spiel/data webgpu-spiel/props && cp -r quelle/gpu/data quelle/gpu/
 
 | Version | Inhalt |
 |---|---|
-| **0.32.0** | **Läufer: einzelne Badegäste stehen auf, gehen ins Wasser, schwimmen, kommen zurück (Mittel 1, Hoch 2, Ultra 3 je Strand)** |
+| **0.32.1** | **Grafik-Neustart: Geräteverlust/stehende Bildschleife erkannt, nur der Renderer wird neu gebaut, Fahrt/Aufzeichnung/HUD/Bluetooth laufen weiter; Knopf „⟳ Grafik“; Blattfotos 1024 px nur ab Hoch** |
+| 0.32.0 | Läufer: einzelne Badegäste stehen auf, gehen ins Wasser, schwimmen, kommen zurück (Mittel 1, Hoch 2, Ultra 3 je Strand) |
 | 0.31.0 | Bewegte Badegäste (MakeHuman, ein BatchedMesh): Schwimmer mit Brustzügen und Bugwelle, Liegende drehen sich um / setzen sich auf |
-| 0.30.0 | Unbekleidete Badegäste am Olbersdorfer See (FKK-Strand, teils oben ohne) aus MakeHuman-Daten (CC0), eigener Schalter |
 
 **Kacheln/Rand (0.17.0):** Details (Datenquellen, `rand_auffuellen.py`, `kacheln.py`, `KC`/`kcTick`/`kcReady`, Felsen, Zäune, Wanderer `HIKE`, Tests `tkc`/`thike`) jetzt in `docs/ARCHIV.md`.
 
@@ -123,6 +123,15 @@ rm -rf webgpu-spiel/data webgpu-spiel/props && cp -r quelle/gpu/data quelle/gpu/
 
 **0.29.0 Blätter, 0.29.1 Zufahrten zum See:** Details (`LEAF_PH`, `OLD_LEAFPH`, `LEAF_LO`, `tleaf2`; `OLD_ZUF`, `rgBuildWays`, `tzuf.js` mit `tzuf_ev/`) jetzt in `docs/ARCHIV.md`.
 
+**0.32.1 Grafik-Neustart ohne Fahrtabbruch** (Heiko 29.11. 18:32: in Olbersdorf Bild eingefroren, Zählung/Watt/Drivo-Widerstand liefen weiter)
+- Ursache dieser Art: GPU-Gerät (WebGPU) bzw. WebGL-Kontext verloren, meist Speicherdruck. three.js setzt dann `renderer._isDeviceLost` und zeichnet still nichts mehr; `frame()` rechnet Logik, HUD, Aufzeichnung und `sendGrade` im selben rAF-Takt weiter. Bisher nur geloggt (WebGPU) bzw. Seite neu geladen (WebGL-Kontext, Fahrt weg).
+- Block `GFXR` vor `HUDT`: `gfxHook` (hängt sich an `renderer.onDeviceLost`), `gfxLost` (max. 3 automatische Neustarts in 3 min, danach nur Hinweis), `gfxRestart` (altes Gerät freigeben, neue Leinwand mit denselben Zuhörern `canvas._ls`, neuer `WebGPURenderer`, Einstellungen übernehmen, `gpuSetup`, Bildatlas der Bäume neu `impAtlas(IMP.def,true)`, `pbrEnv`/`bikeEnv` neu, `warmShaders` max. 25 s, dann `GPU_READY`). Wächter (`setInterval` 200 ms): `renderer._isDeviceLost` prüfen; steht rAF länger als 1,5 s, rechnet er `frame(now,true)` (ohne Zeichnen) weiter und startet nach weiteren 8 s die Grafik neu; doppelte rAF-Ketten enden über gleichen Zeitstempel. 60 Zeichenfehler in Folge lösen ebenfalls aus. Knopf `bGfx` „⟳ Grafik“ in der unteren Leiste. Protokoll `localStorage['hicoreRide.gfxLog']`, aus: `window.NO_GFXAUTO`, `NO_GFXWARM`.
+- `freeCv` (Leinwand-Texturen nach Upload auf 1×1) greift unter WebGPU nie: three r187 ruft `texture.onUpdate` im WebGPU-Renderer nicht auf. Die Leinwände bleiben also voll im Arbeitsspeicher (Vorteil: Neustart kann sie neu hochladen). PNG-Sicherung für den WebGL-Pfad ist eingebaut (`FREECV`, `gfxRestoreCv`), greift dort aber derzeit auch nicht.
+- Blattfotos: `leafHiRes()` 1024 px nur noch ab „Hoch“ (`LEAF_HI` erzwingt), Mittel/Niedrig 512 px.
+- Test `tests/tgfx.js` (Zittau, See, Sim 250 W): Kontextverlust → Neustart 7,3 s (Cloud), Knopf 7,1 s, Bildschleife gesperrt → Logik läuft weiter, Neustart 7,3 s; Bild danach gleich (Bäume-Bildatlas, Wasser, Figuren). Gibt auch Speicher aus.
+- Speicher (three `renderer.info.memory`, Cloud, Mittel, Olbersdorfer See, 800×450): Texturen 446 MB, Geometrie ca. 115 MB, gesamt 564 MB. Größte Brocken: Wahrzeichen-Modelle (`landmarks`, 13 × 1024² ≈ 70 MB), Oybin-Berg 2 × 2048² ≈ 42 MB (auch 5 km entfernt geladen), Leinwand-Masken (u. a. 2048² Objekt-Atlas `zoatlas` 21 MB, mehrere 512×2048), Wege-Atlas 12 MB.
+- Offen: am iPad prüfen, ob Neustart klappt und wie lange er dauert; ob Einfrieren seltener wird. Falls weiter Ausfälle: Wahrzeichen-Texturen auf Mittel 512 px, Oybin 1024 px (zusammen ca. −80 MB), ferne Wahrzeichen erst nahe laden.
+
 **0.31.0/0.32.0 Bewegte Badegäste** (Heiko 29.11. 16:31: Badegäste laufen und schwimmen lassen, „mach alle Stufen hintereinander“)
 - Werkzeug `quelle/werkzeuge/bade_anim.py` (`MH=<makehuman/data> python3 bade_anim.py quelle/props [vorschauordner]`, nutzt `fkk_figuren.py`, dort neu `tris`, `top` (Bikini-Oberteil), `hose` (Badehose)). MakeHuman-Daten holen: `git clone --depth 1 --filter=blob:none --sparse https://github.com/makehumancommunity/makehuman.git` und `sparse-checkout set makehuman/data/3dobjs makehuman/data/targets/macrodetails makehuman/data/rigs`. Ruhelage ist eine A-Pose mit gebeugten Ellbogen (Armwinkel relativ dazu).
 - `props/zs_anim.glb` (800 KB): 4 Körper `bw` (Bikini), `bm` (Badehose), `nw`/`nm` (unbekleidet, nur bei `zgFkk`), je ca. 2.700 Dreiecke, Textur 1024×512; je Punkt 4 Gewichte auf 16 bewegte Knochen; je Bild nur die Knochenmatrizen (Pufferansichten, `extras.frames`). Bildfolgen: gehen 12, schwimmen 8 (Brust, Hals auf Wasserlinie verankert), aufsetzen 5 (Liegen→Sitzen), aufstehen 5, bauch, stehen.
@@ -132,12 +141,7 @@ rm -rf webgpu-spiel/data webgpu-spiel/props && cp -r quelle/gpu/data quelle/gpu/
 - Test `tests/tzan.js` (V0 Kamera, `ST`=swim,lie,bauch,walk,swim2, `EV`), Bilder vorschau/310_*, 320_*. `serve.js` meldet fehlende Dateien mit `LOG404=1` (bekannt: `figuren/*.js` fehlen in `quelle/gpu`).
 - Offen: CPU-ms am iPad am See (vorher 11–12 ms laut Heiko 29.11. 15:48); Läufer gehen gerade, weichen Liegenden nicht aus; Schwimmer haben keine Wellen im Wasser-Shader, nur die Bugwellen-Fläche.
 
-**0.30.0 Unbekleidete Badegäste (FKK-Strand, oben ohne)** (Heiko 29.11. 13:55: Higgsfield lehnt ab, Filter nicht umgehen; freie CC0-Modelle, sonst selbst modellieren; 14:24 Entwurf „erstmal so nehmen“)
-- Quelle: MakeHuman-Daten (github.com/makehumancommunity/makehuman, `makehuman/data`, CC0): Grundnetz hm08, Makro-Ziele, Skelett, Gewichte. Das Asset-Repo mit Hauttexturen/Haaren ist nicht erreichbar, deshalb Haut, Schambehaarung, Brustwarzen, Lippen, Haare, Brauen, Augen, Bikinihose selbst aus der 3D-Lage gemalt. Nur Erwachsene (Werkzeug lehnt < 18 ab), normale Strandposen.
-- Werkzeug `quelle/werkzeuge/mh_basis.py` + `fkk_figuren.py` (`MH=<…>/makehuman/data python3 fkk_figuren.py quelle/props [vorschau]`, pip `fast-simplification`, `xatlas`): Makro-Ziele → Vereinfachung auf ca. 4.400 Dreiecke → Gewichte vom nächsten Originalpunkt → UV per xatlas (Kopf mit 2,6-facher Fläche) → Bemalen (erst exakte Pixel, dann 1,2 px Rand nur in leere Pixel, sonst Farbflecken aus Nachbarfeldern) → Pose (eigene Gelenkwinkel, lineares Skinning) → GLB. Eingebaute Vorschau (Software-Renderer).
-- 11 Modelle `zs_fkk_{frau,mann}_{liegt,sitzt,steht}`, `zs_fkk_frau_bauch`, `zs_fkk_paar` (2 Materialien), `zs_oben_{liegt,bauch,sitzt}`; 6 Körper (Frau 29/56, Mann 33/58, oben ohne 34/48). Texturnamen `za:fkk_w`, `za:fkk_m`, `za:fkk_o` (je zwei Körper nebeneinander in 512²).
-- Spiel: `ZO_FKK`, Schalter Einstellungen → Welten → `zgFkk` (Standard an, `ZO.fkkOn`, `NO_FKK` schaltet ab), Modelle nur bei an geladen. `zaGeo`: Texturen mit Namen `za:…` teilen ein Atlasfeld (3 Felder statt 11, Atlas hat 16). `zoBeach`: FKK-Fläche (OSM „FKK“ bei 2647/−4243) nur unbekleidet (liegend, Bauch, sitzend, Paar, stehend, im Wasser stehend), normaler Strand: 35 % der liegenden Frauen oben ohne. Fehlen die Modelle noch, bekleidete als Ersatz und Neubau nach dem Laden.
-- Datenquellen im Menü und `docs/DATENQUELLEN.md`. Higgsfield: nichts verbraucht. Bilder vorschau/300_*. Atlas danach fast voll (15 von 16 Feldern am Nordstrand belegt): weitere texturierte Seemodelle fallen auf Einzelmeshes zurück (`ZA.bad`), dann Feldgröße oder zweiten Atlas erwägen. Nicht geprüft: FPS am iPad, Wirkung aus der Nähe auf dem iPad.
+**0.30.0 Unbekleidete Badegäste:** Details (MakeHuman-Quelle, `mh_basis.py`, `fkk_figuren.py`, `ZO_FKK`, `zgFkk`, `NO_FKK`, Atlas fast voll) jetzt in `docs/ARCHIV.md`.
 
 **0.27.0 Zittau originalgetreu (OSM-Objekte, Olbersdorfer See):** Details (`osm_objekte.py`, `ZO`/`zoInit`/`zoStep`, `zgBad`, `OLD_ZGPROPS`, Test `tzo`) jetzt in `docs/ARCHIV.md`.
 
@@ -183,6 +187,7 @@ rm -rf webgpu-spiel/data webgpu-spiel/props && cp -r quelle/gpu/data quelle/gpu/
 
 ## 6. Nächste Schritte
 
+00000000. 0.32.1 am iPad: „⟳ Grafik“ während der Fahrt tippen (Dauer, Fahrt läuft weiter?); bei echtem Einfrieren `localStorage['hicoreRide.gfxLog']` bzw. Hinweis-Text notieren. Bei weiteren Ausfällen Texturen senken (siehe 0.32.1).
 0000000. 0.31.0/0.32.0 am iPad: CPU-ms am See auf Mittel mit vorher (11–12 ms) vergleichen; Schwimmer, Umdrehen, Läufer glaubwürdig? Falls zu teuer: `ZAN_WALK`/Anzahl senken oder `NO_ZANIM`.
 000000. 0.30.0 am iPad: FKK-Strand (gegenüber Captain Hook) und Nordstrand ansehen, Figuren glaubwürdig? Schweben/versinken? FPS auf Mittel am See. Mögliche Verbesserungen: Handtücher unter Liegenden, mehr Posen/Körper, Gesichter feiner (Kopf hat schon doppelte Texturfläche).
 00000. 0.29.1 am iPad: August-Bebel-Straße Richtung Olbersdorf mit MTB/Gravel rechts zum See abbiegen, Kreisel Pethau „Zum See“ bis Captain Hook; fehlen noch Abzweige? Danach evtl. Parkplatzgassen/Zufahrten am See aus OSM ergänzen (fehlen bewusst).
