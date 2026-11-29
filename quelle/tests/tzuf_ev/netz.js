@@ -1,0 +1,13 @@
+(()=>{ let s=rgBuildWays.toString(); s=s.replace('ST.lines=SRC.length;','window.__RGX={SRC,ATT,PC,EV,byK,ALI}; ST.lines=SRC.length;'); (0,eval)(s.replace(/^function rgBuildWays/,'window.rgBuildWays=function'));
+ GN.rg=null; const R=gnRG(), D=GN.d, A=R.adjW, X=window.__RGX;
+ const rp=(x,z)=>{ let best=null; const C=40, cx=Math.floor(x/C), cz=Math.floor(z/C); for (let a=-1;a<=1;a++) for (let b=-1;b<=1;b++){ const l=D.sh.get(hashKey(cx+a,cz+b)); if (!l) continue; for (let m=0;m<l.length;m+=2){ const E=D.edges[l[m]]; if (E.dup!=null) continue; const i=l[m+1], p=E.P[i], q=E.P[i+1], dx=q.x-p.x, dz=q.z-p.z, ll=dx*dx+dz*dz||1, t=Math.max(0,Math.min(1,((x-p.x)*dx+(z-p.z)*dz)/ll)), d=Math.hypot(x-p.x-dx*t,z-p.z-dz*t); if (!best||d<best.d) best={d,w:E.w||6.5,k:E.k}; } } return best; };
+ const dead=[]; let near6=0; R.nodes.forEach((n,i)=>{ if (n.road || A[i].length!==1) return; const pr=rp(n.x,n.z); if (!pr) return; const o=pr.d-pr.w/2; if (o<0.3) dead.push(i); else if (o<=6) near6++; });
+ const desc=r=>!r?'-':r.node!=null?'n'+r.node:'att k'+r.att.k+' node'+r.att.node;
+ const ex=dead.slice(0,12).map(i=>{ const pcs=X.PC.filter(p=>p.ra===i||p.rb===i); const L=pcs[0]&&pcs[0].L; return {i,id:L&&L.id,kind:L&&(L.kind+L.c),br:L&&L.br,on:L&&Array.from(L.on||[]).join(''),pcs:pcs.map(q=>desc(q.a)+'>'+desc(q.b)+' m'+q.xz.length/2)}; });
+ const L=X.SRC.find(l=>l.id===900002831); const zs={on:Array.from(L.on).join(''),na:L.na,nb:L.nb,ev:X.EV[X.SRC.indexOf(L)].map(e=>[e[0],+e[1].toFixed(2),typeof e[4]==='number'?e[4]:'att'+e[4].k+'/'+e[4].node]),pcs:X.PC.filter(p=>p.L===L).map(q=>desc(q.a)+'>'+desc(q.b)+' ra'+q.ra+' rb'+q.rb+' m'+q.xz.length/2)};
+ const n253=A[253].map(k=>{ const E=R.edges[k]; return [k,E.kind+E.c,E.wid,Math.round(E.len)]; });
+ /* über Wege/Nebenstraßen vom Kreisel Richtung Captain Hook (Nordufer, Parkplatz ~2100,-5000) */
+ const dist=new Map([[253,0]]), Q=[253]; let best=1e9; while (Q.length){ const u=Q.shift(); const du=dist.get(u); for (const k of A[u]){ const E=R.edges[k]; const v=E.a===u?E.b:E.a; const dv=du+E.len; if (dist.has(v)||dv>1500) continue; dist.set(v,dv); Q.push(v); const q=R.nodes[v]; best=Math.min(best,Math.hypot(q.x-2200,q.z+4990)); } }
+ const abs=Object.values(R.split).flat().concat([48]).filter(k=>R.edges[k]&&/August-Bebel/.test(R.edges[k].nm||'')); const abN=new Set(); abs.forEach(k=>{ const E=R.edges[k]; [E.a,E.b].forEach(n=>A[n].forEach(j=>{ if (R.edges[j].kind!=='r') abN.add(j); })); });
+ const ABW=[...abN].map(j=>{ const E=R.edges[j]; return E.kind+E.c+':'+(E.wid||''); });
+ return {stat:R.stat,dead:dead.length,near6,ex,zs,n253,reachCH:Math.round(best),abW:ABW.length,ABW}; })()

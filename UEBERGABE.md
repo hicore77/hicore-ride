@@ -1,6 +1,6 @@
 # Hicore Ride: Übergabe (aktueller Stand)
 
-Stand: 29.11.2026. Online (main): **0.28.0** (Texturatlas, PR 1 gemergt). Fertig, aber noch nicht gemergt: **0.29.0** (Blätter-Nahdetail: Higgsfield-Zweigfotos für alle Baumarten, PR 2). Merge entscheidet Heiko; der Auto-Modus blockiert Pushes auf main.
+Stand: 29.11.2026. Online (main): **0.29.0** (Blätter-Nahdetail). Fertig im PR: **0.29.1** (Zufahrten: Wege ans Straßennetz angebunden, Olbersdorfer See erreichbar).
 Diese Datei ist bewusst kurz und enthält nur, was ein neuer Thread zum Weiterarbeiten braucht.
 Alles Ältere (Entscheidungsgeschichte, frühere Versionen, Hardware-Details, Asset-Herkunft) steht in **`docs/ARCHIV.md`**. Nur bei Bedarf gezielt darin suchen (`grep`), nicht ganz lesen.
 
@@ -100,9 +100,9 @@ rm -rf webgpu-spiel/data webgpu-spiel/props && cp -r quelle/gpu/data quelle/gpu/
 
 | Version | Inhalt |
 |---|---|
-| **0.29.0** | **Blätter-Nahdetail: alle Baumarten (Buche, Eiche, Birke, Ahorn, Linde, Esche, Obstbäume, Büsche, Kiefer, Fichte) mit Higgsfield-Zweigfotos als Blattkarten (1024 px), Detail nimmt über Mipmaps stufenlos ab** |
+| **0.29.1** | **Zufahrten: Wegenden auf der Fahrbahn, Brücken, echte Schleifen (Zum See am Kreisel Pethau) werden ans Straßennetz angebunden; lose Wegenden auf Straßen 725 → 3** |
+| 0.29.0 | Blätter-Nahdetail: alle Baumarten (Buche, Eiche, Birke, Ahorn, Linde, Esche, Obstbäume, Büsche, Kiefer, Fichte) mit Higgsfield-Zweigfotos als Blattkarten (1024 px), Detail nimmt über Mipmaps stufenlos ab |
 | 0.28.0 | Texturatlas und Bündeln: OSM-Objekte je Zelle als ein BatchedMesh mit Atlas, Schmetterlinge 1 statt ca. 64 Zeichenaufrufe, Schilder-Atlas je Kachel, Ampeln zusammengefasst, Wegbrücken in 4-km-Zellen |
-| 0.27.0 | Zittau: Objekte aus OSM an echten Stellen (Bänke, Wegweiser, Tafeln, Hütten, Hochsitze, Parkplätze, Camping, Strände, Sportplätze), Olbersdorfer See mit Schaufelrad, Muschel, Badegästen; Zufalls-Deko entfernt |
 
 **Kacheln/Rand (0.17.0):** Details (Datenquellen, `rand_auffuellen.py`, `kacheln.py`, `KC`/`kcTick`/`kcReady`, Felsen, Zäune, Wanderer `HIKE`, Tests `tkc`/`thike`) jetzt in `docs/ARCHIV.md`.
 
@@ -121,6 +121,17 @@ rm -rf webgpu-spiel/data webgpu-spiel/props && cp -r quelle/gpu/data quelle/gpu/
 **Leistung 0.20.0–0.21.0** (Details 0.20.0–0.20.2 in `docs/ARCHIV.md`): Kachelwald gebündelt (`GT.w`, `OLD_GTW`), Baumschatten nur nah (`OLD_TREESH`), HUD sparsam (`OLD_HUD`), Leistungstest per Tipp auf FPS-Anzeige (`LTEST`), Messung `tests/tgpuperf.js`. iPad-Lesart: Chrome hängt an Pixeln, Bluefy an den Bäumen.
 **Drivo 0.25.1–0.25.5:** Details (Bluefy-optionalServices als Text, Elite-Widerstand `[0x01, g*10+10]` auf 347b0010, Kadenz aus 0015 Byte 3, `bt-test.html`, Schalter `OLD_BTOPT`, `NO_ELITESLOPE`, `OLD_ELICAD`) jetzt in `docs/ARCHIV.md`.
 
+**0.29.1 Zufahrten zum See** (Heiko 29.11. 14:02/14:24, iPad: an der August-Bebel-Straße kein Abzweig nach rechts zum See, egal ob Gravel oder MTB; am Kreisel Pethau fehlt die Zufahrt „Zum See“ zum Captain Hook, Autos drehen dort um)
+- Befund: Daten fast vollständig. OSM-Abgleich (Overpass in der Sandbox, Skript lief nur dort): von 1.085 km Straßen der Kartenfläche fehlen in `side2.bin`/`zg_net.json` nur ca. 100 km `service` (55 km driveway, 31 km parking_aisle, 11 km private Zufahrten), echte Straßen < 1 km. Wege (`ways.bin`) am See: 19 von ca. 540 fehlen (meist kurz/privat), Gehwege (`footway=sidewalk`) bewusst weggelassen. Ursache war die Anbindung in `rgBuildWays`:
+  1. Endet ein Weg genau auf der Fahrbahn und hat dort zusätzlich einen Wege-Knoten (Einmündung/Kreuzung eines anderen Wegs), entstand ein Stück unter 0,5 m, das in Schritt 7 wegfiel; das Wegende blieb lose (ganze Welt 602 Fälle). Jetzt werden beide Knoten zusammengelegt (`ALI`, `ST.merged`).
+  2. Brücken (`fl&8`, v. a. Nebenstraßen über Mandau/Gräben) wurden nie angebunden, jetzt an ihren Enden.
+  3. Schleifen (`E.a===E.b`) wurden nie geteilt. „Zum See“ ist im Netz eine 83-m-Schleife am Kreisel Pethau (Hin- und Rückweg getrennt), daran hing die ganze Zufahrt zum Captain Hook. Schleifen ab 40 m werden jetzt wie andere Straßen geteilt; kürzere und Anbindungen am Kreisel gehen auf den nächsten Straßenknoten bis 15 m (`rbNode`), sonst wie bisher nicht.
+  4. Lose Wegenden bis 6 m neben der Fahrbahn (z. B. nach weggelassenem Gehweg) werden angebunden (`NREF`, `ST.snap`, 86 Stellen).
+- Ergebnis: lose Wegenden auf Straßen 725 → 3, August-Bebel-Straße bietet zwischen Zittau und Olbersdorf 6 Abzweige rechts zum See (Pfad, Feldwege, Fußweg), Kreisel Pethau „Zum See“ links, von dort bis zum Parkplatz am Captain Hook. Alles alt: `window.OLD_ZUF`.
+- Bewusst unverändert: Sackgassen ohne Weiterführung werden weiter nicht angeboten (`gOfferable`), Rennrad nur Asphalt (`okS`).
+- Test `tests/tzuf.js` (lädt Zittau mit `BK`=mtb, `SP` Startpunkt, führt `EVF`-Dateien aus, keine Bilder). Abfragen: `tests/tzuf_ev/netz.js` (lose Wegenden auf der Fahrbahn zählen, Kreisel Pethau, August-Bebel-Straße), `tests/tzuf_ev/abzweige.js` (angebotene Abzweige entlang `NET.cur` über `gMakePend`, `MAXD`). Beispiel: `SP='{"x":3480,"z":-4610,"n":"T"}' EVF=tzuf_ev/abzweige.js node tzuf.js`. `tturn`/`tjump` 1073/1073 ok, Fehler 0; `terr2` none.
+- Offen: Am Kreisel Pethau stehen viele Fußwege und zweimal „Zum See“ (beide Hälften der Schleife) zur Wahl; die Autos drehen dort wegen der Schleife um (Verkehr nicht angefasst).
+
 **0.29.0 Blätter-Nahdetail** (Heiko 27.11. 22:11–22:16: nah fast Blattadern, weiter weg nur Blattform, in 20–50 m nur Grün; Übergänge dürfen nicht springen; Higgsfield-Zweigbilder nutzen)
 - Befund: In Higgsfield lagen seit 21./22.11. ungenutzt ein Buchenzweig, ein Kiefernzweig und zwei ganze Bäume (Buche, Fichte, nur als Bild). Genutzt waren nur die Rindenfotos (`texjpg/eiche|birke|buche|kiefer.jpg`). Blattkarten waren bisher gezeichnet (`leafClusterTexture`, 512 px, Deckung ca. 0,2). Higgsfield-3D-Bäume wurden schon in 0.9.8 getestet und verworfen (`?baum3d=1`).
 - Weg: kein zusätzliches Nahmodell, sondern bessere Blattkarten. Das Detail nimmt über die Mipmaps stufenlos ab (Blattadern → Blattform → Grün), also gibt es keine neue Stufe, die umspringen kann, und keine zusätzlichen Dreiecke (Bluefy hängt an den Bäumen). Fernkrone und Bild-Bäume (`impAtlas`) werden aus denselben Materialien gerendert und passen dadurch automatisch.
@@ -137,13 +148,7 @@ rm -rf webgpu-spiel/data webgpu-spiel/props && cp -r quelle/gpu/data quelle/gpu/
 - Messung (Cloud, WebGL/SwiftShader, Stufe Mittel; CPU-Zeiten nur als Verhältnis brauchbar): See 311 → 179 Zeichenaufrufe, CPU render 9,8 → 8,2 ms; Jonsdorf-Start 544 → 426, 14,1 → 12,7 ms; Cortina-Start 189 → 116, 7,2 → 6,4 ms. Texturen (Schätzung aller Szenentexturen): See +7 MB (Atlas, dafür Einzeltexturen nicht mehr hochgeladen), Jonsdorf +3 MB (Schilder), Cortina +0,6 MB. Bilder vorschau/280_* (Wegweiser vorher/nachher gleich). Am iPad ungeprüft: FPS/CPU, BatchedMesh in Bluefy-WebGPU (falls Fehler: Schalter oben).
 - Weitere Kandidaten, nicht gemacht: Haus-Dachtexturen kacheln (Atlas bräuchte Shader-Umbruch, ca. 2 Aufrufe je Kachel Ersparnis), Fahrer/Rad (ca. 20 Aufrufe nah), Schmalspurbahn-Abschnitte (bis 32 am See), Wolken-Sprites (25).
 
-**0.27.0 Zittau originalgetreu: OSM-Objekte, Olbersdorfer See** (Heiko 27.11. 21:52–21:58, Sprachnachrichten)
-- Daten: `quelle/werkzeuge/osm_objekte.py` (Sandbox, `holen` per Overpass mit User-Agent, `packen`) → `quelle/zg2/osm_obj.json` (p = Punkte je Art [x,z,dir,name], a = Flächen [art,[x,z..],name,surface,parking], l = Linien). build_gpu hängt sie als `window.ZGOBJ` an `data/zittau.js`. 9.245 Punkte (u. a. 1.452 Bänke, 697 Wegweiser, 411 Tafeln, 212 Schutzhütten, 164 Hochsitze), 824 Parkplätze, 37 Strände, 9 Campingplätze, Sportplätze.
-- Spiel (Block „0.27.0“ nach `buildZgLakes`): `ZO`, `zoInit` (250-m-Zellen, `window.ZGOBJN`), `zoStep` (baut alle 0,4 s höchstens eine Zelle um `_camFix`/Kamera; Ebenen dec 1.600 m, obj 400, big 560, bath 330 m, × 0,5 Minimal / 0,7 Niedrig / 1,25 Hoch). Bank → Instanz `bank` zum Weg gedreht, Wegweiser `schild_holz`, Stein `fels_1`, Rest aus Einfachgeometrie (`zoPart`, ein Material mit Eckfarben). Flächen als Decals über `gtMeshH` (`zoDecal`, Sand/Asphalt/Kies, `ZO.wcut` schneidet Sand > 55 m vom Wasser ab, Grasstrände ohne Sand). Gras wird auf Sand/Parkplatz/Sportplatz unterdrückt (`zoBare`).
-- Zufällige Deko in Zittau aus (Bänke, Schilder, Steine, Heuballen, Blumen, Zäune aus `addProps`), alt `OLD_ZGPROPS`. Bäume kamen schon aus dem Luftbild.
-- See: Schaufelrad und Muschel an den OSM-Punkten (Higgsfield `zs_schaufelrad`, `zs_muschel`), OSM-Schutzhütte an der Muschel ausgelassen (`ZO.skip`), Volleyballnetze als Maschen mit Spielern, Parkplätze mit Autos (am See 55 % belegt), SeeCamping mit Wohnwagen/Wohnmobilen/Zelten (50 %) und Leuten, Strand mit bis 42 Badegästen, Schirmen, 11 Schwimmern (kreisen/wippen), Stehenden im Wasser; Naturstrand/FKK-Bereich gegenüber mit liegenden/sitzenden Figuren. Badegäste nur ohne Regen/Schnee/Nacht. Abschaltbar: Einstellungen → Welten → `zgBad`.
-- Higgsfield-Modelle `quelle/props/zs_*.glb` (12 Stück, `PROP_FIX`, nur bei Bedarf geladen). Unbekleidete Figuren (oben ohne, FKK) hat Higgsfield als nsfw abgelehnt, deshalb nur bekleidete Badegäste. 174 Credits verbraucht, Rest 2.697.
-- Test `tests/tzo.js` (V-Kameras, wartet auf Kacheln und ZO-Zellen). Bilder vorschau/270_*.jpg. Nicht geprüft: FPS am iPad am See, Ausrichtung einzelner Figuren, Wirkung abseits des Sees.
+**0.27.0 Zittau originalgetreu (OSM-Objekte, Olbersdorfer See):** Details (`osm_objekte.py`, `ZO`/`zoInit`/`zoStep`, `zgBad`, `OLD_ZGPROPS`, Test `tzo`) jetzt in `docs/ARCHIV.md`.
 
 **0.26.0 Tiere in den Dolomiten:** Details (`buildDoloFauna`, `dlFaunaStep`, `DLF`, Yeti, Töne `dl_*`, `NO_DLFAUNA`) jetzt in `docs/ARCHIV.md`.
 
@@ -183,11 +188,12 @@ rm -rf webgpu-spiel/data webgpu-spiel/props && cp -r quelle/gpu/data quelle/gpu/
 - 0.23.2 am iPad prüfen: Räder im Radkasten, Einlenken beim Überholen und in Kurven, Kreisel-Gegenverkehr.
 - 0.23.1 am iPad prüfen: Speichern in Bluefy (Teilen-Knopf, sonst „An Handy senden“), Dachschnee bei „viel“, Knirschen, Treppen/Wegenden. KI-Gespräch mit Figuren auf dem iPad unzuverlässig.
 - Redmi Note 10 Pro stürzt ab (ruht). Häuserflackern auf „Hoch“ (Chrome iPad) unbestätigt.
-- `tjun` meldet 3 bekannte, unkritische Artefakte.
+- `tjun` meldet 33 Stellen (Stand 0.29.1; 31 davon schon in 0.29.0, 2 neu durch geteilte Schleifen: Knoten 47 Gegenrichtung, Knoten 60 S 139). Alle bekannt und unkritisch; Vergleich immer gegen den Vorstand laufen lassen (`ROOT=<anderer gpu-Ordner> node tjun.js`).
 
 ## 6. Nächste Schritte
 
-0000. 0.29.0 am iPad (nach Merge von PR 2): nah an Bäume heranfahren (Blattadern sichtbar?), wegfahren (Übergang zu Bildbäumen ab ca. 60 m unsichtbar?), FPS auf Mittel.
+00000. 0.29.1 am iPad: August-Bebel-Straße Richtung Olbersdorf mit MTB/Gravel rechts zum See abbiegen, Kreisel Pethau „Zum See“ bis Captain Hook; fehlen noch Abzweige? Danach evtl. Parkplatzgassen/Zufahrten am See aus OSM ergänzen (fehlen bewusst).
+0000. 0.29.0 am iPad: nah an Bäume heranfahren (Blattadern sichtbar?), wegfahren (Übergang zu Bildbäumen ab ca. 60 m unsichtbar?), FPS auf Mittel.
 000. 0.28.0 am iPad: FPS/CPU-Anzeige auf Mittel am See und in Jonsdorf mit 0.27.0-Werten vergleichen (vorher 8,8–10 ms am See), Strand/Camping/Schilder/Ampeln unverändert? Danach Blätter-Nahdetail.
 00. Zittau 0.27.0: Heikos iPad-Urteil (FPS am See auf Mittel, Strand/Camping/Parkplätze, fehlt etwas?). Danach nächster Schritt laut Gedächtnis: Texturatlas, dann Blätter-Nahdetail. Weitere Originaltreue Zittau: Baumarten/Sträucher, Zäune aus OSM (barrier=fence), Spielgeräte genauer.
 0. Dolomiten: Heikos iPad-Urteil zu 0.26.1 abwarten (FPS auf Mittel mit neuem Bach und 9000 Fahrlinienpunkten, Kehren rund genug, noch Gelände auf der Straße an Nebenstraßen?, Bach-Optik, Pedal in Kurven; Zittau: Olbersdorfer See). Dann Texturatlas-Version (Tiere, Kleinobjekte, Fassaden, mit Messung) und Blatt-/Baumbilder aus Higgsfield prüfen. Aus 0.26.0 weiter offen: FPS mit Tieren, Tiere zu klein/groß, Flucht, Glocken-Lautstärke). Offene Tier-Ideen: Kühe mit Glocken auch in Zittau, Kleinobjekte (Heuharfen, Wegweiser Wanderwege, Bänke an Aussichtspunkten), Alpendohlen. Danach 0.25.6–0.25.8-Punkte (FPS auf Mittel, Himmel, Gras, Wald nahe der Straße echt oder Kegel?). Dann weiter Nahdetail nach Entfernung (Blätter/Rinde/Gras/Fassaden: nah Struktur, ab 20–30 m schlicht, weiche Übergänge), Licht/Atmosphäre, Wolken weniger gemalt, Wasser aus der Nähe prüfen; für alle Welten Texturen/Bewuchs gegen freie Alternativen prüfen (vorher/nachher messen). Kapellen; Lärche/Zirbe/Latschen, Alpenblumen; Bäche Boite/Cordevole/Codalonga türkis mit Rauschen; Gipfelnamen.
