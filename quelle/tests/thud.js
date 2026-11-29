@@ -1,10 +1,10 @@
-// 0.24.1 HUD oben Mitte: Bergwertung + Kreuzung + Meldung + FPS gleichzeitig, Bilder iPad quer (1180x820) und Handy (390x844). ROOT=../../webgpu-spiel für den alten Stand, OUT=Ordner, TAG=Dateiname-Zusatz XV=844x390,820x1180 zusätzliche Fenstergrößen
+// 0.24.1 HUD oben Mitte: Bergwertung + Kreuzung + Meldung + FPS gleichzeitig, Bilder iPad quer (1180x820) und Handy (390x844). ROOT=../../webgpu-spiel für den alten Stand, OUT=Ordner, TAG=Dateiname-Zusatz XV=844x390,820x1180 zusätzliche Fenstergrößen, MORE=1 Bild mit aufgeklapptem ⋯, BOTS=3 mit Bots (Fahrerliste)
 const {chromium}=require('playwright'); const serve=require('./serve');
 (async()=>{ const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']}); const ctx=await b.newContext({viewport:{width:1180,height:820}}); await serve(ctx);
  const OUT=process.env.OUT||'.', TAG=process.env.TAG||'neu'; const errs=[];
  const g=await ctx.newPage(); g.on('pageerror',e=>errs.push(e.message));
  await g.goto('http://127.0.0.1:8765/index.html?gl=1'); await g.waitForFunction(()=>window.glbRiderReady,null,{timeout:800000});
- await g.evaluate(()=>{ selWorld='zittau'; $('bots').value='0'; ATMO.wx='sonne'; ATMO.sn='keine'; ATMO.tod='mittag'; ATMO.apply(); BIKE='road'; $('bSim').click(); });
+ await g.evaluate((nb)=>{ selWorld='zittau'; $('bots').value=nb; ATMO.wx='sonne'; ATMO.sn='keine'; ATMO.tod='mittag'; ATMO.apply(); BIKE='road'; $('bSim').click(); }, process.env.BOTS||'0');
  await g.waitForFunction(()=>S.running,null,{timeout:1200000});
  const info=await g.evaluate(()=>{ $('simW').value=0; meP.v=0; TRAFFIC.nextT=1e9; const d0=S.dist; let j=null;
    for (let d=d0+30; d<d0+L-200; d+=3){ S.dist=d; gNetStep(); const P=NET.pend; if (P && P.ah>20 && P.ah<34 && P.opts.length>=2){ j={ah:P.ah, minor:!!P.minor}; break; } }
@@ -20,4 +20,5 @@ const {chromium}=require('playwright'); const serve=require('./serve');
  console.log('handy', JSON.stringify(await box()));
  await g.screenshot({path:OUT+'/hud_handy_'+TAG+'.jpg', quality:85, timeout:300000});
  for (const v of (process.env.XV||'').split(',').filter(Boolean)){ const [w,h]=v.split('x').map(Number); await g.setViewportSize({width:w,height:h}); await g.waitForTimeout(400); console.log(v, JSON.stringify(await box())); await g.screenshot({path:OUT+'/hud_'+v+'_'+TAG+'.jpg', quality:85, timeout:300000}); }
+ if (process.env.MORE){ await g.setViewportSize({width:1180,height:820}); await g.evaluate(()=>{ const b=$('bMore'); if (b) b.click(); }); await g.waitForTimeout(400); await g.screenshot({path:OUT+'/hud_more_'+TAG+'.jpg', quality:85, timeout:300000}); }
  console.log('Fehler:', errs.length?errs:'none'); await b.close(); })();
