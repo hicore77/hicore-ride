@@ -2,11 +2,11 @@
 // 1) künstlicher Kontextverlust (WEBGL_lose_context) -> automatischer Neustart, 2) Knopf „⟳ Grafik“, 3) stehende Bildschleife (requestAnimationFrame abgeklemmt).
 // Prüft je Schritt: Fahrzeit/Strecke/HUD laufen weiter, Bild danach wieder da. Bilder nach OUT (a_vorher, b_nach_verlust, c_nach_knopf, d_nach_stall).
 const {chromium}=require('playwright'); const serve=require('./serve');
-(async()=>{ const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']});
+(async()=>{ const WG=!!process.env.WG; const b=await chromium.launch({args:WG?['--enable-unsafe-webgpu','--use-webgpu-adapter=swiftshader','--enable-features=Vulkan']:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']});
  const ctx=await b.newContext({viewport:{width:+(process.env.VW||800),height:+(process.env.VH||450)}}); await serve(ctx); const p=await ctx.newPage(); const errs=[];
- p.on('pageerror',e=>errs.push('PE '+(e.stack||e.message).slice(0,400))); p.on('console',m=>{ const t=m.text(); if (/Grafik|gfx|Nachbearbeitung|warm/.test(t)) console.log('  [log]', t.slice(0,200)); if (m.type()==='error') errs.push('E '+t.slice(0,300)); });
+ p.on('pageerror',e=>{ errs.push('PE '+(e.stack||e.message).slice(0,400)); console.log('PE', (e.stack||e.message).slice(0,300)); }); p.on('console',m=>{ const t=m.text(); if (/Grafik|gfx|Nachbearbeitung|warm|GPU/.test(t)) console.log('  [log]', t.slice(0,200)); if (m.type()==='error') errs.push('E '+t.slice(0,300)); });
  if (process.env.PRE) await p.addInitScript(process.env.PRE);
- await p.goto('http://127.0.0.1:8765/index.html?gl=1'+(process.env.QS||'')); await p.waitForFunction(()=>window.glbRiderReady,null,{timeout:800000});
+ await p.goto('http://127.0.0.1:8765/index.html?'+(WG?'wg=1':'gl=1')+(process.env.QS||'')); await p.waitForFunction(()=>window.glbRiderReady,null,{timeout:800000});
  await p.evaluate(()=>{ selWorld='zittau'; $('bots').value='0'; BIKE='road'; ATMO.wx='sonne'; ATMO.sn='keine'; ATMO.tod='mittag'; ATMO.apply(); $('bSim').click(); }); await p.waitForFunction(()=>S.running,null,{timeout:1500000});
  const out=process.env.OUT||'/tmp/tgfx'; require('fs').mkdirSync(out,{recursive:true}); await p.evaluate(()=>{ TRAFFIC.nextT=1e9; $('simW').value=250; });
  const [x,z,h,lx,lz]=JSON.parse(process.env.V0||'[2453,-4700,5,2480,-4675]'); if (process.env.STOP1) process.env.__s='1';
@@ -29,8 +29,9 @@ const {chromium}=require('playwright'); const serve=require('./serve');
  if (process.env.STOPMEM){ await shot('m'); await p.evaluate(()=>{ const x=40,z=730; window._camFix=[x,terrainH(x,z)+4,z,76,terrainH(76,769)+8,769]; }); try{ await p.evaluate(()=>kcWait([{x:40,z:730}],700,240000)); }catch(e){} await frames(15); await shot('kirche_oybin'); await b.close(); return; }
  await shot('a_vorher'); if (process.env.CTRL){ await p.waitForTimeout(+process.env.CTRL); } let s0=await st(); await p.waitForTimeout(5000); const s0b=await st(); console.log('vorher', JSON.stringify(s0), 'Bilder in 5 s', s0b.frc-s0.frc, 'fN', s0b.fN-s0.fN); s0=s0b;
  await shcmp('vorher');
+ if (!process.env.ONLYERR){
  // 1) Kontextverlust
- await p.evaluate(()=>{ renderer.backend.gl.getExtension('WEBGL_lose_context').loseContext(); });
+ if (WG) await p.evaluate(()=>$('bGfx').click()); else await p.evaluate(()=>{ renderer.backend.gl.getExtension('WEBGL_lose_context').loseContext(); });
  await p.waitForTimeout(3000); console.log('3 s nach Verlust', JSON.stringify(await st()));
  await waitRestart(s0.n); let s1=await st(); console.log('nach Neustart', JSON.stringify(s1), 'Fahrzeit +', (s1.t-s0.t).toFixed(1), 's, Strecke +', s1.odo-s0.odo, 'm');
  await frames(10); await shot('b_nach_verlust'); await shcmp('nach Verlust');
@@ -41,6 +42,11 @@ const {chromium}=require('playwright'); const serve=require('./serve');
  await p.waitForTimeout(11000); s1=await st(); console.log('11 s ohne Bildschleife', JSON.stringify(s1), 'Fahrzeit +', (s1.t-s0.t).toFixed(1));
  await p.evaluate(()=>{ window.requestAnimationFrame=window.__raf.bind(window); }); await waitRestart(s0.n); await frames(10); await shot('d_nach_stall');
  const s2=await st(); await p.waitForTimeout(5000); const s3=await st(); console.log('nach Stall', JSON.stringify(s3), 'Bilder in 5 s', s3.frc-s2.frc, 'fN', s3.fN-s2.fN, 'wN', s3.wN-s2.wN, 'Fahrzeit +', (s3.t-s2.t).toFixed(1));
+ }
+ if (process.env.ERRT){ const n0=await p.evaluate(()=>GFXR.n); await p.evaluate(()=>$('bGfx').click()); await waitRestart(n0); await p.evaluate(()=>renderer.onError({api:'WebGPU',type:'GPUOutOfMemoryError',message:'Testfehler'}));
+   const tq=Date.now(); await p.waitForFunction(()=>GFXR.log.some(x=>/hochgeladen/.test(x)),null,{timeout:600000,polling:500}); console.log('Texturen neu nach', ((Date.now()-tq)/1000).toFixed(0),'s'); console.log('nach Testfehler', JSON.stringify(await p.evaluate(()=>GFXR.log.slice(-3))));
+   await p.evaluate(()=>renderer.onError({api:'WebGPU',type:'GPUOutOfMemoryError',message:'Testfehler 2'})); await p.waitForFunction(n=>GFXR.n>n+1 && !GFXR.busy, n0, {timeout:900000,polling:1000}); await frames(10); await shot('f_nach_retry');
+   console.log('nach Retry', JSON.stringify(await p.evaluate(()=>GFXR.log.slice(-4)))); }
  await shot('e_ende'); console.log('ende', JSON.stringify(await st()));
  console.log('Protokoll', JSON.stringify(await p.evaluate(()=>GFXR.log)));
  console.log(errs.length?errs.slice(0,30).join('\n'):'Fehler: none'); await b.close(); })();

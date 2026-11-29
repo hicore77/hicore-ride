@@ -5088,7 +5088,12 @@ function zwInit(){ const R=window.LCD; if (ZW.wd===WORLD && ZW.lcd===R && ZW.gd=
   const WS=new Map(); let nWS=0; if (!window.OLD_ZWWAY && WAYS_ON){ const WY=waysData(); const wet=(x,z)=>{ const i=Math.floor((x-R.x0)/c), j=Math.floor((z-R.z0)/c); for (let a=-1;a<=1;a++) for (let b=-1;b<=1;b++){ const X=i+a, Z=j+b; if (X>=0&&Z>=0&&X<W&&Z<H && !isNaN(lvl[Z*W+X])) return true; } return false; };
     if (WY) for (const Wy of WY){ if (Wy.fl&24) continue; const P=Wy.P, hw=Math.max(0.6,Math.min(2.5,(Wy.w||2)/2)); for (let j=0;j+3<P.length;j+=2){ const ax=P[j], az=P[j+1], bx=P[j+2], bz=P[j+3], l=Math.hypot(bx-ax,bz-az), m=Math.max(1,Math.ceil(l/8)); let hit=false; for (let t=0;t<=m && !hit;t++) hit=wet(ax+(bx-ax)*t/m, az+(bz-az)*t/m); if (!hit) continue;
       nWS++; for (let t=0;t<=m;t++){ const k=Math.floor((ax+(bx-ax)*t/m)/20)+','+Math.floor((az+(bz-az)*t/m)/20); let L=WS.get(k); if (!L) WS.set(k,L=[]); if (L[L.length-1]!==hw || L[L.length-5]!==ax || L[L.length-4]!==az) L.push(ax,az,bx,bz,hw); } } } }
-  Object.assign(ZW,{on:true, W, H, c, x0:R.x0, z0:R.z0, lab, lvl, dep, near, ex, nL, nR, ws:WS}); window.ZGLAKES={lakes:nL, rivers:nR, waySeg:nWS}; return true; }
+  /* 0.34.3 (Heiko 29.11.: Seeufer bis ca. 70° steil, „40 Grad reichen“): vorzeichenbehafteter Uferabstand je Zelle (Wasser negativ, Land positiv bis 5 Zellen) und Spiegelhöhe bis 6 Zellen ins Land, für zwSD */
+  const SF=new Float32Array(W*H), LX=new Float32Array(lvl), ld=new Uint8Array(W*H); { let fr=[]; for (let k=0;k<W*H;k++) if (lab[k]>=0){ const x=k%W, z=(k/W)|0; for (const [dx,dz] of N4){ const X=x+dx, Z=z+dz; if (X<0||Z<0||X>=W||Z>=H) continue; const q=Z*W+X; if (lab[q]<0 && !ld[q]){ ld[q]=1; fr.push(q); } } }
+    for (let d=2; d<=5 && fr.length; d++){ const nf=[]; fr.forEach(k=>{ const x=k%W, z=(k/W)|0; for (const [dx,dz] of N4){ const X=x+dx, Z=z+dz; if (X<0||Z<0||X>=W||Z>=H) continue; const q=Z*W+X; if (lab[q]<0 && !ld[q]){ ld[q]=d; nf.push(q); } } }); fr=nf; }
+    for (let k=0;k<W*H;k++) SF[k]=lab[k]>=0 ? -(dep[k]-0.5)*c : ld[k] ? (ld[k]-0.5)*c : 5.5*c;
+    for (let pass=0;pass<6;pass++){ const add=[]; for (let k=0;k<W*H;k++){ if (!isNaN(LX[k])) continue; const x=k%W, z=(k/W)|0; let m=1e9; for (let dz=-1;dz<=1;dz++) for (let dx=-1;dx<=1;dx++){ const X=x+dx, Z=z+dz; if (X<0||Z<0||X>=W||Z>=H) continue; const v=LX[Z*W+X]; if (!isNaN(v) && v<m) m=v; } if (m<1e9) add.push(k,m); } for (let i=0;i<add.length;i+=2) LX[add[i]]=add[i+1]; } }
+  Object.assign(ZW,{on:true, W, H, c, x0:R.x0, z0:R.z0, lab, lvl, dep, near, ex, nL, nR, ws:WS, sf:SF, lx:LX}); window.ZGLAKES={lakes:nL, rivers:nR, waySeg:nWS}; return true; }
 /* 0.30.1: Abstand zum Rand des nächsten Wegs in Wassernähe (m), 1e9 = keiner im Umkreis von ca. 20 m */
 function zwWayD(x,z){ const WS=ZW.ws; if (!WS || !WS.size) return 1e9; const cx=Math.floor(x/20), cz=Math.floor(z/20); let best=1e9;
   for (let a=-1;a<=1;a++) for (let b=-1;b<=1;b++){ const l=WS.get((cx+a)+','+(cz+b)); if (!l) continue; for (let i=0;i<l.length;i+=5){ const ax=l[i], az=l[i+1], dx=l[i+2]-ax, dz=l[i+3]-az, ll=dx*dx+dz*dz||1, t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/ll)), d=Math.hypot(x-ax-dx*t,z-az-dz*t)-l[i+4]; if (d<best) best=d; } }
@@ -5102,7 +5107,17 @@ function zwAt(x,z){ const gx=(x-ZW.x0)/ZW.c-0.5, gz=(z-ZW.z0)/ZW.c-0.5, ix=Math.
   const L=ZW.lvl; if (isNaN(L[k])||isNaN(L[k+1])||isNaN(L[k+W])||isNaN(L[k+W+1])) return null; const wa=[ZW.lab[k]>=0?1:0, ZW.lab[k+1]>=0?1:0, ZW.lab[k+W]>=0?1:0, ZW.lab[k+W+1]>=0?1:0]; if (!(wa[0]||wa[1]||wa[2]||wa[3])) return null;
   const w00=(1-fx)*(1-fz), w10=fx*(1-fz), w01=(1-fx)*fz, w11=fx*fz, D=ZW.dep;
   return {wf:wa[0]*w00+wa[1]*w10+wa[2]*w01+wa[3]*w11, L:L[k]*w00+L[k+1]*w10+L[k+W]*w01+L[k+W+1]*w11, d:D[k]*w00+D[k+1]*w10+D[k+W]*w01+D[k+W+1]*w11}; }
-function zwH(x,z,h){ const q=zwAt(x,z); if (!q) return h; const n=gnNear(x,z,30), rd=smooth01(((n.k>=0?n.d-(n.w||6)/2:30)-6)/12); if (rd<=0) return h;
+/* 0.34.3: Uferabstand s (m, Wasser negativ) und Spiegel L an (x,z), bilinear; null = weit weg vom Wasser */
+function zwSD(x,z){ if (!ZW.sf) return null; const gx=(x-ZW.x0)/ZW.c-0.5, gz=(z-ZW.z0)/ZW.c-0.5, ix=Math.floor(gx), iz=Math.floor(gz); if (ix<0||iz<0||ix>=ZW.W-1||iz>=ZW.H-1) return null; const W=ZW.W, k=iz*W+ix, X=ZW.lx, F=ZW.sf;
+  if (isNaN(X[k])||isNaN(X[k+1])||isNaN(X[k+W])||isNaN(X[k+W+1])) return null; const fx=gx-ix, fz=gz-iz, w00=(1-fx)*(1-fz), w10=fx*(1-fz), w01=(1-fx)*fz, w11=fx*fz;
+  return {s:F[k]*w00+F[k+1]*w10+F[k+W]*w01+F[k+W+1]*w11, L:X[k]*w00+X[k+1]*w10+X[k+W]*w01+X[k+W+1]*w11}; }
+/* Uferform: Land höchstens ca. 32° (0,62 m je m) zum Wasser hin (gemessen danach max. 43° statt 75°), unter Wasser flacher, bis 3,5 m Tiefe; ab 28 m vom Ufer ausgeblendet. Straßen wie bisher ausgenommen. Alt: window.OLD_ZWSOFT */
+function zwHsoft(x,z,h){ const g=zwSD(x,z); if (!g) return h; const s=g.s, L=g.L; if (s>42) return h; const n=gnNear(x,z,30), rd=smooth01(((n.k>=0?n.d-(n.w||6)/2:30)-6)/12); if (rd<=0) return h;
+  let t; const SL=window.ZW_SLOPE||0.62; if (s<0) t=L-Math.min(3.5, 0.06-s*SL*0.7); else { const hi=L+0.15+s*SL, lo=L+0.06+s*0.04; t=Math.max(lo,Math.min(h,hi)); t=h+(t-h)*(1-smooth01((s-28)/14)); }
+  let hr=h+(t-h)*rd;
+  if (ZW.ws && hr<L+0.45){ const wd=zwWayD(x,z); if (wd<12){ const f=1-smooth01((wd-4)/8); hr+=(L+0.45-hr)*f; } }   /* Uferdamm unter Wegen wie 0.32.3 */
+  return hr; }
+function zwH(x,z,h){ if (!window.OLD_ZWSOFT && ZW.sf) return zwHsoft(x,z,h); const q=zwAt(x,z); if (!q) return h; const n=gnNear(x,z,30), rd=smooth01(((n.k>=0?n.d-(n.w||6)/2:30)-6)/12); if (rd<=0) return h;
   const T=q.L+0.6-2.0*q.wf-q.wf*q.wf*Math.min(4,0.45*q.d), s=smooth01((q.wf-0.3)/0.3), h1=Math.max(h,T)*(1-s)+Math.min(h,T)*s; let hr=h+(h1-h)*rd;
   /* 0.30.1 (Heiko 29.11.: Weg führt durchs Wasser): Uferwege liegen oft am Rand der 10-m-Wasserzellen und wurden mit der Seemulde abgesenkt. Unter Wegen bleibt das Gelände jetzt
      mindestens 0,45 m über dem Spiegel (voll bis 4 m neben dem Wegrand, bis 12 m ausgeblendet), wie ein flacher Uferdamm. Brücken ausgenommen. Alt: window.OLD_ZWWAY */
@@ -14366,7 +14381,9 @@ try{ document.getElementById('fps').addEventListener('click',()=>{ LTEST.run(); 
    Automatik aus: window.NO_GFXAUTO. Protokoll: localStorage hicoreRide.gfxLog */
 var GFXR={busy:false, n:0, rerr:0, lastF:0, wdN:0, auto:[], log:[]};
 function gfxLog(t){ const e=new Date().toLocaleTimeString()+' '+t; GFXR.log.push(e); console.warn('Grafik:',t); try{ const a=JSON.parse(localStorage.getItem('hicoreRide.gfxLog')||'[]'); a.push(e); localStorage.setItem('hicoreRide.gfxLog',JSON.stringify(a.slice(-12))); }catch(_){} }
-function gfxHook(r){ const o=r.onDeviceLost; r.onDeviceLost=function(info){ try{ o.call(r,info); }catch(e){} if (!r._gfxOld) gfxLost((info&&info.api||'')+' '+(info&&(info.message||info.reason)||'')); }; }
+function gfxHook(r){ const o=r.onDeviceLost; r.onDeviceLost=function(info){ try{ o.call(r,info); }catch(e){} if (!r._gfxOld) gfxLost((info&&info.api||'')+' '+(info&&(info.message||info.reason)||'')); };
+  /* 0.34.2: GPU-Fehler zählen (Heiko 29.11. 21:45: nach „⟳ Grafik“ teils schwarze Straße/Häuser = Texturen angelegt, aber nicht befüllt, vermutlich Speicher beim Hochladen) */
+  const oe=r.onError; r.onError=function(info){ try{ oe.call(r,info); }catch(e){} if (r._gfxOld) return; GFXR.errN=(GFXR.errN||0)+1; if (GFXR.errN<=3) gfxLog('GPU-Fehler: '+(info&&info.type||'')+' '+String(info&&info.message||'').slice(0,120)); try{ gfxErrSeen(); }catch(e){} }; }
 function gfxLost(why){ if (GFXR.busy || GFXR.pend) return; gfxLog('verloren: '+why); try{ STG('GPU verloren: '+why); }catch(e){}
   const now=performance.now(); GFXR.auto=GFXR.auto.filter(t=>now-t<180000);
   if (window.NO_GFXAUTO || GFXR.auto.length>=3){ try{ toast('Grafik ausgefallen – unten auf „⟳ Grafik“ tippen'+(GFXR.auto.length>=3?' (oft hintereinander: Grafikstufe senken)':'')); }catch(e){} return; }
@@ -14378,7 +14395,9 @@ async function gfxRestart(why){ if (GFXR.busy || !window.GPU_MODE || !renderer) 
   GPU_READY=false; old._gfxOld=true;
   try{ if (POST.pipe && POST.pipe.dispose) POST.pipe.dispose(); }catch(e){} POST.pipe=undefined;
   /* altes Gerät freigeben: beim Neustart von Hand sonst doppelter Grafikspeicher */
-  try{ const bk=old.backend; if (bk && bk.device) bk.device.destroy(); else if (bk && bk.gl && !bk.gl.isContextLost()){ const x=bk.gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); } }catch(e){ console.warn('gfx alt',e); }
+  let oldLost=null; try{ const bk=old.backend; if (bk && bk.device){ oldLost=bk.device.lost; bk.device.destroy(); } else if (bk && bk.gl && !bk.gl.isContextLost()){ const x=bk.gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); } }catch(e){ console.warn('gfx alt',e); }
+  /* 0.34.2: erst warten, bis das alte Gerät wirklich weg ist und der Speicher frei wird, dann das neue anlegen (sonst beide gleichzeitig im Speicher) */
+  try{ if (oldLost) await Promise.race([oldLost, new Promise(r=>setTimeout(r,2000))]); }catch(e){} await new Promise(r=>setTimeout(r, why==='retry'?3000:+(window.GFX_PAUSEMS||1200)));
   old._isDeviceLost=true;
   try{
     const nc=document.createElement('canvas'); nc.id=oc.id; nc.className=oc.className; if (oc.getAttribute('style')) nc.setAttribute('style',oc.getAttribute('style'));
@@ -14394,16 +14413,27 @@ async function gfxRestart(why){ if (GFXR.busy || !window.GPU_MODE || !renderer) 
     try{ if (scene.environment && PBR.env && PBR.def!==undefined) pbrEnv(PBR.def); }catch(e){ console.warn('gfx env',e); }
     try{ if (_bikeEnv){ const o=_bikeEnv; _bikeEnv=null; const n=bikeEnv(); scene.traverse(x=>{ const ms=x.material?(Array.isArray(x.material)?x.material:[x.material]):[]; ms.forEach(m=>{ if (m.envMap===o){ m.envMap=n; m.needsUpdate=true; } }); }); } }catch(e){ console.warn('gfx radenv',e); }
     if (!window.NO_GFXWARM) try{ await Promise.race([warmShaders(), new Promise(r=>setTimeout(r,+(window.GFX_WARMMS||25000)))]); }catch(e){ console.warn('gfx warm',e); }
-    GPU_READY=true; ok=true; gfxLog('neu gestartet ('+why+', '+((performance.now()-t0)/1000).toFixed(1)+' s, '+window.GPU_BACKEND+', Leinwände '+ncv+')');
+    GFXR.errN=0; GPU_READY=true; ok=true; gfxLog('neu gestartet ('+why+', '+((performance.now()-t0)/1000).toFixed(1)+' s, '+window.GPU_BACKEND+', Leinwände '+ncv+')');
   }catch(e){ gfxLog('Neustart fehlgeschlagen: '+(e&&e.message)); }
-  GFXR.busy=false; GFXR.rerr=0; GFXR.wdN=0; GFXR.lastF=performance.now();
+  GFXR.busy=false; GFXR.rerr=0; GFXR.wdN=0; GFXR.lastF=GFXR.doneT=performance.now();
   try{ toast(ok?'Grafik neu gestartet':'Grafik-Neustart fehlgeschlagen – nochmal „⟳ Grafik“ tippen'); }catch(e){}
+  if (ok) gfxCheck(why);
   return ok; }
+/* 0.34.2: nach dem Neustart 8 s lang auf GPU-Fehler achten (alles wird beim ersten Bild hochgeladen). Fehler -> erst alle Texturen erneut hochladen, dann noch einmal mit längerer Pause neu starten, danach nur Hinweis */
+function gfxTexAll(){ const seen=new Set(), vis=new Set(); let n=0;
+  const walk=(v,d)=>{ if (!v || typeof v!=='object' || d>3 || vis.has(v)) return; vis.add(v); if (v.isTexture){ if (!v.isRenderTargetTexture && v.image && !seen.has(v)){ seen.add(v); v.needsUpdate=true; n++; } return; }
+    const pr=Object.getPrototypeOf(v); if (pr!==Object.prototype && pr!==Array.prototype) return;   /* nur einfache Objekte/Listen (TSL-Knoten sind Proxys, Durchlaufen erzeugt endlos neue Knoten) */ for (const k in v){ let x; try{ x=v[k]; }catch(e){ continue; } walk(x,d+1); } };
+  scene.traverse(o=>{ const ms=o.material?(Array.isArray(o.material)?o.material:[o.material]):[]; ms.forEach(m=>{ try{ for (const k in m){ const x=m[k]; if (x && x.isTexture) walk(x,0); } if (m.userData && m.userData.fx) walk(m.userData.fx,0); }catch(e){} }); }); return n; }
+function gfxCheck(why){ GFXR.chk={why, until:performance.now()+25000, t:0}; }
+function gfxErrSeen(){ const C=GFXR.chk; if (!C || C.t || GFXR.busy || performance.now()>C.until) return; C.t=setTimeout(()=>{ if (GFXR.busy || GFXR.chk!==C) return; const e=GFXR.errN||0; GFXR.chk=null;
+    if (C.why!=='retry' && C.why!=='tex'){ const n=gfxTexAll(); gfxLog(e+' GPU-Fehler nach Neustart, '+n+' Texturen neu hochgeladen'); try{ toast('Grafik: '+e+' GPU-Fehler, Texturen werden neu geladen …'); }catch(_){} const e1=GFXR.errN;
+      setTimeout(()=>{ if (GFXR.busy) return; if ((GFXR.errN||0)>e1){ gfxLog('weiter Fehler, zweiter Neustart mit Pause'); gfxRestart('retry'); } }, 8000); }
+    else { gfxLog('Grafik nach Neustart unvollständig ('+e+' Fehler)'); try{ toast('Grafik unvollständig – Seite neu laden oder Grafikstufe senken'); }catch(_){} } }, 2500); }
 try{ const b=document.getElementById('bGfx'); if (!window.GPU_MODE) b.style.display='none'; b.onclick=e=>{ e.stopPropagation(); b.blur(); gfxRestart('Knopf'); }; }catch(e){}
 /* Wächter: steht die Bildschleife (kein requestAnimationFrame mehr), rechnet er Fahrt, Aufzeichnung und Trainer-Steuerung 5x pro Sekunde weiter und startet nach 3 s die Grafik neu */
 setInterval(()=>{ try{ const now=performance.now(); if (!builtWorld || window.LOADING || document.hidden || !S.running){ GFXR.lastF=now; GFXR.wdN=0; return; }
   if (!GFXR.busy && renderer && renderer._isDeviceLost && !renderer._gfxOld) gfxLost('Gerät verloren (Prüfung)');
-  if (now-GFXR.lastF>1500){ GFXR.wN=(GFXR.wN||0)+1; frame(now, true); if (++GFXR.wdN%5===0) requestAnimationFrame(frame); if (GFXR.wdN===40 && !GFXR.busy) gfxLost('Bildschleife steht'); } else GFXR.wdN=0; }catch(e){ if (!GFXR.wdE){ GFXR.wdE=1; console.warn('gfx wächter',e); } } }, 200);
+  if (now-GFXR.lastF>1500){ GFXR.wN=(GFXR.wN||0)+1; frame(now, true); if (++GFXR.wdN%5===0) requestAnimationFrame(frame); if (GFXR.wdN===40 && !GFXR.busy && !window.NO_GFXSTALL && now-(GFXR.doneT||0)>30000) gfxLost('Bildschleife steht');   /* 30 s Schonzeit nach einem Neustart (erstes Hochladen dauert) */ } else GFXR.wdN=0; }catch(e){ if (!GFXR.wdE){ GFXR.wdE=1; console.warn('gfx wächter',e); } } }, 200);
 const HUDT={t:0, r:0, v:{}, gc:null}; function hudT(id,v){ v=String(v); if (HUDT.v[id]===v) return; HUDT.v[id]=v; const e=$(id); if (e) e.textContent=v; }
 const FCAP={cap:false, probe:false, ld:0, n:0, t0:0, next:0, off:/[?&]fps=60/.test(location.search)};
 function frame(now, wd){

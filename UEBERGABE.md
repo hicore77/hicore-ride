@@ -1,6 +1,6 @@
 # Hicore Ride: Übergabe (aktueller Stand)
 
-Stand: 29.11.2026. Online (main): **0.35.0** (Dolomiten: Felswände unregelmäßiger, Lärche dichter). Davor 0.34.2 (Blätter liegen am Hang geneigt), 0.34.1 (Knöpfe oben rechts nach unten, Vollbild-Knopf), 0.34.0 (Dolomiten belebt).
+Stand: 29.11.2026. Online (main): **0.35.0** (Dolomiten: Felswände unregelmäßiger, Lärche dichter). Davor 0.34.4 (Grafik-Neustart ohne schwarze Flächen), 0.34.3 (Seeufer höchstens ca. 40° steil), 0.34.2 (Blätter am Hang geneigt), 0.34.0 (Dolomiten belebt).
 Diese Datei ist bewusst kurz und enthält nur, was ein neuer Thread zum Weiterarbeiten braucht.
 Alles Ältere (Entscheidungsgeschichte, frühere Versionen, Hardware-Details, Asset-Herkunft) steht in **`docs/ARCHIV.md`**. Nur bei Bedarf gezielt darin suchen (`grep`), nicht ganz lesen.
 
@@ -101,8 +101,8 @@ rm -rf webgpu-spiel/data webgpu-spiel/props && cp -r quelle/gpu/data quelle/gpu/
 | Version | Inhalt |
 |---|---|
 | **0.35.0** | **Dolomiten: Felswände ohne „Torten“-Schichtung (Höhenmodell-Stufen brechen ab, Schichtfugen im Shader und Panorama geneigt/gewellt/ungleich), Lärche dichter und unregelmäßiger, Fichtenkerne ungleich** |
-| 0.34.2 | Gelandete wehende Blätter legen sich an die Hangneigung (`LEAVES.tilt`, alt `OLD_LEAFTILT`), Test `tleaftilt`; `thang` sucht steile Uferwege am See. |
-| 0.34.1 | Oben rechts frei: ✋ Gesten unten in der Reihe (🎥, ✋, Wenden, Pause, ⋯), 📱/Tasten/⛶ Vollbild im ⋯-Feld, 👁 Anzeige unten links; Minikarte/Profil/Fahrerliste in die Ecke |
+| 0.34.4 | Grafik-Neustart (⟳ Grafik) ohne schwarze Flächen: altes GPU-Gerät erst freigeben lassen, GPU-Fehler zählen, bei Fehlern alle Texturen neu hochladen, notfalls zweiter Neustart mit Pause, sonst Hinweis. Details unter 0.32.1. |
+| 0.34.3 | Seeufer flacher (Heiko: „40 Grad reichen“): neue Uferform `zwHsoft` über Uferabstand `zwSD` (Felder `ZW.sf`/`ZW.lx` aus `zwInit`), Land höchstens 0,62 m/m zum Wasser, unten bis 3,5 m Tiefe, ab 28 m ausgeblendet, Straßen ausgenommen, Uferdamm unter Wegen bleibt. Gemessen (terrainMeshH, ±20 m ums Ufer am Olbersdorfer See): max. 75° → 43°, über 50°: 229 → 0 Punkte; Wege unter Wasser 0. Regler `ZW_SLOPE`, alt `OLD_ZWSOFT`. Test `thang` (HM=m). |
 | 0.34.0 | Dolomiten belebt: Lärche und Zirbe nach Höhe, CAI-Wegweiser, Bänke an Aussichtspunkten, Brunnentröge, Heuharfen, Alpenblumen (Wegrand + Wiesen), Alpendohlen mit Rufen |
 
 **0.35.0 Dolomiten-Felswände unregelmäßiger** (Heiko 29.11. 21:53 nach iPad-Test 0.34.0: Hintergrundberge „zu sehr geschichtet“, „wie Torten“; Bäume verfeinern)
@@ -120,8 +120,6 @@ rm -rf webgpu-spiel/data webgpu-spiel/props && cp -r quelle/gpu/data quelle/gpu/
 - Alpendohlen: der Starenschwarm aus `buildFauna` ist in den Dolomiten ein Trupp von 16 Dohlen (Mittel; Niedrig 10) über 1.750 m, kreist 60–110 m seitlich, segelt meist; Rufe `sfx/dl_dohle.mp3` (Higgsfield Mirelo, 1 Credit) alle 18–48 s. Alt: `OLD_DLDOHLE`.
 - Messung `tatlas.js` (Cortina-Start, Mittel, Cloud): Zeichenaufrufe 547 → 533, Material-Texturen 158,6 → 158,4 MB, dazu Bildatlas −22 MB; CPU-Renderzeit Cloud 7,0 → 8,1 ms (Cloud schwankt stark, am iPad prüfen). Prüfbilder vorschau/340_*.
 - Offen: Heikos iPad-Urteil (FPS am Giau/Falzarego auf Mittel, Lärchen glaubwürdig?, Blumen zu viel/zu wenig?, Dohlen sichtbar?). Nicht gemacht: Kühe mit Glocken in Zittau, Gipfelnamen, Holzzäune, Kapellen.
-
-**0.34.1** (Heiko 29.11. 20:07): Klasse `body.cm3`, alles in `ctlMore()`. Wichtig: `$()` findet nur Elemente im Dokument, also Texte setzen, bevor Knöpfe ins noch lose `#ctlMore` wandern. Vollbild `#bFull`: `requestFullscreen({navigationUI:'hide'})` bzw. `webkitRequestFullscreen`, `window.FSOK` = Browser meldet Unterstützung, sonst Meldung „Vollbild erlaubt dieser Browser nicht“. Bluefy am iPad ungeprüft. `#bHud` bleibt außerhalb von `.ctrl`, weil „nur oben“/„aus“ die Knopfreihe ausblenden; Handy hochkant oben rechts, Handy quer oben links neben den Kacheln. `#gestMenu` öffnet über der Reihe. Abbiegeleiste ab 1100 px leicht links der Mitte (`left:calc(50vw - 40px)`, höchstens `100vw − 720px`), 1000–1099 px Knöpfe darüber. Bilder vorschau/341_*.
 
 **Kacheln/Rand (0.17.0):** Details (Datenquellen, `rand_auffuellen.py`, `kacheln.py`, `KC`/`kcTick`/`kcReady`, Felsen, Zäune, Wanderer `HIKE`, Tests `tkc`/`thike`) jetzt in `docs/ARCHIV.md`.
 
@@ -158,6 +156,7 @@ rm -rf webgpu-spiel/data webgpu-spiel/props && cp -r quelle/gpu/data quelle/gpu/
 - Blattfotos: `leafHiRes()` 1024 px nur noch ab „Hoch“ (`LEAF_HI` erzwingt), Mittel/Niedrig 512 px.
 - Test `tests/tgfx.js` (Zittau, See, Sim 250 W): Kontextverlust → Neustart 7,3 s (Cloud), Knopf 7,1 s, Bildschleife gesperrt → Logik läuft weiter, Neustart 7,3 s; Bild danach gleich (Bäume-Bildatlas, Wasser, Figuren). Gibt auch Speicher aus.
 - Speicher (three `renderer.info.memory`, Cloud, Mittel, Olbersdorfer See, 800×450): Texturen 446 MB, Geometrie ca. 115 MB, gesamt 564 MB. Größte Brocken: Wahrzeichen-Modelle (`landmarks`, 13 × 1024² ≈ 70 MB), Oybin-Berg 2 × 2048² ≈ 42 MB (auch 5 km entfernt geladen), Leinwand-Masken (u. a. 2048² Objekt-Atlas `zoatlas` 21 MB, mehrere 512×2048), Wege-Atlas 12 MB.
+- **0.34.4** (Heiko 29.11. 21:45, Bild IMG_3104: nach „⟳ Grafik“ manchmal Straße, Fassaden, Dächer, Gelände schwarz, auch wenn vorher alles lief): in der Cloud (WebGL) nicht nachstellbar. Vermutung: am iPad (WebGPU) leben altes und neues Gerät kurz gleichzeitig, große Texturen werden angelegt, aber nicht befüllt (Speicher). Jetzt: `gfxRestart` wartet auf `device.lost` des alten Geräts (max. 2 s) plus Pause 1,2 s (`GFX_PAUSEMS`); `gfxHook` hängt sich auch an `renderer.onError` (`GFXR.errN`, Log „GPU-Fehler: …“). Nach Neustart 25 s Beobachtung (`gfxCheck`/`gfxErrSeen`): erster Fehler → nach 2,5 s `gfxTexAll()` (alle Texturen `needsUpdate`, nur einfache Objekte/Arrays durchlaufen, TSL-Knoten sind Proxys!), kommen danach weitere Fehler → `gfxRestart('retry')` mit 3 s Pause; bleibt es kaputt → Hinweis „Grafik unvollständig – Seite neu laden oder Grafikstufe senken“. Test `tgfx.js` mit `ONLYERR=1 ERRT=1` (künstlicher GPUOutOfMemoryError): Texturen neu (223) → zweiter Fehler → Retry-Neustart 9,7 s. Offen: am iPad bestätigen; Log `localStorage['hicoreRide.gfxLog']`.
 - Offen: am iPad prüfen, ob Neustart klappt und wie lange er dauert; ob Einfrieren seltener wird. 0.32.2 hat die Wahrzeichen schon verkleinert (Messung Cloud: Texturen 459→416 MB, gesamt 579→535 MB, danach noch Burg Oybin). Nächste Hebel: ferne Wahrzeichen erst nahe laden, Leinwand-Masken (u. a. `zoatlas` 2048²).
 
 **0.31.0/0.32.0 Bewegte Badegäste:** Details (`bade_anim.py`, `zs_anim.glb`, Block `ZAN`, `zanOn`, `ZAN_WALK`, `NO_ZANIM`, Test `tzan`) jetzt in `docs/ARCHIV.md`.
@@ -208,8 +207,8 @@ rm -rf webgpu-spiel/data webgpu-spiel/props && cp -r quelle/gpu/data quelle/gpu/
 
 ## 6. Nächste Schritte
 
-00000000. 0.32.3 von Heiko am iPad bestätigt (29.11. 21:47, „alles super am Seeufer“). Offen: Seeufer teils sehr steil (Hangneigung bis ca. 70° am Ostufer, `thang` zeigt die Stellen; kommt von der Seemulde in `zwH` plus Uferdamm unter Wegen). Flacher machen nur, wenn Heiko das will. 0.34.2 am iPad: Blätter am Hang nicht mehr waagerecht?
-00000000. 0.32.1 am iPad: „⟳ Grafik“ während der Fahrt tippen (Dauer, Fahrt läuft weiter?); bei echtem Einfrieren `localStorage['hicoreRide.gfxLog']` bzw. Hinweis-Text notieren. Bei weiteren Ausfällen Texturen senken (siehe 0.32.1).
+00000000. 0.32.3 von Heiko am iPad bestätigt (29.11. 21:47, „alles super am Seeufer“). 0.34.2/0.34.3 am iPad: Blätter am Hang nicht mehr waagerecht? Ufer jetzt ca. 40° (Heikos Wunsch), passt das? Bäume/Sträucher weiter nicht im Wasser?
+00000000. 0.32.1/0.34.4 am iPad: „⟳ Grafik“ mehrmals während der Fahrt tippen, bleiben Flächen schwarz? Hinweis-Text? (Dauer, Fahrt läuft weiter?); bei echtem Einfrieren `localStorage['hicoreRide.gfxLog']` bzw. Hinweis-Text notieren. Bei weiteren Ausfällen Texturen senken (siehe 0.32.1).
 0000000. 0.31.0/0.32.0 am iPad: CPU-ms am See auf Mittel mit vorher (11–12 ms) vergleichen; Schwimmer, Umdrehen, Läufer glaubwürdig? Falls zu teuer: `ZAN_WALK`/Anzahl senken oder `NO_ZANIM`.
 000000. 0.30.0 am iPad: FKK-Strand (gegenüber Captain Hook) und Nordstrand ansehen, Figuren glaubwürdig? Schweben/versinken? FPS auf Mittel am See. Mögliche Verbesserungen: Handtücher unter Liegenden, mehr Posen/Körper, Gesichter feiner (Kopf hat schon doppelte Texturfläche).
 00000. 0.29.1 am iPad: August-Bebel-Straße Richtung Olbersdorf mit MTB/Gravel rechts zum See abbiegen, Kreisel Pethau „Zum See“ bis Captain Hook; fehlen noch Abzweige? Danach evtl. Parkplatzgassen/Zufahrten am See aus OSM ergänzen (fehlen bewusst).

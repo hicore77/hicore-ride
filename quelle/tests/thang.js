@@ -10,6 +10,11 @@ const {chromium}=require('playwright'); const serve=require('./serve');
  await p.evaluate(()=>{ TRAFFIC.nextT=1e9; $('simW').value=0; meP.v=0; document.querySelectorAll('body>div').forEach(e=>{if(!e.querySelector('canvas'))e.style.visibility='hidden'}); });
  const st=await p.evaluate(()=>{ const r=[]; ZW.ws.forEach(l=>{ for (let i=0;i<l.length;i+=5){ const ax=l[i],az=l[i+1],bx=l[i+2],bz=l[i+3]; const dx=bx-ax,dz=bz-az,L=Math.hypot(dx,dz)||1, nx=-dz/L, nz=dx/L, mx=(ax+bx)/2, mz=(az+bz)/2; const y0=terrMeshY(mx,mz); let s=0; for (const d of [4,7]){ s=Math.max(s,Math.abs(terrMeshY(mx+nx*d,mz+nz*d)-y0)/d, Math.abs(terrMeshY(mx-nx*d,mz-nz*d)-y0)/d); } if (Math.hypot(mx-2786,mz+4300)<900) r.push([+s.toFixed(2),Math.round(mx),Math.round(mz)]); } }); r.sort((a,b)=>b[0]-a[0]); return {n:r.length, steil:r.filter(q=>q[0]>0.5).length, top:r.slice(0,12)}; });
  console.log('STEIL', JSON.stringify(st));
+ const hs=await p.evaluate(()=>{ const a=[]; let ex=[]; for (let x=2786-800;x<=2786+800;x+=4) for (let z=-4300-800;z<=-4300+800;z+=4){ const g=zwSD(x,z); if (!g || Math.abs(g.s)>20) continue; const d=1.5, T=window.HM==="m"?terrainMeshH:terrMeshY, gx=(T(x+d,z)-T(x-d,z))/(2*d), gz=(T(x,z+d)-T(x,z-d))/(2*d), sl=Math.atan(Math.hypot(gx,gz))*57.3; a.push(sl); if (sl>45 && ex.length<6) ex.push([x,z,Math.round(sl)]); } a.sort((p,q)=>p-q); const pc=f=>+a[Math.floor(a.length*f)].toFixed(1); return {n:a.length, p50:pc(0.5), p90:pc(0.9), p99:pc(0.99), max:+a[a.length-1].toFixed(1), ueber40:a.filter(v=>v>40).length, ueber50:a.filter(v=>v>50).length, ex}; });
+ console.log('UFERNEIGUNG Grad (±20 m ums Ufer)', JSON.stringify(hs));
+ const wt=await p.evaluate(()=>{ const W=waysData()||[]; let n=0, wet=0; for (const w of W){ if (w.fl&24) continue; for (let j=0;j<w.P.length;j+=2){ const x=w.P[j], z=w.P[j+1], q=zwAt(x,z); if (!q || q.wf<0.02) continue; n++; if (terrMeshY(x,z)+0.08<q.L+0.02) wet++; } } return {wegpunkteAmWasser:n, unterWasser:wet}; });
+ console.log('WEGE', JSON.stringify(wt));
+ if (process.env.NOSHOT){ console.log('Fehler: none'); await b.close(); return; }
  const V=process.env.V0?JSON.parse(process.env.V0):[st.top[0][1],st.top[0][2]];
  await p.evaluate(([x,z])=>{ zgApplyStart({x,z}); },V);
  try{ await p.evaluate(([x,z])=>kcWait([{x,z}],500,240000),V); }catch(e){ console.log('kcWait', String(e).slice(0,100)); }
