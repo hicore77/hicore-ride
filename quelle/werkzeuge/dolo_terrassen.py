@@ -47,12 +47,25 @@ w=gaussian_filter(ss(40,52,maximum_filter(sl,size=3)),0.8)*pm*(1-ss(0.25,0.6,veg
 rng=np.random.default_rng(7)
 def noise(sig): f=gaussian_filter(rng.standard_normal(H.shape),sig); return f/np.abs(f).max()
 T=105+45*noise(40)                      # Stufenhöhe 60–150 m
-Pn=55*noise(25)+18*noise(7)             # Bänder laufen nicht waagrecht durch
-K=3.2                                   # Wandstück nimmt etwa ein Viertel der Stufe ein -> rund 3,6-fach steiler
-t=(H+Pn)/T; f=np.floor(t); r=t-f
-rr=0.12*r+0.88*np.clip((r-0.5)*K+0.5,0,1)
-H2=(f+rr)*T-Pn
-Hn=H+w*(H2-H)
+if os.environ.get('TERR_ALT'):          # Stand 0.25.8–0.34.x: gleichmäßige Stufen, jede Stufe läuft rund um den Berg (Heiko 29.11.: „wie Torten“)
+    Pn=55*noise(25)+18*noise(7); K=3.2
+    t=(H+Pn)/T; f=np.floor(t); r=t-f
+    rr=0.12*r+0.88*np.clip((r-0.5)*K+0.5,0,1)
+    H2=(f+rr)*T-Pn
+    Hn=H+w*(H2-H)
+else:
+    # 0.35.0: unregelmäßige Wände. Bänder stärker geneigt und gewellt, Wandstück sitzt je Stufe an anderer Stelle (ungleiche Abstände),
+    # Steilheit je Massiv verschieden, jede Stufe bricht an anderen Stellen ab (Bänder laufen nicht rund um den Berg), ganze Flecken bleiben ungestuft.
+    Pn=70*noise(25)+30*noise(10)+9*noise(4)
+    K=2.8+1.8*(noise(30)*0.5+0.5)
+    t=(H+Pn)/T; f=np.floor(t); r=t-f
+    nA,nB,nC,nD=noise(9),noise(9),noise(14),noise(14)
+    c=0.5+0.26*(nA*np.cos(f*2.3)+nB*np.sin(f*2.3)); lim=0.5/K+0.02; c=np.clip(c,lim,1-lim)
+    rr=0.12*r+0.88*np.clip((r-c)*K+0.5,0,1)
+    mf=0.3+0.7*ss(-0.35,0.25,nC*np.cos(f*1.7+0.4)+nD*np.sin(f*1.7+0.4))      # Stufe f: hier Wand, dort nur Hang
+    patch=0.45+0.55*ss(-0.5,0.1,noise(18))                                       # manche Flanken fast ohne Stufen
+    H2=(f+rr)*T-Pn
+    Hn=H+w*mf*patch*(H2-H)
 Hn=H+(gaussian_filter(Hn-H,0.6))        # Einzelzacken glätten, Kante bleibt
 q=np.clip(np.round((Hn-900.0)*4),0,65535).astype(np.uint16); rgb=np.zeros(q.shape+(3,),np.uint8); rgb[...,0]=q>>8; rgb[...,1]=q&255
 Image.fromarray(rgb,'RGB').save(os.path.join(D,'dem10.png'),optimize=True)
