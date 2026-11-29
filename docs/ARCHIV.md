@@ -885,6 +885,9 @@ Die Sandbox ist über das Higgsfield-MCP-Werkzeug `sandbox_exec` erreichbar und 
 ## 0.32.1 (aus UEBERGABE verschoben)
 | 0.32.1 | Grafik-Neustart: Geräteverlust/stehende Bildschleife erkannt, nur der Renderer wird neu gebaut, Fahrt/Aufzeichnung/HUD/Bluetooth laufen weiter; Knopf „⟳ Grafik“; Blattfotos 1024 px nur ab Hoch |
 
+## 0.32.2 (aus UEBERGABE verschoben)
+| 0.32.2 | Unter „Hoch“: 10 Wahrzeichen (`LANDMARKS`) höchstens 512 px, Oybin-Berg und Burg Oybin 1024 px (`lmTexCap` in `capPropTex`, voll: `window.LM_HI`); gemessen −44 MB ohne Burg |
+
 ## Aus UEBERGABE.md verschoben (Stand 0.34.0): 0.31.0/0.32.0 Bewegte Badegäste
 
 **0.31.0/0.32.0 Bewegte Badegäste** (Heiko 29.11. 16:31: Badegäste laufen und schwimmen lassen, „mach alle Stufen hintereinander“)
