@@ -6741,9 +6741,11 @@ function b64ToBuf(b64){ const s=atob(b64), u=new Uint8Array(s.length); for(let i
 /* 0.13.0: Auf Tablet/Handy die 1536er-Texturen von Autos und Zügen auf 1024 verkleinern (je ca. 12 MB -> 5 MB Grafikspeicher, schnelleres Hochladen beim ersten Auftauchen).
    Wahrzeichen bleiben unverändert. ?texcap=0 aus, ?texcap=1024 erzwingt es auch am Rechner. */
 const TEXCAP=(()=>{ const m=location.search.match(/[?&]texcap=(\d+)/); return m ? +m[1] : (IS_MOBILE ? 1024 : 0); })();
-function capPropTex(name, root){ if (!TEXCAP || !/^(veh_|zsb_)/.test(name)) return; const done=new Set();
+/* 0.32.2 (Heiko/Koordinator 29.11.: Speicher gegen Grafikausfall): unter „Hoch“ Wahrzeichen-Texturen höchstens 512 px, Oybin-Berg und Burg Oybin 1024 px. Gilt ab dem nächsten Laden der Seite. Voll: window.LM_HI */
+function lmTexCap(name){ if (window.LM_HI) return 0; let q=0.7; try{ q=+$('gfx').value; }catch(e){} if (q>=0.99) return 0; if (name==='oybin_berg' || name==='burg_oybin') return 1024; try{ if (LANDMARKS.some(L=>L.m===name)) return 512; }catch(e){} return 0; }
+function capPropTex(name, root){ const lc=lmTexCap(name), vc=(TEXCAP && /^(veh_|zsb_)/.test(name))?TEXCAP:0; const CAP=lc&&vc?Math.min(lc,vc):(lc||vc); if (!CAP) return; const done=new Set();
   root.traverse(o=>{ if (!o.material) return; (Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{ for (const k of ['map','normalMap','roughnessMap','metalnessMap','emissiveMap','aoMap']){ const t=m[k]; if (!t || done.has(t) || !t.image) continue; done.add(t);
-      const im=t.image, w=im.width||0, h=im.height||0; if (Math.max(w,h)<=TEXCAP) continue; const f=TEXCAP/Math.max(w,h), c=document.createElement('canvas'); c.width=Math.round(w*f); c.height=Math.round(h*f);
+      const im=t.image, w=im.width||0, h=im.height||0; if (Math.max(w,h)<=CAP) continue; const f=CAP/Math.max(w,h), c=document.createElement('canvas'); c.width=Math.round(w*f); c.height=Math.round(h*f);
       c.getContext('2d').drawImage(im,0,0,c.width,c.height); t.image=c; t.needsUpdate=true; try{ if (im.close) im.close(); }catch(e){} } }); }); }
 function loadProps(only){
   if (!THREE.GLTFLoader) return Promise.resolve();
@@ -9032,7 +9034,7 @@ function worldStats(def){
   return {km:len/1000, up:Math.round(up)};
 }
 function renderWorlds(){
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.32.1 Beta · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.32.2 Beta · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`;
   const box=$('worlds'); box.innerHTML='';
   if (!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) selWorld='insel';
   WORLDS.forEach(def=>{ if (!wVis(def)) return;

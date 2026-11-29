@@ -1,6 +1,6 @@
 # Hicore Ride: Übergabe (aktueller Stand)
 
-Stand: 29.11.2026. Online (main): **0.32.1** (Grafik-Neustart ohne Fahrtabbruch, Blattfotos auf Mittel halbe Auflösung). Davor 0.32.0 (Läufer am Olbersdorfer See), 0.31.0 (bewegte Badegäste).
+Stand: 29.11.2026. Online (main): **0.32.2** (Wahrzeichen-Texturen unter „Hoch“ kleiner). Davor 0.32.1 (Grafik-Neustart ohne Fahrtabbruch, Blattfotos auf Mittel halbe Auflösung), 0.32.0 (Läufer am Olbersdorfer See).
 Diese Datei ist bewusst kurz und enthält nur, was ein neuer Thread zum Weiterarbeiten braucht.
 Alles Ältere (Entscheidungsgeschichte, frühere Versionen, Hardware-Details, Asset-Herkunft) steht in **`docs/ARCHIV.md`**. Nur bei Bedarf gezielt darin suchen (`grep`), nicht ganz lesen.
 
@@ -100,9 +100,9 @@ rm -rf webgpu-spiel/data webgpu-spiel/props && cp -r quelle/gpu/data quelle/gpu/
 
 | Version | Inhalt |
 |---|---|
-| **0.32.1** | **Grafik-Neustart: Geräteverlust/stehende Bildschleife erkannt, nur der Renderer wird neu gebaut, Fahrt/Aufzeichnung/HUD/Bluetooth laufen weiter; Knopf „⟳ Grafik“; Blattfotos 1024 px nur ab Hoch** |
+| **0.32.2** | **Unter „Hoch“: 10 Wahrzeichen (`LANDMARKS`) höchstens 512 px, Oybin-Berg und Burg Oybin 1024 px (`lmTexCap` in `capPropTex`, voll: `window.LM_HI`); gemessen −44 MB ohne Burg** |
+| 0.32.1 | Grafik-Neustart: Geräteverlust/stehende Bildschleife erkannt, nur der Renderer wird neu gebaut, Fahrt/Aufzeichnung/HUD/Bluetooth laufen weiter; Knopf „⟳ Grafik“; Blattfotos 1024 px nur ab Hoch |
 | 0.32.0 | Läufer: einzelne Badegäste stehen auf, gehen ins Wasser, schwimmen, kommen zurück (Mittel 1, Hoch 2, Ultra 3 je Strand) |
-| 0.31.0 | Bewegte Badegäste (MakeHuman, ein BatchedMesh): Schwimmer mit Brustzügen und Bugwelle, Liegende drehen sich um / setzen sich auf |
 
 **Kacheln/Rand (0.17.0):** Details (Datenquellen, `rand_auffuellen.py`, `kacheln.py`, `KC`/`kcTick`/`kcReady`, Felsen, Zäune, Wanderer `HIKE`, Tests `tkc`/`thike`) jetzt in `docs/ARCHIV.md`.
 
@@ -130,7 +130,7 @@ rm -rf webgpu-spiel/data webgpu-spiel/props && cp -r quelle/gpu/data quelle/gpu/
 - Blattfotos: `leafHiRes()` 1024 px nur noch ab „Hoch“ (`LEAF_HI` erzwingt), Mittel/Niedrig 512 px.
 - Test `tests/tgfx.js` (Zittau, See, Sim 250 W): Kontextverlust → Neustart 7,3 s (Cloud), Knopf 7,1 s, Bildschleife gesperrt → Logik läuft weiter, Neustart 7,3 s; Bild danach gleich (Bäume-Bildatlas, Wasser, Figuren). Gibt auch Speicher aus.
 - Speicher (three `renderer.info.memory`, Cloud, Mittel, Olbersdorfer See, 800×450): Texturen 446 MB, Geometrie ca. 115 MB, gesamt 564 MB. Größte Brocken: Wahrzeichen-Modelle (`landmarks`, 13 × 1024² ≈ 70 MB), Oybin-Berg 2 × 2048² ≈ 42 MB (auch 5 km entfernt geladen), Leinwand-Masken (u. a. 2048² Objekt-Atlas `zoatlas` 21 MB, mehrere 512×2048), Wege-Atlas 12 MB.
-- Offen: am iPad prüfen, ob Neustart klappt und wie lange er dauert; ob Einfrieren seltener wird. Falls weiter Ausfälle: Wahrzeichen-Texturen auf Mittel 512 px, Oybin 1024 px (zusammen ca. −80 MB), ferne Wahrzeichen erst nahe laden.
+- Offen: am iPad prüfen, ob Neustart klappt und wie lange er dauert; ob Einfrieren seltener wird. 0.32.2 hat die Wahrzeichen schon verkleinert (Messung Cloud: Texturen 459→416 MB, gesamt 579→535 MB, danach noch Burg Oybin). Nächste Hebel: ferne Wahrzeichen erst nahe laden, Leinwand-Masken (u. a. `zoatlas` 2048²).
 
 **0.31.0/0.32.0 Bewegte Badegäste** (Heiko 29.11. 16:31: Badegäste laufen und schwimmen lassen, „mach alle Stufen hintereinander“)
 - Werkzeug `quelle/werkzeuge/bade_anim.py` (`MH=<makehuman/data> python3 bade_anim.py quelle/props [vorschauordner]`, nutzt `fkk_figuren.py`, dort neu `tris`, `top` (Bikini-Oberteil), `hose` (Badehose)). MakeHuman-Daten holen: `git clone --depth 1 --filter=blob:none --sparse https://github.com/makehumancommunity/makehuman.git` und `sparse-checkout set makehuman/data/3dobjs makehuman/data/targets/macrodetails makehuman/data/rigs`. Ruhelage ist eine A-Pose mit gebeugten Ellbogen (Armwinkel relativ dazu).
