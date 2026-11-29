@@ -880,3 +880,7 @@ Die Sandbox ist über das Higgsfield-MCP-Werkzeug `sandbox_exec` erreichbar und 
 - 11 Modelle `zs_fkk_{frau,mann}_{liegt,sitzt,steht}`, `zs_fkk_frau_bauch`, `zs_fkk_paar` (2 Materialien), `zs_oben_{liegt,bauch,sitzt}`; 6 Körper (Frau 29/56, Mann 33/58, oben ohne 34/48). Texturnamen `za:fkk_w`, `za:fkk_m`, `za:fkk_o` (je zwei Körper nebeneinander in 512²).
 - Spiel: `ZO_FKK`, Schalter Einstellungen → Welten → `zgFkk` (Standard an, `ZO.fkkOn`, `NO_FKK` schaltet ab), Modelle nur bei an geladen. `zaGeo`: Texturen mit Namen `za:…` teilen ein Atlasfeld (3 Felder statt 11, Atlas hat 16). `zoBeach`: FKK-Fläche (OSM „FKK“ bei 2647/−4243) nur unbekleidet (liegend, Bauch, sitzend, Paar, stehend, im Wasser stehend), normaler Strand: 35 % der liegenden Frauen oben ohne. Fehlen die Modelle noch, bekleidete als Ersatz und Neubau nach dem Laden.
 - Datenquellen im Menü und `docs/DATENQUELLEN.md`. Higgsfield: nichts verbraucht. Bilder vorschau/300_*. Atlas danach fast voll (15 von 16 Feldern am Nordstrand belegt): weitere texturierte Seemodelle fallen auf Einzelmeshes zurück (`ZA.bad`), dann Feldgröße oder zweiten Atlas erwägen. Nicht geprüft: FPS am iPad, Wirkung aus der Nähe auf dem iPad.
+
+
+## 0.32.1 (aus UEBERGABE verschoben)
+| 0.32.1 | Grafik-Neustart: Geräteverlust/stehende Bildschleife erkannt, nur der Renderer wird neu gebaut, Fahrt/Aufzeichnung/HUD/Bluetooth laufen weiter; Knopf „⟳ Grafik“; Blattfotos 1024 px nur ab Hoch |

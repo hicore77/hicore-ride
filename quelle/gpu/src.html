@@ -62,6 +62,11 @@ body.hHud .hud,body.hSide .side,body.hProf .prof,body.hBoard .board,body.hCtrl .
 .prof{position:fixed;left:12px;right:12px;bottom:12px;height:90px;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .prof canvas{width:100%;height:100%;display:block}
 .ctrl{position:fixed;right:12px;bottom:114px;display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+/* 0.33.0: HUD neu (Heiko 29.11.): Höhenprofil klein oben rechts unter der Minikarte, Abbiegehinweis als flache Leiste unten an der Stelle des alten Profils, „Fahrer auf der Strecke“ nur mit Mitfahrern. Alt: window.OLD_HUDLAY */
+body.hl2 .prof{left:auto;right:12px;bottom:auto;top:56px;width:190px;height:46px;border-radius:10px}body.hl2.mmOn .prof{top:214px}body.hl2 .board{top:110px}body.hl2.mmOn .board{top:268px}body.hl2.solo .board{display:none}
+body.hl2 #junc{top:auto!important;bottom:16px;padding:5px 8px;max-width:min(760px,calc(100vw - 24px));box-sizing:border-box;align-items:center;gap:8px}body.hl2 #junc>.jt{margin:0;font-size:11px;line-height:1.25;width:64px;flex:0 0 auto;text-align:left}body.hl2 #junc>.jb{flex:1 1 auto;min-width:0}body.hl2 #junc button{max-width:180px}body.hl2 #junc .j2{margin:0;padding:0 0 0 8px;border-top:0;border-left:1px solid rgba(255,255,255,.14);flex:0 1 auto;min-width:0;max-width:36%;opacity:.72}body.hl2 #junc .j2 .jt{font-size:10px;margin:0 0 2px;white-space:nowrap}body.hl2 #junc .j2 button{padding:2px 6px;font-size:11px}body.hl2 #junc .j2 button small{display:none}body.hl2 #junc.jmin{transform:translateX(-50%) scale(.8);transform-origin:50% 100%}
+@media (max-height:520px) and (min-width:701px){body.hl2 .prof,body.hl2.mmOn .prof{top:auto;bottom:16px;width:min(190px,calc(50vw - 230px));height:42px}}
+
 button{font:inherit;cursor:pointer;border:1px solid var(--line);background:#21262d;color:var(--txt);border-radius:10px;padding:8px 12px}
 button:hover{border-color:#8b949e}
 button.pri{background:var(--acc);border-color:var(--acc);color:#111;font-weight:700}
@@ -135,6 +140,8 @@ button.on{background:var(--ok);border-color:var(--ok);color:#111}
  .side{bottom:200px}.side .tile:nth-child(n+5){display:none}
  /* 0.24.1: Hochformat-Handy: Kacheln unter die Knöpfe, Minikarte und FPS rechts unten aus dem Stapel heraus */
  .hud{top:50px}#mmap{top:auto;bottom:250px}#fps{left:auto!important;right:12px;top:auto!important;bottom:362px}
+ /* 0.33.0: Profil klein über der Minikarte, Abbiegeleiste unten über die ganze Breite, „Danach“ als zweite Zeile */
+ body.hl2 .prof,body.hl2.mmOn .prof{top:auto;bottom:360px;width:104px;height:32px}body.hl2 #fps{bottom:398px}body.hl2 #junc{bottom:12px;width:calc(100vw - 24px);flex-wrap:wrap;row-gap:3px}body.hl2 #junc>.jt{width:54px}body.hl2 #junc .j2{flex:1 1 100%;max-width:none;border-left:0;border-top:1px solid rgba(255,255,255,.14);padding:3px 0 0}body.hl2 #junc .j2 .jt{display:inline-block;width:auto;margin:0 6px 0 0;vertical-align:middle}body.hl2 #junc .j2 .jb{display:inline-flex;vertical-align:middle}
 }
 </style>
 </head>
@@ -303,7 +310,7 @@ button.on{background:var(--ok);border-color:var(--ok);color:#111}
         <div><label>Bilder pro Sekunde anzeigen</label><select id="fpsShow"><option value="0">aus</option><option value="1" selected>an</option></select></div>
         <div><label>Werte oben (Watt, Kadenz, Puls, Tempo)</label><select id="vHud"><option value="1" selected>an</option><option value="0">aus</option></select></div>
         <div><label>Werte links (Steigung, Distanz, Zeit …)</label><select id="vSide"><option value="1" selected>an</option><option value="0">aus</option></select></div>
-        <div><label>Höhenprofil unten</label><select id="vProf"><option value="1" selected>an</option><option value="0">aus</option></select></div>
+        <div><label>Höhenprofil</label><select id="vProf"><option value="1" selected>an</option><option value="0">aus</option></select></div>
         <div><label>Fahrerliste rechts</label><select id="vBoard"><option value="1" selected>an</option><option value="0">aus</option></select></div>
         <div><label>Knöpfe (Kamera, Pause, Menü …)</label><select id="vCtrl"><option value="1" selected>an</option><option value="0">aus</option></select></div>
       </div>
@@ -362,9 +369,10 @@ const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
 const logEl = $('log');
 function log(m){ console.log(m); logEl.textContent = (m + '\n' + logEl.textContent).slice(0, 1500); }
 /* 0.24.1: HUD oben Mitte stapeln: Kacheln → Bergwertung → Kreuzung → Meldung, jeweils unter dem vorigen, keine Überlappung. Alt: window.OLD_HUDSTACK */
+const jDisp=()=>window.OLD_HUDLAY?'block':'flex'; /* 0.33.0: Abbiegeleiste unten einzeilig */
 const HSTK={t:0}; function hudStack(){ if (window.OLD_HUDSTACK) return; const vis=e=>e && e.style.display!=='none' && getComputedStyle(e).display!=='none';
   const hud=document.querySelector('.hud'); let y=vis(hud)?hud.getBoundingClientRect().bottom+8:12;
-  for (const id of ['segbox','junc','toast']){ const e=$(id); if (!e) continue; if (id==='toast'?!e.classList.contains('show'):!vis(e)) continue; const ty=Math.round(y)+'px'; if (e.style.top!==ty) e.style.top=ty; const h=e.getBoundingClientRect().height; y+=h+6; } }
+  for (const id of ['segbox','junc','toast']){ const e=$(id); if (!e) continue; if (id==='junc' && !window.OLD_HUDLAY) continue; if (id==='toast'?!e.classList.contains('show'):!vis(e)) continue; const ty=Math.round(y)+'px'; if (e.style.top!==ty) e.style.top=ty; const h=e.getBoundingClientRect().height; y+=h+6; } }
 let toastT; function toast(m){ const t=$('toast'); t.textContent=m; t.classList.add('show'); try{ hudStack(); }catch(e){} clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('show'),2600); }
 
 // ================= Live state =================
@@ -2460,7 +2468,7 @@ function junPick(v){ if (!NET || !NET.pend || NET.graph) return; NET.pick=v; con
 function junUI(j, ah){ let el=$('junc'); if (!el){ el=document.createElement('div'); el.id='junc'; document.body.appendChild(el);
     el.innerHTML='<div class="jt"></div><div class="jb"><button data-v="turn"></button><button data-v="gerade">⬆ Geradeaus<small>Küstenrunde</small></button></div>';
     el.querySelectorAll('button').forEach(b=>b.onclick=()=>junPick(b.dataset.v)); }
-  if (!j){ el.style.display='none'; el.dataset.g=''; return; } if (el.dataset.g || !el.querySelector('[data-v=turn]')){ /* 0.24.5: nach Zittau (gJunUI) fehlte sonst der Abbiege-Knopf */ el.dataset.g=''; el.innerHTML='<div class="jt"></div><div class="jb"><button data-v="turn"></button><button data-v="gerade">⬆ Geradeaus<small>Küstenrunde</small></button></div>'; el.querySelectorAll('button').forEach(b=>b.onclick=()=>junPick(b.dataset.v)); } el.style.display='block';
+  if (!j){ el.style.display='none'; el.dataset.g=''; return; } if (el.dataset.g || !el.querySelector('[data-v=turn]')){ /* 0.24.5: nach Zittau (gJunUI) fehlte sonst der Abbiege-Knopf */ el.dataset.g=''; el.innerHTML='<div class="jt"></div><div class="jb"><button data-v="turn"></button><button data-v="gerade">⬆ Geradeaus<small>Küstenrunde</small></button></div>'; el.querySelectorAll('button').forEach(b=>b.onclick=()=>junPick(b.dataset.v)); } el.style.display=jDisp();
   const bt=el.querySelector('[data-v=turn]'), left=j.turn==='links'; if (!bt) return; bt.innerHTML=(left?'⬅ Links':'Rechts ➡')+'<small>'+j.name+' · '+(j.len/1000).toFixed(1).replace('.',',')+' km</small>';
   el.querySelector('.jb').style.flexDirection=left?'row':'row-reverse';
   if (ah!=null) el.querySelector('.jt').textContent='Kreuzung in '+Math.max(0,Math.round(ah))+' m';
@@ -3951,7 +3959,7 @@ function gJunUI(p, ah){ let el=$('junc'); if (!el){ el=document.createElement('d
       p2.opts.forEach(o=>{ const b=document.createElement('button'); b.dataset.v=o.e; b.innerHTML=gJunBtn(o); b.onclick=()=>{ (NET.pre||(NET.pre=new Map())).set(p2.tag,o.e); gJunUI(NET.pend,null); }; jb2.appendChild(b); }); }
     j2.style.display='block'; j2.querySelector('.jt').textContent='Danach in '+Math.max(0,Math.round(p2.ah))+' m'; const s2=(NET.pre&&NET.pre.has(p2.tag))?NET.pre.get(p2.tag):p2.nat; j2.querySelectorAll('button').forEach(b=>b.classList.toggle('on', +b.dataset.v===s2)); }
   else j2.style.display='none';
-  el.style.display='block'; el.classList.toggle('jseg', !window.OLD_HUDSTACK && $('segbox').style.display==='block'); el.classList.toggle('jmin', !!(p.minor && NET.pick===p.nat && !p2)); if (ah!=null) el.querySelector('.jt').textContent=(p.minor?'Abzweig in ':'Kreuzung in ')+Math.max(0,Math.round(ah))+' m';
+  el.style.display=jDisp(); el.classList.toggle('jseg', !window.OLD_HUDSTACK && $('segbox').style.display==='block'); el.classList.toggle('jmin', !!(p.minor && NET.pick===p.nat && !p2)); if (ah!=null) el.querySelector('.jt').textContent=(p.minor?'Abzweig in ':'Kreuzung in ')+Math.max(0,Math.round(ah))+' m';
   el.querySelectorAll(':scope > .jb button').forEach(b=>b.classList.toggle('on', +b.dataset.v===NET.pick)); }
 
 function b64i16(s){ const bin=atob(s), n=bin.length>>1, out=new Int16Array(n); for (let i=0;i<n;i++) out[i]=(bin.charCodeAt(2*i)|(bin.charCodeAt(2*i+1)<<8))<<16>>16; return out; }
@@ -8878,7 +8886,7 @@ function mmDraw(){ const cv=$('mmap'); if (!cv) return; const on=!!(S.running &&
 setInterval(()=>{ try{ mmDraw(); }catch(e){} }, 250);
 const HUDK={vHud:'hHud',vSide:'hSide',vProf:'hProf',vBoard:'hBoard',vCtrl:'hCtrl'}; let hudMode=+store.get('hudMode',0)||0;
 function applyHud(){ const b=document.body; for (const k in HUDK){ const off=$(k).value==='0' || hudMode===2 || (hudMode===1 && k!=='vHud'); b.classList.toggle(HUDK[k],off); }
-  b.classList.toggle('hPure',hudMode===2); $('bHud').textContent=hudMode===0?'👁 Anzeige':hudMode===1?'👁 nur oben':'👁'; }
+  b.classList.toggle('hPure',hudMode===2); b.classList.toggle('hl2',!window.OLD_HUDLAY); $('bHud').textContent=hudMode===0?'👁 Anzeige':hudMode===1?'👁 nur oben':'👁'; }
 function cycleHud(){ hudMode=(hudMode+1)%3; store.set('hudMode',hudMode); applyHud(); toast(hudMode===0?'Anzeige: alles':hudMode===1?'Anzeige: nur Werte oben':'Anzeige: nur Fahrer (H oder 👁 holt sie zurück)'); }
 Object.keys(HUDK).forEach(k=>{ const v=store.get(k,null); if (v!==null) $(k).value=v; $(k).onchange=()=>{ store.set(k,$(k).value); applyHud(); }; });
 $('bHud').onclick=e=>{ e.stopPropagation(); cycleHud(); $('bHud').blur(); };
@@ -9103,7 +9111,7 @@ function worldStats(def){
   return {km:len/1000, up:Math.round(up)};
 }
 function renderWorlds(){
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.32.3 Beta · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.33.0 Beta · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`;
   const box=$('worlds'); box.innerHTML='';
   if (!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) selWorld='insel';
   WORLDS.forEach(def=>{ if (!wVis(def)) return;
@@ -9436,8 +9444,8 @@ function drawProfileBase(){
   pg.beginPath(); pg.moveTo(0,h);
   for (let x=0;x<=w;x+=2){ const d=x/w*L, y=posAt(d).y; pg.lineTo(x, h-pad-(y-minY)/(maxY-minY)*(h-pad*3)); }
   pg.lineTo(w,h); pg.closePath(); pg.fillStyle=grd; pg.fill();
-  pg.fillStyle='rgba(255,255,255,.6)'; pg.font=`${11*devicePixelRatio}px system-ui`;
-  pg.fillText(`Runde ${(L/1000).toFixed(1)} km · ${Math.round(maxY-minY)} m Höhenunterschied`, 8*devicePixelRatio, 16*devicePixelRatio);
+  pg.fillStyle='rgba(255,255,255,.6)'; const sm=pc.clientWidth<300; pg.font=`${(sm?9:11)*devicePixelRatio}px system-ui`;
+  pg.fillText(sm?(pc.clientWidth<150?`${Math.round(maxY-minY)} m`:`${(L/1000).toFixed(1).replace('.',',')} km · ${Math.round(maxY-minY)} Hm`):`Runde ${(L/1000).toFixed(1)} km · ${Math.round(maxY-minY)} m Höhenunterschied`, (sm?5:8)*devicePixelRatio, (sm?11:16)*devicePixelRatio);
   if (window.OLD_HUD) profImg=pg.getImageData(0,0,w,h); else { const c=document.createElement('canvas'); c.width=w; c.height=h; c.getContext('2d').drawImage(pc,0,0); profImg=c; }
 }
 /* 0.20.0: Höhenprofil nur 5x pro Sekunde und ohne clientWidth-Abfrage je Bild (erzwang nach den HUD-Texten jedes Bild ein komplettes Layout), Grundbild per drawImage statt putImageData. Alt: window.OLD_HUD */
@@ -9448,7 +9456,7 @@ function drawProfile(){
   else { if (!pc.clientWidth) return;
   if (!profImg || profImg.width!==Math.round(pc.clientWidth*devicePixelRatio)) drawProfileBase(); pg.putImageData(profImg,0,0); }
   const w=pc.width, h=pc.height;
-  const mark=(d,col,r)=>{ const x=((d%L)+L)%L/L*w, y=h-6*devicePixelRatio-(posAt(d).y-minY)/(maxY-minY)*(h-18*devicePixelRatio); pg.beginPath(); pg.arc(x,y,r*devicePixelRatio,0,7); pg.fillStyle=col; pg.fill(); pg.strokeStyle='#000'; pg.stroke(); };
+  const mk=(PROF.cw||pc.clientWidth)<300?0.6:1; const mark=(d,col,r)=>{ r*=mk; const x=((d%L)+L)%L/L*w, y=h-6*devicePixelRatio-(posAt(d).y-minY)/(maxY-minY)*(h-18*devicePixelRatio); pg.beginPath(); pg.arc(x,y,r*devicePixelRatio,0,7); pg.fillStyle=col; pg.fill(); pg.strokeStyle='#000'; pg.stroke(); };
   bots.forEach(b=>mark(b.d,b.col,4)); try{ MP.list().forEach(q=>mark(q.d,'#ffe08a',5)); }catch(e){}
   mark(S.dist,'#fff',6);
 }
@@ -9959,7 +9967,7 @@ function frame(now, wd){
   if (window.OLD_HUD ? (now|0)%10<2 : now-HUDT.r>=500) { HUDT.r=now;
     const list=[{n:'Du',d:S.dist,me:true}, ...MP.list().map(q=>({n:'👤 '+MP.esc(q.n)+' ('+q.w+' W)',d:S.dist+MP.wrap(q.d-S.dist),mp:true})), ...bots.map(b=>({n:b.name+' ('+b.watts+' W)',d:b.d}))];
     const rh=list.map(r=>{ let gap=(r.d-S.dist)*(S.dir||1); const t=S.speed>1?gap/S.speed:null; const s=r.me?'':(gap>=0?'+':'')+(Math.abs(gap)<1000?Math.round(gap)+' m':(gap/1000).toFixed(1)+' km');
-      return `<div class="row ${r.me?'me':''}"${r.mp?' style="color:#ffe08a"':''}><span>${r.n}</span><span>${s}</span></div>`; }).join(''); if (rh!==HUDT.rh){ HUDT.rh=rh; $('riders').innerHTML=rh; }
+      return `<div class="row ${r.me?'me':''}"${r.mp?' style="color:#ffe08a"':''}><span>${r.n}</span><span>${s}</span></div>`; }).join(''); if (rh!==HUDT.rh){ HUDT.rh=rh; $('riders').innerHTML=rh; } document.body.classList.toggle('solo', list.length<2);
   }
   drawProfile();
   if (ENV_Q.length || ENV_JOB) captureWaterEnv();
