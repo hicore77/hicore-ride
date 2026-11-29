@@ -7073,10 +7073,15 @@ function rgBuildWays(R,D){ const ST=R.stat; const RBL=(()=>{ try{ return ZG_RB0;
       const r=xs(A[2*i],A[2*i+1],A[2*i+2],A[2*i+3],B[2*j],B[2*j+1],B[2*j+2],B[2*j+3]); if (!r) continue; const [t,u]=r, x=A[2*i]+(A[2*i+2]-A[2*i])*t, z=A[2*i+1]+(A[2*i+3]-A[2*i+1])*t;
       const key=p<q?p+'|'+q+'|'+Math.round(x)+'|'+Math.round(z):q+'|'+p+'|'+Math.round(x)+'|'+Math.round(z); if (SH._s && SH._s.has(key)) continue; (SH._s=SH._s||new Set()).add(key);
       const nd=nodeAt(x,z); EV[p].push([i,t,x,z,nd]); EV[q].push([j,u,x,z,nd]); nX++; } }); SH._s=null;
+  /* 0.29.1: wie oft wird ein Wege-Knoten benutzt (Endpunkte, Einmündungen, Kreuzungen)? 1 = loses Ende */
+  const NREF=new Map(), nref=nd=>NREF.set(nd,(NREF.get(nd)||0)+1); SRC.forEach((L,p)=>{ nref(L.na); if (L.nb!==L.na) nref(L.nb); EV[p].forEach(e=>nref(e[4])); });
   /* 4. Straßen: Punkte auf der Fahrbahn fallen weg, Kreuzen der Fahrbahn = Anbindung */
-  SRC.forEach((L,p)=>{ if (L.br) return; const xz=L.xz, n=xz.length/2; L.on=new Uint8Array(n);
-    for (let i=0;i<n;i++){ const x=xz[2*i], z=xz[2*i+1], pr=roadProj(x,z,12); if (pr && pr.d<pr.w/2+0.3 && !elevated(pr,x,z)) L.on[i]=1; }
-    for (let i=0;i<n-1;i++){ if (L.on[i]||L.on[i+1]) continue; const ax=xz[2*i], az=xz[2*i+1], bx=xz[2*i+2], bz=xz[2*i+3], C=40, seen=new Set();
+  SRC.forEach((L,p)=>{ if (L.br && window.OLD_ZUF) return; const xz=L.xz, n=xz.length/2; L.on=new Uint8Array(n);
+    for (let i=0;i<n;i++){ if (L.br && i>0 && i<n-1) continue;   /* 0.29.1: Brücken nur an ihren Enden anbinden */
+      const x=xz[2*i], z=xz[2*i+1], pr=roadProj(x,z,12); if (pr && pr.d<pr.w/2+0.3 && !elevated(pr,x,z)) L.on[i]=1;
+      /* 0.29.1 (Heiko: Wege zum See nicht befahrbar): loses Wegende bis 6 m neben der Fahrbahn (z. B. nach weggelassenem Gehweg) wird an die Straße angebunden */
+      else if (!window.OLD_ZUF && pr && (i===0||i===n-1) && NREF.get(i===0?L.na:L.nb)===1 && pr.d<pr.w/2+6 && !elevated(pr,x,z)){ L.on[i]=1; ST.snap=(ST.snap||0)+1; } }
+    if (L.br) return; for (let i=0;i<n-1;i++){ if (L.on[i]||L.on[i+1]) continue; const ax=xz[2*i], az=xz[2*i+1], bx=xz[2*i+2], bz=xz[2*i+3], C=40, seen=new Set();
       const x0=Math.floor(Math.min(ax,bx)/C), x1=Math.floor(Math.max(ax,bx)/C), z0=Math.floor(Math.min(az,bz)/C), z1=Math.floor(Math.max(az,bz)/C);
       for (let a=x0;a<=x1;a++) for (let b=z0;b<=z1;b++){ const l=D.sh.get(hashKey(a,b)); if (!l) continue; for (let m=0;m<l.length;m+=2){ const E=D.edges[l[m]], j=l[m+1]; if (E.dup!=null || seen.has(E.k+':'+j)) continue; seen.add(E.k+':'+j);
         const P0=E.P[j], P1=E.P[j+1], r=xs(ax,az,bx,bz,P0.x,P0.z,P1.x,P1.z); if (!r) continue; const x=ax+(bx-ax)*r[0], z=az+(bz-az)*r[0], y=P0.y+(P1.y-P0.y)*r[1]; if (y-gdemH(x,z)>3) continue;
@@ -7091,10 +7096,13 @@ function rgBuildWays(R,D){ const ST=R.stat; const RBL=(()=>{ try{ return ZG_RB0;
       while (e<ev.length && ev[e][0]===i){ const [,, ex, ez, ref]=ev[e++]; if (!cur) continue; cur.push(ex,ez); const r=typeof ref==='number'?{node:ref}:{att:ref}; emit(r); st=r; cur=[ex,ez]; } } });
   /* 6. Anbindungen je Straßenkante bündeln (8 m), an den Enden der Kante deren Knoten, Kreisel nie */
   const byK=new Map(); ATT.forEach(A=>{ let l=byK.get(A.k); if (!l) byK.set(A.k,l=[]); l.push(A); });
-  byK.forEach((l,k)=>{ const E=R.edges[k]; if (E.a===E.b) return;   /* Schleifen (Wendeschleifen) nicht teilen */
+  /* 0.29.1 (Heiko: am Kreisel Pethau keine Zufahrt zum See): Anbindungen am Kreisel oder an Schleifen enden am nächsten Straßenknoten (bis 15 m), statt lose zu bleiben. Die Ringstraße selbst wird nicht geteilt. */
+  const rbNode=(x,z)=>{ if (window.OLD_ZUF) return -1; let bi=-1, bd=15; for (let i=0;i<R.nN;i++){ const q=R.nodes[i], dd=Math.hypot(q.x-x,q.z-z); if (dd<bd){ bd=dd; bi=i; } } return bi; };
+  const attXZ=A=>{ const P=D.edges[A.k].P, c=cumOf(D.edges[A.k]); let i=0; while (i<P.length-2 && c[i+1]<A.s) i++; const f=clamp((A.s-c[i])/Math.max(1e-6,c[i+1]-c[i]),0,1); return [P[i].x+(P[i+1].x-P[i].x)*f, P[i].z+(P[i+1].z-P[i].z)*f]; };
+  byK.forEach((l,k)=>{ const E=R.edges[k]; if (E.a===E.b && (window.OLD_ZUF || cumOf(D.edges[k]).slice(-1)[0]<40)){ l.forEach(A=>{ const [x,z]=attXZ(A), nn=rbNode(x,z); if (nn>=0){ A.node=nn; ST.rbAtt=(ST.rbAtt||0)+1; } }); return; }   /* kurze Schleifen nicht teilen; 0.29.1: echte Schleifen ab 40 m (z. B. Zum See am Kreisel Pethau, Hin- und Rückweg getrennt) werden wie andere Straßen geteilt */
     const c=cumOf(D.edges[k]), len=c[c.length-1]; l.sort((a,b)=>a.s-b.s); const cl=[]; l.forEach(A=>{ const g=cl[cl.length-1]; if (g && A.s-g.s1<8){ g.L.push(A); g.s1=A.s; } else cl.push({L:[A], s0:A.s, s1:A.s}); });
     const cuts=[]; cl.forEach(g=>{ const s=g.L.reduce((a,A)=>a+A.s,0)/g.L.length, P=D.edges[k].P; let i=0; while (i<P.length-2 && c[i+1]<s) i++; const f=clamp((s-c[i])/Math.max(1e-6,c[i+1]-c[i]),0,1), x=P[i].x+(P[i+1].x-P[i].x)*f, z=P[i].z+(P[i+1].z-P[i].z)*f;
-      if (nearRB(x,z)) return; let nd; if (s<7) nd=E.a; else if (s>len-7) nd=E.b; else { const last=cuts[cuts.length-1]; if (last && s-last.s<12){ g.L.forEach(A=>A.node=last.nd); return; } nd=R.nodes.length; R.nodes.push({x,z,y:P[i].y+(P[i+1].y-P[i].y)*f,road:true}); cuts.push({s,i,f,nd}); } g.L.forEach(A=>A.node=nd); });
+      if (nearRB(x,z)){ const nn=rbNode(x,z); if (nn>=0){ g.L.forEach(A=>A.node=nn); ST.rbAtt=(ST.rbAtt||0)+g.L.length; } return; } let nd; if (s<7) nd=E.a; else if (s>len-7) nd=E.b; else { const last=cuts[cuts.length-1]; if (last && s-last.s<12){ g.L.forEach(A=>A.node=last.nd); return; } nd=R.nodes.length; R.nodes.push({x,z,y:P[i].y+(P[i+1].y-P[i].y)*f,road:true}); cuts.push({s,i,f,nd}); } g.L.forEach(A=>A.node=nd); });
     if (!cuts.length) return;
     /* Straßenkante teilen */
     const P=D.edges[k].P, ids=[k]; let a=E.a, pi=0; const mk=(from,to,P2,i0,i1)=>({k:0,a:from,b:to,c:E.c,nm:E.nm,w:E.w,P:P2,len:0,ref:E.ref,street:E.street,ow:E.ow,lanes:E.lanes,kind:'r',src:k,i0,i1});
@@ -7103,8 +7111,12 @@ function rgBuildWays(R,D){ const ST=R.stat; const RBL=(()=>{ try{ return ZG_RB0;
     const ed=mk(a,D.edges[k].b,[prevPt, ...P.slice(prevI+1)],prevI,P.length-1); ed.k=R.edges.length; R.edges.push(ed); ids.push(ed.k);
     ids.forEach(id=>{ const X=R.edges[id]; let l2=0; for (let i=1;i<X.P.length;i++) l2+=Math.hypot(X.P[i].x-X.P[i-1].x,X.P[i].z-X.P[i-1].z); X.len=l2; }); R.split[k]=ids; });
   /* 7. Kanten der Wege */
-  let nW=0; const ROOTS=R.roots; PC.forEach(pc=>{ const L=pc.L, rf=r=>r? (r.node!=null?r.node:r.att.node):-1; let a=rf(pc.a), b=rf(pc.b); const xz=pc.xz, m=xz.length/2;
-    if (a<0) a=nodeAt(xz[0],xz[1]); if (b<0) b=nodeAt(xz[2*m-2],xz[2*m-1]);
+  /* 0.29.1: Knoten auflösen; ein Stück unter 0,5 m zwischen Wege-Knoten und Straße (Wegende genau auf der Fahrbahn) legt beide Knoten zusammen, statt wegzufallen und das Wegende lose zu lassen */
+  const rf=r=>r? (r.node!=null?r.node:r.att.node):-1, ALI=new Map(), fa=x=>{ while (ALI.has(x)) x=ALI.get(x); return x; };
+  PC.forEach(pc=>{ const xz=pc.xz, m=xz.length/2; let a=rf(pc.a), b=rf(pc.b); if (a<0) a=nodeAt(xz[0],xz[1]); if (b<0) b=nodeAt(xz[2*m-2],xz[2*m-1]); pc.ra=a; pc.rb=b; });
+  if (!window.OLD_ZUF) PC.forEach(pc=>{ const a=fa(pc.ra), b=fa(pc.rb); if (a===b) return; const na=R.nodes[a], nb=R.nodes[b]; if (na.road && nb.road) return;
+    let len=0; const xz=pc.xz; for (let i=1;i<xz.length/2;i++) len+=Math.hypot(xz[2*i]-xz[2*i-2],xz[2*i+1]-xz[2*i-1]); if (len>=0.5 && Math.hypot(na.x-nb.x,na.z-nb.z)>=0.5) return; if (nb.road) ALI.set(a,b); else ALI.set(b,a); ST.merged=(ST.merged||0)+1; });
+  let nW=0; const ROOTS=R.roots; PC.forEach(pc=>{ const L=pc.L; let a=fa(pc.ra), b=fa(pc.rb); const xz=pc.xz, m=xz.length/2;
     const na=R.nodes[a], nb=R.nodes[b]; xz[0]=na.x; xz[1]=na.z; xz[2*m-2]=nb.x; xz[2*m-1]=nb.z; let len=0; for (let i=1;i<m;i++) len+=Math.hypot(xz[2*i]-xz[2*i-2],xz[2*i+1]-xz[2*i-1]);
     if (len<0.5 || (a===b && len<30)) return;
     const E=new RGE({k:R.edges.length,a,b,c:L.c,nm:'',w:L.w,len,ref:'',street:'',kind:L.kind,sf:L.sf,tt:L.tt,inf:!!L.inf,br:L.br,wid:L.id,src:-1,xz:Float32Array.from(xz)}); R.edges.push(E); nW++;
@@ -13333,7 +13345,7 @@ function worldStats(def){
   return {km:len/1000, up:Math.round(up)};
 }
 function renderWorlds(){
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.29.0 Beta · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.29.1 Beta · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`;
   const box=$('worlds'); box.innerHTML='';
   if (!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) selWorld='insel';
   WORLDS.forEach(def=>{ if (!wVis(def)) return;
