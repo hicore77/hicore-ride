@@ -1,6 +1,6 @@
 # Hicore Ride: Übergabe (aktueller Stand)
 
-Stand: 29.11.2026. Online (main): **0.34.0** (Dolomiten: Lärche und Zirbe, Wegweiser, Bänke, Brunnentröge, Heuharfen, Alpenblumen, Alpendohlen). Davor 0.33.1 (Knopfreihe aufgeräumt), 0.33.0 (Höhenprofil klein, Abbiegeleiste unten).
+Stand: 29.11.2026. Online (main): **0.34.1** (Knöpfe oben rechts nach unten, Vollbild-Knopf). Davor 0.34.0 (Dolomiten: Lärche und Zirbe, Wegweiser, Bänke, Brunnentröge, Heuharfen, Alpenblumen, Alpendohlen). Davor 0.33.1 (Knopfreihe aufgeräumt), 0.33.0 (Höhenprofil klein, Abbiegeleiste unten).
 Diese Datei ist bewusst kurz und enthält nur, was ein neuer Thread zum Weiterarbeiten braucht.
 Alles Ältere (Entscheidungsgeschichte, frühere Versionen, Hardware-Details, Asset-Herkunft) steht in **`docs/ARCHIV.md`**. Nur bei Bedarf gezielt darin suchen (`grep`), nicht ganz lesen.
 
@@ -100,9 +100,9 @@ rm -rf webgpu-spiel/data webgpu-spiel/props && cp -r quelle/gpu/data quelle/gpu/
 
 | Version | Inhalt |
 |---|---|
-| **0.34.0** | **Dolomiten belebt: Lärche und Zirbe nach Höhe, CAI-Wegweiser, Bänke an Aussichtspunkten, Brunnentröge, Heuharfen, Alpenblumen (Wegrand + Wiesen), Alpendohlen mit Rufen** |
+| **0.34.1** | **Oben rechts frei: ✋ Gesten unten in der Reihe (🎥, ✋, Wenden, Pause, ⋯), 📱/Tasten/⛶ Vollbild im ⋯-Feld, 👁 Anzeige unten links; Minikarte/Profil/Fahrerliste in die Ecke** |
+| 0.34.0 | Dolomiten belebt: Lärche und Zirbe nach Höhe, CAI-Wegweiser, Bänke an Aussichtspunkten, Brunnentröge, Heuharfen, Alpenblumen (Wegrand + Wiesen), Alpendohlen mit Rufen |
 | 0.33.1 | Knopfreihe unten rechts: sichtbar Kamera, Wenden, Pause, ⋯ (auf Höhe der Abbiegeleiste); ERG, ⟳ Grafik, Menü, Beenden im Aufklappfeld |
-| 0.33.0 | HUD neu (Heiko 29.11.): Höhenprofil klein unter der Minikarte, Abbiegehinweis als flache Leiste unten (an der Stelle des alten Profils), „Fahrer auf der Strecke“ nur mit Mitfahrern |
 
 **0.34.0 Dolomiten belebt** (Auftrag aus Abschnitt 6 Punkt 0, Heiko 29.11.: „mach, wie es am besten ist“)
 - Bäume: `treeKit` hat neu `larch` (Stamm + Zweigkarten, keine dunkle Kernkrone, Textur `larchBoughM` gezeichnet 256×128, ab Hoch 512×256) und `zirbe` (`decid('pine',…)` mit Kiefernzweig-Foto, säulige dunkle Krone). Nur in den Dolomiten gebaut: `DL_TREEK` = Fichte, Lärche, Zirbe, Kiefer/Birke (Rückfall), bushA/B (Latschen). `GT.mixD(h)` mischt nach Meereshöhe (<1.500 m Fichte 72 %, bis 1.800 m Fichte/Lärche, bis 1.950 m Lärche mit Zirbe, darüber Lärche/Zirbe). Bildatlas der Bild-Bäume dort 6 statt 14 Zeilen (ca. 22 MB weniger), `impAtlas` zeichnet beim Weltwechsel neu (`IMP.dl`). Minikrone Lärche = Kegel. Alt: `OLD_DLTREES`. Cloud: Nahbäume werden im Software-Renderer nicht gebaut, Einzelbaum prüfen mit `W=dolo KS=larch,zirbe DS=5,16 node tleaf2.js`.
@@ -115,6 +115,8 @@ rm -rf webgpu-spiel/data webgpu-spiel/props && cp -r quelle/gpu/data quelle/gpu/
 **0.33.0 HUD-Umbau** (Heiko 29.11. 17:47): Klasse `body.hl2` (gesetzt in `applyHud`, alt: `window.OLD_HUDLAY`). CSS-Block direkt nach `.ctrl{…}`, Handy-Teil in `@media (max-width:700px)`, Handy quer in `@media (max-height:520px) and (min-width:701px)` (Profil unten rechts neben der Leiste). `#junc` sitzt per CSS unten (`bottom:16px`, `display:flex` über `jDisp()`), ist nicht mehr im `hudStack`; „Danach“ (`.j2`) ohne Zieltext. Profil `.prof` 190×46 px unter `#mmap` (Handy 104×32 über der Minikarte), Beschriftung kurz („13,1 km · 247 Hm“), Punkte kleiner. `.board` nur mit Mitfahrern (`body.solo`). Test `thud.js` prüft jetzt auch `.prof`, `.ctrl`, `.board`, `#mmap`, `.side` auf Überlappung, `XV=844x390,820x1180` für weitere Fenstergrößen. Bilder vorschau/330_*. Offen: Heikos Urteil am iPad; bei vielen Abzweigen (5+) wird die Leiste breit, ggf. Knöpfe kürzen.
 
 **0.33.1 Knöpfe** (Heiko 29.11. 19:52–19:55, „Kamera drauf lassen“, „HUD ordentlich aufräumen“): `ctlMore()` nach `bPause.onclick` verschiebt `bErg`, `bGfx`, `bMenu`, `bEnd` in `#ctlMore` (IDs/Handler bleiben), neuer Knopf `#bMore` „⋯“, Klasse `body.cm2`. Ab 1000 px Breite `.ctrl` unten (`bottom:16px`), Abbiegeleiste dann höchstens `100vw − 520px`; schmaler darüber (88 px, Handy 108 px). Fahrerliste bleibt allein aus, mit Bots/Mitfahrern unter dem Profil (Einstellung „Fahrerliste rechts“). `thud.js`: `MORE=1` (Bild aufgeklappt), `BOTS=3`. Bilder vorschau/331_*.
+
+**0.34.1** (Heiko 29.11. 20:07): Klasse `body.cm3`, alles in `ctlMore()`. Wichtig: `$()` findet nur Elemente im Dokument, also Texte setzen, bevor Knöpfe ins noch lose `#ctlMore` wandern. Vollbild `#bFull`: `requestFullscreen({navigationUI:'hide'})` bzw. `webkitRequestFullscreen`, `window.FSOK` = Browser meldet Unterstützung, sonst Meldung „Vollbild erlaubt dieser Browser nicht“. Bluefy am iPad ungeprüft. `#bHud` bleibt außerhalb von `.ctrl`, weil „nur oben“/„aus“ die Knopfreihe ausblenden; Handy hochkant oben rechts, Handy quer oben links neben den Kacheln. `#gestMenu` öffnet über der Reihe. Abbiegeleiste ab 1100 px leicht links der Mitte (`left:calc(50vw - 40px)`, höchstens `100vw − 720px`), 1000–1099 px Knöpfe darüber. Bilder vorschau/341_*.
 
 **Kacheln/Rand (0.17.0):** Details (Datenquellen, `rand_auffuellen.py`, `kacheln.py`, `KC`/`kcTick`/`kcReady`, Felsen, Zäune, Wanderer `HIKE`, Tests `tkc`/`thike`) jetzt in `docs/ARCHIV.md`.
 

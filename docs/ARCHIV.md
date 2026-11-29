@@ -898,3 +898,6 @@ Die Sandbox ist über das Higgsfield-MCP-Werkzeug `sandbox_exec` erreichbar und 
 - Messung (`tatlas.js`, Nordstrand, Mittel, Cloud): +3 Zeichenaufrufe (Figuren, Schatten, Bugwellen), CPU-Renderzeit im Rauschen gleich; Geometriespeicher ca. 14 MB; Ausrechnen beim Laden in der Cloud ca. 60 s (Software), am iPad deutlich schneller erwartet, ungeprüft.
 - Test `tests/tzan.js` (V0 Kamera, `ST`=swim,lie,bauch,walk,swim2, `EV`), Bilder vorschau/310_*, 320_*. `serve.js` meldet fehlende Dateien mit `LOG404=1` (bekannt: `figuren/*.js` fehlen in `quelle/gpu`).
 - Offen: CPU-ms am iPad am See (vorher 11–12 ms laut Heiko 29.11. 15:48); Läufer gehen gerade, weichen Liegenden nicht aus; Schwimmer haben keine Wellen im Wasser-Shader, nur die Bugwellen-Fläche.
+
+## Aus UEBERGABE verschoben (29.11.)
+| 0.33.0 | HUD neu (Heiko 29.11.): Höhenprofil klein unter der Minikarte, Abbiegehinweis als flache Leiste unten (an der Stelle des alten Profils), „Fahrer auf der Strecke“ nur mit Mitfahrern |
