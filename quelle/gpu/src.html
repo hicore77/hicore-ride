@@ -847,9 +847,14 @@ function zoBeach(c, o, P, A){ if (!ZO.bathOn) return; if (!PROP_LIB.zs_frau_lieg
 function zanBeach(c, o, P, A, r, fkk){ if (!zanOn()) return; const L=c.animP||(c.animP=[]), nk=w=>(fkk&&ZO.fkkOn?'n':'b')+(w?'w':'m'), base=o.id*101;
   (c.swim||[]).forEach((s,i)=>{ const id=base+i, h=zoR(id,41)*6.283; let a=5+zoR(id,42)*9; for (let k=0;k<4;k++){ let ok=true; for (const e of [-1,1]){ const q=zanWat(s.x+Math.sin(h)*a*e,s.z+Math.cos(h)*a*e); if (!q || q.d<1.6) ok=false; } if (ok) break; a*=0.6; }
     L.push({st:'swim', k:nk(zoR(id,43)<0.5), id, cx:s.x, cz:s.z, h, a:Math.max(2,a), b:1.2+zoR(id,44)*1.6, ph:zoR(id,45)*6.283, v:0.45+zoR(id,46)*0.35, L:s.L, u:zoR(id,47), x:s.x, z:s.z, y:s.L, yaw:0, T:0, n:0}); });
-  const nR=Math.min(fkk?2:4, Math.max(1,Math.round(A/2000)))*(gfxQ()>=1?2:1); let n=0, tries=0;
+  const qq=gfxQ(), nR=Math.min(fkk?2:4, Math.max(1,Math.round(A/2000)))*(qq>=1?2:1), nW=(A<1200?0:qq>=1.25?3:qq>=1?2:1)*(window.ZAN_WALK!==undefined?+window.ZAN_WALK:1); let n=0, tries=0;   /* 0.32.0 Läufer je Strand: Mittel 1, Hoch 2, Ultra 3 */
   while (n<nR && tries<nR*30){ tries++; const id=base+50+tries, u=r.a0+zoR(id,1)*(r.a1-r.a0), v=r.b0+zoR(id,2)*(r.b1-r.b0), x=u*r.ux+v*r.uz, z=u*r.uz-v*r.ux; if (!inPoly(x,z,P) || !zoFree(x,z,1.8) || zoTree(x,z)) continue;
-    n++; const st=zoR(id,3)<0.7?'lie':'bauch'; L.push({st, k:nk(zoR(id,4)<0.55), id, x, z, y:gtMeshH(x,z)+0.02, yaw:zoR(id,5)*6.283, T:3+zoR(id,6)*40, n:0, u:0, dir:1}); } }
+    n++; const st=zoR(id,3)<0.7?'lie':'bauch', p={st, k:nk(zoR(id,4)<0.55), id, x, z, hx:x, hz:z, y:gtMeshH(x,z)+0.02, yaw:zoR(id,5)*6.283, T:3+zoR(id,6)*40, n:0, u:0, dir:1, vw:0.85+zoR(id,7)*0.3}; L.push(p);
+    if (n<=nW && zanWater(p)){ p.wk=1; if (n===1||zoR(id,8)<0.5){ p.st='walk'; p.goW=1; p.tx=p.wx; p.tz=p.wz; p.yaw=Math.atan2(p.wx-x,p.wz-z); } else { p.st='swim2'; p.x=p.wx; p.z=p.wz; const q=zanWat(p.wx,p.wz); p.L=p.y=q.L; p.T=10+zoR(id,9)*50; p.wpT=0; } } } }
+/* Weg ins Wasser: von der Liegestelle Richtung Seemitte bis 1,8 m Tiefe (Einstieg e, Schwimmziel w) */
+function zanWater(p){ const L=ZO.lake, dx=L.x-p.hx, dz=L.z-p.hz, l=Math.hypot(dx,dz)||1, ux=dx/l, uz=dz/l; let e=null;
+  for (let s=2; s<160; s+=2){ const x=p.hx+ux*s, z=p.hz+uz*s, q=zanWat(x,z); if (!q){ if (e) return false; continue; } const dep=q.L-zanGround(x,z,q); if (!e && dep>0.02) e=[x,z]; if (dep>=1.8){ p.ex=e[0]; p.ez=e[1]; p.wx=x+ux*4; p.wz=z+uz*4; return !!zanWat(p.wx,p.wz); } }
+  return false; }
 function zoPlayers(c, o, r){ if (!ZO.bathOn || !PROP_LIB.zs_mann_steht || zoR(o.id,31)>0.55) return; const B=c.bath||(c.bath={}); for (const s of [-1,1]){ const u=s*r.len/4, x=r.cx+r.ux*u, z=r.cz+r.uz*u, nm=zoR(o.id+s,32)<0.5?'zs_mann_steht':'zs_frau_steht';
   (B[nm]||(B[nm]=[])).push(new THREE.Matrix4().compose(new THREE.Vector3(x,gtMeshH(x,z),z), new THREE.Quaternion().setFromAxisAngle(UPV,r.ang+(s>0?Math.PI:0)), new THREE.Vector3(1,1,1))); } }
 /* Zellen um die Kamera bauen (höchstens eine je Durchgang), Ebenen nach Entfernung ein/aus, Schwimmer bewegen */
@@ -869,6 +874,7 @@ function zoStep(dt){ if (!ZO.on || !ZO.grp) return; const cp=window._camFix?{x:w
    (Gehen 12, Brustschwimmen 8, Aufsetzen 5, Aufstehen 5, Bauchlage, Stehen). Beim Laden werden die Bilder einmal ausgerechnet; gezeichnet wird alles als EIN BatchedMesh,
    je Figur wird pro Bild nur Geometrie-Nummer und Lage umgestellt (kein Skelett, keine Knochenrechnung im Lauf). Bugwellen der Schwimmer: ein InstancedMesh.
    Schwimmer ziehen Bahnen mit Brustzügen, ein Teil der Liegenden dreht sich ab und zu um oder setzt sich auf. Ab Grafikstufe Mittel; darunter bleiben die starren Schwimmer.
+   0.32.0: Läufer (Mittel 1, Hoch 2, Ultra 3 je Strand ab 1.200 m², window.ZAN_WALK=Faktor): stehen auf, gehen ins Wasser, schwimmen, kommen zurück, setzen und legen sich.
    Aus: window.NO_ZANIM */
 const ZAN={st:0, bm:null, ids:{}, slots:[], max:64, used:0, wake:null, walk:0};
 function zanOn(){ return !window.NO_ZANIM && !LITE && gfxQ()>=0.7 && !!THREE.BatchedMesh; }
@@ -899,6 +905,9 @@ function zanLoad(){ if (ZAN.st) return; ZAN.st=1; const t0=performance.now(), lo
     ZAN.bm=bm; ZAN.st=2; ZAN.ms=Math.round(performance.now()-t0); ZAN.nv=nv; ZAN.ni=ni;
     ZO.cells.forEach(c=>{ if (c.animP && c.animP.length) c.rebuild=true; });
   }).catch(e=>{ console.warn('zoanim',e); ZAN.st=3; }); }
+function zanTurn(a,b,k){ let d=b-a; d=Math.atan2(Math.sin(d),Math.cos(d)); return a+Math.max(-k,Math.min(k,d)); }
+/* Boden unter einer Figur: an Land das Kachelnetz, im Wasser der Seegrund (Spiegel minus Tiefe) */
+function zanGround(x,z,q){ const g=gtMeshH(x,z); if (!q) return g; const b=q.L-q.d; return q.wf>=0.98?b:Math.min(g,b+(g-b)*(1-q.wf)); }
 /* Wasser an einer Stelle: Spiegel L und Tiefe d (0 an Land) */
 function zanWat(x,z){ const q=ZW.on?zwAt(x,z):null; if (!q || q.wf<0.5) return null; return q; }
 const _zaq=new THREE.Quaternion(), _zaq2=new THREE.Quaternion(), _zav=new THREE.Vector3(), _zas=new THREE.Vector3(1,1,1), _zam=new THREE.Matrix4(), _zam2=new THREE.Matrix4(), _zaz=new THREE.Vector3(0,0,1);
@@ -909,13 +918,25 @@ function zanMove(p, dt){ p.T-=dt;
     const tx=-ux*p.a*sn+uz*p.b*cs, tz=-uz*p.a*sn-ux*p.b*cs; p.yaw=Math.atan2(tx,tz); p.y=p.L; p.u=(p.u+dt/1.7*(0.85+p.v))%1; return 1; }
   const L=ZAN.ids[p.k];
   if (p.st==='lie'||p.st==='bauch'||p.st==='sit'){ if (p.T<=0){ if (p.st==='lie'){ if (zoR(p.id,p.n++)<0.45){ p.st='roll'; p.u=0; p.dir=1; } else { p.st='auf'; p.u=0; } }
-      else if (p.st==='bauch'){ p.st='roll'; p.u=0; p.dir=-1; } else { p.st='ab'; p.u=0; } } return 0; }
+      else if (p.st==='bauch'){ p.st='roll'; p.u=0; p.dir=-1; } else if (p.wk && p.wx!==undefined && zoR(p.id,p.n++)<0.7){ p.st='steh'; p.u=0; } else { p.st='ab'; p.u=0; } } return 0; }
+  if (p.st==='steh'){ p.u+=dt/1.3; if (p.u>=1){ p.st='walk'; p.u=0; p.goW=1; p.back=0; p.tx=p.wx; p.tz=p.wz; } return 0; }
+  if (p.st==='setz'){ p.u+=dt/1.3; if (p.u>=1){ p.st='sit'; p.T=10+zoR(p.id,p.n++)*30; } return 0; }
+  if (p.st==='walk'){ const q=zanWat(p.x,p.z), dep=q?Math.max(0,q.L-zanGround(p.x,p.z,q)):0;
+    if (p.goW && dep>1.15){ p.st='swim2'; p.T=35+zoR(p.id,p.n++)*70; p.L=q.L; p.y=q.L; p.wpT=0; return 1; }
+    const dx=p.tx-p.x, dz=p.tz-p.z, d=Math.hypot(dx,dz); if (d<0.5){ if (p.goW){ p.st='swim2'; p.T=20; p.L=q?q.L:p.y; p.y=p.L; return 1; } p.st='setz'; p.u=0; p.x=p.hx; p.z=p.hz; p.y=gtMeshH(p.x,p.z)+0.02; return 0; }
+    const v=(dep>0.3?0.6:1.2)*p.vw; p.yaw=zanTurn(p.yaw,Math.atan2(dx,dz),dt*2.2); const st=Math.min(d,v*dt); p.x+=Math.sin(p.yaw)*st; p.z+=Math.cos(p.yaw)*st; p.y=zanGround(p.x,p.z,zanWat(p.x,p.z)); p.u=(p.u+dt/1.08*v/1.2)%1; return 0; }
+  if (p.st==='swim2'){ const q=zanWat(p.x,p.z); if (q){ p.L=q.L; } p.y=p.L; const dep=q?q.L-zanGround(p.x,p.z,q):0;
+    if (p.back && dep<1.05){ p.st='walk'; p.goW=0; p.tx=p.hx; p.tz=p.hz; p.u=0; return 0; }
+    if (p.T<=0 && !p.back){ p.back=1; }
+    p.wpT-=dt; if (!p.back && (p.wpT<=0 || Math.hypot(p.wpx-p.x,p.wpz-p.z)<2)){ p.wpT=8+zoR(p.id,p.n++)*10; for (let k=0;k<6;k++){ const a=zoR(p.id,p.n++)*6.283, r=4+zoR(p.id,p.n++)*16, x=p.wx+Math.sin(a)*r, z=p.wz+Math.cos(a)*r, w=zanWat(x,z); if (w && w.L-zanGround(x,z,w)>1.5){ p.wpx=x; p.wpz=z; break; } } if (p.wpx===undefined){ p.wpx=p.wx; p.wpz=p.wz; } }
+    const gx=p.back?p.ex:p.wpx, gz=p.back?p.ez:p.wpz; p.yaw=zanTurn(p.yaw,Math.atan2(gx-p.x,gz-p.z),dt*0.9); const v=0.55*p.vw; p.x+=Math.sin(p.yaw)*v*dt; p.z+=Math.cos(p.yaw)*v*dt; p.u=(p.u+dt/1.7*(0.85+v))%1; return 1; }
   if (p.st==='roll'){ p.u+=dt/1.3; if (p.u>=1){ p.st=p.dir>0?'bauch':'lie'; p.T=25+zoR(p.id,p.n++)*70; } return 0; }
   if (p.st==='auf'){ p.u+=dt/1.6; if (p.u>=1){ p.st='sit'; p.T=12+zoR(p.id,p.n++)*40; } return 0; }
   if (p.st==='ab'){ p.u+=dt/1.8; if (p.u>=1){ p.st='lie'; p.T=30+zoR(p.id,p.n++)*80; } return 0; }
   return 0; }
 function zanGeo(p){ const L=ZAN.ids[p.k], fr=(c,u)=>{ const a=L[c]; return a[Math.max(0,Math.min(a.length-1,Math.floor(u*a.length)))]; };
   switch (p.st){ case 'swim': return fr('schwimmen',p.u); case 'lie': return L.aufsetzen[0]; case 'bauch': return L.bauch[0]; case 'sit': return L.aufsetzen[L.aufsetzen.length-1];
+    case 'swim2': return fr('schwimmen',p.u); case 'walk': return fr('gehen',p.u); case 'steh': return fr('aufstehen',p.u); case 'setz': return fr('aufstehen',1-p.u);
     case 'auf': return fr('aufsetzen',p.u); case 'ab': return fr('aufsetzen',1-p.u); case 'roll': return (p.dir>0?p.u:1-p.u)<0.5?L.aufsetzen[0]:L.bauch[0]; }
   return L.stehen[0]; }
 function zanMat(p, m){ _zaq.setFromAxisAngle(UPV,p.yaw); m.compose(_zav.set(p.x,p.y,p.z),_zaq,_zas);
@@ -928,7 +949,7 @@ function zanStep(dt, bath){ if (ZAN.st!==2) return; const bm=ZAN.bm, wk=ZAN.wake
   if (bath && on) ZO.cells.forEach(c=>{ if (!c.anim || !c.g || !c.g.visible) return; const La=c.g.children[3]; if (!La || !La.visible) return;
     for (const p of c.anim){ if (n>=ZAN.max) break; const far=Math.abs(p.x-cp.x)+Math.abs(p.z-cp.z)>260; p.acc=(p.acc||0)+dt; if (!far || !((FRC+p.id)%4)){ zanMove(p,p.acc); p.acc=0; }   /* weit weg: nur jedes 4. Bild rechnen */
       const id=ZAN.slots[n++]; bm.setGeometryIdAt(id,zanGeo(p)); bm.setMatrixAt(id,zanMat(p,m)); bm.setVisibleAt(id,true);
-      if (p.st==='swim' && nw<ZAN.max){ const s=1+0.12*Math.sin(p.u*6.283); _zaq.setFromAxisAngle(UPV,p.yaw); m.compose(_zav.set(p.x,p.L+0.03,p.z),_zaq,_zas.set(2.3*s,1,4.2)); m.multiply(_zam.makeTranslation(0,0,-0.33)); _zas.set(1,1,1); wk.setMatrixAt(nw++,m); } } });
+      if ((p.st==='swim'||p.st==='swim2') && nw<ZAN.max){ const s=1+0.12*Math.sin(p.u*6.283); _zaq.setFromAxisAngle(UPV,p.yaw); m.compose(_zav.set(p.x,p.L+0.03,p.z),_zaq,_zas.set(2.3*s,1,4.2)); m.multiply(_zam.makeTranslation(0,0,-0.33)); _zas.set(1,1,1); wk.setMatrixAt(nw++,m); } } });
   else if (!on){ ZO.cells.forEach(c=>{ if (c.anim){ c.rebuild=true; } }); }
   for (let i=n;i<ZAN.used;i++) bm.setVisibleAt(ZAN.slots[i],false); ZAN.used=n; bm.visible=n>0; wk.count=nw; wk.visible=nw>0; if (nw) wk.instanceMatrix.needsUpdate=true; }
 function inPond(x,z,m){ for (const p of ponds){ const dx=x-p.x, dz=z-p.z; if (dx*dx+dz*dz<(p.r+(m||2))*(p.r+(m||2))) return true; } return (SANDR.length>0 && sandHit(x,z,m||2)) || (BASTEI!==null && basteiHit(x,z,m||2)); }
@@ -9002,7 +9023,7 @@ function worldStats(def){
   return {km:len/1000, up:Math.round(up)};
 }
 function renderWorlds(){
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.31.0 Beta · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.32.0 Beta · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`;
   const box=$('worlds'); box.innerHTML='';
   if (!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) selWorld='insel';
   WORLDS.forEach(def=>{ if (!wVis(def)) return;

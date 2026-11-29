@@ -35,7 +35,7 @@ def walk_spec(ph):
     sp['lowerleg01.L'] = [(X, 6 + 58 * max(0, c) ** 1.4)]; sp['lowerleg01.R'] = [(X, 6 + 58 * max(0, -c) ** 1.4)]
     sp['foot.L'] = [(X, -10 * max(0, c) + 14 * max(0, -s) * max(0, -c))]; sp['foot.R'] = [(X, -10 * max(0, -c) + 14 * max(0, s) * max(0, c))]
     sp['upperarm01.L'] = [(Z, -40), (X, 20 * s)]; sp['upperarm01.R'] = mir([(Z, -40)]) + [(X, -20 * s)]
-    sp['lowerarm01.L'] = [(Y, 8 * max(0, -s))]; sp['lowerarm01.R'] = mir([(Y, 8 * max(0, s))])
+    sp['lowerarm01.L'] = [(Y, 30 - 10 * max(0, -s))]; sp['lowerarm01.R'] = mir([(Y, 30 - 10 * max(0, s))])   # Ruhelage hat gebeugte Ellbogen: etwas strecken
     sp['spine03'] = [(Y, 4 * s)]; sp['spine05'] = [(X, 3)]; sp['neck02'] = [(X, 4), (Y, -3 * s)]
     return sp
 

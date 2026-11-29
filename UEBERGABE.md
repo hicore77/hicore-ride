@@ -1,6 +1,6 @@
 # Hicore Ride: Übergabe (aktueller Stand)
 
-Stand: 29.11.2026. Online (main): **0.31.0** (bewegte Badegäste: Schwimmer, Umdrehen/Aufsetzen). Davor 0.30.0 (unbekleidete Badegäste), 0.29.1 (Zufahrten zum See). In Arbeit: 0.32.0 Läufer.
+Stand: 29.11.2026. Online (main): **0.32.0** (Läufer am Olbersdorfer See). Davor 0.31.0 (bewegte Badegäste: Schwimmer, Umdrehen/Aufsetzen), 0.30.0 (unbekleidete Badegäste).
 Diese Datei ist bewusst kurz und enthält nur, was ein neuer Thread zum Weiterarbeiten braucht.
 Alles Ältere (Entscheidungsgeschichte, frühere Versionen, Hardware-Details, Asset-Herkunft) steht in **`docs/ARCHIV.md`**. Nur bei Bedarf gezielt darin suchen (`grep`), nicht ganz lesen.
 
@@ -100,10 +100,9 @@ rm -rf webgpu-spiel/data webgpu-spiel/props && cp -r quelle/gpu/data quelle/gpu/
 
 | Version | Inhalt |
 |---|---|
-| **0.31.0** | **Bewegte Badegäste (MakeHuman, ein BatchedMesh): Schwimmer mit Brustzügen und Bugwelle, Liegende drehen sich um / setzen sich auf** |
+| **0.32.0** | **Läufer: einzelne Badegäste stehen auf, gehen ins Wasser, schwimmen, kommen zurück (Mittel 1, Hoch 2, Ultra 3 je Strand)** |
+| 0.31.0 | Bewegte Badegäste (MakeHuman, ein BatchedMesh): Schwimmer mit Brustzügen und Bugwelle, Liegende drehen sich um / setzen sich auf |
 | 0.30.0 | Unbekleidete Badegäste am Olbersdorfer See (FKK-Strand, teils oben ohne) aus MakeHuman-Daten (CC0), eigener Schalter |
-| 0.29.1 | Zufahrten: Wegenden auf der Fahrbahn, Brücken, echte Schleifen (Zum See am Kreisel Pethau) werden ans Straßennetz angebunden; lose Wegenden auf Straßen 725 → 3 |
-| 0.29.0 | Blätter-Nahdetail: alle Baumarten (Buche, Eiche, Birke, Ahorn, Linde, Esche, Obstbäume, Büsche, Kiefer, Fichte) mit Higgsfield-Zweigfotos als Blattkarten (1024 px), Detail nimmt über Mipmaps stufenlos ab |
 
 **Kacheln/Rand (0.17.0):** Details (Datenquellen, `rand_auffuellen.py`, `kacheln.py`, `KC`/`kcTick`/`kcReady`, Felsen, Zäune, Wanderer `HIKE`, Tests `tkc`/`thike`) jetzt in `docs/ARCHIV.md`.
 
@@ -122,24 +121,16 @@ rm -rf webgpu-spiel/data webgpu-spiel/props && cp -r quelle/gpu/data quelle/gpu/
 **Leistung 0.20.0–0.21.0** (Details 0.20.0–0.20.2 in `docs/ARCHIV.md`): Kachelwald gebündelt (`GT.w`, `OLD_GTW`), Baumschatten nur nah (`OLD_TREESH`), HUD sparsam (`OLD_HUD`), Leistungstest per Tipp auf FPS-Anzeige (`LTEST`), Messung `tests/tgpuperf.js`. iPad-Lesart: Chrome hängt an Pixeln, Bluefy an den Bäumen.
 **Drivo 0.25.1–0.25.5:** Details (Bluefy-optionalServices als Text, Elite-Widerstand `[0x01, g*10+10]` auf 347b0010, Kadenz aus 0015 Byte 3, `bt-test.html`, Schalter `OLD_BTOPT`, `NO_ELITESLOPE`, `OLD_ELICAD`) jetzt in `docs/ARCHIV.md`.
 
-**0.29.1 Zufahrten zum See** (Heiko 29.11. 14:02/14:24, iPad: an der August-Bebel-Straße kein Abzweig nach rechts zum See, egal ob Gravel oder MTB; am Kreisel Pethau fehlt die Zufahrt „Zum See“ zum Captain Hook, Autos drehen dort um)
-- Befund: Daten fast vollständig. OSM-Abgleich (Overpass in der Sandbox, Skript lief nur dort): von 1.085 km Straßen der Kartenfläche fehlen in `side2.bin`/`zg_net.json` nur ca. 100 km `service` (55 km driveway, 31 km parking_aisle, 11 km private Zufahrten), echte Straßen < 1 km. Wege (`ways.bin`) am See: 19 von ca. 540 fehlen (meist kurz/privat), Gehwege (`footway=sidewalk`) bewusst weggelassen. Ursache war die Anbindung in `rgBuildWays`:
-  1. Endet ein Weg genau auf der Fahrbahn und hat dort zusätzlich einen Wege-Knoten (Einmündung/Kreuzung eines anderen Wegs), entstand ein Stück unter 0,5 m, das in Schritt 7 wegfiel; das Wegende blieb lose (ganze Welt 602 Fälle). Jetzt werden beide Knoten zusammengelegt (`ALI`, `ST.merged`).
-  2. Brücken (`fl&8`, v. a. Nebenstraßen über Mandau/Gräben) wurden nie angebunden, jetzt an ihren Enden.
-  3. Schleifen (`E.a===E.b`) wurden nie geteilt. „Zum See“ ist im Netz eine 83-m-Schleife am Kreisel Pethau (Hin- und Rückweg getrennt), daran hing die ganze Zufahrt zum Captain Hook. Schleifen ab 40 m werden jetzt wie andere Straßen geteilt; kürzere und Anbindungen am Kreisel gehen auf den nächsten Straßenknoten bis 15 m (`rbNode`), sonst wie bisher nicht.
-  4. Lose Wegenden bis 6 m neben der Fahrbahn (z. B. nach weggelassenem Gehweg) werden angebunden (`NREF`, `ST.snap`, 86 Stellen).
-- Ergebnis: lose Wegenden auf Straßen 725 → 3, August-Bebel-Straße bietet zwischen Zittau und Olbersdorf 6 Abzweige rechts zum See (Pfad, Feldwege, Fußweg), Kreisel Pethau „Zum See“ links, von dort bis zum Parkplatz am Captain Hook. Alles alt: `window.OLD_ZUF`.
-- Bewusst unverändert: Sackgassen ohne Weiterführung werden weiter nicht angeboten (`gOfferable`), Rennrad nur Asphalt (`okS`).
-- Test `tests/tzuf.js` (lädt Zittau mit `BK`=mtb, `SP` Startpunkt, führt `EVF`-Dateien aus, keine Bilder). Abfragen: `tests/tzuf_ev/netz.js` (lose Wegenden auf der Fahrbahn zählen, Kreisel Pethau, August-Bebel-Straße), `tests/tzuf_ev/abzweige.js` (angebotene Abzweige entlang `NET.cur` über `gMakePend`, `MAXD`). Beispiel: `SP='{"x":3480,"z":-4610,"n":"T"}' EVF=tzuf_ev/abzweige.js node tzuf.js`. `tturn`/`tjump` 1073/1073 ok, Fehler 0; `terr2` none.
-- Offen: Am Kreisel Pethau stehen viele Fußwege und zweimal „Zum See“ (beide Hälften der Schleife) zur Wahl; die Autos drehen dort wegen der Schleife um (Verkehr nicht angefasst).
+**0.29.0 Blätter, 0.29.1 Zufahrten zum See:** Details (`LEAF_PH`, `OLD_LEAFPH`, `LEAF_LO`, `tleaf2`; `OLD_ZUF`, `rgBuildWays`, `tzuf.js` mit `tzuf_ev/`) jetzt in `docs/ARCHIV.md`.
 
-**0.29.0 Blätter-Nahdetail** (Heiko 27.11. 22:11–22:16: nah fast Blattadern, weiter weg nur Blattform, in 20–50 m nur Grün; Übergänge dürfen nicht springen; Higgsfield-Zweigbilder nutzen)
-- Befund: In Higgsfield lagen seit 21./22.11. ungenutzt ein Buchenzweig, ein Kiefernzweig und zwei ganze Bäume (Buche, Fichte, nur als Bild). Genutzt waren nur die Rindenfotos (`texjpg/eiche|birke|buche|kiefer.jpg`). Blattkarten waren bisher gezeichnet (`leafClusterTexture`, 512 px, Deckung ca. 0,2). Higgsfield-3D-Bäume wurden schon in 0.9.8 getestet und verworfen (`?baum3d=1`).
-- Weg: kein zusätzliches Nahmodell, sondern bessere Blattkarten. Das Detail nimmt über die Mipmaps stufenlos ab (Blattadern → Blattform → Grün), also gibt es keine neue Stufe, die umspringen kann, und keine zusätzlichen Dreiecke (Bluefy hängt an den Bäumen). Fernkrone und Bild-Bäume (`impAtlas`) werden aus denselben Materialien gerendert und passen dadurch automatisch.
-- Daten: `quelle/texjpg/laub_<art>.jpg` + `laub_<art>_a.jpg` (Alpha als Graustufen-JPEG) für buche, kiefer (21.11.), eiche, birke, ahorn, linde, esche, fichte (29.11., 4,5 Credits, Heiko hat zugestimmt; Fichte 1024×512). Zusammen ca. 3,5 MB Ladegröße. Freigestellt in der Higgsfield-Sandbox (weißer Hintergrund → Alpha, Kanten entmischt, Farbe in den Hintergrund ausgebreitet), übertragen als Graustufen-PNG, md5 geprüft.
-- Spiel (Block „0.29.0“ vor `leafClusterTexture0`): `leafClusterTexture` mit globalem Zwischenspeicher `LEAF_TC` (vorher je `treeKit`-Aufruf neu erzeugt), `leafPhotoTexture`: Zweig verkleinert und um 45° gedreht in die Karte (Größe je Art `LEAF_SC`, Deckung wie die gezeichnete Karte der Art), Farbe kanalweise an die gezeichnete Karte angeglichen (Faktor 0,55–1,7, `LEAF_PH.log`), dann `coverageMips`. 1024 px ab Mittel, 512 auf Niedrig/Minimal (`leafHiRes`). Kiefer: Zweigfoto statt gezeichneter Laubblätter, 3,5× mehr Karten, kleinerer Kern. Fichtenzweig (`sprBoughM`, `sprPhotoCanvas`) Foto 1024×512. Gezeichnete Karten bleiben als Rückfall (512 px). Alles alt: `window.OLD_LEAFPH`; Fotos nur 512 px: `window.LEAF_LO`.
-- Messung (`tatlas.js`, Zittau Start, Mittel): Zeichenaufrufe gleich, CPU render gleich (19,0 vs 19,1 ms), Texturen geschätzt +33 MB mit allen Arten (362 statt 329 MB Schätzung aller Szenentexturen; mit `LEAF_LO` ca. 25 MB weniger). Tests: `tests/tleaf2.js` (Baum einer Art isoliert vor Himmel, `KS`, `DS` Abstände zur Krone, `PRE`), `tests/tleaf.js` (Baum in der Welt, braucht Kacheln, langsam). Bilder vorschau/290_*. `terr2` none.
-- Offen: Am iPad prüfen: Übergang nah/fern unsichtbar?, FPS auf Mittel, Ladezeit (+3,5 MB), Speicher (bei Abstürzen/Rucklern `LEAF_LO` als Standard für Mittel). Lärche/Zirbe (Dolomiten) nutzen weiter Kiefer.
+**0.31.0/0.32.0 Bewegte Badegäste** (Heiko 29.11. 16:31: Badegäste laufen und schwimmen lassen, „mach alle Stufen hintereinander“)
+- Werkzeug `quelle/werkzeuge/bade_anim.py` (`MH=<makehuman/data> python3 bade_anim.py quelle/props [vorschauordner]`, nutzt `fkk_figuren.py`, dort neu `tris`, `top` (Bikini-Oberteil), `hose` (Badehose)). MakeHuman-Daten holen: `git clone --depth 1 --filter=blob:none --sparse https://github.com/makehumancommunity/makehuman.git` und `sparse-checkout set makehuman/data/3dobjs makehuman/data/targets/macrodetails makehuman/data/rigs`. Ruhelage ist eine A-Pose mit gebeugten Ellbogen (Armwinkel relativ dazu).
+- `props/zs_anim.glb` (800 KB): 4 Körper `bw` (Bikini), `bm` (Badehose), `nw`/`nm` (unbekleidet, nur bei `zgFkk`), je ca. 2.700 Dreiecke, Textur 1024×512; je Punkt 4 Gewichte auf 16 bewegte Knochen; je Bild nur die Knochenmatrizen (Pufferansichten, `extras.frames`). Bildfolgen: gehen 12, schwimmen 8 (Brust, Hals auf Wasserlinie verankert), aufsetzen 5 (Liegen→Sitzen), aufstehen 5, bauch, stehen.
+- Spiel (Block `ZAN` nach `zoStep`): `zanLoad` rechnet alle Bilder beim ersten Seebesuch einmal aus (lineares Skinning) und legt sie in EIN `BatchedMesh` (`zoanim`, 64 Plätze); je Figur und Bild nur `setGeometryIdAt` + `setMatrixAt`. Bugwellen `zowelle` (InstancedMesh, Leinwandtextur). Figuren je Strand in `zanBeach` (`c.animP`, beim Zellbau nach `c.anim` kopiert); Zustände in `zanMove`: `swim` (Bahn als lange Ellipse), `lie`/`bauch`/`roll` (Drehung um die Längsachse, Bauchmodell mit Kopf andersherum), `auf`/`sit`/`ab`, Läufer `steh`→`walk`→`swim2`→zurück `walk`→`setz`→`sit`. Weg ins Wasser `zanWater` (Richtung Seemitte bis 1,8 m Tiefe), Boden `zanGround`. Weit weg (>260 m) nur jedes 4. Bild gerechnet.
+- Ab Grafikstufe Mittel (`zanOn`), darunter starre Schwimmer `zs_schwimmer`. Läufer: Mittel 1, Hoch 2, Ultra 3 je Strand ab 1.200 m² (`window.ZAN_WALK` = Faktor, 0 = keine). Liegende mit Bewegung: 1–4 je Strand (Hoch doppelt). Aus: `window.NO_ZANIM`.
+- Messung (`tatlas.js`, Nordstrand, Mittel, Cloud): +3 Zeichenaufrufe (Figuren, Schatten, Bugwellen), CPU-Renderzeit im Rauschen gleich; Geometriespeicher ca. 14 MB; Ausrechnen beim Laden in der Cloud ca. 60 s (Software), am iPad deutlich schneller erwartet, ungeprüft.
+- Test `tests/tzan.js` (V0 Kamera, `ST`=swim,lie,bauch,walk,swim2, `EV`), Bilder vorschau/310_*, 320_*. `serve.js` meldet fehlende Dateien mit `LOG404=1` (bekannt: `figuren/*.js` fehlen in `quelle/gpu`).
+- Offen: CPU-ms am iPad am See (vorher 11–12 ms laut Heiko 29.11. 15:48); Läufer gehen gerade, weichen Liegenden nicht aus; Schwimmer haben keine Wellen im Wasser-Shader, nur die Bugwellen-Fläche.
 
 **0.30.0 Unbekleidete Badegäste (FKK-Strand, oben ohne)** (Heiko 29.11. 13:55: Higgsfield lehnt ab, Filter nicht umgehen; freie CC0-Modelle, sonst selbst modellieren; 14:24 Entwurf „erstmal so nehmen“)
 - Quelle: MakeHuman-Daten (github.com/makehumancommunity/makehuman, `makehuman/data`, CC0): Grundnetz hm08, Makro-Ziele, Skelett, Gewichte. Das Asset-Repo mit Hauttexturen/Haaren ist nicht erreichbar, deshalb Haut, Schambehaarung, Brustwarzen, Lippen, Haare, Brauen, Augen, Bikinihose selbst aus der 3D-Lage gemalt. Nur Erwachsene (Werkzeug lehnt < 18 ab), normale Strandposen.
@@ -192,6 +183,7 @@ rm -rf webgpu-spiel/data webgpu-spiel/props && cp -r quelle/gpu/data quelle/gpu/
 
 ## 6. Nächste Schritte
 
+0000000. 0.31.0/0.32.0 am iPad: CPU-ms am See auf Mittel mit vorher (11–12 ms) vergleichen; Schwimmer, Umdrehen, Läufer glaubwürdig? Falls zu teuer: `ZAN_WALK`/Anzahl senken oder `NO_ZANIM`.
 000000. 0.30.0 am iPad: FKK-Strand (gegenüber Captain Hook) und Nordstrand ansehen, Figuren glaubwürdig? Schweben/versinken? FPS auf Mittel am See. Mögliche Verbesserungen: Handtücher unter Liegenden, mehr Posen/Körper, Gesichter feiner (Kopf hat schon doppelte Texturfläche).
 00000. 0.29.1 am iPad: August-Bebel-Straße Richtung Olbersdorf mit MTB/Gravel rechts zum See abbiegen, Kreisel Pethau „Zum See“ bis Captain Hook; fehlen noch Abzweige? Danach evtl. Parkplatzgassen/Zufahrten am See aus OSM ergänzen (fehlen bewusst).
 0000. 0.29.0 am iPad: nah an Bäume heranfahren (Blattadern sichtbar?), wegfahren (Übergang zu Bildbäumen ab ca. 60 m unsichtbar?), FPS auf Mittel.
