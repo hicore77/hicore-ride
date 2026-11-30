@@ -7,7 +7,7 @@
 // Aufruf: W=zittau V0='[2453,-4700,5,2480,-4675]' GFX=0.5 node tktxmem.js
 const {chromium}=require('playwright'); const serve=require('./serve');
 (async()=>{ const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']});
- const ctx=await b.newContext({viewport:{width:+(process.env.VW||800),height:+(process.env.VH||450)}}); await serve(ctx); const p=await ctx.newPage(); const errs=[];
+ const ctx=await b.newContext(Object.assign({viewport:{width:+(process.env.VW||800),height:+(process.env.VH||450)}}, process.env.IPAD?{userAgent:'Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1', hasTouch:true}:{}));   /* IPAD=1: wie am iPad (IS_MOBILE: Autos/Züge 1024 px, Pixelverhältnis 1) */ await serve(ctx); const p=await ctx.newPage(); const errs=[];
  p.on('pageerror',e=>errs.push('PE '+(e.stack||e.message).slice(0,300)));
  const gfx=process.env.GFX||'0.5';
  await p.addInitScript((g)=>{ try{ localStorage.setItem('hicoreRide.gfx',JSON.stringify(g)); localStorage.setItem('hicoreRide.gfxUser','1'); }catch(e){}
@@ -43,7 +43,8 @@ const {chromium}=require('playwright'); const serve=require('./serve');
    /* Texturen auf der GPU, die nicht an Materialien der Szene hängen (Renderziele, Knoten-Texturen, Reste) */
    const off={}; let offB=0; if (window.__TX) window.__TX.forEach((sz,t)=>{ if (seen.has(t)) return; const im=t.image||{}; const k=(t.isRenderTargetTexture?'RT ':t.isDepthTexture?'Tiefe ':'')+(t.constructor&&t.constructor.name||'')+' '+(im.width||0)+'x'+(im.height||0)+(im.depth>1?'x'+im.depth:'')+' {'+String(t.userData&&t.userData._src||t.name||'').slice(0,60)+'}'; off[k]=(off[k]||0)+sz; offB+=sz; });
    const tot=rows.reduce((a,r)=>a+r.now,0); const ri=renderer.info.memory;
-   return {offSceneMB:MB(offB), offScene:Object.entries(off).sort((a,b)=>b[1]-a[1]).slice(0,30).map(([k,v])=>MB(v)+' MB '+k), n:rows.length, nowMB:MB(tot), infoTexMB:MB(ri.texturesSize||0), infoTotalMB:MB(ri.total||0), by,
+   const grp={}; rows.forEach(r=>{ const k=r.kind[0]+' '+r.w+'x'+r.h+' {'+r.src.split('<').slice(0,2).join('<')+'}'; grp[k]=grp[k]||[0,0]; grp[k][0]++; grp[k][1]+=r.now; });
+   return {gruppen:Object.entries(grp).filter(e=>e[1][0]>1).sort((a,b)=>b[1][1]-a[1][1]).slice(0,25).map(([k,v])=>v[0]+'x '+MB(v[1])+' MB '+k), offSceneMB:MB(offB), offScene:Object.entries(off).sort((a,b)=>b[1]-a[1]).slice(0,30).map(([k,v])=>MB(v)+' MB '+k), n:rows.length, nowMB:MB(tot), infoTexMB:MB(ri.texturesSize||0), infoTotalMB:MB(ri.total||0), by,
      top:rows.sort((a,b)=>b.now-a.now).slice(0,+(window.__TOP||45)).map(r=>MB(r.now)+' MB '+r.kind+' '+r.w+'x'+r.h+(r.alpha?' A':'')+' '+r.n+' {'+r.src+'} @'+r.on.slice(0,24))}; });
  console.log(JSON.stringify(r,null,1));
  { const u={}; errs.forEach(e=>u[e]=(u[e]||0)+1); console.log(Object.entries(u).slice(0,10).map(([k,v])=>v+'x '+k).join('\n')||'keine Seitenfehler'); } await b.close(); })();
