@@ -1,5 +1,14 @@
 # Hicore Ride: Archiv
 
+**0.39.0 Texturen komprimiert (KZ)** (Schritt 2 nach dem Sonneninsel-Versuch, Heiko 30.11. 19:10: gleiches Aussehen, weniger Speicher)
+- Werkzeug `quelle/werkzeuge/ktx/ktx_glb.mjs` (`node ktx_glb.mjs 4`, je 1024er-Bild ca. 25 s, Vorhandenes wird übersprungen): Farbbilder aller GLB (`props/`, `rider.glb`, `bframe/frame.glb`) und Dateien (Wegeatlas, Trikots `jer/`, Haut `rtex/base2.jpg`, `sandfoto` gespiegelt wegen flipY) → `quelle/ktx/z/<schlüssel>.ktx2` + `liste.json`. Schlüssel GLB = `g<Bytes>_<FNV-1a>` der eingebetteten JPG-Bytes (gleiche Bilder nur einmal), Dateien `f_<name>`. Ausgenommen: Modelle des Zittau-Objekt-Atlas (`ZA.names`, werden in Leinwand gemalt), Normalen-/Rauheitskarten. Fahrzeuge `px:1`. Neue Modelle/Bilder: Werkzeug erneut laufen lassen, sonst bleibt für sie einfach das JPG.
+- Spiel: `build_gpu.py` schreibt `window.KTX_Z`. `KZ`-Block hinter `ktxTex`: GLTFLoader-Erweiterung `kzPlugin` (an `GLTFLoader.prototype.parse` gehängt, gilt für jede Loader-Instanz) erkennt das Bild, lädt die KTX2-Datei statt das JPG zu entpacken, Transcoder `ktxModule()` (jetzt gemeinsam mit dem Versuch, Hauptthread), gleiche Texturobjekte je Schlüssel geteilt. Wahrzeichen-Grenzen: `kzCap` lässt Mip-Stufen weg (nur exakte Halbierungen: Fahrzeuge bleiben 1536 komprimiert = 3 MB statt 1024er-Bild 5,3 MB). Fahrzeuge: kleines 256er-Bild `userData.pxImg` für Lackfarbe/Rücklichter (`texPx`). `KZ_READY` (Wegeatlas, Haut, Sandstein) wird vor dem Weltaufbau abgewartet. Kein Format (z. B. WebGL-Rückfall ohne BPTC) → alles wie bisher.
+- Schalter: Einstellungen › Grafik › „Texturen komprimiert“ (`kzSel`, `localStorage['hicoreRide.ktxz']`, gilt nach Neuladen), URL `&ktxz=0|1`, alt `window.OLD_KTXZ`. Leistungstest zeigt `kzInfo()` (Anzahl, MB vorher/nachher, Transcoder-Start, Umwandeln, fertig nach).
+- Messung `tests/tktxmem.js` (neu `WGPU=1` = echter WebGPU-Weg mit SwiftShader, kann ASTC; der WebGL-Rückfall in der Cloud hat kein passendes Format; neue Felder `gpuTexMB` = korrigierte Summe, `kz`, `load`, `rk`). See, Mittel, iPad-Kennung, WebGPU: Texturen **309,9 → 252,6 MB**, gesamt 447,7 → ca. 390 MB; 62 Texturen 51 statt 204 MB. Ladezeit Cloud: Modelle fertig 2,5 → 3,7 s, aber Zeit bis Fahrt 16,8 → 16,3 s (Weltaufbau dominiert); Transcoder-Start 0,7–1,2 s, Umwandeln ca. 1 s, parallel zum Laden.
+- Kosten: Dateien 60 MB zusätzlich beim allerersten Laden (UASTC ca. 4,5× JPG-Größe, alle Modelle werden beim Start geladen), danach Browser-Speicher. Repo +2× 72 MB.
+- Ungeprüft (nur iPad): Optik (Cloud-Bilder nur Himmel/Grün), Ladezeit/Startruck in Bluefy, erstes Laden über WLAN.
+
+
 Ältere Übergabe-Stände und erledigte Details. Für die laufende Arbeit reicht UEBERGABE.md im Repo-Root.
 
 ---

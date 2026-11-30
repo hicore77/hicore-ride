@@ -729,7 +729,7 @@ const ZO={on:false, cells:new Map(), idx:new Map(), CS:250, t:0, grp:null, swim:
 const ZO_FKK=['zs_fkk_frau_liegt', 'zs_fkk_frau_bauch', 'zs_fkk_frau_sitzt', 'zs_fkk_frau_steht', 'zs_fkk_mann_liegt', 'zs_fkk_mann_sitzt', 'zs_fkk_mann_steht', 'zs_fkk_paar', 'zs_oben_liegt', 'zs_oben_bauch', 'zs_oben_sitzt'];
 const ZO_MODELS=['zs_schaufelrad','zs_muschel','zs_wohnmobil','zs_wohnwagen','zs_zelt1','zs_zelt2','zs_frau_liegt','zs_mann_liegt','zs_mann_steht','zs_frau_steht','zs_paar','zs_schwimmer'];
 function zoR(i,k){ const s=Math.sin(i*12.9898+k*78.233)*43758.5453; return s-Math.floor(s); }
-function zoRad(){ const f=MINI?0.5:LITE?0.7:(PBR_Q0>=1?1.25:1); return {dec:1600, obj:400*f, big:560*f, bath:330*f}; }
+function zoRad(){ const f=MINI?0.5:LITE?0.7:(PBR_Q0>=1?1.25:1); return {dec:1600, obj:400*f, big:560*f, bath:330*f, mast:1100*f}; }
 function zoBath(){ return ZO.bathOn && !(ATMO.rainAmt>0) && !(ATMO.sn && ATMO.sn!=='keine') && !(ATMO.night && ATMO.night()); }
 function zoInit(def, grp){ ZO.on=false; ZO.job=null; ZO.cells=new Map(); ZO.idx=new Map(); ZO.swim=[]; ZO.grp=null;
   if (window.NO_ZGOBJ || !def || def.id!=='zittau' || !window.ZGOBJ) return; const D=window.ZGOBJ, CS=ZO.CS;
@@ -738,7 +738,8 @@ function zoInit(def, grp){ ZO.on=false; ZO.job=null; ZO.cells=new Map(); ZO.idx=
   let id=0; for (const k in D.p) for (const q of D.p[k]) put(q[0],q[1],{t:'p', k, x:q[0], z:q[1], dir:typeof q[2]==='number'?q[2]:null, nm:typeof q[2]==='string'?q[2]:(q[3]||''), id:id++});
   ZO.skip=[]; for (const q of (D.p.sehensw||[]).concat(D.p.rastplatz||[])) if (/schaufelrad|muschel/i.test(String(q[2])+String(q[3]||''))) ZO.skip.push([q[0],q[1]]);   /* OSM-Schutzhütte an der Muschel ist die Muschel selbst */
   for (const a of D.a){ const f=a[1]; let cx=0, cz=0, n=f.length/2; for (let i=0;i<f.length;i+=2){ cx+=f[i]; cz+=f[i+1]; } cx/=n; cz/=n; put(cx,cz,{t:'a', k:a[0], f, x:cx, z:cz, nm:a[2]||'', sf:a[3]||'', ty:a[4]||'', id:id++}); }
-  for (const l of D.l){ const f=l[1]; put(f[0],f[1],{t:'l', k:l[0], f, x:f[0], z:f[1], id:id++}); }
+  for (const l of D.l){ const f=l[1]; if (/^(leitung|hleitung|stuetzmauer)$/.test(l[0]) && !window.NO_ZOOBJ2){ for (let i=0;i+3<f.length;i+=2){ const s=[f[i],f[i+1],f[i+2],f[i+3]]; put((s[0]+s[2])/2,(s[1]+s[3])/2,{t:'s', k:l[0], f:s, x:(s[0]+s[2])/2, z:(s[1]+s[3])/2, id:id++}); } continue; }   /* 0.42.0: Leitungen/Stützmauern je Abschnitt in die Zelle seiner Mitte */
+    put(f[0],f[1],{t:'l', k:l[0], f, x:f[0], z:f[1], id:id++}); }
   ZO.bare=new Map(); for (const a of D.a){ const k=a[0], sf=a[3]||''; if (!(k==='strand' || (k==='parking' && !/grass/.test(sf) && !/multi|underground|rooftop/.test(a[4]||'')) || (/^pitch:.*(volleyball|tennis)/.test(k)))) continue; const P=zoPoly(a[1]); if (P.length<3) continue; let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9; for (const p of P){ x0=Math.min(x0,p[0]); x1=Math.max(x1,p[0]); z0=Math.min(z0,p[1]); z1=Math.max(z1,p[1]); } if ((x1-x0)*(z1-z0)>250000) continue;
     for (let i=Math.floor(x0/50);i<=Math.floor(x1/50);i++) for (let j=Math.floor(z0/50);j<=Math.floor(z1/50);j++){ const kk=i+','+j; let l=ZO.bare.get(kk); if (!l) ZO.bare.set(kk,l=[]); l.push(P); } }
   ZO.grp=new THREE.Group(); ZO.grp.name='osmobj'; grp.add(ZO.grp); ZO.on=true;
@@ -763,7 +764,7 @@ function zoArea(P){ let s=0; for (let i=0;i<P.length;i++){ const a=P[i], b=P[(i+
 /* zusammengeführte Einfachgeometrie je Zelle (Farbe je Ecke) */
 const ZOG={};
 function zoGeo(){ if (ZOG.box) return ZOG; ZOG.box=new THREE.BoxGeometry(1,1,1).toNonIndexed(); ZOG.cyl=new THREE.CylinderGeometry(0.5,0.5,1,8).toNonIndexed(); ZOG.cyl5=new THREE.CylinderGeometry(0.5,0.5,1,5).toNonIndexed();
-  ZOG.whl=new THREE.CylinderGeometry(0.32,0.32,0.22,10).rotateZ(Math.PI/2).toNonIndexed(); ZOG.cone=new THREE.ConeGeometry(0.5,1,12,1,true).toNonIndexed(); ZOG.ico=new THREE.IcosahedronGeometry(0.5,0).toNonIndexed();
+  ZOG.whl=new THREE.CylinderGeometry(0.32,0.32,0.22,10).rotateZ(Math.PI/2).toNonIndexed(); ZOG.cone=new THREE.ConeGeometry(0.5,1,12,1,true).toNonIndexed(); ZOG.ico=new THREE.IcosahedronGeometry(0.5,0).toNonIndexed(); ZOG.tri=new THREE.CylinderGeometry(0.5,0.5,1,3).toNonIndexed();
   const sh=new THREE.Shape([[-2.15,0.32],[2.15,0.32],[2.2,0.72],[1.05,0.86],[0.45,1.42],[-1.55,1.45],[-2.15,1.0]].map(p=>new THREE.Vector2(p[0],p[1]))); const cb=new THREE.ExtrudeGeometry(sh,{depth:1.74,bevelEnabled:false}); cb.translate(0,0,-0.87); cb.rotateY(-Math.PI/2); ZOG.car=cb.toNonIndexed();
   const gl=new THREE.Shape([[0.95,0.9],[0.42,1.36],[-1.5,1.38],[-1.95,0.95]].map(p=>new THREE.Vector2(p[0],p[1]))); const cg=new THREE.ExtrudeGeometry(gl,{depth:1.77,bevelEnabled:false}); cg.translate(0,0,-0.885); cg.rotateY(-Math.PI/2); ZOG.glass=cg.toNonIndexed(); return ZOG; }
 function zoBuf(){ return {p:[], n:[], c:[]}; }
@@ -821,8 +822,40 @@ function zaBatch1(grp, T, names, mat){ if (!names.length) return; let nv=0, ni=0
   try{ const bm=new THREE.BatchedMesh(nin, nv, ni, mat); bm.sortObjects=false; for (const n of names){ const id=bm.addGeometry(ZA.geo[n]); for (const m of T[n]){ const k=bm.addInstance(id); bm.setMatrixAt(k,m); } delete T[n]; }
     bm.castShadow=true; bm.receiveShadow=true; bm.name='zoatlas'; grp.add(bm); }catch(e){ console.warn('zoatlas', e); ZA.on=false; } }
 function zoBuild(c){ const g=zoBuildGen(c); let r; do r=g.next(); while(!r.done); }
+/* 0.42.0 (Heiko 30.11.: „alles, was in OSM steht“): weitere Objektarten aus OSM über Overture (werkzeuge/overture_objekte.py): Laternen, Strommasten und Leitungen,
+   Hochspannungsmasten, Haltestellen, Hydrantenschilder, Briefkästen, Tore, Schranken, Poller, Container, Automaten, Ladesäulen, Brunnen, Vorfahrt-/Stoppschilder,
+   Trafohäuschen, Funkmasten, Stützmauern. Einfache Formen, je Zelle zusammengeführt (Masten/Leitungen eigene Ebene mit größerer Sichtweite). Aus: window.NO_ZOOBJ2 */
+function zoDir(x,z){ const a=zoPath(x+3,z,12), b=zoPath(x-3,z,12), c=zoPath(x,z+3,12), d=zoPath(x,z-3,12); const u=[a.px-b.px,a.pz-b.pz], v=[c.px-d.px,c.pz-d.pz]; const w=Math.hypot(u[0],u[1])>Math.hypot(v[0],v[1])?u:v; return Math.atan2(w[0],w[1]); }
+function zoObj2(o, PB, TB, F0, G){ const k=o.k, y=gtMeshH(o.x,o.z), at={x:o.x, z:o.z, y, yaw:zoR(o.id,1)*6.28};
+  const M=ZOC.metall, D=[0.3,0.31,0.33], GE=[0.95,0.78,0.06], RO=[0.7,0.1,0.08], WE=[0.93,0.93,0.92];
+  if (k==='laterne'){ const f=F0(o,0.5), F={...f}; zoPart(PB,F,G.cyl,0,3,0,0.13,6,0.13,D); zoPart(PB,F,G.box,0,5.95,0.45,0.07,0.07,0.95,D); zoPart(PB,F,G.box,0,5.88,0.95,0.26,0.1,0.55,[0.2,0.2,0.22]); zoPart(PB,F,G.box,0,5.82,0.95,0.2,0.02,0.45,[0.95,0.92,0.8]); return true; }
+  if (k==='strommast'){ const F={...at}; zoPart(TB,F,G.cyl5,0,4.5,0,0.26,9,0.26,ZOC.holzd); zoPart(TB,F,G.box,0,8.55,0,1.5,0.1,0.1,ZOC.holzd); for (const s of [-0.6,0,0.6]) zoPart(TB,F,G.cyl,s,8.7+(s?0:0.25),0,0.07,0.22,0.07,WE); return true; }
+  if (k==='hochspannung'){ const F={...at}; for (const [a,b] of [[-1,-1],[1,-1],[1,1],[-1,1]]) zoPart(TB,F,G.box,a*1.3,12,b*1.3,0.18,24.5,0.18,M,b*0.05,0,-a*0.05); zoPart(TB,F,G.box,0,14,0,1.3,28,1.3,[0.5,0.52,0.55]); for (const [h,l] of [[20,9],[25,7]]) zoPart(TB,F,G.box,0,h,0,l,0.5,0.6,M); zoPart(TB,F,G.box,0,29,0,0.6,2,0.6,M); return true; }
+  if (k==='haltestelle'){ const f=F0(o,0.6), F={...f}; zoPart(PB,F,G.cyl,0,1.3,0,0.08,2.6,0.08,M); zoPart(PB,F,G.cyl,0,2.4,0,0.5,0.04,0.5,GE,Math.PI/2,Math.PI/2,0); zoPart(PB,F,G.box,0.02,2.4,0,0.06,0.24,0.06,[0.1,0.45,0.2]); zoPart(PB,F,G.box,0,1.5,0.06,0.35,0.45,0.04,WE); return true; }
+  if (k==='hydrant'){ const f=F0(o,0.5), F={...f}; zoPart(PB,F,G.cyl,0,0.75,0,0.05,1.5,0.05,M); zoPart(PB,F,G.box,0,1.35,0.03,0.25,0.2,0.02,RO); zoPart(PB,F,G.box,0,1.35,0.045,0.19,0.14,0.01,WE); return true; }
+  if (k==='briefkasten'){ const f=F0(o,0.6), F={...f}; zoPart(PB,F,G.box,0,0.5,0,0.08,1.0,0.08,D); zoPart(PB,F,G.box,0,1.2,0.02,0.42,0.55,0.32,GE); zoPart(PB,F,G.box,0,1.5,0.02,0.46,0.06,0.36,GE); return true; }
+  if (k==='tor'||k==='schranke'||k==='drehkreuz'){ const p=zoPath(o.x,o.z,10), w=Math.max(1.2,Math.min(4,(p.w||1.5)))+0.3, yaw=zoDir(o.x,o.z)+Math.PI/2, F={x:o.x,z:o.z,y,yaw};
+    if (k==='drehkreuz'){ for (const s of [-1,1]){ zoPart(PB,F,G.box,s*0.8,0.5,s*0.5,1.0,0.05,0.05,[0.85,0.85,0.85]); zoPart(PB,F,G.box,s*1.3,0.5,s*0.5,0.05,1.0,0.05,[0.85,0.85,0.85]); } return true; }
+    for (const s of [-1,1]) zoPart(PB,F,G.box,s*w,0.6,0,0.14,1.2,0.14,k==='tor'?ZOC.holzd:WE);
+    if (k==='tor'){ zoPart(PB,F,G.box,w+0.05,0.75,0.9,0.05,0.9,1.8,ZOC.holz); } else { zoPart(PB,F,G.box,-w,2.2,0,0.08,3.0,0.08,(i=>(i>>1)%3?WE:RO),0,0,-0.15); } return true; }
+  if (k==='poller'||k==='blockstein'){ const f=F0(o,0.3), F={...f}; if (k==='poller'){ zoPart(PB,F,G.cyl,0,0.45,0,0.15,0.9,0.15,[0.35,0.36,0.38]); zoPart(PB,F,G.cyl,0,0.8,0,0.16,0.06,0.16,WE); } else zoPart(PB,F,G.box,0,0.3,0,0.6,0.6,1.2,ZOC.stein); return true; }
+  if (k==='container'){ const f=F0(o,1.2), F={...f}; [[0.25,0.45,0.25],[0.85,0.85,0.83],[0.42,0.27,0.16]].forEach((c,i)=>{ zoPart(PB,F,G.box,(i-1)*1.7,0.8,0,1.55,1.6,1.5,c); zoPart(PB,F,G.cyl,(i-1)*1.7,1.65,0,0.3,0.1,0.3,[0.15,0.15,0.15]); }); return true; }
+  if (k==='automat'){ const f=F0(o,0.6), F={...f}; zoPart(PB,F,G.box,0,0.9,0,0.8,1.8,0.6,[0.55,0.57,0.6]); zoPart(PB,F,G.box,0,1.2,0.31,0.6,0.6,0.02,[0.15,0.2,0.25]); return true; }
+  if (k==='ladesaeule'){ const f=F0(o,0.6), F={...f}; zoPart(PB,F,G.box,0,0.8,0,0.45,1.6,0.3,WE); zoPart(PB,F,G.box,0,1.25,0.16,0.3,0.25,0.02,[0.2,0.55,0.3]); return true; }
+  if (k==='brunnen'){ const F={...at}; zoPart(PB,F,G.cyl,0,0.3,0,2.2,0.6,2.2,ZOC.stein); zoPart(PB,F,G.cyl,0,0.52,0,1.9,0.05,1.9,[0.25,0.38,0.45]); zoPart(PB,F,G.cyl,0,0.9,0,0.35,1.6,0.35,ZOC.granit); return true; }
+  if (k==='vorfahrt'||k==='stopp'){ const f=F0(o,0.6), F={...f}; zoPart(PB,F,G.cyl,0,1.15,0,0.07,2.3,0.07,M);
+    if (k==='vorfahrt'){ zoPart(PB,F,G.tri,0,2.05,0.05,0.9,0.03,0.9,RO,Math.PI/2,0,Math.PI); zoPart(PB,F,G.tri,0,2.08,0.07,0.6,0.03,0.6,WE,Math.PI/2,0,Math.PI); }
+    else { zoPart(PB,F,G.cyl,0,2.1,0.05,0.7,0.03,0.7,RO,Math.PI/2,0,Math.PI/8); zoPart(PB,F,G.box,0,2.1,0.075,0.42,0.1,0.01,WE); } return true; }
+  if (k==='umspann'){ if (zoBld(o.x,o.z,1.5)) return true; const f=F0(o,1.5), F={...f}; zoPart(PB,F,G.box,0,1.25,0,2.4,2.5,2.0,[0.78,0.76,0.7]); zoPart(PB,F,G.box,0,2.55,0,2.6,0.12,2.2,[0.35,0.33,0.32]); zoPart(PB,F,G.box,0,1.0,1.01,0.9,2.0,0.02,[0.4,0.42,0.42]); return true; }
+  if (k==='funkmast'){ const F={...at}; zoPart(TB,F,G.cyl,0,15,0,1.1,30,1.1,[0.62,0.63,0.62]); zoPart(TB,F,G.cyl,0,31,0,0.4,4,0.4,[0.62,0.63,0.62]); for (const a of [0,2.1,4.2]) zoPart(TB,F,G.box,Math.sin(a)*0.65,27,Math.cos(a)*0.65,0.3,1.6,0.12,WE,0,a,0); return true; }
+  return false; }
+/* Abschnitt einer Leitung oder Stützmauer */
+function zoSeg(o, PB, TB, G){ const [x0,z0,x1,z1]=o.f, L=Math.hypot(x1-x0,z1-z0); if (L<0.5 || L>400) return; const yaw=Math.atan2(x1-x0,z1-z0), y0=gtMeshH(x0,z0), y1=gtMeshH(x1,z1);
+  if (o.k==='stuetzmauer'){ const F={x:(x0+x1)/2, z:(z0+z1)/2, y:(y0+y1)/2, yaw}; zoPart(PB,F,G.box,0,0.35,0,0.45,1.5,L+0.2,ZOC.stein,-Math.atan2(y1-y0,L)); return; }
+  const h=o.k==='hleitung'?25.2:8.75, off=o.k==='hleitung'?[-4.5,-3.5,3.5,4.5]:[-0.6,0,0.6], F={x:(x0+x1)/2, z:(z0+z1)/2, y:(y0+y1)/2-(o.k==='hleitung'?0.6:0.15), yaw}, r=-Math.atan2(y1-y0,L);
+  for (const s of off) zoPart(TB,F,G.box,s,h+(o.k==='leitung'&&!s?0.25:0),0,0.025,0.025,L,[0.12,0.12,0.12],r); }
 /* 0.36.0: Zelle in Scheiben bauen (vorher bis 21 ms in einem Bild am Olbersdorfer See). Alt: window.OLD_ZOSLICE */
-function* zoBuildGen(c){ const L=ZO.idx.get(c.key)||[], G=zoGeo(), M=zoMats(), PB=zoBuf(), SB=zoBuf(), AB=zoBuf(), KB=zoBuf(), I={}, BI={}, R=zoRad();
+function* zoBuildGen(c){ const L=ZO.idx.get(c.key)||[], G=zoGeo(), M=zoMats(), PB=zoBuf(), TB=zoBuf(), SB=zoBuf(), AB=zoBuf(), KB=zoBuf(), I={}, BI={}, R=zoRad();
   const inst=(n,x,y,z,yaw,s,big)=>{ const T=big?BI:I; (T[n]||(T[n]=[])).push(new THREE.Matrix4().compose(new THREE.Vector3(x,y,z), new THREE.Quaternion().setFromAxisAngle(UPV,yaw), new THREE.Vector3(s,s,s))); };
   const face=(o,clr)=>{ let x=o.x, z=o.z; const p=zoPath(x,z,25); let yaw=zoR(o.id,1)*6.28; if (p.d<25){ if (p.d<p.w+clr && p.d>0.05){ const k=(p.w+clr)/p.d; x=p.px+(x-p.px)*k; z=p.pz+(z-p.pz)*k; } yaw=Math.atan2(p.px-x,p.pz-z); }
     if (o.dir!=null){ const d=o.dir*Math.PI/180; yaw=Math.atan2(Math.sin(d),-Math.cos(d)); } return {x,z,yaw,y:gtMeshH(x,z)}; };
@@ -847,6 +880,7 @@ function* zoBuildGen(c){ const L=ZO.idx.get(c.key)||[], G=zoGeo(), M=zoMats(), P
       else if (k==='sehensw' && /schaufelrad/i.test(o.nm)){ const f=face(o,6); if (PROP_LIB.zs_schaufelrad) inst('zs_schaufelrad',f.x,f.y-0.1,f.z,f.yaw+Math.PI/2,1,true); else needM=true; }
       else if (k==='rastplatz' && /muschel/i.test(o.nm)){ const f=face(o,5); if (PROP_LIB.zs_muschel) inst('zs_muschel',f.x,f.y-0.15,f.z,f.yaw,1,true); else needM=true; }
       else if (k==='lok'){ const f=face(o,3); if (PROP_LIB.zsb_lok) inst('zsb_lok',f.x,f.y,f.z,f.yaw+Math.PI/2,0.62,true); }
+      else if (!window.NO_ZOOBJ2) zoObj2(o,PB,TB,face,G);
     } else if (o.t==='a'){ const P=zoPoly(o.f), k=o.k; if (P.length<3) continue; const A=zoArea(P);
       if (k==='strand'){ const gr=/grass/.test(o.sf)||o.nm==='FKK'&&false; if (!gr){ ZO.wcut=55; zoDecal(SB,P,[1.04,1,0.94],7,0.06); ZO.wcut=0; }   /* Sand nur bis ca. 55 m vom Wasser (OSM-Strand schließt oft die Liegewiese ein) */ if (nearLake(o)) zoBeach(c,o,P,A); }
       else if (k.startsWith('pitch:')){ const sp=k.slice(6), r=zoRect(P); if (/volleyball/.test(sp)){ if (/sand/.test(o.sf)||/beach/.test(sp)) zoDecal(SB,P,[1.04,1,0.92],6,0.07); zoNet(PB,r,2.43,1.0); if (nearLake(o)) zoPlayers(c,o,r); }
@@ -858,11 +892,12 @@ function* zoBuildGen(c){ const L=ZO.idx.get(c.key)||[], G=zoGeo(), M=zoMats(), P
       else if (k==='steg'){ zoSteg(PB,P,true); }
       else if (k==='spielplatz' && A<6000){ const r=zoRect(P); zoSpiel(PB,{x:r.cx,z:r.cz,y:gtMeshH(r.cx,r.cz),yaw:r.ang}); }
     } else if (o.t==='l' && o.k==='steg'){ zoSteg(PB,zoPoly(o.f),false); }
+    else if (o.t==='s' && !window.NO_ZOOBJ2) zoSeg(o,PB,TB,G);
   }catch(e){ if (!window._zoErr){ window._zoErr=1; console.warn('zgobj',o.k,e); } } }
   yield 0; const g=new THREE.Group(); g.name='zo'+c.key; const lay=(nm,R)=>{ const q=new THREE.Group(); q.name=nm; q.userData.R=R; g.add(q); return q; };
-  const Ld=lay('dec',R.dec), Lo=lay('obj',R.obj), Lb=lay('big',R.big), La=lay('bath',R.bath); La.userData.bath=true;
+  const Ld=lay('dec',R.dec), Lo=lay('obj',R.obj), Lb=lay('big',R.big), La=lay('bath',R.bath), Lm=lay('mast',R.mast); La.userData.bath=true;
   for (const [B,m] of [[SB,M.sand],[AB,M.asph],[KB,M.kies]]){ const me=zoMesh(B,m,'zobelag'); if (me) Ld.add(me); }
-  yield 0; { const me=zoMesh(PB,M.p,'zoteile'); if (me){ me.castShadow=true; Lo.add(me); } }
+  yield 0; { const me=zoMesh(PB,M.p,'zoteile'); if (me){ me.castShadow=true; Lo.add(me); } } { const me=zoMesh(TB,M.p,'zomasten'); if (me){ me.castShadow=true; Lm.add(me); } }
   yield 0; if (c.cars && c.cars.p.length){ const me=zoMesh(c.cars,M.p,'zoautos'); Lb.add(me); }
   yield 0; zaBatch(Lo,I); if (ZA.on && c.bigI){ for (const n in c.bigI) (BI[n]||(BI[n]=[])).push(...c.bigI[n]); c.bigI=null; } zaBatch(Lb,BI); zaBatch(La,c.bath);
   for (const n in I) placeInstanced(Lo,n,I[n]); for (const n in BI) placeInstanced(Lb,n,BI[n]);
@@ -3554,6 +3589,8 @@ const HT_OVR={ '-2427,-415':{t:'JONS',c:[1,1,1],r:[0.86,0.42,0.3]}, '-2432,-389'
   '-2442,418':{t:'U_fach',r:[0.55,0.3,0.24]}, '-2426,419':{t:'JONS',c:[1,1,1]}, '-2458,472':{t:'EFH',c:[0.96,0.96,0.95]}, '-2394,515':{t:'EFH',c:[1,1,1]}, '-2403,520':{t:'EFH_L',c:[0.97,0.97,0.96]},
   '-2287,739':{t:'EFH',c:[1,0.9,0.62],r:[0.5,0.32,0.24]}, '-2295,763':{t:'JONS',c:[1,1,1]}, '-2294,752':{t:'EFH',c:[1,0.97,0.9]}, '-2365,707':{t:'JONS',c:[1,0.96,0.88]}, '-2346,774':{t:'EFH',c:[1,1,1]}, '-2345,791':{t:'JONS',c:[1,1,1]},
   '-2333,782':{t:'U_fach'}, '-2304,807':{t:'JONS',c:[1,0.97,0.9]}, '-2293,777':{t:'EFH',c:[1,0.93,0.78]} };
+const ZG_KERN=[4942,-1990,4983,-1866,5276,-1986,5307,-1952,5410,-1937,5505,-1877,5532,-1808,5483,-1799,5496,-1746,5539,-1696,5574,-1715,5639,-1570,5625,-1649,5734,-1805,5758,-1896,5942,-1865,5978,-1986,5973,-2165,5930,-2246,5830,-2312,5599,-2636,5438,-3293,5444,-3398,5591,-3903,5681,-4085,5790,-4235,6121,-4556,6347,-4824,6674,-5018,6850,-5238,7268,-5639,7370,-5797,7507,-6175,7775,-6640,7920,-6806,8217,-6922,8349,-7071,8290,-7146,8243,-7144,8230,-7111,8249,-7055,8226,-7030,8041,-6982,8013,-7028,7985,-6913,7880,-6956,7784,-6790,7707,-6750,7510,-6896,7524,-6919,7440,-6963,7480,-7022,7439,-7041,7291,-6951,7218,-6990,7079,-6770,6771,-6491,6292,-6169,6212,-6191,6184,-6172,6093,-6041,6024,-6047,5978,-6153,5997,-6175,5958,-6161,5943,-6178,5905,-6132,5874,-6154,5834,-6099,5749,-6134,5821,-6255,5736,-6307,5723,-6352,5672,-6366,5685,-6400,5644,-6429,5595,-6396,5598,-6424,5567,-6422,5563,-6479,5528,-6471,5504,-6544,5476,-6542,5489,-6530,5470,-6504,5443,-6542,5409,-6533,5407,-6565,5342,-6610,5137,-6683,5042,-6777,4989,-6788,5004,-6832,4913,-6775,4888,-6804,4811,-6805,4800,-6960,4747,-7047,4755,-7082,4694,-7107,4637,-7340,4554,-7526,4507,-7587,4427,-7501,4371,-7728,4251,-7702,4162,-7735,4147,-7611,4085,-7625,3925,-7581,3917,-7635,3674,-7682,3660,-7558,3678,-7305,3595,-7280,3578,-7055,3505,-6912,3382,-6777,3301,-6537,3116,-6434,3012,-6311,2524,-6401,2551,-6292,2518,-6138,2662,-6107,2578,-5850,2609,-5774,2591,-5759,2578,-5778,2559,-5682,2555,-5457,2343,-5454,2349,-5341,2426,-5308,2439,-5080,2545,-5063,2720,-4988,3102,-4988,3399,-4867,3493,-4862,3632,-4914,3646,-4815,3685,-4795,3659,-4649,3761,-4608,3668,-4581,3644,-4605,3567,-4397,3559,-4232,3510,-4118,3406,-3985,3270,-3884,3446,-3743,3962,-3229,4206,-3024,4571,-2772,4933,-2627,4895,-2378];
+function zgKern(){ if (!zgKern.P){ const P=[]; for (let i=0;i<ZG_KERN.length;i+=2) P.push([ZG_KERN[i],ZG_KERN[i+1]]); zgKern.P=P; } return zgKern.P; }
 function htPick(b, area, asp, rnd, city, mtn){ const W=(o)=>{ let t=0; for (const k in o) t+=o[k]; let r=rnd()*t; for (const k in o){ r-=o[k]; if (r<=0) return k; } return Object.keys(o)[0]; };
   const k=b.k;
   /* 0.25.0 Dolomiten (vorläufig, eigene Alpenhäuser folgen): Holzstadel, Hütten, Bauernhäuser mit Holz-Obergeschoss, Hotels */
@@ -3615,7 +3652,8 @@ function* gtHousesGen(i,j){ const M=gtBldIndex(); if (!M) return null; const L=M
   const box=(key,cx,cz,w,d,ya,yb,ax,az,cl,ctop)=>{ const C=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>[cx+ax*a*w/2-az*b*d/2, cz+az*a*w/2+ax*b*d/2]);
     for (let q=0;q<4;q++){ const A=C[q], B=C[(q+1)%4]; tri(key,[A[0],ya,A[1]],[B[0],ya,B[1]],[B[0],yb,B[1]],[0,0],[1,0],[1,1],cl); tri(key,[A[0],ya,A[1]],[B[0],yb,B[1]],[A[0],yb,A[1]],[0,0],[1,1],[0,1],cl); }
     tri(key,[C[0][0],yb,C[0][1]],[C[1][0],yb,C[1][1]],[C[2][0],yb,C[2][1]],[0,0],[1,0],[1,1],ctop||cl); tri(key,[C[0][0],yb,C[0][1]],[C[2][0],yb,C[2][1]],[C[3][0],yb,C[3][1]],[0,0],[1,1],[0,1],ctop||cl); };
-  const city=(x,z)=>x>3200&&x<6200&&z>-7200&&z<-3700;
+  /* 0.42.0: Stadt = echter Ortsteil Zittau (Kernstadt, Overture/OSM-Grenze), vorher Rechteck: westliche und südliche Kernstadt bekamen Dorf-Häuser (Umgebinde). Alt: window.OLD_CITYBOX */
+  const cityBox=(x,z)=>x>3200&&x<6200&&z>-7200&&z<-3700, KP=zgKern(), city=(window.OLD_CITYBOX||!KP||!WORLD||WORLD.id!=='zittau')?cityBox:(x,z)=>x>2343&&x<8349&&z>-7735&&z<-1570&&inPoly(x,z,KP);
   // Lathe-Körper (Turmhauben, Spitzen) direkt in die Kachel-Geometrie
   const lathe=(key,pts,seg,cx,cy,cz,rot,cl)=>{ const g=new THREE.LatheGeometry(pts.map(([r,h])=>new THREE.Vector2(Math.max(0.01,r),h)),seg).toNonIndexed(); const p=g.attributes.position; const cs=Math.cos(rot), sn=Math.sin(rot);
     for (let q=0;q<p.count;q+=3){ const V=[0,1,2].map(t=>{ const x=p.getX(q+t), y=p.getY(q+t), z=p.getZ(q+t); return [cx+x*cs-z*sn, cy+y, cz+x*sn+z*cs]; }); tri(key,V[0],V[1],V[2],[0,0],[1,0],[0,1],cl); } g.dispose(); };
@@ -9517,7 +9555,7 @@ function worldStats(def){
   return {km:len/1000, up:Math.round(up)};
 }
 function renderWorlds(){
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.41.0 Beta · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.42.0 Beta · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`;
   const box=$('worlds'); box.innerHTML='';
   if (!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) selWorld='insel';
   WORLDS.forEach(def=>{ if (!wVis(def)) return;
