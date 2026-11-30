@@ -1,6 +1,6 @@
 # Hicore Ride: Übergabe (aktueller Stand)
 
-Stand: 29.11.2026. Online (main): **0.35.0** (Dolomiten: Felswände unregelmäßiger, Lärche dichter). Davor 0.34.4 (Grafik-Neustart ohne schwarze Flächen), 0.34.3 (Seeufer höchstens ca. 40° steil), 0.34.2 (Blätter am Hang geneigt), 0.34.0 (Dolomiten belebt).
+Stand: 29.11.2026. Online (main): **0.35.1** (kurveninneres Pedal beim Rollen oben, Seitenfehler behoben). Davor 0.35.0 (Dolomiten: Felswände unregelmäßiger, Lärche dichter), 0.34.4 (Grafik-Neustart ohne schwarze Flächen), 0.34.3 (Seeufer höchstens ca. 40° steil), 0.34.2 (Blätter am Hang geneigt), 0.34.0 (Dolomiten belebt).
 Diese Datei ist bewusst kurz und enthält nur, was ein neuer Thread zum Weiterarbeiten braucht.
 Alles Ältere (Entscheidungsgeschichte, frühere Versionen, Hardware-Details, Asset-Herkunft) steht in **`docs/ARCHIV.md`**. Nur bei Bedarf gezielt darin suchen (`grep`), nicht ganz lesen.
 
@@ -100,10 +100,14 @@ rm -rf webgpu-spiel/data webgpu-spiel/props && cp -r quelle/gpu/data quelle/gpu/
 
 | Version | Inhalt |
 |---|---|
-| **0.35.0** | **Dolomiten: Felswände ohne „Torten“-Schichtung (Höhenmodell-Stufen brechen ab, Schichtfugen im Shader und Panorama geneigt/gewellt/ungleich), Lärche dichter und unregelmäßiger, Fichtenkerne ungleich** |
+| **0.35.1** | **Kurveninneres Pedal beim Rollen oben (war seit 0.26.1 seitenverkehrt), alle Welten und Räder** |
+| 0.35.0 | Dolomiten: Felswände ohne „Torten“-Schichtung (Höhenmodell-Stufen brechen ab, Schichtfugen im Shader und Panorama geneigt/gewellt/ungleich), Lärche dichter und unregelmäßiger, Fichtenkerne ungleich |
 | 0.34.4 | Grafik-Neustart (⟳ Grafik) ohne schwarze Flächen: altes GPU-Gerät erst freigeben lassen, GPU-Fehler zählen, bei Fehlern alle Texturen neu hochladen, notfalls zweiter Neustart mit Pause, sonst Hinweis. Details unter 0.32.1. |
 | 0.34.3 | Seeufer flacher (Heiko: „40 Grad reichen“): neue Uferform `zwHsoft` über Uferabstand `zwSD` (Felder `ZW.sf`/`ZW.lx` aus `zwInit`), Land höchstens 0,62 m/m zum Wasser, unten bis 3,5 m Tiefe, ab 28 m ausgeblendet, Straßen ausgenommen, Uferdamm unter Wegen bleibt. Gemessen (terrainMeshH, ±20 m ums Ufer am Olbersdorfer See): max. 75° → 43°, über 50°: 229 → 0 Punkte; Wege unter Wasser 0. Regler `ZW_SLOPE`, alt `OLD_ZWSOFT`. Test `thang` (HM=m). |
-| 0.34.0 | Dolomiten belebt: Lärche und Zirbe nach Höhe, CAI-Wegweiser, Bänke an Aussichtspunkten, Brunnentröge, Heuharfen, Alpenblumen (Wegrand + Wiesen), Alpendohlen mit Rufen |
+
+**0.35.1 Kurveninneres Pedal oben** (Heiko 30.11. 08:57, iPad-Screenshot Dolomiten bergab: Pedal falsch herum, gilt überall)
+- Ursache: in `animRider` (Block `NO_COASTPEDAL`) war die Kurvenrichtung vertauscht. `me.turnAhead` (Kurswinkel `atan2(dx,dz)`) ist >0 bei Linkskurve; lokal +x am Rad = links, `crankAng` 0 = linkes Pedal unten. Jetzt Linkskurve → `crankAng` π. Rückwärtsfahrt war schon richtig (Winkeldifferenz bleibt gleich). Alt: `window.OLD_COASTSIDE`.
+- Test `tests/tpedal.js` (OLD=1 für alten Stand): stärkste Links-/Rechtskurve der Zittau-Runde, beide Fahrtrichtungen, road/gravel/mtb, misst Rad-Pedal und Fuß der Figur in Weltlage. Neu 12/12 richtig, alt 12/12 falsch. `terr2` none.
 
 **0.35.0 Dolomiten-Felswände unregelmäßiger** (Heiko 29.11. 21:53 nach iPad-Test 0.34.0: Hintergrundberge „zu sehr geschichtet“, „wie Torten“; Bäume verfeinern)
 - Ursache (per Abschalten einzelner Teile im Bild geprüft): Hauptsächlich die ferne 75-m-Lage der Wandtextur (`DLWAND`, Poly Haven cliff_side, seitlich projiziert) im Dolomiten-Block von `gpuFx`: waagrechte Fugen in festem Abstand rund um jeden Berg, auf dem groben Ferngelände (480er Netz, ca. 87 m Zellen) am deutlichsten. Dazu die Wandstufen aus `dolo_terrassen.py` (jede Stufe lief rund um den Berg) und dieselbe Textur im Fernpanorama (350 m/1,4 km).
@@ -112,14 +116,6 @@ rm -rf webgpu-spiel/data webgpu-spiel/props && cp -r quelle/gpu/data quelle/gpu/
 - Bäume (`treeKit`, alt `OLD_TREEIRR`): Lärche 24 statt 17 Quirle in ungleichen Abständen, 5–7 Äste, Längen streuen, je Quirl 2 kurze Innentriebe (ca. +60 % Ecken je Lärche, Zeichenaufrufe gleich). Fichte (alle Welten): Kernkegel ungleich hoch/breit, leicht versetzt, Rand ungleich gewellt.
 - Bilder vorschau/350_* (Tofana, Lagazuoi, Lärche). `terr2` none, Dolomiten laden ohne Fehler. FPS am iPad ungeprüft (Fels-Shader: einige Rauschabfragen mehr je Pixel, keine Textur mehr).
 - Offen: Heikos Urteil am iPad (Schichtung weg? zu unruhig? FPS auf Mittel). Falls zu unruhig: `sMask` höher bzw. `sin`-Verzerrung kleiner. Nahe Wandlage (9 m) unverändert.
-
-**0.34.0 Dolomiten belebt** (Auftrag aus Abschnitt 6 Punkt 0, Heiko 29.11.: „mach, wie es am besten ist“)
-- Bäume: `treeKit` hat neu `larch` (Stamm + Zweigkarten, keine dunkle Kernkrone, Textur `larchBoughM` gezeichnet 256×128, ab Hoch 512×256) und `zirbe` (`decid('pine',…)` mit Kiefernzweig-Foto, säulige dunkle Krone). Nur in den Dolomiten gebaut: `DL_TREEK` = Fichte, Lärche, Zirbe, Kiefer/Birke (Rückfall), bushA/B (Latschen). `GT.mixD(h)` mischt nach Meereshöhe (<1.500 m Fichte 72 %, bis 1.800 m Fichte/Lärche, bis 1.950 m Lärche mit Zirbe, darüber Lärche/Zirbe). Bildatlas der Bild-Bäume dort 6 statt 14 Zeilen (ca. 22 MB weniger), `impAtlas` zeichnet beim Weltwechsel neu (`IMP.dl`). Minikrone Lärche = Kegel. Alt: `OLD_DLTREES`. Cloud: Nahbäume werden im Software-Renderer nicht gebaut, Einzelbaum prüfen mit `W=dolo KS=larch,zirbe DS=5,16 node tleaf2.js`.
-- Kleinobjekte: `dlKlein()` hängt sich in das Wegkreuz-Mesh (`buildDoloShrines`, 1 Zeichenaufruf für alles): CAI-Wegweiser an Einmündungen von Wegen/Nebenstraßen (`ZGSIDE`, max. 34) und auf den 2 Pässen, Bänke dort, wo das Gelände hinter dem Platz weit abfällt (max. 16), Brunnentröge auf Almwiesen 1.450–2.250 m (max. 9), Heuharfen unter 1.650 m (max. 7; in den Dolomiten eher selten, Heiko hatte sie gewünscht). Liste `window.DLKLEIN` (Stand: 26/10/7/5). Aus: `NO_DLKLEIN`.
-- Alpenblumen: Wegrand (`buildVerge`) mit Enzian, Arnika, Glockenblume, Trollblume, Edelweiß, Silberwurz, Klee, Schafgarbe (`bloomTexture`, gleiche Artenzahl wie vorher); Wiesen: `dlBlumenNode` im Gelände-Shader (Almgras-Maske, Punkte bis 40 m, fleckige Dichte), auch auf dem Grasstreifen an der Straße. Aus: `NO_DLBLUMEN`.
-- Alpendohlen: der Starenschwarm aus `buildFauna` ist in den Dolomiten ein Trupp von 16 Dohlen (Mittel; Niedrig 10) über 1.750 m, kreist 60–110 m seitlich, segelt meist; Rufe `sfx/dl_dohle.mp3` (Higgsfield Mirelo, 1 Credit) alle 18–48 s. Alt: `OLD_DLDOHLE`.
-- Messung `tatlas.js` (Cortina-Start, Mittel, Cloud): Zeichenaufrufe 547 → 533, Material-Texturen 158,6 → 158,4 MB, dazu Bildatlas −22 MB; CPU-Renderzeit Cloud 7,0 → 8,1 ms (Cloud schwankt stark, am iPad prüfen). Prüfbilder vorschau/340_*.
-- Offen: Heikos iPad-Urteil (FPS am Giau/Falzarego auf Mittel, Lärchen glaubwürdig?, Blumen zu viel/zu wenig?, Dohlen sichtbar?). Nicht gemacht: Kühe mit Glocken in Zittau, Gipfelnamen, Holzzäune, Kapellen.
 
 **Kacheln/Rand (0.17.0):** Details (Datenquellen, `rand_auffuellen.py`, `kacheln.py`, `KC`/`kcTick`/`kcReady`, Felsen, Zäune, Wanderer `HIKE`, Tests `tkc`/`thike`) jetzt in `docs/ARCHIV.md`.
 
