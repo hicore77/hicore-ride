@@ -1,5 +1,6 @@
 // 0.36.0 Ruckler-Messung: fährt die Strecke Bild für Bild ab (ohne Zeichnen, Software-Rendering wäre zu langsam) und misst je Bild,
 // welche Funktion wie lange rechnet und wie viele Bytes zum Hochladen markiert werden (Puffer/Texturen).
+// 0.36.1: RND=n zeichnet jedes n-te Bild (langsam, Software) und listet neu entstandene Pipelines; synchron (async false) = Haken beim Zeichnen.
 // Aufruf: W=dolo D0=0 KM=4 V=12 node truck.js   (W Welt, D0 Start in m, KM Strecke, V m/s, TOP Anzahl längster Bilder, PRE JS vor dem Laden, GFX Stufe 0..3)
 const {chromium}=require('playwright'); const serve=require('./serve');
 (async()=>{ const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']});
@@ -15,7 +16,7 @@ const {chromium}=require('playwright'); const serve=require('./serve');
   const P=window.PRF={st:[], cur:null, F:[]};
   const lab=()=>P.st.length?P.st[P.st.length-1]:'rest';
   const W=(o,k,l)=>{ const f=o[k]; if (typeof f!=='function' || f.__w) return; const g=function(){ P.st.push(l); const a=performance.now(); try{ return f.apply(this,arguments); } finally{ const d=performance.now()-a; P.st.pop(); if (P.cur){ P.cur.t[l]=(P.cur.t[l]||0)+d; P.cur.c[l]=(P.cur.c[l]||0)+1; } } }; g.__w=1; o[k]=g; };
-  for (const k of ['kcTick','gtStep','gtFinishStep','gtMask','gtHouseStep','gtForestRange','gtForestLOD','fvStep','fvFill','updateTreeLOD','dlHoleStep','animateCritters','zoStep','captureWaterEnv','drawProfile','hudStack','netStep','placeRider','animRider','dlFaunaStep','dlWildStep','hikeStep','updateGrassField','stairStep','wayFeelStep','gestStep','zoDecal','zoCamp','zaBatch','placeInstanced','zoMesh','zoSpiel','zoSteg','zoGeo','zoMats','zanLoad','gtSideMesh','stairsMesh','signMerge','buildSign','gtRockMesh','gtFenceMesh','zoBuildGen']) W(window,k,k);
+  for (const k of ['kcTick','gtStep','gtFinishStep','gtMask','gtHouseStep','gtForestRange','gtForestLOD','fvStep','fvFill','updateTreeLOD','dlHoleStep','animateCritters','zoStep','captureWaterEnv','drawProfile','hudStack','netStep','placeRider','animRider','dlFaunaStep','dlWildStep','hikeStep','updateGrassField','stairStep','wayFeelStep','gestStep','zoDecal','zoCamp','zaBatch','placeInstanced','zoMesh','zoSpiel','zoSteg','zoGeo','zoMats','zanLoad','gtSideMesh','stairsMesh','signMerge','buildSign','gtRockMesh','gtFenceMesh','zoBuildGen','lateWarm','lwFar','pbrApply']) W(window,k,k);
   [[TRAFFIC,'step','TRAFFIC'],[ZSB,'step','ZSB'],[ATMO,'update','ATMO'],[LEAVES,'update','LEAVES'],[AMB,'update','AMB'],[RLOD,'step','RLOD'],[MP,'frame','MP'],[CMP,'frame','CMP']].forEach(([o,k,l])=>W(o,k,l));
   /* Hochladen: markierte Bytes je Bild und Verursacher */
   const BA=THREE.BufferAttribute.prototype, d1=Object.getOwnPropertyDescriptor(BA,'needsUpdate');
@@ -29,7 +30,9 @@ const {chromium}=require('playwright'); const serve=require('./serve');
  const D0=+(process.env.D0||0), KM=+(process.env.KM||4), V=+(process.env.V||12), DT=1/30, N=Math.round(KM*1000/V/DT), CH=150;
  await p.evaluate(d=>{ S.dist=d; snapCam=true; TRAFFIC.nextT=TRAFFIC.nextT; },D0);
  // einschwingen: 60 Bilder stehend
- const drive=async (n,v)=>p.evaluate(([n,v,DT])=>{ const P=PRF; let now=window.__now||performance.now(); for (let q=0;q<n;q++){ now+=DT*1000; meP.v=v; S.power=v>0?250:0; P.cur={t:{},u:{},c:{},d:S.dist}; const a=performance.now(); const k0=new Set(GT.tiles.keys()); window.__fr(now,true); P.cur.T=performance.now()-a; let ad=0, rm=0; GT.tiles.forEach((t,k)=>{ if (!k0.has(k)) ad++; }); k0.forEach(k=>{ if (!GT.tiles.has(k)) rm++; }); P.add=(P.add||0)+ad; P.rm=(P.rm||0)+rm; P.F.push(P.cur); P.cur=null; } window.__now=now; GFXR.lastF=performance.now(); return S.dist; },[n,v,DT]);
+ const RND=+(process.env.RND||0);
+ if (RND) await p.evaluate(()=>{ const B=renderer.backend, o=B.createRenderPipeline.bind(B); window.__pl=[]; B.createRenderPipeline=function(ro){ try{ const ob=ro.object, m=ro.material; let pth=[], q=ob; while (q && pth.length<4){ pth.push(q.name||q.type); q=q.parent; } __pl.push({f:window.__fi||0, d:Math.round(S.dist), o:pth.join('<'), m:(m.name||'')+':'+m.type, a:Object.keys(ro.geometry.attributes).join(','), i:!!ob.isInstancedMesh, async:!!arguments[1], w:(()=>{ try{ const k=warmKey(ob); return WARMK.has(k)?(LW.pend.has(k)?'läuft':'vorgewärmt'):'neu'; }catch(e){ return '?'; } })()}); }catch(e){} return o.apply(this,arguments); }; });
+ const drive=async (n,v)=>p.evaluate(([n,v,DT,RND])=>{ const P=PRF; let now=window.__now||performance.now(); for (let q=0;q<n;q++){ now+=DT*1000; meP.v=v; S.power=v>0?250:0; P.cur={t:{},u:{},c:{},d:S.dist}; const a=performance.now(); const k0=new Set(GT.tiles.keys()); window.__fi=(window.__fi||0)+1; window.__fr(now,!(RND && window.__fi%RND===0)); P.cur.T=performance.now()-a; let ad=0, rm=0; GT.tiles.forEach((t,k)=>{ if (!k0.has(k)) ad++; }); k0.forEach(k=>{ if (!GT.tiles.has(k)) rm++; }); P.add=(P.add||0)+ad; P.rm=(P.rm||0)+rm; P.F.push(P.cur); P.cur=null; } window.__now=now; GFXR.lastF=performance.now(); return S.dist; },[n,v,DT,RND]);
  await drive(60,0); await p.evaluate(()=>{ PRF.F.length=0; });
  let done=0; const tA=Date.now(); while (done<N){ const k=Math.min(CH,N-done); await drive(k,V); done+=k; }
  console.log('Bilder', N, 'in', Math.round((Date.now()-tA)/1000),'s');
@@ -48,4 +51,5 @@ const {chromium}=require('playwright'); const serve=require('./serve');
  console.log('== Hochladen [Verursacher, MB gesamt, max MB/Bild] =='); r.perU.forEach(x=>console.log('  '+x.join('  ')));
  console.log('== längste Bilder =='); r.big.forEach(x=>console.log('  '+JSON.stringify(x)));
  console.log('== meiste Upload-Bytes =='); r.upBig.forEach(x=>console.log('  '+JSON.stringify(x)));
+ if (RND){ const pl=await p.evaluate(()=>window.__pl); console.log('== neue Pipelines unterwegs:', pl.length, '(async = im Hintergrund übersetzt)'); pl.forEach(x=>console.log('  '+JSON.stringify(x))); }
  console.log(errs.length?errs.slice(0,20).join('\n'):'Fehler: none'); await b.close(); })();
