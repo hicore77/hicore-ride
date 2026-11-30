@@ -14,7 +14,7 @@ Außerhalb Sachsens (Tschechien, Polen) liefert der WMS nichts -> Maske 0.
         wird gemischt (Sachsen-Zellen bleiben unverändert), Original in ks/ gesichert."""
 import sys,os,math,io,time,struct,zlib,urllib.request,numpy as np
 from concurrent.futures import ThreadPoolExecutor
-RX0,RZ0,RX1,RZ1=-10000,-14000,6000,8000; S=2000; M=100
+RX0,RZ0,RX1,RZ1=[int(v) for v in os.environ.get('REG','-10000,-14000,6000,8000').split(',')]; S=2000; M=100   # 0.43.0: REG=6000,-14000,12000,8000 für den Oststreifen (Hrádek, Porajów, Zittau-Ost)
 KX=111320*math.cos(math.radians(50.85)); R=6378137.0
 def ll(x,z): return 14.74+x/KX, 50.85-z/111320
 
@@ -22,6 +22,7 @@ def chm():
     W,H=RX1-RX0,RZ1-RZ0; out=np.lib.format.open_memmap('chm.npy','w+',np.uint8,(H,W))
     gx=np.arange(RX0,RX1)+0.5; lon=14.74+gx/KX
     for q in ('120212122','120212123'):
+        if not os.path.exists(q+'.tif'): continue
         f=open(q+'.tif','rb'); hd=f.read(16); assert hd[:4]==b'II+\x00'
         f.seek(struct.unpack('<Q',hd[8:16])[0]); n=struct.unpack('<Q',f.read(8))[0]; T={}
         SZ={3:2,4:4,12:8,16:8,2:1,1:1}; FM={3:'H',4:'I',12:'d',16:'Q',2:'B',1:'B'}

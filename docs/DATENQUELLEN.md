@@ -7,13 +7,14 @@ Stand 28.11.2026 (0.27.0). Maßstab: Alles muss auch bei kommerzieller Nutzung e
 | Quelle | Wofür | Lizenz | Pflicht |
 |---|---|---|---|
 | OpenStreetMap | Straßen, Wege, Gebäude, Bäche, Wegkreuze, Orte (beide Welten); ab 0.27.0 Zittau-Objekte (`zg2/osm_obj.json`: Bänke, Hütten, Wegweiser, Tafeln, Hochsitze, Plätze, Strände, Parkplätze, Camping); ab 0.42.0 über Overture (Quelle OSM) Laternen, Strom-/Funkmasten, Leitungen, Haltestellen, Hydranten, Briefkästen, Tore, Poller, Stützmauern, Verkehrszeichen u. a. | ODbL 1.0 | Angabe „© OpenStreetMap-Mitwirkende“. Das Spiel selbst ist ein „Produced Work“. Unsere abgeleiteten Datendateien (z. B. `net.json`) müssen auf Wunsch unter ODbL weitergegeben werden; sie liegen ohnehin offen im Repo. |
-| Overture Maps (Gebäude, Infrastruktur, Grenzen) | Zittau, Gebäudeumrisse; Infrastruktur-Objekte (OSM); Ortsteilgrenze Zittau für Haustypen | ODbL bzw. CDLA Permissive 2.0 | Quellenangabe |
+| Overture Maps (Gebäude, Infrastruktur, Grenzen, Land) | Zittau, Gebäudeumrisse; Infrastruktur-Objekte (OSM); ab 0.43.0 Abgleich Bäume, Baumreihen, Hecken, Gebüsch, Obstwiesen, Zäune, Leitplanken (OSM); Ortsteilgrenze Zittau für Haustypen | ODbL bzw. CDLA Permissive 2.0 | Quellenangabe |
 | TINITALY 1.1 (INGV) | Dolomiten, Höhenmodell 10 m | CC BY 4.0 | Zitat: Tarquini S., Isola I., Favalli M., Battistini A., Dotta G. (2023), TINITALY 1.1, INGV, doi 10.13127/tinitaly/1.1 |
 | Copernicus DEM GLO-30 | Höhen (Zittau; Dolomiten bis 0.25.5) | frei, auch kommerziell | „© DLR e.V. 2010–2014 und © Airbus Defence and Space GmbH 2014–2018, bereitgestellt unter COPERNICUS durch die Europäische Union und ESA“ |
 | Copernicus Sentinel-2 | Dolomiten, Geländefarben | frei, auch kommerziell | „Enthält veränderte Copernicus-Sentinel-Daten 2025“ |
 | ESA WorldCover 2021 | Landbedeckung beide Welten | CC BY 4.0 | „© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium“ |
 | Luftbild Sachsen DOP20 (GeoSN) | Zittau, Einzelbäume | Datenlizenz Deutschland Namensnennung 2.0 | „© GeoSN, dl-de/by-2-0“ |
 | Orthofoto ČÚZK | Zittau, Bäume auf tschechischer Seite | CC BY 4.0 | „© ČÚZK“ |
+| Orthofoto Polen (GUGiK, Geoportal) | Zittau, Bäume auf polnischer Seite (Oststreifen ab 0.43.0) | seit Juli 2020 kostenfrei und ohne Nutzungsbeschränkung (Prawo geodezyjne Art. 40a); vor Verkauf noch einmal prüfen | „© GUGiK“ |
 | Kronenhöhen Meta / WRI (1 m) | Zittau, Baumhöhen | CC BY 4.0 | Quellenangabe |
 | Poly Haven | Texturen (Asphalt, Wiese, Waldboden, Fels, Felswand, Bachgeröll usw.), Himmelsfoto Dolomiten (HDRI sunflowers_puresky) | CC0 | keine, wird trotzdem genannt |
 | Three.js, Supabase-Client, QR-Code-Bibliothek | Programmcode | MIT | Lizenzhinweis im Code bleibt erhalten |
