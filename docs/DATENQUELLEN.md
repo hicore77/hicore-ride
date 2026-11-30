@@ -15,6 +15,10 @@ Stand 28.11.2026 (0.27.0). Maßstab: Alles muss auch bei kommerzieller Nutzung e
 | Luftbild Sachsen DOP20 (GeoSN) | Zittau, Einzelbäume | Datenlizenz Deutschland Namensnennung 2.0 | „© GeoSN, dl-de/by-2-0“ |
 | Orthofoto ČÚZK | Zittau, Bäume auf tschechischer Seite | CC BY 4.0 | „© ČÚZK“ |
 | Orthofoto Polen (GUGiK, Geoportal) | Zittau, Bäume auf polnischer Seite (Oststreifen ab 0.43.0) | seit Juli 2020 kostenfrei und ohne Nutzungsbeschränkung (Prawo geodezyjne Art. 40a); vor Verkauf noch einmal prüfen | „© GUGiK“ |
+| 3D-Gebäudemodell LoD2 Sachsen (GeoSN) | Ab 0.44.0: Trauf-/Firsthöhe und Dachform der Häuser auf sächsischer Seite (`werkzeuge/haus_quellen.py`) | Datenlizenz Deutschland Namensnennung 2.0 (Allgemeine Nutzungsbedingungen GeoSN, kostenfrei, uneingeschränkte Weiterverwendung) | „© GeoSN, dl-de/by-2-0“ |
+| Zensus 2022, Gitterzellen 100 m (Statistische Ämter des Bundes und der Länder) | Ab 0.44.0: Baujahr- und Gebäudetyp-Verteilung je Zelle als Grundlage für Haustypen | Datenlizenz Deutschland Namensnennung 2.0 | „© Statistische Ämter des Bundes und der Länder, Zensus 2022, dl-de/by-2-0, Daten verändert“ |
+| Wikidata (Kulturdenkmale Sachsen mit LfDS-Objekt-ID, Denkmale Tschechien) | Ab 0.44.0: Umgebindehäuser, Mietshäuser, Villen, Fachwerk … einzeln verortet, mit Baujahr | CC0 | keine, wird trotzdem genannt |
+| RÚIAN (ČÚZK) | Ab 0.44.0: Geschosse, Nutzung, Baujahr, Bauweise der Gebäude auf tschechischer Seite | CC BY 4.0 (offene Daten ČÚZK) | „© ČÚZK“ |
 | Kronenhöhen Meta / WRI (1 m) | Zittau, Baumhöhen | CC BY 4.0 | Quellenangabe |
 | Poly Haven | Texturen (Asphalt, Wiese, Waldboden, Fels, Felswand, Bachgeröll usw.), Himmelsfoto Dolomiten (HDRI sunflowers_puresky) | CC0 | keine, wird trotzdem genannt |
 | Three.js, Supabase-Client, QR-Code-Bibliothek | Programmcode | MIT | Lizenzhinweis im Code bleibt erhalten |

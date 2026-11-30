@@ -255,6 +255,7 @@ button.on{background:var(--ok);border-color:var(--ok);color:#111}
         Geländefarben Dolomiten: enthält veränderte Copernicus-Sentinel-Daten 2025.<br>
         Landbedeckung: © ESA WorldCover project 2021 (CC BY 4.0).<br>
         Bäume Zittau: Luftbild © GeoSN, dl-de/by-2-0; Orthofoto © ČÚZK (CC BY 4.0); Orthofoto Polen © GUGiK; Kronenhöhen Meta / WRI (CC BY 4.0).<br>
+        Häuser Zittau (Höhe, Dachform, Haustyp): 3D-Gebäudemodell LoD2 © GeoSN, dl-de/by-2-0; Zensus 2022 Gitterdaten (Baujahr, Gebäudetyp) © Statistische Ämter des Bundes und der Länder, dl-de/by-2-0, verändert; Kulturdenkmale über Wikidata (CC0); RÚIAN © ČÚZK (CC BY 4.0).<br>
         Texturen: Poly Haven (CC0). Geräusche: elevenlabs.io. Wetter: open-meteo.com (CC BY 4.0).<br>
         Badegäste am FKK-Strand und oben ohne sowie die bewegten Badegäste (Schwimmer, Läufer): Körper aus MakeHuman-Daten (makehumancommunity.org, CC0), Haut und Haare selbst gemalt.<br>
         Tiere Dolomiten (Modelle und Laute, Rufe der Alpendohlen), Schaufelrad, Muschel, Camper und Badegäste am Olbersdorfer See, Zweigfotos für das Laub und die Nadeln, Rindenfotos: mit Higgsfield erzeugt (Tripo, Mirelo; eigene Nutzungsrechte laut Higgsfield-Nutzungsbedingungen).<br>
@@ -3454,7 +3455,9 @@ function* fvCellGen(i,j){ const S=GT.S, x0=i*S, z0=j*S, st=30; let sd=((i*92821)
   const B=[]; { const BI=gtBldIndex(), L=BI&&BI.get(i+','+j); if (L) for (const o of L){ const P=o.P; if (P.length<3) continue; let bl=0, ang=0; for (let k=0;k<P.length;k++){ const a=P[k], b=P[(k+1)%P.length], l=Math.hypot(b[0]-a[0],b[1]-a[1]); if (l>bl){ bl=l; ang=Math.atan2(b[1]-a[1],b[0]-a[0]); } }
       const ca=Math.cos(ang), sa=Math.sin(ang); let u0=1e9,u1=-1e9,v0=1e9,v1=-1e9; P.forEach(([x,z])=>{ const u=(x-o.cx)*ca+(z-o.cz)*sa, v=-(x-o.cx)*sa+(z-o.cz)*ca; u0=Math.min(u0,u); u1=Math.max(u1,u); v0=Math.min(v0,v); v1=Math.max(v1,v); });
       const L1=u1-u0, W1=v1-v0, A=L1*W1; if (A<12) continue; const mx=o.cx+ca*(u0+u1)/2-sa*(v0+v1)/2, mz=o.cz+sa*(u0+u1)/2+ca*(v0+v1)/2; let y=1e9; P.forEach(([x,z])=>{ y=Math.min(y,terrainH(x,z)); });
-      const big=A>600||o.k>=3, H=o.h>2?Math.min(o.h,40):big?9+rnd()*5:5.5+rnd()*1.5; B.push(mx,y-0.4,mz,W1,L1,ang,H,A,big?(rnd()<0.6?2:1):(rnd()<0.75?0:1)); } }
+      const big=A>600||o.k>=3; let H=o.h>2?Math.min(o.h,40):big?9+rnd()*5:5.5+rnd()*1.5, rt=big?(rnd()<0.6?2:1):(rnd()<0.75?0:1);
+      if (o.rf && !window.OLD_HTSRC){ if (o.rf===1){ H=Math.max(2.5,o.h); rt=2; } else { H=Math.max(2.2,o.ev||H*0.6); if (rt===2) rt=1; } }   /* 0.44.0: Fernsicht mit Traufhöhe/Flachdach aus LoD2 */
+      B.push(mx,y-0.4,mz,W1,L1,ang,H,A,rt); } }
   return {T:new Float32Array(T), B:new Float32Array(B)}; }
 function fvStep(cp){ if (!FV.on || !GT.on) return; if (FV.fg){ fvFillRun(); return; } const S=GT.S, R=FV.R, ci=Math.floor(cp.x/S), cj=Math.floor(cp.z/S), r=Math.ceil(R/S);
   /* 1) fehlende Zelldaten nachrechnen (nächste zuerst, ca. 2 ms je Bild, eine Zelle braucht etwa 1 ms) */
@@ -3505,7 +3508,10 @@ const KC={st:new Map(), busy:0, t:0};
 function kcOn(){ return !!(window.ZGKC && WORLD && WORLD.id==='zittau'); }
 function kcOf(g){ return Math.floor(g*GT.S/window.ZGKC.S); }
 function bldDecode(a, add){ let i=0; while (i<a.length){ const n=a[i], k=a[i+1], hd=a[i+2]; let x=a[i+3], z=a[i+4]; const P=[[x,z]]; let qx=Math.round(x*4), qz=Math.round(z*4); i+=5; for (let j=1;j<n;j++){ qx+=a[i]; qz+=a[i+1]; i+=2; P.push([qx/4,qz/4]); }
-    let cx=0, cz=0; P.forEach(p=>{ cx+=p[0]/n; cz+=p[1]/n; }); if (WORLD&&WORLD.id==='zittau' && (Math.hypot(cx-HW.x,cz-HW.z)<50 || Math.hypot(cx-HWT.x,cz-HWT.z)<24 || ZG_NOBLD.some(q=>Math.hypot(cx-q[0],cz-q[1])<3))) continue; add({P,k,h:hd/10,cx,cz}); } }
+    let cx=0, cz=0; P.forEach(p=>{ cx+=p[0]/n; cz+=p[1]/n; }); if (WORLD&&WORLD.id==='zittau' && (Math.hypot(cx-HW.x,cz-HW.z)<50 || Math.hypot(cx-HWT.x,cz-HWT.z)<24 || ZG_NOBLD.some(q=>Math.hypot(cx-q[0],cz-q[1])<3))) continue;
+    /* 0.44.0: k Bit 0-3 Klasse, 4-8 Haustyp aus Quellen (HCODE), 9-11 Dach (1 flach, 2 Sattel, 3 Walm, 4 Krüppelwalm, 5 Pult, 6 Zelt, 7 Misch), 12-14 Baujahrklasse; bei Dach>0 ist h gepackt: Bit 0-9 Firsthöhe dm, 10-15 Traufhöhe in 0,5 m (werkzeuge/haus_quellen.py) */
+    const rf=(k>>9)&7; let h=hd/10, ev=0; if (rf){ const hu=hd&0xffff; h=(hu&1023)/10; ev=(hu>>10)/2; }
+    add({P,k:k&15,h,cx,cz,hc:(k>>4)&31,rf,ag:(k>>12)&7,ev}); } }
 function kcApply(I,J,buf,st){ const dv=new DataView(buf), u8=new Uint8Array(buf), h=[]; for (let q=0;q<8;q++) h.push(dv.getUint32(4+q*4,true)); let o=36; const keys=new Set(), S=GT.S;
   const put=(M,x,z,v)=>{ const k=Math.floor(x/S)+','+Math.floor(z/S); keys.add(k); let l=M.get(k); if (!l) M.set(k,l=[]); l.push(v); };
   const BI=GT.bi||(GT.bi=new Map()); if (h[0]) bldDecode(new Int16Array(buf.slice(o,o+h[0])), b=>put(BI,b.cx,b.cz,b)); o+=h[0];
@@ -3593,6 +3599,29 @@ const HT_OVR={ '-2427,-415':{t:'JONS',c:[1,1,1],r:[0.86,0.42,0.3]}, '-2432,-389'
   '-2333,782':{t:'U_fach'}, '-2304,807':{t:'JONS',c:[1,0.97,0.9]}, '-2293,777':{t:'EFH',c:[1,0.93,0.78]} };
 const ZG_KERN=[4942,-1990,4983,-1866,5276,-1986,5307,-1952,5410,-1937,5505,-1877,5532,-1808,5483,-1799,5496,-1746,5539,-1696,5574,-1715,5639,-1570,5625,-1649,5734,-1805,5758,-1896,5942,-1865,5978,-1986,5973,-2165,5930,-2246,5830,-2312,5599,-2636,5438,-3293,5444,-3398,5591,-3903,5681,-4085,5790,-4235,6121,-4556,6347,-4824,6674,-5018,6850,-5238,7268,-5639,7370,-5797,7507,-6175,7775,-6640,7920,-6806,8217,-6922,8349,-7071,8290,-7146,8243,-7144,8230,-7111,8249,-7055,8226,-7030,8041,-6982,8013,-7028,7985,-6913,7880,-6956,7784,-6790,7707,-6750,7510,-6896,7524,-6919,7440,-6963,7480,-7022,7439,-7041,7291,-6951,7218,-6990,7079,-6770,6771,-6491,6292,-6169,6212,-6191,6184,-6172,6093,-6041,6024,-6047,5978,-6153,5997,-6175,5958,-6161,5943,-6178,5905,-6132,5874,-6154,5834,-6099,5749,-6134,5821,-6255,5736,-6307,5723,-6352,5672,-6366,5685,-6400,5644,-6429,5595,-6396,5598,-6424,5567,-6422,5563,-6479,5528,-6471,5504,-6544,5476,-6542,5489,-6530,5470,-6504,5443,-6542,5409,-6533,5407,-6565,5342,-6610,5137,-6683,5042,-6777,4989,-6788,5004,-6832,4913,-6775,4888,-6804,4811,-6805,4800,-6960,4747,-7047,4755,-7082,4694,-7107,4637,-7340,4554,-7526,4507,-7587,4427,-7501,4371,-7728,4251,-7702,4162,-7735,4147,-7611,4085,-7625,3925,-7581,3917,-7635,3674,-7682,3660,-7558,3678,-7305,3595,-7280,3578,-7055,3505,-6912,3382,-6777,3301,-6537,3116,-6434,3012,-6311,2524,-6401,2551,-6292,2518,-6138,2662,-6107,2578,-5850,2609,-5774,2591,-5759,2578,-5778,2559,-5682,2555,-5457,2343,-5454,2349,-5341,2426,-5308,2439,-5080,2545,-5063,2720,-4988,3102,-4988,3399,-4867,3493,-4862,3632,-4914,3646,-4815,3685,-4795,3659,-4649,3761,-4608,3668,-4581,3644,-4605,3567,-4397,3559,-4232,3510,-4118,3406,-3985,3270,-3884,3446,-3743,3962,-3229,4206,-3024,4571,-2772,4933,-2627,4895,-2378];
 function zgKern(){ if (!zgKern.P){ const P=[]; for (let i=0;i<ZG_KERN.length;i+=2) P.push([ZG_KERN[i],ZG_KERN[i+1]]); zgKern.P=P; } return zgKern.P; }
+/* 0.44.0 (Heiko 30.11.: Häuser wie am echten Ort): Haustyp aus Quellen (LoD2 Sachsen, Denkmalliste/Wikidata, Zensus-Baualter 100 m, RÚIAN). Alt: window.OLD_HTSRC */
+const HCODE=['','UMG','FACH','GZ','VILLA','BLOCK','PLATTE','ALTHAUS','SIED','DDR58','DDR65','NEU','SCHEUNE','HALLE','FAKTOR','GASTHOF','MFH','GARAGE','SCHUPPEN','STALL'];
+function htFromCode(b, area, asp, rnd, city, mtn){ const W=(o)=>{ let t=0; for (const k in o) t+=o[k]; let r=rnd()*t; for (const k in o){ r-=o[k]; if (r<=0) return k; } return Object.keys(o)[0]; };
+  const c=HCODE[b.hc]||'', hi=b.ev>7.4;   /* hohe Traufe (ab ca. 3 Geschossen): mehrgeschossige Fassade statt gestreckter Einfamilienhaus-Wand */
+  if (!c) return null; if (area<16 && c!=='GARAGE') return 'SCHUPPEN';
+  switch (c){
+    case 'UMG': return mtn?W({JONS:2.4,U_fach:2.2,U_schiefer:1,U_grau:1,U_redu:0.8,U_ocker:0.6}):W({U_fach:1.3,U_rotfach:1,U_redu:1,U_ocker:1,U_schiefer:1,U_grau:1,U_gruen:0.5,JONS:0.6});   /* kein Türkis (Heikos Regel) */
+    case 'FACH': return W({U_fach:1,U_rotfach:1});
+    case 'GZ': case 'GASTHOF': return 'ALT';
+    case 'VILLA': case 'FAKTOR': return hi&&area>260?'ALT':'VILLA';
+    case 'BLOCK': case 'MFH': return 'BLOCK';
+    case 'PLATTE': return 'PLATTE';
+    case 'ALTHAUS': return hi?'ALT':city?W({EFH:1,EFH_L:1}):W({EFH:1.3,EFH_L:1});
+    case 'SIED': return hi?'BLOCK':W({SIED:1.4,EFH:1});
+    case 'DDR58': return hi?'BLOCK':(area>130&&asp>1.45)?W({DOPPEL:1,EW58:1}):W({EW58:2,EFH:0.8});
+    case 'DDR65': return hi?'BLOCK':'EW65';
+    case 'NEU': return hi?'BLOCK':(area>130&&asp>1.45)?W({DOPPEL:1,NEU:1}):W({NEU:1.5,EFH_L:1,EFH:0.5});
+    case 'SCHEUNE': return area>230?W({SCHEUNE:1,SCHEUNE2:1.2}):W({SCHEUNE:1,SCHEUNE2:0.8,STALL:0.6});
+    case 'HALLE': return area>300?'HALLE':W({HALLE:1,BLECH:0.5});
+    case 'GARAGE': return area>60?W({GARAGE:1,BLECH:1}):'GARAGE';
+    case 'SCHUPPEN': return 'SCHUPPEN';
+    case 'STALL': return 'STALL'; }
+  return null; }
 function htPick(b, area, asp, rnd, city, mtn){ const W=(o)=>{ let t=0; for (const k in o) t+=o[k]; let r=rnd()*t; for (const k in o){ r-=o[k]; if (r<=0) return k; } return Object.keys(o)[0]; };
   const k=b.k;
   /* 0.25.0 Dolomiten (vorläufig, eigene Alpenhäuser folgen): Holzstadel, Hütten, Bauernhäuser mit Holz-Obergeschoss, Hotels */
@@ -3612,7 +3641,10 @@ function htPick(b, area, asp, rnd, city, mtn){ const W=(o)=>{ let t=0; for (cons
   if (city){ if (area>170) return W({ALT:3,BLOCK:1}); return W({EFH:2,EFH_L:1,SIED:1,NEU:1,VILLA:0.6,EW65:0.6}); }
   const o=mtn?{EFH:1.6,EFH_L:0.8,EW58:0.7,EW65:0.5,SIED:0.5,NEU:0.5,JONS:2.4}:{EFH:2.4,EFH_L:1.1,EW58:1.4,EW65:1.4,SIED:1,NEU:1};
   if (area>130 && asp>1.45) o.DOPPEL=1.2; if (area>150) o.VILLA=0.5; if (area>280) o.BLOCK=0.6;
-  if (area>65 && area<300 && asp>1.3){ const ug=['U_turk','U_redu','U_fach','U_ocker','U_schiefer','U_gruen','U_grau','U_rotfach']; ug.forEach(u=>o[u]=1.05); if (mtn){ o.U_fach=2.2; o.U_gruen=0.4; o.U_turk=0.5; o.JONS+=1.5; } }   // Oberlausitzer Umgebindehäuser: lang gestreckt, mittelgroß
+  if (area>65 && area<300 && asp>1.3){ const ug=['U_turk','U_redu','U_fach','U_ocker','U_schiefer','U_gruen','U_grau','U_rotfach']; ug.forEach(u=>o[u]=1.05); if (mtn){ o.U_fach=2.2; o.U_gruen=0.4; o.U_turk=0.5; o.JONS+=1.5; }
+    /* 0.44.0: Umgebinde stehen jetzt einzeln nach Denkmalliste; Häuser ohne jede Quelle (Polen, Microsoft-Gebäude) bekommen sie nur noch selten */
+    if (!window.OLD_HTSRC && WORLD && WORLD.id==='zittau'){ ug.forEach(u=>o[u]*=0.2); o.U_turk=0; } }   // Oberlausitzer Umgebindehäuser: lang gestreckt, mittelgroß
+  if (!window.OLD_HTSRC && WORLD && WORLD.id==='zittau' && o.JONS) o.JONS*=0.25;
   return W(o); }
 const SNOWCAP={th:GUR(0), mat:null, v:0};
 function roofSnowMat(){ if (SNOWCAP.mat) return SNOWCAP.mat; const T=TSL, H=gpuHelpers(), m=new THREE.MeshLambertNodeMaterial({side:THREE.DoubleSide});
@@ -3673,9 +3705,12 @@ function* gtHousesGen(i,j){ const M=gtBldIndex(); if (!M) return null; const L=M
     const asp=(u1-u0)/Math.max(1,v1-v0), isCity=city(b.cx,b.cz);
     if (lmMatch(b)) continue;
     if (b.k===4){ gtChurch({P,area,u0,u1,v0,v1,ax,az,Wp,p3,gmin,gmax,y0,rnd,isCity,quad,tri,lathe,GU,col}); continue; }
-    const OV=HT_OVR[Math.round(b.cx)+','+Math.round(b.cz)]; const tn=OV&&HT[OV.t]?OV.t:htPick(b,area,asp,rnd,isCity,!isCity&&b.cz>-2200), ty=HT[tn];
-    let wallH=ty.H[0]+rnd()*(ty.H[1]-ty.H[0]); if (b.h>0 && (ty.flat || ty.tall || tn==='ALT' || tn==='BLOCK' || tn==='HALLE')) wallH=Math.max(2.4, ty.flat?b.h:b.h*0.78);
-    if (!isCity) wallH=Math.min(wallH,10); const E=gmax+wallH, H=E-y0;
+    const OV=HT_OVR[Math.round(b.cx)+','+Math.round(b.cz)], SRC=!window.OLD_HTSRC && !OV; const tc=SRC&&b.hc?htFromCode(b,area,asp,rnd,isCity,!isCity&&b.cz>-2200):null;
+    const tn=OV&&HT[OV.t]?OV.t:tc&&HT[tc]?tc:htPick(b,area,asp,rnd,isCity,!isCity&&b.cz>-2200), ty=HT[tn];
+    /* 0.44.0: Trauf- und Firsthöhe, Dachform aus LoD2 Sachsen (bzw. Geschosse aus RÚIAN), über dem tiefsten Geländepunkt gemessen. Alt: window.OLD_HTSRC */
+    const RF=SRC&&b.rf?b.rf:0; let wallH=ty.H[0]+rnd()*(ty.H[1]-ty.H[0]); if (b.h>0 && (ty.flat || ty.tall || tn==='ALT' || tn==='BLOCK' || tn==='HALLE')) wallH=Math.max(2.4, ty.flat?b.h:b.h*0.78);
+    if (!isCity && !RF) wallH=Math.min(wallH,10);
+    let E=gmax+wallH; if (RF){ E=Math.max(gmin+(RF===1?b.h:b.ev), gmax+(RF===1?2.2:1.9)); wallH=E-gmax; } const H=E-y0;
     // Wandfarbe: Putztypen bekommen eine Pastellfarbe, Holz/Schiefer bleiben fast unverändert
     const pal=ty.tint?HT_TINT[ty.tint]:null; const pc0=pal?pal[(rnd()*pal.length)|0]:[1,1,1], pc=OV&&OV.c?OV.c:pc0; const f=OV&&OV.c?1:0.93+rnd()*0.07; const wc=new THREE.Color(pc[0]*f,pc[1]*f,pc[2]*f);
     const wc2=ty.dop?(()=>{ const q=HT_TINT[1][(rnd()*HT_TINT[1].length)|0]; return new THREE.Color(q[0]*f,q[1]*f,q[2]*f); })():wc; const um=(u0+u1)/2;
@@ -3688,14 +3723,20 @@ function* gtHousesGen(i,j){ const M=gtBldIndex(); if (!M) return null; const L=M
         const fu0=part<1?0.02:0, fu1=part<1?part:1;
         if (base>0) quad(31,Ac,Bc,y0,yb0,fu0,fu1,0.005,0.09,cl);
         for (let r=0;r<rows;r++){ const cc=(r===0&&ty.b!==undefined)?ty.b:(r>0&&ci===ty.d?ty.w:ci); quad(cc,Ac,Bc,yb0+r*rh,yb0+(r+1)*rh,fu0,fu1,0,r===rows-1?fvTop:1,cl,r===0&&!base?0.78:0.97); } } }
-    const flat=ty.flat||area>1400||(area<14&&tn!=='SCHUPPEN');
+    const rdQ=RF&&RF!==1?gmin+b.h:0, flat=RF?(RF===1||(RF===7&&ty.flat)||(RF!==7&&rdQ<E+0.45)):(ty.flat||area>1400||(area<14&&tn!=='SCHUPPEN'));
     if (flat){ let tr=null; try{ tr=THREE.ShapeUtils.triangulateShape(P.map(p=>new THREE.Vector2(p[0],p[1])),[]); }catch(e){} col.setHSL(0,0,0.42+rnd()*0.18); if (tr) tr.forEach(([a1,b1,c1])=>tri('flat',[P[a1][0],E,P[a1][1]],[P[b1][0],E,P[b1][1]],[P[c1][0],E,P[c1][1]],[0,0],[1,0],[0,1],col)); continue; }
     // Dach
-    const ov=ty.alp?0.95:ty.ug?0.32:0.28, og=ty.alp?0.7:0.14;   /* 0.25.2 Alpenhaus: Traufe ca. 1 m, Giebel 70 cm */ const uo0=u0-og, uo1=u1+og, vo0=v0-ov, vo1=v1+ov;   /* 0.10.20 (Hicore): Dachüberstand real: Traufe ca. 30 cm, Giebel ca. 15 cm */ const vm=(v0+v1)/2, hw=(v1-v0)/2, pitch=Math.min(ty.p[0]+rnd()*(ty.p[1]-ty.p[0]), hw>6.5?(2.4+hw*0.3)/hw:9), Hr=E+hw*pitch, Ee=E-ov*pitch;   /* 0.11.0: breite Hallen/Scheunen flacher (sonst Riesendach) */
+    const ov=ty.alp?0.95:ty.ug?0.32:0.28, og=ty.alp?0.7:0.14;   /* 0.25.2 Alpenhaus: Traufe ca. 1 m, Giebel 70 cm */ const uo0=u0-og, uo1=u1+og, vo0=v0-ov, vo1=v1+ov;   /* 0.10.20 (Hicore): Dachüberstand real: Traufe ca. 30 cm, Giebel ca. 15 cm */ const vm=(v0+v1)/2, hw=(v1-v0)/2, pitch=(RF&&RF!==7&&rdQ>E)?clamp((rdQ-E)/Math.max(0.5,RF===5?2*hw:hw),0.05,2.2):ty.p?Math.min(ty.p[0]+rnd()*(ty.p[1]-ty.p[0]), hw>6.5?(2.4+hw*0.3)/hw:9):0.5, Hr=E+hw*pitch, Ee=E-ov*pitch;   /* 0.11.0: breite Hallen/Scheunen flacher (sonst Riesendach) */
     const rk0=ty.rf==='s'||ty.rf==='m'||ty.rf==='w'?'roofS':ty.rf==='r'?'roof':(rnd()<0.45?'roofS':'roof'), rk=OV&&OV.rs?'roofS':OV&&OV.r?'roof':rk0;
     if (rk==='roof'){ const g2=0.8+rnd()*0.25; col.setRGB(g2,g2*(0.84+rnd()*0.12),g2*(0.78+rnd()*0.12)); if (rnd()<0.18) col.setRGB(0.55,0.42,0.38); if (OV&&OV.r) col.setRGB(OV.r[0]/0.86,OV.r[1]/0.62,OV.r[2]/0.52); } else if (ty.rf==='w'){ const g2=0.62+rnd()*0.22; col.setRGB(g2*1.05,g2*0.8,g2*0.6); } else if (ty.rf==='m'){ const g2=0.5+rnd()*0.28, q=rnd(); if (q<0.2) col.setRGB(0.62,0.3,0.24); else if (q<0.32) col.setRGB(0.36,0.46,0.4); else col.setRGB(g2,g2*1.01,g2*1.05); } else { const g2=0.78+rnd()*0.3; col.setRGB(g2,g2*1.01,g2*1.04); }   /* w = Lärchenschindeln, m = Blech grau/rot/grün */
     const rl=(uo1-uo0)/3, sl=Math.hypot(hw+ov,(hw+ov)*pitch)/3;
-    if (ty.hip){ const uc=(u0+u1)/2, rr=Math.max(0,(uo1-uo0)/2-(hw+ov)); const ra=uc-rr, rb=uc+rr;
+    if (RF===5){ /* 0.44.0 Pultdach (LoD2): eine Fläche von der Traufe (v0) zur hohen Seite (v1), Seitenwände als Dreiecke, hohe Wand als Streifen */
+      const s2=pitch, Hh=E+2*hw*s2, a=p3(uo0,vo0,E-ov*s2), b2=p3(uo1,vo0,E-ov*s2), c=p3(uo1,vo1,Hh+ov*s2), d=p3(uo0,vo1,Hh+ov*s2), sl2=Math.hypot(2*hw+2*ov,(2*hw+2*ov)*s2)/3;
+      tri(rk,a,b2,c,[0,0],[rl,0],[rl,sl2],col); tri(rk,a,c,d,[0,0],[rl,sl2],[0,sl2],col); if (SC) scFace(a,b2,c,d);
+      const gi=ty.g!==undefined?ty.g:14; [[u0,wc],[u1,wc2]].forEach(([ue,gc])=>tri('wall',p3(ue,v0,E),p3(ue,v1,E),p3(ue,v1,Hh),GU(gi,0,0),GU(gi,1,0),GU(gi,1,0.9),gc));
+      tri('wall',p3(u0,v1,E),p3(u1,v1,E),p3(u1,v1,Hh),GU(gi,0,0),GU(gi,1,0),GU(gi,1,0.3),wc); tri('wall',p3(u0,v1,E),p3(u1,v1,Hh),p3(u0,v1,Hh),GU(gi,0,0),GU(gi,1,0.3),GU(gi,0,0.3),wc);
+      continue; }
+    if (RF?(RF===3||RF===4||RF===6||(RF===7&&ty.hip)):ty.hip){ const uc=(u0+u1)/2, rr=Math.max(0,(uo1-uo0)/2-(hw+ov)); const ra=uc-rr, rb=uc+rr;
       [[vo0],[vo1]].forEach(([ve])=>{ const a=p3(uo0,ve,Ee), b2=p3(uo1,ve,Ee), c=p3(rb,vm,Hr), d=p3(ra,vm,Hr); tri(rk,a,b2,c,[0,0],[rl,0],[(rb-uo0)/3,sl],col); tri(rk,a,c,d,[0,0],[(rb-uo0)/3,sl],[(ra-uo0)/3,sl],col);
         if (SC){ if (ve===vo0) scFace(a,b2,c,d); else scFace(b2,a,d,c); } });
       if (SC){ scFace(p3(uo0,vo1,Ee),p3(uo0,vo0,Ee),p3(ra,vm,Hr),p3(ra,vm,Hr)); scFace(p3(uo1,vo0,Ee),p3(uo1,vo1,Ee),p3(rb,vm,Hr),p3(rb,vm,Hr)); }
@@ -4355,7 +4396,16 @@ function facadeTextures(){
       g=>{ boards(g,0,0,256,186,'#3f7a4a','#468451',9); win2(g,46,58,40,56,'#f6f3ea'); win2(g,170,58,40,56,'#f6f3ea'); g.translate(0,192); ugEG(g,'#f3eddc','#4a3020'); g.translate(0,-192); g.fillStyle='#e8e2d4'; g.fillRect(0,186,256,6); },   // 13 Umgebinde grün
       g=>{ boards(g,0,0,256,186,'#8f8a80','#9a958b',9); nz(g,186,0.12); win2(g,46,58,40,56,'#f1ede2'); win2(g,170,58,40,56,'#f1ede2'); g.translate(0,192); ugEG(g,'#efe6cf','#5b4430'); g.translate(0,-192); g.fillStyle='#e0d8c6'; g.fillRect(0,186,256,6); },   // 14 Umgebinde graue Bretter
       g=>{ putz(g,'#f6efe2',192); const BM=M(g,'wood','#7a3324'); g.fillStyle=BM; g.fillRect(0,0,256,9); g.fillRect(0,180,256,10); g.fillRect(0,96,256,6); [0,64,128,192,248].forEach(x=>g.fillRect(x,0,8,190)); g.lineWidth=7; g.strokeStyle=BM; [[8,96,60,10],[248,96,196,10]].forEach(([a,b,c2,d])=>{ g.beginPath(); g.moveTo(a,b); g.lineTo(c2,d); g.stroke(); }); win2(g,82,26,34,56,'#ffffff'); win2(g,148,26,34,56,'#ffffff'); g.translate(0,192); ugEG(g,'#f2e7c8','#6a3a24'); g.translate(0,-192); },   // 15 Umgebinde rotes Fachwerk
-      g=>{ putz(g,'#f1ebdf',384); [[0],[192]].forEach(([y])=>{ g.fillStyle='#fbf8f1'; [52,164].forEach(x=>{ g.fillRect(x-8,y+30,56,112); g.fillRect(x-12,y+26,64,10); }); [52,164].forEach(x=>win2(g,x,y+44,40,92,'#ffffff')); g.fillStyle='rgba(0,0,0,.08)'; g.fillRect(0,y+184,256,8); }); },   // 16 Altbau Obergeschosse
+      g=>{ if (window.OLD_GZFAS){ putz(g,'#f1ebdf',384); [[0],[192]].forEach(([y])=>{ g.fillStyle='#fbf8f1'; [52,164].forEach(x=>{ g.fillRect(x-8,y+30,56,112); g.fillRect(x-12,y+26,64,10); }); [52,164].forEach(x=>win2(g,x,y+44,40,92,'#ffffff')); g.fillStyle='rgba(0,0,0,.08)'; g.fillRect(0,y+184,256,8); }); return; }
+        /* 0.44.0 Gründerzeit-Obergeschosse (Zittau, Heiko 30.11.): Lisenen, Stockwerksgesims, Fensterfaschen, oben Dreiecksgiebel, unten gerade Verdachung, Brüstungsfelder. Alt: window.OLD_GZFAS */
+        putz(g,'#efe6d6',384); const st='#f9f5ec', sh='rgba(60,45,30,.22)';
+        g.fillStyle=st; g.fillRect(0,0,9,384); g.fillRect(247,0,9,384); g.fillStyle=sh; g.fillRect(9,0,2,384); g.fillRect(245,0,2,384);
+        [[0,1],[192,0]].forEach(([y,tri])=>{ [52,164].forEach(x=>{ g.fillStyle=st; g.fillRect(x-9,y+36,58,106); g.fillStyle=sh; g.fillRect(x+49,y+38,2,104);
+            g.fillStyle=st; g.fillRect(x-10,y+144,60,7); g.fillStyle=sh; g.fillRect(x-10,y+151,60,2); g.fillStyle='rgba(255,255,255,.55)'; g.fillRect(x-2,y+156,44,18); g.strokeStyle=sh; g.lineWidth=1.5; g.strokeRect(x+1,y+158,38,14);
+            if (tri){ g.fillStyle=st; g.beginPath(); g.moveTo(x-14,y+32); g.lineTo(x+20,y+12); g.lineTo(x+54,y+32); g.closePath(); g.fill(); g.fillStyle=sh; g.fillRect(x-14,y+32,68,3); }
+            else { g.fillStyle=st; g.fillRect(x-14,y+22,68,10); g.fillStyle=sh; g.fillRect(x-14,y+32,68,3); g.fillStyle=st; g.fillRect(x-6,y+18,52,5); } });
+          [52,164].forEach(x=>win2(g,x,y+44,40,92,'#ffffff'));
+          g.fillStyle=st; g.fillRect(0,y+178,256,10); g.fillStyle='rgba(255,255,255,.5)'; g.fillRect(0,y+178,256,2); g.fillStyle=sh; g.fillRect(0,y+188,256,3); }); },   // 16 Altbau Obergeschosse
       g=>{ putz(g,'#f1ebdf',192); g.fillStyle='#fbf8f1'; [52,164].forEach(x=>{ g.fillRect(x-8,30,56,112); g.fillRect(x-12,26,64,10); }); [52,164].forEach(x=>win2(g,x,44,40,92,'#ffffff')); g.fillStyle='#e9e2d2'; g.fillRect(0,184,256,10); g.fillStyle=M(g,'putz','#e7dfcf'); g.fillRect(0,194,256,190); g.fillStyle='rgba(0,0,0,.12)'; for (let y=210;y<330;y+=20) g.fillRect(0,y,256,2); big(g,34,226,188,98,'#5a4a3e'); g.fillStyle='#d8cfbd'; g.fillRect(28,214,200,8); plinth(g,340,44,'#8c8678'); },   // 17 Altbau Erdgeschoss mit Laden
       g=>{ g.fillStyle=M(g,'putz','#d2cdc1'); g.fillRect(0,0,256,384); for (let y=0;y<384;y+=192){ big(g,22,y+52,86,72,'#efece6'); g.fillStyle='#3a3f44'; g.fillRect(140,y+36,100,124); g.fillStyle='#bdb7aa'; g.fillRect(136,y+120,108,40); g.fillStyle='rgba(0,0,0,.35)'; g.fillRect(0,y,256,2); g.fillRect(0,y+190,256,2); } g.fillRect(0,0,2,384); g.fillRect(254,0,2,384); },   // 18 Plattenbau
       g=>{ putz(g,'#ece3cf',384); for (let y=0;y<384;y+=192){ win2(g,40,y+62,46,66,'#ffffff'); win2(g,170,y+62,46,66,'#ffffff'); g.fillStyle='#ddd3be'; g.fillRect(36,y+132,54,6); g.fillRect(166,y+132,54,6); } },   // 19 Wohnblock 50er
@@ -9557,7 +9607,7 @@ function worldStats(def){
   return {km:len/1000, up:Math.round(up)};
 }
 function renderWorlds(){
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.43.0 Beta · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.44.0 Beta · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`;
   const box=$('worlds'); box.innerHTML='';
   if (!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) selWorld='insel';
   WORLDS.forEach(def=>{ if (!wVis(def)) return;
