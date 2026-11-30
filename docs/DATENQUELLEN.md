@@ -6,8 +6,8 @@ Stand 28.11.2026 (0.27.0). Maßstab: Alles muss auch bei kommerzieller Nutzung e
 
 | Quelle | Wofür | Lizenz | Pflicht |
 |---|---|---|---|
-| OpenStreetMap | Straßen, Wege, Gebäude, Bäche, Wegkreuze, Orte (beide Welten); ab 0.27.0 Zittau-Objekte (`zg2/osm_obj.json`: Bänke, Hütten, Wegweiser, Tafeln, Hochsitze, Plätze, Strände, Parkplätze, Camping) | ODbL 1.0 | Angabe „© OpenStreetMap-Mitwirkende“. Das Spiel selbst ist ein „Produced Work“. Unsere abgeleiteten Datendateien (z. B. `net.json`) müssen auf Wunsch unter ODbL weitergegeben werden; sie liegen ohnehin offen im Repo. |
-| Overture Maps (Gebäude) | Zittau, Gebäudeumrisse | ODbL bzw. CDLA Permissive 2.0 | Quellenangabe |
+| OpenStreetMap | Straßen, Wege, Gebäude, Bäche, Wegkreuze, Orte (beide Welten); ab 0.27.0 Zittau-Objekte (`zg2/osm_obj.json`: Bänke, Hütten, Wegweiser, Tafeln, Hochsitze, Plätze, Strände, Parkplätze, Camping); ab 0.42.0 über Overture (Quelle OSM) Laternen, Strom-/Funkmasten, Leitungen, Haltestellen, Hydranten, Briefkästen, Tore, Poller, Stützmauern, Verkehrszeichen u. a. | ODbL 1.0 | Angabe „© OpenStreetMap-Mitwirkende“. Das Spiel selbst ist ein „Produced Work“. Unsere abgeleiteten Datendateien (z. B. `net.json`) müssen auf Wunsch unter ODbL weitergegeben werden; sie liegen ohnehin offen im Repo. |
+| Overture Maps (Gebäude, Infrastruktur, Grenzen) | Zittau, Gebäudeumrisse; Infrastruktur-Objekte (OSM); Ortsteilgrenze Zittau für Haustypen | ODbL bzw. CDLA Permissive 2.0 | Quellenangabe |
 | TINITALY 1.1 (INGV) | Dolomiten, Höhenmodell 10 m | CC BY 4.0 | Zitat: Tarquini S., Isola I., Favalli M., Battistini A., Dotta G. (2023), TINITALY 1.1, INGV, doi 10.13127/tinitaly/1.1 |
 | Copernicus DEM GLO-30 | Höhen (Zittau; Dolomiten bis 0.25.5) | frei, auch kommerziell | „© DLR e.V. 2010–2014 und © Airbus Defence and Space GmbH 2014–2018, bereitgestellt unter COPERNICUS durch die Europäische Union und ESA“ |
 | Copernicus Sentinel-2 | Dolomiten, Geländefarben | frei, auch kommerziell | „Enthält veränderte Copernicus-Sentinel-Daten 2025“ |
