@@ -466,7 +466,7 @@ STG('Start');
 let MINI=false; try{ const n=+(localStorage.getItem('hicoreRide.bootN')||0); const q=location.search; if (/[?&]normal\b/.test(q)) localStorage.removeItem('hicoreRide.mini'); MINI=/[?&]mini\b/.test(q) || (!window.GPU_MODE && IS_MOBILE && !/[?&]normal\b/.test(q) && (localStorage.getItem('hicoreRide.mini')==='1' || n>=1));
   if (MINI){ localStorage.setItem('hicoreRide.mini','1'); LITE=true; } localStorage.setItem('hicoreRide.bootN',String(n+1)); setTimeout(()=>{ try{ localStorage.setItem('hicoreRide.bootN','0'); }catch(_){} },20000); setTimeout(()=>STG('ok'),25000); }catch(e){}   /* Notfall-Sparmodus nach Absturz */
 let renderer, GPU_INIT=null, GPU_READY=false; { let err=null; const tries=[{antialias:!LITE, powerPreference:LITE?'low-power':'default', stencil:false}, {antialias:false, stencil:false}, {antialias:false, stencil:false, precision:'mediump', failIfMajorPerformanceCaveat:false}];   /* Ausweich-Stufen, falls Chrome den ersten Versuch ablehnt */
-  if (window.GPU_MODE){ try{ renderer=new THREE.WebGPURenderer({canvas, antialias:!LITE, powerPreference:'high-performance', forceWebGL:/[?&]gl=1/.test(location.search)||!navigator.gpu}); gfxHook(renderer); GPU_INIT=renderer.init().then(()=>{ GPU_READY=true; try{ const bk=renderer.backend; window.GPU_BACKEND=bk&&bk.isWebGPUBackend?'WebGPU':'WebGL2'; try{ localStorage.setItem('hicoreRide.gpu',window.GPU_BACKEND==='WebGPU'?'WebGPU':'WebGL2 (Rückfall)'); }catch(e){} try{ renderWorlds(); }catch(e){} const dv=bk&&bk.device; if (dv){ dv.lost.then(i=>{ console.warn('GPU-Gerät verloren',i.reason,i.message); try{ STG('GPU verloren: '+i.message); }catch(e){} }); dv.addEventListener('uncapturederror',ev=>{ if ((window._gpuE=(window._gpuE||0)+1)<6) console.warn('GPU-Fehler',ev.error&&ev.error.message); }); } }catch(e){} }).catch(e=>console.warn('WebGPU init',e));
+  if (window.GPU_MODE){ try{ renderer=new THREE.WebGPURenderer({canvas, antialias:!LITE, powerPreference:'high-performance', forceWebGL:/[?&]gl=1/.test(location.search)||!navigator.gpu}); gfxHook(renderer); GPU_INIT=renderer.init().then(()=>{ GPU_READY=true; try{ const bk=renderer.backend; window.GPU_BACKEND=bk&&bk.isWebGPUBackend?'WebGPU':'WebGL2'; try{ localStorage.setItem('hicoreRide.gpu',window.GPU_BACKEND==='WebGPU'?'WebGPU':'WebGL2 (Rückfall)'); }catch(e){} try{ renderWorlds(); }catch(e){} const dv=bk&&bk.device; if (dv){ dv.lost.then(i=>{ console.warn('GPU-Gerät verloren',i.reason,i.message); try{ gpuLostMark(i.message); }catch(e){} }); dv.addEventListener('uncapturederror',ev=>{ if ((window._gpuE=(window._gpuE||0)+1)<6) console.warn('GPU-Fehler',ev.error&&ev.error.message); }); } }catch(e){} }).catch(e=>console.warn('WebGPU init',e));
       renderer.capabilities={ isWebGL2:true, getMaxAnisotropy:()=>16 }; renderer.extensions={ has:()=>true }; gpuSetup(); }catch(e){ err=e; renderer=null; } }
   else for (const o of tries){ try{ renderer=new THREE.WebGLRenderer(Object.assign({canvas},o)); if (o!==tries[0]){ LITE=true; try{ localStorage.setItem('hicoreRide.gfx',JSON.stringify('0.35')); }catch(_){} } break; }catch(e){ err=e; } }
   if (!renderer){ const d=document.createElement('div'); d.style.cssText='position:fixed;left:8px;right:8px;top:22%;z-index:9999;background:#b3261e;color:#fff;font:15px/1.4 system-ui;padding:14px;border-radius:10px';
@@ -481,7 +481,15 @@ canvas.addEventListener('webglcontextlost',e=>{ e.preventDefault(); if (window.G
   showErr('Grafikspeicher des Geräts voll. Starte im Sparmodus neu …'); setTimeout(()=>location.reload(),1500); });
 function showErr(t){ let d=document.getElementById('errbox'); if(!d){ d=document.createElement('div'); d.id='errbox'; d.style.cssText='position:fixed;left:8px;right:8px;bottom:8px;z-index:9999;background:#b3261e;color:#fff;font:13px system-ui;padding:8px 10px;border-radius:8px;white-space:pre-wrap'; document.body.appendChild(d); } d.textContent=t; }
 window.addEventListener('error',e=>showErr('Fehler: '+(e.message||e)+(e.lineno?' (Zeile '+e.lineno+')':'')));
-if (PREV_STAGE) setTimeout(()=>{ const d=document.createElement('div'); d.style.cssText='position:fixed;left:8px;right:8px;top:8px;z-index:9998;background:#f0b400;color:#111;font:13px/1.35 system-ui;padding:8px 10px;border-radius:8px'; d.innerHTML='<b>Diagnose:</b> letzter Start brach ab bei „'+PREV_STAGE+'“<br>'+PREV_GPU+' · '+(MINI?'Notfallmodus':'normal')+' <button style="float:right;border:0;border-radius:6px;padding:2px 8px" onclick="this.parentNode.remove()">OK</button>'; document.body.appendChild(d); },300);
+/* 0.40.0 (Heiko 30.11.: gelber Diagnose-Balken kam bei jedem Neuladen wieder): Ursache war das GPU-Gerät, das beim Verlassen/Neuladen der Seite als „verloren“ gemeldet wird
+   und den Start-Merker überschrieb. GPU-Verluste stehen jetzt in hicoreRide.gpuLost (Anzeige im Leistungstest, diagInfo), der Balken kommt nur noch bei echtem Startabbruch und je Meldung nur einmal. Alt: window.OLD_DIAGBAR */
+function gpuLostMark(m){ if (window.OLD_DIAGBAR){ STG('GPU verloren: '+m); return; } try{ localStorage.setItem('hicoreRide.gpuLost', new Date().toLocaleString('de-DE')+' · '+String(m||'').slice(0,160)); }catch(e){} }
+function diagInfo(){ const L=[]; if (PREV_STAGE) L.push('Letzter Startabbruch: '+PREV_STAGE+(PREV_GPU?' ('+PREV_GPU+')':'')); try{ const g=localStorage.getItem('hicoreRide.gpuLost'); if (g) L.push('Letzter GPU-Verlust: '+g); }catch(e){} return L.join('\n'); }
+if (PREV_STAGE && /^GPU verloren/.test(PREV_STAGE) && !window.OLD_DIAGBAR){ try{ localStorage.setItem('hicoreRide.gpuLost', PREV_STAGE.replace(/^GPU verloren:\s*/,'')); }catch(e){} PREV_STAGE=null; }   /* alter Merker aus 0.39 und früher */
+if (!window.OLD_DIAGBAR){ if (PREV_STAGE==='Menü bereit') PREV_STAGE=null;   /* im Menü neu geladen oder von iPadOS beendet: kein Startabbruch (Heiko 30.11. 21:33, Fehlalarm) */
+  addEventListener('pagehide',()=>{ try{ STG('ok'); }catch(e){} }); }   /* normales Verlassen/Neuladen ist kein Absturz */
+{ let seen=''; try{ seen=localStorage.getItem('hicoreRide.diagSeen')||''; }catch(e){}
+if (PREV_STAGE && (window.OLD_DIAGBAR || seen!==PREV_STAGE)) setTimeout(()=>{ try{ localStorage.setItem('hicoreRide.diagSeen',PREV_STAGE); }catch(e){} const d=document.createElement('div'); d.style.cssText='position:fixed;left:8px;right:8px;top:8px;z-index:9998;background:#f0b400;color:#111;font:13px/1.35 system-ui;padding:8px 10px;border-radius:8px'; d.innerHTML='<b>Diagnose:</b> letzter Start brach ab bei „'+PREV_STAGE+'“<br>'+PREV_GPU+' · '+(MINI?'Notfallmodus':'normal')+' <button style="float:right;border:0;border-radius:6px;padding:2px 8px" onclick="this.parentNode.remove()">OK</button>'; document.body.appendChild(d); setTimeout(()=>d.remove(),15000); },300); }
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(0xbfe0ff, 120, 1500);
 const camera = new THREE.PerspectiveCamera(62, innerWidth/innerHeight, 0.3, 3000);
@@ -5343,7 +5351,7 @@ function kzInit(){ if (KZ.ready) return KZ.ready;
 /* Eintrag laden und umwandeln (einmal je Schlüssel): {w,h,mips,fmt} */
 function kzGet(k){ const e=window.KTX_Z&&KTX_Z[k]; if (!e || !KZ.want) return Promise.resolve(null); if (KZ.ent[k]) return KZ.ent[k];
   return KZ.ent[k]=(async()=>{ if (!(await kzInit())) return null; if (!KZ.t0) KZ.t0=performance.now(); const r=await fetch(e.u); if (!r.ok) throw new Error('HTTP '+r.status); const b=await r.arrayBuffer(); KZ.kb+=b.byteLength/1024; KZ.files++;
-    const t1=performance.now(); const x=ktxTranscode(new Uint8Array(b)); KZ.ms.tc+=performance.now()-t1; KZ.fmt=KTXV.fmt; KZ.t1=performance.now(); KZ.got[k]=x; return x; })()
+    const t1=performance.now(); const x=ktxTranscode(new Uint8Array(b)); const tc=performance.now()-t1; KZ.ms.tc+=tc; KZ.fmt=KTXV.fmt; KZ.t1=performance.now(); (KZ.tl||(KZ.tl=[])).push([Math.round(KZ.t1), k, Math.round(tc), x.mips[0].width, (typeof S!=='undefined'&&S.running)?1:0]); KZ.got[k]=x; return x; })()
     .catch(err=>{ KZ.err=k+': '+String(err.message||err).slice(0,80); KZ.fb++; return null; }); }
 function kzMake(x, cap){ let mm=x.mips; if (cap) while (mm.length>1 && Math.max(mm[0].width,mm[0].height)>cap && Math.max(mm[1].width,mm[1].height)>=cap) mm=mm.slice(1);
   const t=new THREE.CompressedTexture(mm, mm[0].width, mm[0].height, x.fmt, THREE.UnsignedByteType); t.minFilter=THREE.LinearMipmapLinearFilter; t.magFilter=THREE.LinearFilter; t.generateMipmaps=false; t.flipY=false; t.needsUpdate=true;
@@ -5366,9 +5374,11 @@ try{ const GP=THREE.GLTFLoader && THREE.GLTFLoader.prototype; if (GP && !GP._kz)
 /* Dateitexturen vorab (Wegeatlas, Haut, Sandstein) – vor dem Weltaufbau abgewartet, damit die Materialien gleich komprimiert entstehen */
 window.KZ_READY=KZ.want ? Promise.all(['f_ways_atlas','f_rider_base','f_sandfoto'].map(kzGet)).catch(()=>{}) : Promise.resolve();
 try{ const a=document.getElementById('kzSel'); if (a){ a.value=KZ.on?'1':'0'; a.addEventListener('change',()=>{ try{ localStorage.setItem('hicoreRide.ktxz',a.value); }catch(e){} try{ toast('Gilt nach dem Neuladen der Seite'); }catch(e){} }); } }catch(e){}   /* 0.39.0 Schalter KZ */
-function kzInfo(){ if (!KZ.on) return 'Texturen komprimiert: aus'; if (!KZ.want || !KZ.n) return 'Texturen komprimiert: nicht aktiv'+(KZ.err?' ('+KZ.err+')':'');
+function kzPend(){ try{ const v=localStorage.getItem('hicoreRide.ktxz'); if ((v==='0'||v==='1') && (v==='1')!==KZ.on && !/[?&]ktxz=/.test(location.search)) return ' (Schalter steht auf „'+(v==='1'?'an':'aus')+'“, wirkt erst nach Neuladen der Seite)'; }catch(e){} return ''; }
+function kzInfo(){ return kzInfo0()+kzPend(); }
+function kzInfo0(){ if (!KZ.on) return 'Texturen komprimiert: aus'; if (!KZ.want || !KZ.n) return 'Texturen komprimiert: nicht aktiv'+(KZ.err?' ('+KZ.err+')':'');
   const f=x=>x.toFixed(1).replace('.',','); return 'Texturen komprimiert: '+KZ.fmt+'\n  '+KZ.n+' Texturen '+f(KZ.bytes/1048576)+' MB statt '+f(KZ.raw/1048576)+' MB · Dateien '+f(KZ.kb/1024)+' MB'+(KZ.fb?' · '+KZ.fb+'× altes Bild':'')
-    +'\n  Transcoder-Start '+Math.round(KTXV.ms.script+KTXV.ms.init)+' ms · Umwandeln '+Math.round(KZ.ms.tc)+' ms · fertig nach '+f(Math.max(0,KZ.t1-KZ.t0)/1000)+' s'+(KZ.err?' · Fehler '+KZ.err:''); }
+    +'\n  Transcoder-Start '+Math.round(KTXV.ms.script+KTXV.ms.init)+' ms · Umwandeln '+Math.round(KZ.ms.tc)+' ms'+(()=>{ const L=(KZ.tl||[]).filter(q=>q[4]); return L.length?' · während der Fahrt '+L.length+' Bild'+(L.length>1?'er':'')+' '+L.reduce((a,q)=>a+q[2],0)+' ms':' · alles vor der Fahrt'; })()+(KZ.err?' · Fehler '+KZ.err:''); }
 
 /* ---------- 2) + 3) Gelände auf dem Grafikchip (CDLOD nach Strugar 2009) ---------- */
 const GTX={on:false, mesh:[], old:null, N:0, PG:16, S0:32, L:7, R0:96, MS:0.83, ext:1, off:0, rx:0, root:0, hmF:null, hmT:null, colT:null, mm:null, feinU:null, fein:false, ms:{bake:0}, nf:0, nq:0, key:'', oldMB:0, newMB:0, texMB:0, gpu:true};
@@ -9506,7 +9516,7 @@ function worldStats(def){
   return {km:len/1000, up:Math.round(up)};
 }
 function renderWorlds(){
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.39.0 Beta · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.40.0 Beta · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`;
   const box=$('worlds'); box.innerHTML='';
   if (!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) selWorld='insel';
   WORLDS.forEach(def=>{ if (!wVis(def)) return;
@@ -10224,7 +10234,7 @@ const LTEST={on:false,
     }catch(e){ res.push('Fehler: '+e.message); }
     unhide(); F.off=keep.off; F.cap=keep.cap; POST.on=keep.bloom; renderer.shadowMap.enabled=keep.sh; DRES.set(1);
     const info=(window.GPU_MODE&&renderer.backend&&renderer.backend.isWebGPUBackend?'WebGPU':'WebGL')+' · Grafik '+$('gfx').value+' · Pixel '+renderer.getPixelRatio().toFixed(2)+' · '+innerWidth+'×'+innerHeight;
-    const vi=[versInfo(), kzInfo()].filter(Boolean).join('\n'); box.textContent='Leistungstest fertig (Antippen schließt)\n'+rkl+info+(vi?'\n'+vi:'')+'\n'+res.join('\n'); window.LTEST_RES=res; box.style.pointerEvents='auto'; box.onclick=()=>box.remove(); this.on=false; } };
+    const vi=[versInfo(), kzInfo(), diagInfo()].filter(Boolean).join('\n'); box.textContent='Leistungstest fertig (Antippen schließt)\n'+rkl+info+(vi?'\n'+vi:'')+'\n'+res.join('\n'); window.LTEST_RES=res; box.style.pointerEvents='auto'; box.onclick=()=>box.remove(); this.on=false; } };
 try{ document.getElementById('fps').addEventListener('click',()=>{ LTEST.run(); }); }catch(e){}
 /* 0.32.1 Grafik-Neustart (Heiko 29.11.: Bild fror ein, Zählung/Watt/Widerstand liefen weiter). Ursache dieser Art: GPU-Gerät bzw. WebGL-Kontext verloren
    (meist Speicherdruck); three.js setzt dann _isDeviceLost und zeichnet still nichts mehr, während frame() Logik, HUD und Bluetooth weiter bedient.
@@ -10236,7 +10246,7 @@ function gfxLog(t){ const e=new Date().toLocaleTimeString()+' '+t; GFXR.log.push
 function gfxHook(r){ const o=r.onDeviceLost; r.onDeviceLost=function(info){ try{ o.call(r,info); }catch(e){} if (!r._gfxOld) gfxLost((info&&info.api||'')+' '+(info&&(info.message||info.reason)||'')); };
   /* 0.34.2: GPU-Fehler zählen (Heiko 29.11. 21:45: nach „⟳ Grafik“ teils schwarze Straße/Häuser = Texturen angelegt, aber nicht befüllt, vermutlich Speicher beim Hochladen) */
   const oe=r.onError; r.onError=function(info){ try{ oe.call(r,info); }catch(e){} if (r._gfxOld) return; GFXR.errN=(GFXR.errN||0)+1; if (GFXR.errN<=3) gfxLog('GPU-Fehler: '+(info&&info.type||'')+' '+String(info&&info.message||'').slice(0,120)); try{ gfxErrSeen(); }catch(e){} }; }
-function gfxLost(why){ if (GFXR.busy || GFXR.pend) return; gfxLog('verloren: '+why); try{ STG('GPU verloren: '+why); }catch(e){}
+function gfxLost(why){ if (GFXR.busy || GFXR.pend) return; gfxLog('verloren: '+why); try{ gpuLostMark(why); }catch(e){}
   const now=performance.now(); GFXR.auto=GFXR.auto.filter(t=>now-t<180000);
   if (window.NO_GFXAUTO || GFXR.auto.length>=3){ try{ toast('Grafik ausgefallen – unten auf „⟳ Grafik“ tippen'+(GFXR.auto.length>=3?' (oft hintereinander: Grafikstufe senken)':'')); }catch(e){} return; }
   GFXR.auto.push(now); GFXR.pend=true; setTimeout(()=>{ GFXR.pend=false; gfxRestart('auto'); },400); }
