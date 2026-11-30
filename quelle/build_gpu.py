@@ -53,6 +53,12 @@ for _m in ('etc1s','uastc'):
     if os.path.isdir(_d):
         _kt[_m]={f[:-5]:imgf(_d+f,'ktx_'+_m+'_'+f) for f in sorted(os.listdir(_d)) if f.endswith('.ktx2')}
 rj=rj+'window.KTX_FILES='+json.dumps(_kt)+';'
+# 0.39.0 Zittau-Texturen komprimiert: GLB-Farbtexturen und einige Bilddateien als KTX2 UASTC (quelle/ktx/z, erzeugt von werkzeuge/ktx/ktx_glb.mjs)
+_kz={}
+if os.path.exists(D+'ktx/z/liste.json'):
+    for _k,_v in json.load(open(D+'ktx/z/liste.json')).items():
+        if os.path.exists(D+'ktx/z/'+_k+'.ktx2'): _kz[_k]=dict(_v, u=imgf(D+'ktx/z/'+_k+'.ktx2','kz_'+_k+'.ktx2')); _kz[_k].pop('src',None)
+rj=rj+'window.KTX_Z='+json.dumps(_kz,separators=(',',':'))+';'
 if os.path.exists(D+'basis/basis_transcoder.js'):
     rj=rj+'window.BASIS_JS='+json.dumps(imgf(D+'basis/basis_transcoder.js','basis_transcoder.js'))+';window.BASIS_WASM='+json.dumps(imgf(D+'basis/basis_transcoder.wasm','basis_transcoder.wasm'))+';'
 # 0.14.0: Wege-Texturatlas (Poly Haven CC0, 3x3 Kacheln je 512 px mit Rand)

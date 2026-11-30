@@ -311,6 +311,7 @@ button.on{background:var(--ok);border-color:var(--ok);color:#111}
       <div class="spage" id="sGfx" style="display:none"><button class="sback">‹ Einstellungen</button><h3>Grafik &amp; Anzeige</h3>
       <div class="grid">
         <div><label>Grafikqualität</label><select id="gfx"><option value="1.25">Ultra (volle Auflösung, beste Schatten, weite Baumdetails)</option><option value="1">Hoch (volle Auflösung)</option><option value="0.7" selected>Mittel</option><option value="0.5">Niedrig (Tablet/Laptop)</option><option value="0.35">Smartphone (minimal, läuft auf fast jedem Handy)</option></select></div>
+        <div><label>Texturen komprimiert (gilt nach Neuladen)</label><select id="kzSel"><option value="1">an (weniger Grafikspeicher)</option><option value="0">aus (wie bis 0.38)</option></select></div>
         <div><label>Versuch Sonneninsel (nur dort)</label><select id="vAll"><option value="alt" selected>alt (wie bisher)</option><option value="neu">neu (komprimierte Texturen + Gelände auf dem Grafikchip)</option></select></div>
         <div><label>Bodentexturen</label><select id="texSet"><option value="neu" selected>Poly Haven (Standard)</option><option value="alt">bisherige</option></select></div>
         <div><label>Leuchten heller Stellen (Bloom)</label><select id="bloom"><option value="1" selected>an</option><option value="0">aus</option></select></div>
@@ -794,7 +795,7 @@ function zaMat(){ if (ZA.mat) return ZA.mat; const c=ZA.cv=document.createElemen
 /* Modell in Atlas-Form: Teile zusammengeführt, uv ins eigene Feld, Materialfarbe als Eckfarbe */
 function zaGeo(n){ if (!ZA.on || ZA.bad[n] || !ZA.names.includes(n)) return null; if (ZA.geo[n]) return ZA.geo[n]; const L=PROP_LIB[n]; if (!L) return null; const tx=L.some(q=>q.mat.map&&q.mat.map.image); if (tx) zaMat();   /* einfarbige Modelle (Bank, Schild, Stein) brauchen den Atlas nicht: eigenes Material ohne Textur, Atlas wird erst mit dem ersten Seemodell angelegt */
   const per=ZA.S/ZA.T, P=[], N=[], U=[], C=[], I=[]; let o=0;
-  for (const {geo,mat} of L){ const im=mat.map&&mat.map.image, uv=geo.attributes.uv; if (mat.transparent || (mat.alphaTest>0)){ ZA.bad[n]=1; return null; }
+  for (const {geo,mat} of L){ const im=mat.map&&mat.map.image, uv=geo.attributes.uv; if (mat.transparent || (mat.alphaTest>0) || (mat.map&&mat.map.isCompressedTexture)){ ZA.bad[n]=1; return null; }
     let sx=0, sy=0, ok=false; if (im && uv){ let a=1e9,b=-1e9; for (let i=0;i<uv.count;i++){ const x=uv.getX(i), y=uv.getY(i); a=Math.min(a,x,y); b=Math.max(b,x,y); } if (a<-0.01||b>1.01){ ZA.bad[n]=1; return null; }
       const key=(mat.map.name&&/^za:/.test(mat.map.name))?mat.map.name:mat.map.uuid; let sl=ZA.slot[key];   /* 0.30.0: Modelle mit gleichem Texturnamen 'za:…' teilen ein Feld (FKK-Figuren: 3 Felder für 11 Modelle) */ if (sl===undefined){ if (ZA.nslot>=per*per){ ZA.bad[n]=1; return null; } sl=ZA.slot[key]=ZA.nslot++; const X=(sl%per)*ZA.T, Y=Math.floor(sl/per)*ZA.T; try{ ZA.cv.getContext('2d').drawImage(im,X,Y,ZA.T,ZA.T); ZA.tex.needsUpdate=true; }catch(e){ ZA.bad[n]=1; console.warn('zoatlas',n,e); return null; } }
       sx=(sl%per)*ZA.T; sy=Math.floor(sl/per)*ZA.T; ok=true; }
@@ -1045,6 +1046,7 @@ let SAND_TEX=null;
 /* 2.9: Sandstein nach Fotos (Bastei, Schrammsteine, Barbarine): warmes Graubraun, 8 gerundete Bänke je Kachel (passen exakt zu den Geometrie-Bänken),
    Wabenverwitterung, Eisen-Ocker, dunkle Abflussstreifen, Klüfte, Flechten */
 function sandstoneTexture(){ if (SAND_TEX) return SAND_TEX;
+  { const kx=KZ.want&&KZ.got.f_sandfoto; if (kx){ const t=kzMake(kx); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.anisotropy=8; t.userData.photo=true; return (SAND_TEX=t); } }   /* 0.39.0: komprimiert (Datei schon gespiegelt wie flipY) */
   { const ph=photo('sandfoto'); if (ph){ const t=new THREE.Texture(ph); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.anisotropy=8; t.needsUpdate=true; t.userData={photo:true}; return (SAND_TEX=t); } }   /* 0.3.5: echte Sandstein-Fototextur (Higgsfield), ca. 3,5 m je Kachel */ const S=(LITE||IS_MOBILE)?512:1024, c=document.createElement('canvas'); c.width=S; c.height=S; const g=c.getContext('2d'); let sd=7; const R=()=>((sd=(sd*16807)%2147483647)/2147483647);
   const k=S/512, W3=(f)=>{ f(0); f(-S); f(S); };
   g.fillStyle='#9e917e'; g.fillRect(0,0,S,S);
@@ -3874,8 +3876,10 @@ function gtSideIdx(){ if (SIDE_IDX) return SIDE_IDX; SIDE_IDX=new Map(); if (!wi
   try{ stairsIdx(); }catch(e){ console.warn('treppen',e); }
   return SIDE_IDX; }
 function waysMat(){ if (WAYS_MAT) return WAYS_MAT; const src=window.WAYS_TEX; if (!src) return null;
-  const im=new Image(); const t=new THREE.Texture(im); t.flipY=false; t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping; t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy()); t.generateMipmaps=true; t.minFilter=THREE.LinearMipmapLinearFilter;
-  im.onload=()=>{ t.needsUpdate=true; }; im.src=jpgSrc(src);
+  const kx=KZ.want&&KZ.got.f_ways_atlas; let t;   /* 0.39.0: Wegeatlas komprimiert (1536², 12 MB -> 3 MB) */
+  if (kx){ t=kzMake(kx); t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping; t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy()); }
+  else { const im=new Image(); t=new THREE.Texture(im); t.flipY=false; t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping; t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy()); t.generateMipmaps=true; t.minFilter=THREE.LinearMipmapLinearFilter;
+  im.onload=()=>{ t.needsUpdate=true; }; im.src=jpgSrc(src); }
   WAYS_MAT=new THREE.MeshStandardMaterial({map:t, roughness:0.95, polygonOffset:true, polygonOffsetFactor:-2, polygonOffsetUnits:-2});
   WAYS_MAT.userData.fx={ways:{t}}; return WAYS_MAT; }
 function gtSideMesh(i,j,fineOnly){ const L=gtSideIdx().get(i+','+j); if (!L || !L.length) return null;
@@ -5295,14 +5299,18 @@ function ktxTranscode(u8){ const M=KTXV.mod, f=new M.KTX2File(u8);
     for (let l=0;l<L;l++){ const li=f.getImageLevelInfo(l,0,0), dst=new Uint8Array(f.getImageTranscodedSizeInBytes(l,0,0,pk[0])); if (!f.transcodeImage(dst,l,0,0,pk[0],0,-1,-1)) throw new Error('transcodeImage');
       mips.push({data:dst, width:L>1?li.origWidth:li.width, height:L>1?li.origHeight:li.height}); }
     KTXV.fmt=pk[2]; return {w,h,mips,fmt:pk[1],alpha:a}; } finally{ try{ f.close(); f.delete(); }catch(e){} } }
+/* Transcoder einmal laden (Hauptthread, kein Worker); 0.39.0 auch für die komprimierten Zittau-Texturen (KZ) */
+let _ktxModP=null;
+function ktxModule(){ if (KTXV.mod) return Promise.resolve(KTXV.mod); if (_ktxModP) return _ktxModP;
+  return _ktxModP=(async()=>{ const t0=performance.now();
+    if (!window.BASIS) await new Promise((res,rej)=>{ const s=document.createElement('script'); s.src=window.BASIS_JS; s.onload=res; s.onerror=()=>rej(new Error('Transcoder nicht geladen')); document.head.appendChild(s); });
+    KTXV.ms.script=performance.now()-t0; const t1=performance.now(); const wb=await (await fetch(window.BASIS_WASM)).arrayBuffer(); KTXV.wasmKB=wb.byteLength/1024;
+    const M=await BASIS({wasmBinary:wb}); M.initializeBasis(); KTXV.ms.init=performance.now()-t1; KTXV.mod=M; return M; })().catch(e=>{ _ktxModP=null; throw e; }); }
 async function ktxPrep(def){ Object.assign(KTXV,{tex:{}, used:new Set(), n:0, files:0, kb:0, bytes:0, raw:0, err:'', mode:'aus', fmt:''});
   if (!versOn(def) || VERS.ktx==='aus' || !window.KTX_FILES || !KTX_FILES[VERS.ktx]) return; const files=KTX_FILES[VERS.ktx];
   try{ if (window.GPU_INIT) await GPU_INIT; }catch(e){}
   const h=n=>{ try{ return !!renderer.hasFeature(n); }catch(e){ return false; } }; KTXV.sup={astc:h('texture-compression-astc'), etc2:h('texture-compression-etc2'), bc:h('texture-compression-bc'), s3tc:h('texture-compression-s3tc')};
-  try{ if (!KTXV.mod){ const t0=performance.now();
-      if (!window.BASIS) await new Promise((res,rej)=>{ const s=document.createElement('script'); s.src=window.BASIS_JS; s.onload=res; s.onerror=()=>rej(new Error('Transcoder nicht geladen')); document.head.appendChild(s); });
-      KTXV.ms.script=performance.now()-t0; const t1=performance.now(); const wb=await (await fetch(window.BASIS_WASM)).arrayBuffer(); KTXV.wasmKB=wb.byteLength/1024;
-      KTXV.mod=await BASIS({wasmBinary:wb}); KTXV.mod.initializeBasis(); KTXV.ms.init=performance.now()-t1; }
+  try{ await ktxModule();
     const t2=performance.now(), ks=Object.keys(files), bufs=await Promise.all(ks.map(k=>fetch(files[k]).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null))); KTXV.ms.fetch=performance.now()-t2;
     const t3=performance.now(); ks.forEach((k,i)=>{ const b=bufs[i]; if (!b) return; KTXV.kb+=b.byteLength/1024; try{ KTXV.tex[k]=ktxTranscode(new Uint8Array(b)); KTXV.files++; }catch(e){ KTXV.err=k+': '+String(e.message||e).slice(0,80); } });
     KTXV.ms.tc=performance.now()-t3; if (KTXV.files) KTXV.mode=VERS.ktx; }catch(e){ KTXV.err=String(e.message||e).slice(0,100); console.warn('ktx',e); } }
@@ -5312,6 +5320,55 @@ function ktxTex(k, size, rep, cvSrc){ if (KTXV.mode==='aus') return null; const 
   const t=new THREE.CompressedTexture(mm, mm[0].width, mm[0].height, e.fmt, THREE.UnsignedByteType); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.minFilter=THREE.LinearMipmapLinearFilter; t.magFilter=THREE.LinearFilter; t.generateMipmaps=false;
   t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy()); if (rep) t.repeat.set(rep[0],rep[1]); t.needsUpdate=true; t.userData.ktx=key; if (cvSrc) t.userData.cvSrc=cvSrc;
   KTXV.n++; KTXV.bytes+=mm.reduce((a,m)=>a+m.data.byteLength,0); KTXV.raw+=mm[0].width*mm[0].height*4*4/3; KTXV.used.add(key); return t; }
+
+/* ---------- 0.39.0 Zittau-Texturen komprimiert (KZ) ----------
+   Heiko 30.11. (nach dem Versuch Sonneninsel: „Optik gleich bis besser, flüssiger“): die Farbtexturen aller GLB-Modelle (Wahrzeichen, Fahrzeuge, Züge, Tiere,
+   Figuren, Fahrer) sowie Wegeatlas, Trikot, Haut und Sandsteinfoto liegen zusätzlich als KTX2 UASTC vor (quelle/ktx/z, werkzeuge/ktx/ktx_glb.mjs) und
+   werden auf dem Grafikchip komprimiert gehalten (iPad: ASTC 4x4 = 1 Byte je Bildpunkt statt 4). Die GLB-Dateien bleiben unverändert: eine Erweiterung
+   des GLTFLoaders erkennt jedes eingebettete Bild an Länge + FNV-Prüfsumme und nimmt stattdessen die KTX2-Datei, ohne das JPG zu entpacken.
+   Ausgenommen: Modelle des Zittau-Objekt-Atlas (werden in eine Leinwand gemalt), Normalen-/Rauheitskarten. Fahrzeuge bekommen zusätzlich ein
+   256er-Bild für die CPU (Lackfarbe, Rücklichter, texPx). Fehlt ein komprimiertes Format oder schlägt etwas fehl: altes JPG.
+   Schalter: Einstellungen › Grafik › „Texturen komprimiert“ (gilt nach Neuladen), URL &ktxz=0|1, alt window.OLD_KTXZ. Zahlen im Leistungstest. */
+const KZ_DEF=true;
+const KZ=(()=>{ let on=KZ_DEF; try{ const v=localStorage.getItem('hicoreRide.ktxz'); if (v==='0'||v==='1') on=v==='1'; }catch(e){} const m=location.search.match(/[?&]ktxz=([01])\b/); if (m) on=m[1]==='1'; if (window.OLD_KTXZ) on=false;
+  const n=window.KTX_Z?Object.keys(KTX_Z).length:0;
+  return {on, want:on && !!window.GPU_MODE && n>0 && !!window.BASIS_JS, nf:n, lens:null, ready:null, ent:{}, got:{}, tx:{}, n:0, files:0, kb:0, bytes:0, raw:0, fb:0, err:'', fmt:'', t0:0, t1:0, ms:{init:0, tc:0}}; })();
+function fnv32(u8){ let h=0x811c9dc5; for (let i=0;i<u8.length;i++){ h^=u8[i]; h=Math.imul(h,0x01000193)>>>0; } return h.toString(16).padStart(8,'0'); }
+function kzInit(){ if (KZ.ready) return KZ.ready;
+  return KZ.ready=(async()=>{ const t0=performance.now(); if (!KZ.t0) KZ.t0=t0; try{ if (window.GPU_INIT) await GPU_INIT; }catch(e){}
+    const h=n=>{ try{ return !!renderer.hasFeature(n); }catch(e){ return false; } }, rd=()=>({astc:h('texture-compression-astc'), etc2:h('texture-compression-etc2'), bc:h('texture-compression-bc'), s3tc:h('texture-compression-s3tc')});
+    for (let i=0;i<60;i++){ KTXV.sup=rd(); if (KTXV.sup.astc||KTXV.sup.bc||KTXV.sup.etc2||(window.GPU_READY && i>=10)) break; await new Promise(r=>setTimeout(r,100)); }   /* Merkmale stehen kurz nach init() noch nicht fest */
+    if (!ktxPick(true,false)) throw new Error('Grafikchip ohne komprimiertes Format'); await ktxModule(); KZ.ms.init=performance.now()-t0; return true; })()
+    .catch(e=>{ KZ.err=String(e.message||e).slice(0,100); KZ.want=false; console.warn('ktxz',e); return false; }); }
+/* Eintrag laden und umwandeln (einmal je Schlüssel): {w,h,mips,fmt} */
+function kzGet(k){ const e=window.KTX_Z&&KTX_Z[k]; if (!e || !KZ.want) return Promise.resolve(null); if (KZ.ent[k]) return KZ.ent[k];
+  return KZ.ent[k]=(async()=>{ if (!(await kzInit())) return null; if (!KZ.t0) KZ.t0=performance.now(); const r=await fetch(e.u); if (!r.ok) throw new Error('HTTP '+r.status); const b=await r.arrayBuffer(); KZ.kb+=b.byteLength/1024; KZ.files++;
+    const t1=performance.now(); const x=ktxTranscode(new Uint8Array(b)); KZ.ms.tc+=performance.now()-t1; KZ.fmt=KTXV.fmt; KZ.t1=performance.now(); KZ.got[k]=x; return x; })()
+    .catch(err=>{ KZ.err=k+': '+String(err.message||err).slice(0,80); KZ.fb++; return null; }); }
+function kzMake(x, cap){ let mm=x.mips; if (cap) while (mm.length>1 && Math.max(mm[0].width,mm[0].height)>cap && Math.max(mm[1].width,mm[1].height)>=cap) mm=mm.slice(1);
+  const t=new THREE.CompressedTexture(mm, mm[0].width, mm[0].height, x.fmt, THREE.UnsignedByteType); t.minFilter=THREE.LinearMipmapLinearFilter; t.magFilter=THREE.LinearFilter; t.generateMipmaps=false; t.flipY=false; t.needsUpdate=true;
+  KZ.n++; KZ.bytes+=mm.reduce((a,m)=>a+m.data.byteLength,0); KZ.raw+=mm[0].width*mm[0].height*4*4/3; return t; }
+/* Bildpunkte für die CPU (Lackfarbe/Rücklichter der Autos): bei komprimierten Texturen das kleine Zusatzbild */
+function texPx(t){ return t ? (t.isCompressedTexture ? (t.userData.pxImg||null) : t.image) : null; }
+/* Mip-Stufen oberhalb einer Grenze weglassen (wie capPropTex für Bilder, aber nur in genauen Halbierungen: 1536 bleibt 1536 komprimiert, 3 MB statt 1024er-Bild 5 MB) */
+function kzCap(t, cap){ const mm=t.mipmaps; let i=0; while (i<mm.length-1 && Math.max(mm[i].width,mm[i].height)>cap && Math.max(mm[i+1].width,mm[i+1].height)>=cap) i++; if (!i) return;
+  const cut=mm.slice(0,i).reduce((a,m)=>a+m.data.byteLength,0); KZ.bytes-=cut; KZ.raw-=(mm[0].width*mm[0].height-mm[i].width*mm[i].height)*4*4/3; t.mipmaps=mm.slice(i); t.image={width:mm[i].width, height:mm[i].height}; t.needsUpdate=true; }
+function kzPlugin(parser){ return { name:'HR_ktxz', loadTexture(ti){ if (!KZ.want) return null; const J=parser.json, td=(J.textures||[])[ti]; if (!td || td.source==null || td.extensions) return null; const im=(J.images||[])[td.source]; if (!im || im.bufferView==null) return null;
+    if (!KZ.lens) KZ.lens=new Set(Object.keys(KTX_Z).filter(k=>k[0]==='g').map(k=>+k.slice(1).split('_')[0])); if (!KZ.lens.has(J.bufferViews[im.bufferView].byteLength)) return null;
+    return parser.getDependency('bufferView', im.bufferView).then(async ab=>{ const u8=new Uint8Array(ab), k='g'+u8.length+'_'+fnv32(u8), e=KTX_Z[k]; const x=e?await kzGet(k):null; if (!x) return parser.loadTexture(ti);
+      const sd=(J.samplers||[])[td.sampler]||{}, W={33071:THREE.ClampToEdgeWrapping, 33648:THREE.MirroredRepeatWrapping, 10497:THREE.RepeatWrapping}, ck=k+':'+(sd.wrapS||0)+':'+(sd.wrapT||0); let t=KZ.tx[ck];
+      if (!t){ t=kzMake(x); t.wrapS=W[sd.wrapS]||THREE.RepeatWrapping; t.wrapT=W[sd.wrapT]||THREE.RepeatWrapping; t.name=im.name||td.name||''; t.userData.kz=k;
+        if (e.px) try{ t.userData.pxImg=await createImageBitmap(new Blob([u8],{type:im.mimeType||'image/jpeg'}),{resizeWidth:256, resizeHeight:256}); }catch(err){ console.warn('ktxz px',err); }
+        KZ.tx[ck]=t; }
+      parser.associations.set(t,{textures:ti}); return t; }); } }; }
+/* jede GLTFLoader-Instanz bekommt die Erweiterung (Modelle werden an vielen Stellen mit new THREE.GLTFLoader() geladen) */
+try{ const GP=THREE.GLTFLoader && THREE.GLTFLoader.prototype; if (GP && !GP._kz){ const p0=GP.parse; GP.parse=function(...a){ if (KZ.want && this.pluginCallbacks && !this.pluginCallbacks.includes(kzPlugin)) this.register(kzPlugin); return p0.apply(this,a); }; GP._kz=1; } }catch(e){ console.warn('ktxz',e); }
+/* Dateitexturen vorab (Wegeatlas, Haut, Sandstein) – vor dem Weltaufbau abgewartet, damit die Materialien gleich komprimiert entstehen */
+window.KZ_READY=KZ.want ? Promise.all(['f_ways_atlas','f_rider_base','f_sandfoto'].map(kzGet)).catch(()=>{}) : Promise.resolve();
+try{ const a=document.getElementById('kzSel'); if (a){ a.value=KZ.on?'1':'0'; a.addEventListener('change',()=>{ try{ localStorage.setItem('hicoreRide.ktxz',a.value); }catch(e){} try{ toast('Gilt nach dem Neuladen der Seite'); }catch(e){} }); } }catch(e){}   /* 0.39.0 Schalter KZ */
+function kzInfo(){ if (!KZ.on) return 'Texturen komprimiert: aus'; if (!KZ.want || !KZ.n) return 'Texturen komprimiert: nicht aktiv'+(KZ.err?' ('+KZ.err+')':'');
+  const f=x=>x.toFixed(1).replace('.',','); return 'Texturen komprimiert: '+KZ.fmt+'\n  '+KZ.n+' Texturen '+f(KZ.bytes/1048576)+' MB statt '+f(KZ.raw/1048576)+' MB · Dateien '+f(KZ.kb/1024)+' MB'+(KZ.fb?' · '+KZ.fb+'× altes Bild':'')
+    +'\n  Transcoder-Start '+Math.round(KTXV.ms.script+KTXV.ms.init)+' ms · Umwandeln '+Math.round(KZ.ms.tc)+' ms · fertig nach '+f(Math.max(0,KZ.t1-KZ.t0)/1000)+' s'+(KZ.err?' · Fehler '+KZ.err:''); }
 
 /* ---------- 2) + 3) Gelände auf dem Grafikchip (CDLOD nach Strugar 2009) ---------- */
 const GTX={on:false, mesh:[], old:null, N:0, PG:16, S0:32, L:7, R0:96, MS:0.83, ext:1, off:0, rx:0, root:0, hmF:null, hmT:null, colT:null, mm:null, feinU:null, fein:false, ms:{bake:0}, nf:0, nq:0, key:'', oldMB:0, newMB:0, texMB:0, gpu:true};
@@ -6435,7 +6492,9 @@ function makeGLBRider(gltf, opt){ opt=opt||{};
     m.roughness=Math.max(m.roughness||1,1)*1.25;
     if (!S) return; const old=m.map, oldN=m.normalMap;
     const mk=(b64,ref,onl)=>{ const img=new Image(); img.onload=()=>{ const t=new THREE.Texture(img); t.flipY=false; t.encoding=ref.encoding; t.wrapS=ref.wrapS; t.wrapT=ref.wrapT; t.needsUpdate=true; onl(t); }; img.src='data:image/jpeg;base64,'+b64; };
-    mk(S.base, old, t=>{ const cur=m.map===old; m.userData.map0=t; if(cur){ m.map=t; m.needsUpdate=true; } });
+    const setB=t=>{ const cur=m.map===old; m.userData.map0=t; if(cur){ m.map=t; m.needsUpdate=true; } };   /* 0.39.0: Haut komprimiert (eine Textur für alle Fahrer) */
+    if (KZ.want && window.KTX_Z && KTX_Z.f_rider_base) kzGet('f_rider_base').then(x=>{ if (!x) return mk(S.base, old, setB); if (!KZ.skin){ KZ.skin=kzMake(x); KZ.skin.colorSpace=old.colorSpace; KZ.skin.wrapS=old.wrapS; KZ.skin.wrapT=old.wrapT; } setB(KZ.skin); });
+    else mk(S.base, old, setB);
     if (oldN) mk(S.normal, oldN, t=>{ m.normalMap=t; m.needsUpdate=true; }); });
   const holder=new THREE.Group(); holder.add(root);
   root.updateMatrixWorld(true);
@@ -6603,9 +6662,11 @@ function applyJersey(id, r){ r=r||me;
   const J=window.JERSEY_JPG||{};
   if (!J[id]){ m.map=m.userData.map0; m.needsUpdate=true; return; }
   if (JERSEY_TEX[id]){ m.map=JERSEY_TEX[id]; m.needsUpdate=true; return; }
-  const img=new Image(); img.onload=()=>{ const t=new THREE.Texture(img), o=m.userData.map0; t.flipY=false; t.encoding=o.encoding; t.wrapS=o.wrapS; t.wrapT=o.wrapT;
-    t.anisotropy=Math.min(4, renderer.capabilities.getMaxAnisotropy()); t.needsUpdate=true; JERSEY_TEX[id]=t; m.map=t; m.needsUpdate=true; };
-  img.src=jpgSrc(J[id].tex);
+  const viaImg=()=>{ const img=new Image(); img.onload=()=>{ const t=new THREE.Texture(img), o=m.userData.map0; t.flipY=false; t.encoding=o.encoding; t.wrapS=o.wrapS; t.wrapT=o.wrapT;
+    t.anisotropy=Math.min(4, renderer.capabilities.getMaxAnisotropy()); t.needsUpdate=true; JERSEY_TEX[id]=t; if (r.jer===id){ m.map=t; m.needsUpdate=true; } };
+  img.src=jpgSrc(J[id].tex); };
+  if (KZ.want && window.KTX_Z && KTX_Z['f_jer_'+id]) kzGet('f_jer_'+id).then(x=>{ if (!x) return viaImg(); if (JERSEY_TEX[id]) return; const o=m.userData.map0, t=kzMake(x); t.colorSpace=o.colorSpace; t.wrapS=o.wrapS; t.wrapT=o.wrapT;   /* 0.39.0: Trikot komprimiert */
+    t.anisotropy=Math.min(4, renderer.capabilities.getMaxAnisotropy()); JERSEY_TEX[id]=t; if (r.jer===id){ m.map=t; m.needsUpdate=true; } }); else viaImg();
 }
 const me = makeRider({jersey:0xff7a1a, accent:0x15171c, frame:0x15171c, frameAccent:0xff7a1a, helmet:0xffffff, num:'1', type:BIKE}); scene.add(me.g);
 // Realistische Figur nachladen; ohne Internet bleibt die gebaute Figur
@@ -7116,6 +7177,7 @@ function lmTexCap(name){ if (window.LM_HI) return 0; let q=0.7; try{ q=+$('gfx')
 const LM_CAP2=['gruft','hochwaldturm','hw_turm','hw_baude','jq_quelle','kelchsteine'];
 function capPropTex(name, root){ const lc=lmTexCap(name), vc=(TEXCAP && /^(veh_|zsb_)/.test(name))?TEXCAP:0; const CAP=lc&&vc?Math.min(lc,vc):(lc||vc); if (!CAP) return; const done=new Set();
   root.traverse(o=>{ if (!o.material) return; (Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{ for (const k of ['map','normalMap','roughnessMap','metalnessMap','emissiveMap','aoMap']){ const t=m[k]; if (!t || done.has(t) || !t.image) continue; done.add(t);
+      if (t.isCompressedTexture){ kzCap(t, CAP); continue; }   /* 0.39.0: komprimiert (KZ) -> Mip-Stufen weglassen */
       const im=t.image, w=im.width||0, h=im.height||0; if (Math.max(w,h)<=CAP) continue; const f=CAP/Math.max(w,h), c=document.createElement('canvas'); c.width=Math.round(w*f); c.height=Math.round(h*f);
       c.getContext('2d').drawImage(im,0,0,c.width,c.height); t.image=c; t.needsUpdate=true; try{ if (im.close) im.close(); }catch(e){} } }); }); }
 function loadProps(only){
@@ -7967,8 +8029,8 @@ const TRAFFIC={ on:true, pool:[], act:[], pk:null, rLane:-0.3, rLaneT:-0.3, acc:
     return out; },
   model(ti, col){ const T=this.types[ti], key=ti+':'+(T.paint?col:0); if (this.cache.has(key)) return this.cache.get(key); const SP=this.split(T), lib=SP.body; if (!lib) return null;
     lib.concat(...(SP.axles||[]).map(A=>A.parts||[])).forEach(p=>{ if (p&&p.mat&&p.mat.userData) p.mat.userData.snowCar=true; });   /* 0.13.0: eigene Schnee-Art für Autos (Scheiben frei) */
-    const parts=lib.map(({geo,mat})=>{ if (!T.paint || !mat.map || !mat.map.image) return {geo,mat};
-      let px=mat.userData._px; if (!px){ try{ const im=mat.map.image, S=256, cv=document.createElement('canvas'); cv.width=cv.height=S; const cx=cv.getContext('2d'); cx.drawImage(im,0,0,S,S); px=mat.userData._px={S,d:cx.getImageData(0,0,S,S).data}; }catch(e){ return {geo,mat}; } }
+    const parts=lib.map(({geo,mat})=>{ if (!T.paint || !mat.map || !texPx(mat.map)) return {geo,mat};
+      let px=mat.userData._px; if (!px){ try{ const im=texPx(mat.map), S=256, cv=document.createElement('canvas'); cv.width=cv.height=S; const cx=cv.getContext('2d'); cx.drawImage(im,0,0,S,S); px=mat.userData._px={S,d:cx.getImageData(0,0,S,S).data}; }catch(e){ return {geo,mat}; } }
       const g=geo.clone(), uv=g.attributes.uv; if (!uv) return {geo,mat}; const n=uv.count, ca=new Float32Array(n*3), c=new THREE.Color(col), fy=mat.map.flipY!==false;
       for (let i=0;i<n;i++){ let u=uv.getX(i)%1, v=uv.getY(i)%1; if (u<0) u+=1; if (v<0) v+=1; const X=Math.min(px.S-1,u*px.S|0), Y=Math.min(px.S-1,(fy?1-v:v)*px.S|0), o=(Y*px.S+X)*4, r=px.d[o]/255, gg=px.d[o+1]/255, b=px.d[o+2]/255;
         const mx=Math.max(r,gg,b), mn=Math.min(r,gg,b), lum=0.3*r+0.59*gg+0.11*b, sat=mx>0?(mx-mn)/mx:0, k=T.paint*trSm(0.58,0.78,lum)*(1-trSm(0.1,0.22,sat));
@@ -8091,8 +8153,8 @@ const TRAFFIC={ on:true, pool:[], act:[], pk:null, rLane:-0.3, rLaneT:-0.3, acc:
   lampFit(g, cxm, T){ g.updateMatrixWorld(true); const inv=g.matrixWorld.clone().invert(), mw=new THREE.Matrix4(), nmx=new THREE.Matrix3(), v=new THREE.Vector3(), n=new THREE.Vector3(); const out=[], pts=[];
     let z0=1e9, z1=-1e9; g.children.forEach(m=>{ if (!m.isMesh || !m.geometry.attributes.position) return; mw.multiplyMatrices(inv,m.matrixWorld); const pa=m.geometry.attributes.position; for (let i=0;i<pa.count;i+=7){ v.fromBufferAttribute(pa,i).applyMatrix4(mw); z0=Math.min(z0,v.z); z1=Math.max(z1,v.z); } });
     const rearAt=z=>T.rot ? z>z1-(z1-z0)*0.2 : z<z0+(z1-z0)*0.2;
-    g.children.forEach(m=>{ const mat=m.material; if (!m.isMesh || !mat || !mat.map || !mat.map.image || !m.geometry.attributes.uv) return; const gg=m.geometry, pa=gg.attributes.position, uv=gg.attributes.uv, na=gg.attributes.normal;
-      const mp=mat.map; let px=mp.userData._lp; if (!px){ const S=256, cv=document.createElement('canvas'); cv.width=cv.height=S; const cx=cv.getContext('2d'); cx.drawImage(mp.image,0,0,S,S); px=mp.userData._lp={S,d:cx.getImageData(0,0,S,S).data}; }
+    g.children.forEach(m=>{ const mat=m.material; if (!m.isMesh || !mat || !mat.map || !texPx(mat.map) || !m.geometry.attributes.uv) return; const gg=m.geometry, pa=gg.attributes.position, uv=gg.attributes.uv, na=gg.attributes.normal;
+      const mp=mat.map; let px=mp.userData._lp; if (!px){ const S=256, cv=document.createElement('canvas'); cv.width=cv.height=S; const cx=cv.getContext('2d'); cx.drawImage(texPx(mp),0,0,S,S); px=mp.userData._lp={S,d:cx.getImageData(0,0,S,S).data}; }
       const fy=mp.flipY!==false; const red=i=>{ let u=uv.getX(i)%1, w=uv.getY(i)%1; if (u<0) u+=1; if (w<0) w+=1; const X=Math.min(px.S-1,u*px.S|0), Y=Math.min(px.S-1,(fy?1-w:w)*px.S|0), o=(Y*px.S+X)*4, r=px.d[o]/255, gr=px.d[o+1]/255, b=px.d[o+2]/255; return r>0.3 && r>gr*1.8 && r>b*1.8; };
       mw.multiplyMatrices(inv,m.matrixWorld); nmx.getNormalMatrix(mw); const ix=gg.index, nt=ix?ix.count/3:pa.count/3;
       for (let t=0;t<nt;t++){ const a=ix?ix.getX(t*3):t*3, b=ix?ix.getX(t*3+1):t*3+1, c=ix?ix.getX(t*3+2):t*3+2; if (!(red(a)&&red(b)&&red(c))) continue;
@@ -9444,7 +9506,7 @@ function worldStats(def){
   return {km:len/1000, up:Math.round(up)};
 }
 function renderWorlds(){
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.38.0 Beta · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.39.0 Beta · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`;
   const box=$('worlds'); box.innerHTML='';
   if (!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) selWorld='insel';
   WORLDS.forEach(def=>{ if (!wVis(def)) return;
@@ -9754,7 +9816,7 @@ async function start(){
   if (!midRide){
     if (builtWorld!==def.id || BUILT_R!==GFX_BUILD_R || (def.id==='insel' && window._versSig!==VERS.sig())){ const lb=$('loadbox'); $('loadname').textContent=def.name; $('loadstep').textContent='Modelle werden vorbereitet …'; lb.style.display='flex'; $('menu').style.display='none';
       const paint=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
-      try{ await paint(); try{ await dataSwitch(def); }catch(e){ console.warn('weltdaten',e); toast('Weltdaten konnten nicht geladen werden'); } await (window.PROPS_READY||Promise.resolve()); await (window.LC_READY||Promise.resolve()); await (window.DOPM_READY||Promise.resolve()); await (window.PARK_READY||Promise.resolve()); await (window.PHOTO_READY||Promise.resolve()); try{ await ktxPrep(def); }catch(e){ console.warn('ktx',e); } window._versSig=def.id==='insel'?VERS.sig():''; $('loadstep').textContent='Gelände, Straße, Bäume und Felsen werden gebaut …'; await paint();
+      try{ await paint(); try{ await dataSwitch(def); }catch(e){ console.warn('weltdaten',e); toast('Weltdaten konnten nicht geladen werden'); } await (window.PROPS_READY||Promise.resolve()); await (window.LC_READY||Promise.resolve()); await (window.DOPM_READY||Promise.resolve()); await (window.PARK_READY||Promise.resolve()); await (window.PHOTO_READY||Promise.resolve()); await (window.KZ_READY||Promise.resolve()); try{ await ktxPrep(def); }catch(e){ console.warn('ktx',e); } window._versSig=def.id==='insel'?VERS.sig():''; $('loadstep').textContent='Gelände, Straße, Bäume und Felsen werden gebaut …'; await paint();
         window.LOADING=!!window.GPU_MODE; const tB0=performance.now(); buildWorld(def); if (def.id==='zittau' && window.ZGKC && GT.on){ $('loadstep').textContent='Umgebung wird geladen …'; const p0=posAt(0); let sp=null; try{ sp=START_PICK||null; }catch(e){} await kcWait([p0,sp], 2600, 15000); gtStream(p0, 999); } gpuFixInst(scene); builtWorld=def.id; window.LOADT={b:performance.now()-tB0, t0:tB0}; $('loadstep').textContent='Grafik wird vorbereitet …'; await paint();
         if (window.GPU_MODE){ const tC0=performance.now(); try{ await GPU_INIT; await gpuCompile(scene); }catch(e){ console.warn('compile',e); } if (window.LOADT){ LOADT.c=performance.now()-tC0; }
           { const tA0=performance.now(); try{ TRAFFIC.prebuild(true); }catch(e){ console.warn('autos',e); } if (window.LOADT) LOADT.a=performance.now()-tA0; }
@@ -10162,7 +10224,7 @@ const LTEST={on:false,
     }catch(e){ res.push('Fehler: '+e.message); }
     unhide(); F.off=keep.off; F.cap=keep.cap; POST.on=keep.bloom; renderer.shadowMap.enabled=keep.sh; DRES.set(1);
     const info=(window.GPU_MODE&&renderer.backend&&renderer.backend.isWebGPUBackend?'WebGPU':'WebGL')+' · Grafik '+$('gfx').value+' · Pixel '+renderer.getPixelRatio().toFixed(2)+' · '+innerWidth+'×'+innerHeight;
-    const vi=versInfo(); box.textContent='Leistungstest fertig (Antippen schließt)\n'+rkl+info+(vi?'\n'+vi:'')+'\n'+res.join('\n'); window.LTEST_RES=res; box.style.pointerEvents='auto'; box.onclick=()=>box.remove(); this.on=false; } };
+    const vi=[versInfo(), kzInfo()].filter(Boolean).join('\n'); box.textContent='Leistungstest fertig (Antippen schließt)\n'+rkl+info+(vi?'\n'+vi:'')+'\n'+res.join('\n'); window.LTEST_RES=res; box.style.pointerEvents='auto'; box.onclick=()=>box.remove(); this.on=false; } };
 try{ document.getElementById('fps').addEventListener('click',()=>{ LTEST.run(); }); }catch(e){}
 /* 0.32.1 Grafik-Neustart (Heiko 29.11.: Bild fror ein, Zählung/Watt/Widerstand liefen weiter). Ursache dieser Art: GPU-Gerät bzw. WebGL-Kontext verloren
    (meist Speicherdruck); three.js setzt dann _isDeviceLost und zeichnet still nichts mehr, während frame() Logik, HUD und Bluetooth weiter bedient.
