@@ -1,6 +1,6 @@
 # Hicore Ride: Übergabe (aktueller Stand)
 
-Stand: 29.11.2026. Online (main): **0.35.1** (kurveninneres Pedal beim Rollen oben, Seitenfehler behoben). Davor 0.35.0 (Dolomiten: Felswände unregelmäßiger, Lärche dichter), 0.34.4 (Grafik-Neustart ohne schwarze Flächen), 0.34.3 (Seeufer höchstens ca. 40° steil), 0.34.2 (Blätter am Hang geneigt), 0.34.0 (Dolomiten belebt).
+Stand: 30.11.2026. Online (main): **0.36.0** (weniger Ruckler beim Nachladen, Ruckler-Protokoll). Davor 0.35.1 (kurveninneres Pedal oben), 0.35.0 (Dolomiten: Felswände unregelmäßiger, Lärche dichter), 0.34.4 (Grafik-Neustart ohne schwarze Flächen).
 Diese Datei ist bewusst kurz und enthält nur, was ein neuer Thread zum Weiterarbeiten braucht.
 Alles Ältere (Entscheidungsgeschichte, frühere Versionen, Hardware-Details, Asset-Herkunft) steht in **`docs/ARCHIV.md`**. Nur bei Bedarf gezielt darin suchen (`grep`), nicht ganz lesen.
 
@@ -79,6 +79,7 @@ cd quelle && python3 build_gpu.py
 cd tests
 node terr2.js        # Seitenfehler, muss "none" ausgeben (liefert quelle/gpu über serve.js aus, kein eigener Server nötig)
 node tturn.js; RBP=32 node tjump.js; node tjun.js   # nach Straßenänderungen (brauchen Server auf 127.0.0.1:8765)
+W=dolo KM=5 V=11 PRE='window.__SKIP=100' node truck.js   # Ruckler: Zeit/Upload je Bild beim Abfahren (0.36.0)
 CFG='[["name","wx","snow","snowRd","tod"]]' PL='["Jonsdorf"]' OUT=… node tsnow.js   # Schnee-Renderbilder
 OUT=… MODES=rut,forest,gravel,path,top PL=Jonsdorf SN=keine node tways.js   # Wege-Kontrollbilder (0.14.0)
 ```
@@ -100,10 +101,17 @@ rm -rf webgpu-spiel/data webgpu-spiel/props && cp -r quelle/gpu/data quelle/gpu/
 
 | Version | Inhalt |
 |---|---|
-| **0.35.1** | **Kurveninneres Pedal beim Rollen oben (war seit 0.26.1 seitenverkehrt), alle Welten und Räder** |
+| **0.36.0** | **Nachladen ohne Ruckler: Kacheln pendeln nicht mehr in Kehren, Häuser/Fernsicht/Wald/Zäune/Seeobjekte in Zeitscheiben, Geländemaske 1 MB statt 4 MB, Ruckler-Protokoll** |
+| 0.35.1 | Kurveninneres Pedal beim Rollen oben (war seit 0.26.1 seitenverkehrt), alle Welten und Räder |
 | 0.35.0 | Dolomiten: Felswände ohne „Torten“-Schichtung (Höhenmodell-Stufen brechen ab, Schichtfugen im Shader und Panorama geneigt/gewellt/ungleich), Lärche dichter und unregelmäßiger, Fichtenkerne ungleich |
-| 0.34.4 | Grafik-Neustart (⟳ Grafik) ohne schwarze Flächen: altes GPU-Gerät erst freigeben lassen, GPU-Fehler zählen, bei Fehlern alle Texturen neu hochladen, notfalls zweiter Neustart mit Pause, sonst Hinweis. Details unter 0.32.1. |
-| 0.34.3 | Seeufer flacher (Heiko: „40 Grad reichen“): neue Uferform `zwHsoft` über Uferabstand `zwSD` (Felder `ZW.sf`/`ZW.lx` aus `zwInit`), Land höchstens 0,62 m/m zum Wasser, unten bis 3,5 m Tiefe, ab 28 m ausgeblendet, Straßen ausgenommen, Uferdamm unter Wegen bleibt. Gemessen (terrainMeshH, ±20 m ums Ufer am Olbersdorfer See): max. 75° → 43°, über 50°: 229 → 0 Punkte; Wege unter Wasser 0. Regler `ZW_SLOPE`, alt `OLD_ZWSOFT`. Test `thang` (HM=m). |
+
+**0.36.0 Weniger Ruckler beim Nachladen** (Heiko 30.11. 08:57, iPad Bluefy Mittel, Dolomiten: stabil 30 FPS, aber „kleine Ruckler beim Nachladen“)
+- Messung `tests/truck.js` (neu): fährt die Strecke Bild für Bild ohne Zeichnen ab (`W`, `D0`, `KM`, `V` m/s, `TOP`, `PRE` z. B. `window.__SKIP=100` oder alte Schalter, `window.__EV` Ausdruck am Ende), misst je Bild die Zeit je Funktion (umwickelt) und die zum Hochladen markierten Bytes (Puffer, Texturen, neue Meshes). Zeichnen/Shader sind in der Cloud nicht messbar.
+- Befund Dolomiten (Pocol, 3 km): Kacheln „hinter“ dem Fahrer wurden in Kehren weggeworfen und eine Kehre später neu gebaut (Richtung aus den letzten 25 m kippte): 218 Neubauten statt ca. 40, jedes Mal Gelände, Häuser, Wald, Fernsicht, Maske. Dazu Häuser-Abschluss bis 29 ms + bis 10 MB neue Puffer in einem Bild, Fernsicht neu verteilen 5–18 ms (ca. 380-mal), Geländemaske 4 MB (Leinwand 1024² RGBA) je Kachelwechsel.
+- Behoben (`gtStream`): Richtung aus ca. 300 m Fahrt (`GT.trl`), Kachel wird erst weggeworfen, wenn sie 25 s nicht gebraucht wurde (`t.lw`), höchstens 12 aufgehobene und zusammen ca. 24 MB Häuser (`t.hb`). Alt `OLD_GTKEEP`. Häuser (`gtHousesGen`): Abschluss in Teilen, Gruppe hängt früh in der Szene, je Teil ein Bild (`yield 'F'`, `GT.hj.grp`, `gtHjDrop`), alt `OLD_HSPLIT`. Fernsicht: `fvFillGen` rechnet in Zwischenpuffer `FV.sc` (2,5 ms je Bild, `FV_FMS`), übernimmt in einem Bild, alt `OLD_FVSLICE`. Maske: `terrainHoleMaterial(…,{m8})` R8-Datentextur, `gtMask` füllt Bytes (Randpixel nach Abdeckung), alt `OLD_GTMASK`. Wald öfter abgeben, Zäune als `gtFenceGen`, alt `OLD_FOYIELD`. Kachel-Abschluss Wege/Treppen getrennt, alt `OLD_GTFS2`. Zittauer Objekte (`zoBuildGen`, `ZO.job`, 3 ms je Bild), alt `OLD_ZOSLICE`.
+- Ergebnis Cloud, 5 km mit 40 km/h, Mittel: Dolomiten Bilder über 8 ms 371 → 21, über 16 ms 19 → 1, Kachel-Neubauten 329 → 127, mittlere JS-Zeit 1,65 → 1,33 ms. Zittau 205 → 34 bzw. 9 → 0. Geometrie der Kacheln am Ende +4 bis +6 MB (aufgehobene Kacheln).
+- Ruckler-Protokoll `RK` (vor `LTEST`): je Bild Teile (Verkehr, Tiere, Objekte, Baumstufen, Kachel-Arbeit `GT.wk`, Bach, Fernsicht, Zeichnen) und beim Zeichnen neu angelegte Shader/Texturen/Geometrien (`renderer.info.memory`). Kommt ein Bild > 45 ms nach dem vorigen, wird das vorige gemerkt (12). FPS-Anzeige zeigt „Ruckler n/min“, der Leistungstest (FPS-Anzeige antippen) listet sie oben. Aus `NO_RK`.
+- Offen: Heikos iPad-Urteil (Ruckler seltener? „Ruckler n/min“ und Leistungstest-Liste als Bildschirmfoto). Verbleibende Cloud-Spitzen 10–15 ms: `zaBatch` (Zittauer Objekte, Atlas beim ersten Mal), `gtRockMesh`, `gtFinishStep` Normalen, selten `hudStack` (erzwingt Layout), GC. Steht im Protokoll oft „Shader +n“, wären Shader vorwärmen der nächste Hebel.
 
 **0.35.1 Kurveninneres Pedal oben** (Heiko 30.11. 08:57, iPad-Screenshot Dolomiten bergab: Pedal falsch herum, gilt überall)
 - Ursache: in `animRider` (Block `NO_COASTPEDAL`) war die Kurvenrichtung vertauscht. `me.turnAhead` (Kurswinkel `atan2(dx,dz)`) ist >0 bei Linkskurve; lokal +x am Rad = links, `crankAng` 0 = linkes Pedal unten. Jetzt Linkskurve → `crankAng` π. Rückwärtsfahrt war schon richtig (Winkeldifferenz bleibt gleich). Alt: `window.OLD_COASTSIDE`.
@@ -117,33 +125,7 @@ rm -rf webgpu-spiel/data webgpu-spiel/props && cp -r quelle/gpu/data quelle/gpu/
 - Bilder vorschau/350_* (Tofana, Lagazuoi, Lärche). `terr2` none, Dolomiten laden ohne Fehler. FPS am iPad ungeprüft (Fels-Shader: einige Rauschabfragen mehr je Pixel, keine Textur mehr).
 - Offen: Heikos Urteil am iPad (Schichtung weg? zu unruhig? FPS auf Mittel). Falls zu unruhig: `sMask` höher bzw. `sin`-Verzerrung kleiner. Nahe Wandlage (9 m) unverändert.
 
-**Kacheln/Rand (0.17.0):** Details (Datenquellen, `rand_auffuellen.py`, `kacheln.py`, `KC`/`kcTick`/`kcReady`, Felsen, Zäune, Wanderer `HIKE`, Tests `tkc`/`thike`) jetzt in `docs/ARCHIV.md`.
-
-**Fahrgefühl auf Wegen (0.17.1):** Details (`WF`, `wayFeelStep`, Pfützen `WET.p`, Matsch, Test `twet`) jetzt in `docs/ARCHIV.md`.
-
-**Echte Bäume aus Luftbild (0.17.2):** Details (Quellen, Kette `werkzeuge/chm_ausschnitt|dop_holen|dop_baeume|dop_einfuegen`, `gnDopW`, `NO_DOPT`, Test `tdop`) jetzt in `docs/ARCHIV.md`. Nächste Ausschnitte: gleiche Kette mit anderer bbox.
-
-**Hotfix 0.17.3:** Details (Nahgras/Acker auf Wegen, `gfCell`, `NO_GFWAY`, Test `tgf`) jetzt in `docs/ARCHIV.md`.
-
-**Treppen 0.18.0, Rennrad nur auf Straßen 0.18.1, echte Bäume/Wald/Äcker 0.19.0:** Details (`stairInit`, `STAIR`, `tstair`, `okS`, `dop_gebiet.py`, `dop_maske.png`, `NO_DOPT`) jetzt in `docs/ARCHIV.md`. Gut erreichbare Treppen: Jonsdorf Auf der Heide 9 Stufen (Weg-ID 41396618), Oybin Kammstraße (1209305178).
-
-**Tschechien (0.19.1), Hotfix Zaun/Arm (0.19.2):** Details (ČÚZK-Orthofoto, `dop_gebiet.py ergaenzen cz`, `tstairfit`, `propOnWay`, `tprobe`, `tcarry`) jetzt in `docs/ARCHIV.md`. Achtung: Weg-ID 41396618 liegt in Jonsdorf, die Oybiner Treppe ist 1209305178.
-
-**Schultern 0.19.3–0.19.8, Gabeln 0.19.5:** Details (`carryGripPar`, `carryBody`, `carryRig`, `taperLeg`, `forkStep`, Tests `tcarry`/`tdismount`/`tbike`, Schalter `OLD_CARRY*`, `OLD_DISMOUNT`, `OLD_GRAVELFORK`, `NO_FORKMOVE`) jetzt in `docs/ARCHIV.md`.
-
 **Leistung 0.20.0–0.21.0** (Details 0.20.0–0.20.2 in `docs/ARCHIV.md`): Kachelwald gebündelt (`GT.w`, `OLD_GTW`), Baumschatten nur nah (`OLD_TREESH`), HUD sparsam (`OLD_HUD`), Leistungstest per Tipp auf FPS-Anzeige (`LTEST`), Messung `tests/tgpuperf.js`. iPad-Lesart: Chrome hängt an Pixeln, Bluefy an den Bäumen.
-**Drivo 0.25.1–0.25.5:** Details (Bluefy-optionalServices als Text, Elite-Widerstand `[0x01, g*10+10]` auf 347b0010, Kadenz aus 0015 Byte 3, `bt-test.html`, Schalter `OLD_BTOPT`, `NO_ELITESLOPE`, `OLD_ELICAD`) jetzt in `docs/ARCHIV.md`.
-
-**0.29.0 Blätter, 0.29.1 Zufahrten zum See:** Details (`LEAF_PH`, `OLD_LEAFPH`, `LEAF_LO`, `tleaf2`; `OLD_ZUF`, `rgBuildWays`, `tzuf.js` mit `tzuf_ev/`) jetzt in `docs/ARCHIV.md`.
-
-**0.32.3 Seeufer, Karte, Abbiegehinweise, Wegbrücken** (Heiko 29.11. 17:43 und 18:32, iPad, Olbersdorfer See und Olbersdorf)
-- Gewässer kommen aus ESA WorldCover (10-m-Zellen, `ZW`/`zwInit`), nicht aus OSM-Umrissen. Uferwege liegen oft genau am Zellrand und wurden mit der Seemulde abgesenkt. Jetzt: Wegstücke in Wassernähe als Index (`ZW.ws`, `zwWayD`), unter Wegen bleibt das Gelände in `zwH` mindestens 0,45 m über dem Spiegel (voll bis 4 m neben dem Wegrand, bis 12 m ausgeblendet). Wegpunkte unter Wasser 24 → 0 (`tests/tkarte.js` STAT). Alt: `OLD_ZWWAY`.
-- `zwWet(x,z,m)`: Punkt sichtbar im Wasser (min. aus `terrainH` und 10-m-Netz `terrMeshY` unter Spiegel+0,3). Genutzt im Kachelwald (Wald- und OSM-/Luftbildbäume, Sträucher, Zähler `GT.wetN`, `GT.dopN.wet`) und in `inPond()` (Gras, Felsen, Zäune, Deko). Alt: `OLD_ZWWET`. In der Cloud wird der Wald am See nicht gebaut, die Wirkung auf Bäume ist dort nicht als Bild prüfbar.
-- Striche neben Feldwegen: die Böschung (`gtSideMesh`, Schürze bei angehobenen Wegen) lief am ganzen Wegstück mit, sobald es irgendwo angehoben war, als 10 cm schmaler (im Wald brauner) Streifen am Wegrand. Jetzt nur, wo der Weg ≥ 0,12 m über dem Gelände liegt. Alt: `OLD_SKIRTALL`.
-- Karte: `mapLayers()` zeichnet einmal je Welt Wege (`ways.bin`, Feld-/Schotter-/Radwege durchgezogen, Pfade/Fußwege gestrichelt), Nebenstraßen (`side2.bin`), Wasser (Zellen aus `ZW`), Strände/Parkplätze/Camping (`ZGOBJ`) als Path2D je 1-km-Feld; `mapPaint()`. Große Karte: Grund liegt in `BM.base` und wird nur bei Verschieben/Zoomen neu gemalt (Cloud 28 ms), der 500-ms-Takt malt nur Strecke/Pfeil. Minikarte: Hintergrund in `MM.bg` (3,6 km), neu erst nach 700 m; vorher wurde das ganze Netz alle 250 ms gezeichnet, also eher weniger CPU als vorher. Alt: `OLD_MAPWAYS`.
-- Abbiegehinweise (`gHideOpt` in `gMakePend`): nie Fußwege (ways c 12), Treppen (15), Gehwege (side c 9); an Kreiseln (25 m) mit jedem Rad nur Hauptnetz; Rennrad zusätzlich ohne Wege, Zufahrten, verkehrsberuhigte Bereiche (side c ≥ 5). Kreisel Olbersdorf (Oybiner/Bertsdorfer Straße, 1374/−1666): Rennrad 7 → 3 Möglichkeiten. Befahrbarkeit unverändert, geplante Route wird nie ausgeblendet. Alt: `OLD_OPTHIDE`. Test: `SP='{"x":3480,"z":-4610,"n":"T"}' BK=road PRE='window.MAXD=9000' EVF=tzuf_ev/abzweige.js node tzuf.js`.
-- Wegbrücken (`buildWayBridges`): seit 0.29.1 reichen angebundene Brücken bis zum Straßenknoten. Teile auf der Fahrbahn (+0,8 m) werden abgeschnitten, Stücke quer über die Straße ohne echte Höhe (< 4,5 m) fallen weg (`window.WBCLIP` zählt). Alt: `OLD_WBCLIP`.
-- Offen: Heikos iPad-Urteil (Ufer, Karte lesbar?, Abbiegehinweise jetzt richtig dosiert?, Brücken Olbersdorf). Wasserkanten auf der Karte sind treppig (10-m-Zellen); genauer ginge es mit OSM-Wasserflächen über die Sandbox.
 
 **0.32.1 Grafik-Neustart ohne Fahrtabbruch** (Heiko 29.11. 18:32: in Olbersdorf Bild eingefroren, Zählung/Watt/Drivo-Widerstand liefen weiter)
 - Ursache dieser Art: GPU-Gerät (WebGPU) bzw. WebGL-Kontext verloren, meist Speicherdruck. three.js setzt dann `renderer._isDeviceLost` und zeichnet still nichts mehr; `frame()` rechnet Logik, HUD, Aufzeichnung und `sendGrade` im selben rAF-Takt weiter. Bisher nur geloggt (WebGPU) bzw. Seite neu geladen (WebGL-Kontext, Fahrt weg).
@@ -155,26 +137,10 @@ rm -rf webgpu-spiel/data webgpu-spiel/props && cp -r quelle/gpu/data quelle/gpu/
 - **0.34.4** (Heiko 29.11. 21:45, Bild IMG_3104: nach „⟳ Grafik“ manchmal Straße, Fassaden, Dächer, Gelände schwarz, auch wenn vorher alles lief): in der Cloud (WebGL) nicht nachstellbar. Vermutung: am iPad (WebGPU) leben altes und neues Gerät kurz gleichzeitig, große Texturen werden angelegt, aber nicht befüllt (Speicher). Jetzt: `gfxRestart` wartet auf `device.lost` des alten Geräts (max. 2 s) plus Pause 1,2 s (`GFX_PAUSEMS`); `gfxHook` hängt sich auch an `renderer.onError` (`GFXR.errN`, Log „GPU-Fehler: …“). Nach Neustart 25 s Beobachtung (`gfxCheck`/`gfxErrSeen`): erster Fehler → nach 2,5 s `gfxTexAll()` (alle Texturen `needsUpdate`, nur einfache Objekte/Arrays durchlaufen, TSL-Knoten sind Proxys!), kommen danach weitere Fehler → `gfxRestart('retry')` mit 3 s Pause; bleibt es kaputt → Hinweis „Grafik unvollständig – Seite neu laden oder Grafikstufe senken“. Test `tgfx.js` mit `ONLYERR=1 ERRT=1` (künstlicher GPUOutOfMemoryError): Texturen neu (223) → zweiter Fehler → Retry-Neustart 9,7 s. Offen: am iPad bestätigen; Log `localStorage['hicoreRide.gfxLog']`.
 - Offen: am iPad prüfen, ob Neustart klappt und wie lange er dauert; ob Einfrieren seltener wird. 0.32.2 hat die Wahrzeichen schon verkleinert (Messung Cloud: Texturen 459→416 MB, gesamt 579→535 MB, danach noch Burg Oybin). Nächste Hebel: ferne Wahrzeichen erst nahe laden, Leinwand-Masken (u. a. `zoatlas` 2048²).
 
-**0.31.0/0.32.0 Bewegte Badegäste:** Details (`bade_anim.py`, `zs_anim.glb`, Block `ZAN`, `zanOn`, `ZAN_WALK`, `NO_ZANIM`, Test `tzan`) jetzt in `docs/ARCHIV.md`.
-
-**0.30.0 Unbekleidete Badegäste:** Details (MakeHuman-Quelle, `mh_basis.py`, `fkk_figuren.py`, `ZO_FKK`, `zgFkk`, `NO_FKK`, Atlas fast voll) jetzt in `docs/ARCHIV.md`.
-
-**0.27.0 Zittau originalgetreu (OSM-Objekte, Olbersdorfer See):** Details (`osm_objekte.py`, `ZO`/`zoInit`/`zoStep`, `zgBad`, `OLD_ZGPROPS`, Test `tzo`) jetzt in `docs/ARCHIV.md`.
-
-**0.26.0 Tiere in den Dolomiten:** Details (`buildDoloFauna`, `dlFaunaStep`, `DLF`, Yeti, Töne `dl_*`, `NO_DLFAUNA`) jetzt in `docs/ARCHIV.md`.
-
-**0.25.0–0.25.9 Dolomiten (Daten, Höhenmodell TINITALY, Fels, Himmel, Bäche, Häuser, Wegkreuze, Felsbrocken):** Details jetzt in `docs/ARCHIV.md` (Werkzeugkette `dolo_bau.py` → `dolo_terrassen.py` → `dolo_detail.py` → `build_gpu.py`, Test `tdolo.js` mit `V`, `EV`, `EVB`, `EVN`, `NEAR`, `WAT2`, `SHR`).
-
-**Bluefy-Anmeldung 0.24.2:** Details (`ACC.blu`, `ACC.handStart`, Kanal `hl:CODE`, `ACC.give`, Test `thlogin`) jetzt in `docs/ARCHIV.md`.
-
-
-**0.23.1 Restpunkte, 0.23.2 Autoräder:** Details (`twend`, `OLD_STAIRFLOAT`, Dachschnee `SNOWCAP`, `saveSheet`, `steerStep2`, `OLD_WHEELS`, `OLD_CARSTEER`) jetzt in `docs/ARCHIV.md`.
-
-**Handy-Fernbedienung 0.23.0:** Details (Seite `quelle/handy/`, Kanal `hc:CODE`, `CMP`, `NO_CMP`, Test `thandy` mit `fake_supabase.js`) jetzt in `docs/ARCHIV.md`. Online: https://hicore77.github.io/hicore-ride/webgpu-spiel/handy/
-
-**Tiere und Autos 0.22.0:** Details (`ANIM_CFG`, Gangarten, `deerStep`, `blinkStep`, `wheelGeo`, `gtFinishStep`, Test `tanim`) jetzt in `docs/ARCHIV.md`.
-
 - 0.21.0 Impostors (`IMP`, `impR` 60 m, `OLD_IMP`), Ruckler-Messung `tstutter2`, `upR`/`OLD_UPR`: Details in `docs/ARCHIV.md`. Poly Haven ist Standard.
+
+**Ältere Versionen** (Details in `docs/ARCHIV.md`, per `grep` suchen): Kacheln/Rand (0.17.0); Fahrgefühl auf Wegen (0.17.1); Echte Bäume aus Luftbild (0.17.2); Hotfix 0.17.3; Treppen 0.18.0, Rennrad nur auf Straßen 0.18.1, echte Bäume/Wald/Äcker 0.19.0; Tschechien (0.19.1), Hotfix Zaun/Arm (0.19.2); Schultern 0.19.3–0.19.8, Gabeln 0.19.5; Drivo 0.25.1–0.25.5; 0.29.0 Blätter, 0.29.1 Zufahrten zum See; 0.31.0/0.32.0 Bewegte Badegäste; 0.30.0 Unbekleidete Badegäste; 0.27.0 Zittau originalgetreu (OSM-Objekte, Olbersdorfer See); 0.26.0 Tiere in den Dolomiten; 0.25.0–0.25.9 Dolomiten (Daten, Höhenmodell TINITALY, Fels, Himmel, Bäche, Häuser, Wegkreuze, Felsbrocken); Bluefy-Anmeldung 0.24.2; 0.23.1 Restpunkte, 0.23.2 Autoräder; Handy-Fernbedienung 0.23.0; Tiere und Autos 0.22.0.
+Merkposten daraus: Dolomiten-Werkzeugkette `dolo_bau.py` → `dolo_terrassen.py` → `dolo_detail.py` → `build_gpu.py`, Test `tdolo.js` (`V`, `EV`, `EVB`, `EVN`, `NEAR`, `WAT2`, `SHR`). Treppen: Jonsdorf Auf der Heide 9 Stufen (Weg-ID 41396618), Oybin Kammstraße (1209305178). Handy-Seite: https://hicore77.github.io/hicore-ride/webgpu-spiel/handy/
 
 **Offen / unsicher**
 - 0.25.5 am iPad prüfen: Kadenz mit Drivo plausibel, geht beim Aufhören auf 0.
@@ -203,6 +169,7 @@ rm -rf webgpu-spiel/data webgpu-spiel/props && cp -r quelle/gpu/data quelle/gpu/
 
 ## 6. Nächste Schritte
 
+000000000. 0.36.0 am iPad (Dolomiten und Zittau, Mittel, Bluefy): Ruckler beim Nachladen seltener? FPS-Anzeige zeigt „Ruckler n/min“; nach einer Fahrt FPS-Anzeige antippen, oberste Liste (Ursachen) fotografieren. Danach gezielt: viele „Shader +n“ → Shader vorwärmen; viele „Zeichnen“ mit „Geometrie +n“ → Hochladen weiter verteilen.
 00000000. 0.32.3 von Heiko am iPad bestätigt (29.11. 21:47, „alles super am Seeufer“). 0.34.2/0.34.3 am iPad: Blätter am Hang nicht mehr waagerecht? Ufer jetzt ca. 40° (Heikos Wunsch), passt das? Bäume/Sträucher weiter nicht im Wasser?
 00000000. 0.32.1/0.34.4 am iPad: „⟳ Grafik“ mehrmals während der Fahrt tippen, bleiben Flächen schwarz? Hinweis-Text? (Dauer, Fahrt läuft weiter?); bei echtem Einfrieren `localStorage['hicoreRide.gfxLog']` bzw. Hinweis-Text notieren. Bei weiteren Ausfällen Texturen senken (siehe 0.32.1).
 0000000. 0.31.0/0.32.0 am iPad: CPU-ms am See auf Mittel mit vorher (11–12 ms) vergleichen; Schwimmer, Umdrehen, Läufer glaubwürdig? Falls zu teuer: `ZAN_WALK`/Anzahl senken oder `NO_ZANIM`.
