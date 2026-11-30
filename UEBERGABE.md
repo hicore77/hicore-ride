@@ -1,6 +1,6 @@
 # Hicore Ride: Übergabe (aktueller Stand)
 
-Stand: 30.11.2026. Online (main): **0.40.0** (fehlende OSM-Gebäude rund um den Olbersdorfer See, Diagnose-Balken nur noch bei echtem Startabbruch). Davor 0.39.0 (Modell- und Dateitexturen als KTX2 UASTC, Schalter „Texturen komprimiert“, Standard an), 0.38.0 (weniger Grafikspeicher in Zittau).
+Stand: 30.11.2026. Online (main): **0.41.0** (alle fehlenden Gebäude im Zittau-Kerngebiet nach Overture/OSM, +17.535). Davor 0.40.0 (Gebäude am Olbersdorfer See, Diagnose-Balken), 0.39.0 (KTX2-Texturen).
 Diese Datei ist bewusst kurz und enthält nur, was ein neuer Thread zum Weiterarbeiten braucht.
 Alles Ältere (Entscheidungsgeschichte, frühere Versionen, Hardware-Details, Asset-Herkunft) steht in **`docs/ARCHIV.md`**. Nur bei Bedarf gezielt darin suchen (`grep`), nicht ganz lesen.
 
@@ -105,9 +105,14 @@ rm -rf webgpu-spiel/data webgpu-spiel/props && cp -r quelle/gpu/data quelle/gpu/
 
 | Version | Inhalt |
 |---|---|
-| **0.40.0** | **521 fehlende OSM-Gebäude rund um den Olbersdorfer See (Haus am See, HYVA, Garagen, Hochschule …); Diagnose-Balken nur bei echtem Startabbruch, einmal** |
+| **0.41.0** | **17.535 fehlende Gebäude im Kerngebiet (Overture 2026-11-18: 13.584 OSM, 2.422 Microsoft-ML, 2.049 Esri), u. a. Varnsdorf; Fernsicht-Häuser 32.000** |
+| 0.40.0 | 521 fehlende OSM-Gebäude rund um den Olbersdorfer See (Haus am See, HYVA, Garagen, Hochschule …); Diagnose-Balken nur bei echtem Startabbruch, einmal |
 | 0.39.0 | Texturen komprimiert: alle GLB-Farbtexturen + Wegeatlas, Trikot, Haut, Sandstein als KTX2 UASTC (iPad ASTC); See WebGPU-Weg Texturen 310 → 253 MB |
-| 0.38.0 | Weniger Grafikspeicher Zittau: Bildatlas-Tiefenpuffer weg, Zielbögen und Asphalt nicht mehr mehrfach, 6 Wahrzeichen 512 px; am See mit iPad-Einstellungen Texturen 366 → 284 MB |
+
+**0.41.0 Alle Gebäude im Kerngebiet** (Heiko 30.11. 21:43: „wirklich jedes Gebäude“)
+- `osm_gebaeude.py` mit Overture-Gebäuden (Parquet → Kurzformat, siehe 0.40.0) über das ganze Kerngebiet: 17.535 ergänzt (13.584 OSM, 2.422 Microsoft ML, 2.049 Esri Community Maps), 27.954 schon vorhanden, 324 zu klein (< 6 m²). Größter Zuwachs Kacheln (-4,-4)/(-5,-3) = Varnsdorf/Großschönau-Gegend, die in der alten Liste weitgehend fehlten. Liste `zg2/osm_gebaeude.json` (OSM-See-Teil + Overture, letzte Spalte Quelle).
+- Kosten (`tests/tbldcost.js`, alle Häuser im Umkreis 1,2 km voll gebaut): Zittau Mitte 4.309 → 4.873 Gebäude, Geometrie 45,8 → 51,9 MB, Bauzeit 470 → 433 ms (Rauschen), größte Zelle 53 → 43 ms; See 18,3 → 19,2 MB; Jonsdorf 10,1 → 10,9 MB. Fernsicht-Kappe Häuser 22.000 → 32.000 (`fvInit`, LITE 8.000), Zittau Mitte belegt 11.672. Kacheln 4,8 MB.
+- Ungeprüft: Optik/FPS am iPad, ob Microsoft-ML-Gebäude Fehlgriffe enthalten.
 
 **0.40.0 Gebäude am See, Diagnose-Balken** (Heiko 30.11. 21:12: rechts vom Schotterweg am Nordostufer fehlen Wohnhäuser, Haus am See, HYVA; gelber Balken bei jedem Neuladen)
 - Ursache Gebäude: Im alten Kerngebiet (`OB` in `werkzeuge/kacheln.py`, 14.615–14.8175 / 50.7945–50.9665) kommen die Gebäude nur aus der alten Liste `zg2/bld.b64`, Overture wurde dort nicht ergänzt. OSM-Abgleich: rund um den See fehlten 546 von 3.047 Gebäuden; im ganzen Kerngebiet fehlen laut Overture 2026-11-18 ca. 13.600 OSM-Gebäude (+2.400 Microsoft-ML, +2.000 Esri), alt vorhanden ca. 28.000.
@@ -126,20 +131,11 @@ rm -rf webgpu-spiel/data webgpu-spiel/props && cp -r quelle/gpu/data quelle/gpu/
 - Kosten: Dateien 60 MB zusätzlich beim allerersten Laden (UASTC ca. 4,5× JPG-Größe, alle Modelle werden beim Start geladen), danach Browser-Speicher. Repo +2× 72 MB.
 - Ungeprüft (nur iPad): Optik (Cloud-Bilder nur Himmel/Grün), Ladezeit/Startruck in Bluefy, erstes Laden über WLAN.
 
-**0.38.0 Weniger Grafikspeicher in Zittau** (Schritt 1 nach dem Sonneninsel-Versuch, ohne neue Technik, Heiko/Koordinator 30.11. abends)
-- Messung `tests/tktxmem.js` (neu: `IPAD=1` setzt iPad-Kennung, dann gelten wie am iPad Autos/Züge 1024 px; Liste `gruppen` zeigt mehrfach vorhandene Texturen). Olbersdorfer See, Mittel, Cloud. Mit iPad-Einstellungen: three-Texturen **366,5 → 283,8 MB**, gesamt 483 → 401 MB. Ohne iPad-Kennung (Autos 1536 px): 388 → 337 MB vor dem Wahrzeichen-Teil.
-- (1) Bildatlas der Bäume (`impAtlas`, 2048x3584) behielt seinen Tiefenpuffer (28 MB), gebraucht nur beim Zeichnen. Jetzt `impRows`: Zeile für Zeile in ein Ziel 2048x256 mit Tiefe, Farbe per `copyTextureToTexture` in den Atlas ohne Tiefe (Pixelzeile 0 = unten unter WebGL, oben unter WebGPU), Mipmaps nach der letzten Zeile. Pixelvergleich alt/neu `tests/timpdepth.js` (auch `WGPU=1`): WebGL je Zeile 10–377 von 2,1 Mio. Bytes verschieden (Randpixel), WebGPU (SwiftShader) 10–626 Bytes, Zeilenlage stimmt; Kiefer und Büsche haben zufällige Blatttexturen (alt/alt genauso verschieden). Alt `OLD_IMPDEPTH`. Gilt auch für Neuaufbau nach Grafik-Neustart.
-- (2) Zielbögen der Wertungen: je Ziel eine eigene 2048x256-Textur (11 in Zittau, 29 MB), jetzt je eine für Sprint und Berg (`SEG._archT`), alt `OLD_ARCHTEX`.
-- (3) `asphaltTexture(mode)` malte bei jedem Aufruf neu (6 Texturen je 5,3 MB), jetzt eine je Art und Weltaufbau (`ASPH_C`, geleert in `buildWorld`), alt `OLD_ASPHC`.
-- (4) Gruft, Kelchsteine, Hochwaldturm, Hochwald-Turm/-Baude, Jonsdorfer Quelle stehen nicht in `LANDMARKS` und hatten deshalb unter „Hoch“ noch 1024 px; jetzt 512 px wie alle Wahrzeichen seit 0.32.2 (`LM_CAP2`, alt `OLD_LMCAP2`, voll weiterhin `LM_HI`).
-- Kein Ballast mehr: der „Rest-Hausatlas“ aus der 0.37.0-Messung ist der normale Hausatlas (nur noch nicht gezeichnet), die 1536er-Autotexturen sind im Test nur unbenutzt, weil der Verkehr aus ist (am iPad ohnehin 1024 px). Größte Posten jetzt: Bildbaum-Atlas 37 MB, Zittau-Objekt-Atlas 21 MB, Hausatlas 21 MB, Asphalt 3×5,3, Wegeatlas 12 MB, Figur Lausche 3×5,3 MB, Wertungsschilder 11×0,8 MB.
-- Nicht in der Cloud prüfbar: Optik am iPad (Cloud-Bilder zeigen nur Himmel/Grün), Wirkung auf Ladezeit/Startruck (erwartet: leicht besser, weniger Hochladen).
-
 **iPad-Ergebnis Versuch Sonneninsel 0.37.x** (Heiko 30.11. 19:05, Bluefy, Mittel): leistungsneutral (alt und neu je 30 FPS, CPU 7,6 bzw. 7,5 ms, Basis 58/57 FPS, GPU-Gelände 60 vs. altes Netz 59 FPS), Bluefy nimmt ASTC. Kosten neu: Laden ca. 1,3 s länger (Transcoder-Start), Startruck 265 statt 132 ms. Heiko: Optik gleich bis besser, Fahrt gefühlt flüssiger, weniger bis keine Ruckler beim Nachladen. Entscheidung: zuerst Speicher-Ballast ohne neue Technik (0.38.0), dann KTX2 UASTC für Datei-/GLB-Texturen in Zittau; GPU-Gelände vorerst nicht übertragen.
 
 ## 6. Nächste Schritte
 
-0000000000000. Heiko 30.11. 21:43: ganze Welt Zittauer Gebirge vollständig nach OSM (jedes Gebäude, Bäume, Sträucher, Hecken, Zäune, Verkehrsschilder, Laternen, Papierkörbe …), erfundene Deko raus, konsequent zu Ende führen, je Schritt Zahlen OSM/Spiel/fehlt. Reihenfolge: 0.41.0 alle fehlenden Gebäude (Overture-OSM, ca. 13.600; Messung Speicher/Ladezeit, bei Risiko Heiko fragen), dann Objektarten, dann Deko entfernen. Nebenbei: Büsche nah als dunkle Kugeln mit abstehenden Blattflächen (nicht neu durch 0.38/0.39, Büsche sind weder GLB noch KTX2).
+0000000000000. Heiko 30.11. 21:43: ganze Welt Zittauer Gebirge vollständig nach OSM (jedes Gebäude, Bäume, Sträucher, Hecken, Zäune, Verkehrsschilder, Laternen, Papierkörbe …), erfundene Deko raus, konsequent zu Ende führen, je Schritt Zahlen OSM/Spiel/fehlt. Gebäude erledigt (0.41.0). Weiter: 0.42.0 neue Objektarten aus Overture-Infrastruktur (`werkzeuge/overture_objekte.py`: Laternen 2.039, Strommasten 897, Haltestellen 405, Tore 323, Hydranten 309, Stützmauern 280, Poller 147, Briefkästen 135, Container 120, Vorfahrt/Stopp 107 …; vorhandene Arten Bänke/Papierkörbe/Hecken/Zäune stimmen mit OSM überein), dann Bäume/Sträucher (Overture land), dann erfundene Deko (Kandidaten: buildFencesHedges, buildVerge, buildZgScenes) prüfen und entfernen, dann Mapillary/Luftbild. Nebenbei: Büsche nah als dunkle Kugeln mit abstehenden Blattflächen (nicht neu durch 0.38/0.39, Büsche sind weder GLB noch KTX2).
 
 000000000000. 0.39.0 am iPad (Bluefy, Mittel): Laden einmal mit „Texturen komprimiert“ an und einmal aus (Neuladen), Leistungstest-Zeile „Texturen komprimiert“ und Ladezeit-Hinweis ablesen; Wahrzeichen, Autos (Lackfarben, Rücklichter), Züge, Fahrer/Trikot, Feldwege, Sandsteinfelsen sehen aus wie vorher? Danach mögliche kleine Posten: photoTex 1:1 (ortsrand, zobelag, 12 MB → 3 MB) ebenfalls als KTX2, Rider-GLB-Bilder (teilen Normalen-Slot, ausgelassen), Zittau-Objekt-Atlas vorab als KTX2 bauen (21 MB → 5 MB), Dateigröße senken (nur Zittau-Modelle laden, oder ETC1S für kleine Figuren).
 00000000000. 0.38.0 am iPad (Zittau am See und Jonsdorf, Mittel, Bluefy): sieht alles aus wie vorher (Bildbäume ab ca. 60 m, Zielbögen, Straßen, Gruft/Kelchsteine/Hochwald)? Laden/Startruck im Leistungstest. Danach nächster Schritt: KTX2 UASTC für Datei-/GLB-Texturen in Zittau (Wahrzeichen, Fahrzeuge, Wegeatlas, Figuren; Transcoder-Start ca. 1,3 s beachten, evtl. erst bei Bedarf laden). Weitere kleine Posten: Wertungs-Startschilder (11× 512x320), doppelte photoTex (ortsrand, zobelag), grassDetailTexture mehrfach.
