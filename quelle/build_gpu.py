@@ -46,6 +46,15 @@ if os.path.isdir(D+'texjpg_ph/'):
     for f in sorted(os.listdir(D+'texjpg_ph/')):
         if f.endswith('.jpg'): tp[f[:-4]]=imgf(D+'texjpg_ph/'+f,'ph_'+f)
 rj=rj+'window.TEX_JPG_PH='+json.dumps(tp)+';'
+# 0.37.0 Versuch Sonneninsel: KTX2-Texturen (quelle/ktx, erzeugt von werkzeuge/ktx/ktx_bau.mjs) und Basis-Transcoder (aus three r187, Apache-2.0)
+_kt={}
+for _m in ('etc1s','uastc'):
+    _d=D+'ktx/'+_m+'/'
+    if os.path.isdir(_d):
+        _kt[_m]={f[:-5]:imgf(_d+f,'ktx_'+_m+'_'+f) for f in sorted(os.listdir(_d)) if f.endswith('.ktx2')}
+rj=rj+'window.KTX_FILES='+json.dumps(_kt)+';'
+if os.path.exists(D+'basis/basis_transcoder.js'):
+    rj=rj+'window.BASIS_JS='+json.dumps(imgf(D+'basis/basis_transcoder.js','basis_transcoder.js'))+';window.BASIS_WASM='+json.dumps(imgf(D+'basis/basis_transcoder.wasm','basis_transcoder.wasm'))+';'
 # 0.14.0: Wege-Texturatlas (Poly Haven CC0, 3x3 Kacheln je 512 px mit Rand)
 if os.path.exists(D+'texways/ways_atlas.jpg'): rj=rj+'window.WAYS_TEX='+json.dumps(imgf(D+'texways/ways_atlas.jpg','ways_atlas.jpg'))+';'
 sx={}

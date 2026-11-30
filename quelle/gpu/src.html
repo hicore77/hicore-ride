@@ -311,6 +311,8 @@ button.on{background:var(--ok);border-color:var(--ok);color:#111}
       <div class="spage" id="sGfx" style="display:none"><button class="sback">‹ Einstellungen</button><h3>Grafik &amp; Anzeige</h3>
       <div class="grid">
         <div><label>Grafikqualität</label><select id="gfx"><option value="1.25">Ultra (volle Auflösung, beste Schatten, weite Baumdetails)</option><option value="1">Hoch (volle Auflösung)</option><option value="0.7" selected>Mittel</option><option value="0.5">Niedrig (Tablet/Laptop)</option><option value="0.35">Smartphone (minimal, läuft auf fast jedem Handy)</option></select></div>
+        <div><label>Versuch Sonneninsel: Texturen</label><select id="vKtx"><option value="aus" selected>normal (unkomprimiert)</option><option value="etc1s">komprimiert, klein (KTX2 ETC1S)</option><option value="uastc">komprimiert, hochwertig (KTX2 UASTC)</option></select></div>
+        <div><label>Versuch Sonneninsel: Gelände</label><select id="vGter"><option value="0" selected>normal (fertiges Dreiecksnetz)</option><option value="1">auf dem Grafikchip</option><option value="2">Grafikchip + berechnete Feinstruktur</option></select></div>
         <div><label>Bodentexturen</label><select id="texSet"><option value="neu" selected>Poly Haven (Standard)</option><option value="alt">bisherige</option></select></div>
         <div><label>Leuchten heller Stellen (Bloom)</label><select id="bloom"><option value="1" selected>an</option><option value="0">aus</option></select></div>
         <div><label>Auflösung automatisch anpassen</label><select id="dres"><option value="1" selected>an (senkt bei Ruckeln die Auflösung leicht)</option><option value="0">aus</option></select></div>
@@ -502,10 +504,11 @@ try{ if (!localStorage.getItem('hicoreRide.tex21')){ localStorage.setItem('hicor
 window.TEX_NEU=(()=>{ const q=location.search; if (/[?&]tex=neu\b/.test(q)) return true; if (/[?&]tex=alt\b/.test(q)) return false; try{ return JSON.parse(localStorage.getItem('hicoreRide.tex')||'"neu"')==='neu'; }catch(e){ return true; } })();
 if (window.TEX_NEU && window.TEX_JPG_PH && window.TEX_JPG) Object.assign(window.TEX_JPG, window.TEX_JPG_PH);
 window.PHOTO_READY=new Promise(res=>{ const T=window.TEX_JPG||{}, ks=Object.keys(T); let n=ks.length; if (!n) return res(); const done=()=>{ if (--n<=0) res(); }; ks.forEach(k=>{ const im=new Image(); im.onload=done; im.onerror=done; im.src=jpgSrc(T[k]); PHOTO[k]=im; }); setTimeout(res,15000); });
+function photoCv(k,size){ const im=photo(k); if (!im) return null; const S=size||512, c=document.createElement('canvas'); c.width=S; c.height=S; c.getContext('2d').drawImage(im,0,0,S,S); return c; }   /* 0.37.0: Leinwand nur für die Normalenkarte, wenn die Textur selbst KTX2 ist */
 function photo(k){ const im=PHOTO[k]; return (im && im.complete && im.naturalWidth) ? im : null; }
 // Foto gekachelt in einen Canvas-Bereich zeichnen (tw = Kachelbreite in px)
 function photoFill(g, k, x, y, w, h, tw, th){ const im=photo(k); if (!im) return false; th=th||tw; for (let yy=y; yy<y+h; yy+=th) for (let xx=x; xx<x+w; xx+=tw) g.drawImage(im, xx, yy, tw, th); return true; }
-function photoTex(k, size, rep){ const im=photo(k); if (!im) return null; const S=size||512, c=document.createElement('canvas'); c.width=S; c.height=S; c.getContext('2d').drawImage(im,0,0,S,S);
+function photoTex(k, size, rep){ if (typeof KTXV!=='undefined' && KTXV.mode!=='aus'){ const kt=ktxTex(k,size,rep,()=>photoCv(k,size)); if (kt) return kt; } const im=photo(k); if (!im) return null; const S=size||512, c=document.createElement('canvas'); c.width=S; c.height=S; c.getContext('2d').drawImage(im,0,0,S,S);
   const t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy()); if (rep) t.repeat.set(rep[0],rep[1]); return t; }
 /* 0.32.1: große Leinwand-Texturen werden nach dem Hochladen auf 1x1 verkleinert (spart Speicher). Für einen Grafik-Neustart vorher als PNG merken (klein), sonst wären die Masken danach leer. Alt: window.OLD_GFXCV */
 const FREECV=new Set();
@@ -521,7 +524,7 @@ renderer.outputEncoding=THREE.sRGBEncoding; renderer.toneMapping=THREE.CustomTon
 if (!window.GPU_MODE) THREE.ShaderChunk.tonemapping_pars_fragment=THREE.ShaderChunk.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }',
  'vec3 CustomToneMapping( vec3 color ) { color*=toneMappingExposure; float l=dot(color,vec3(0.2126,0.7152,0.0722)); color=mix(vec3(l),color,0.92); color*=vec3(1.02,1.0,0.97); float lt=l*(1.0+l/2.6)/(1.0+l); return max(color*(lt/max(l,1e-4)),vec3(0.0)); }');
 // Normal-Map aus der Helligkeit einer Canvas-Textur (Sobel), gecacht
-function pbrNormal(tex, str){ const img=tex&&tex.image; if (!img || !(img instanceof HTMLCanvasElement)) return null;
+function pbrNormal(tex, str){ const img=tex&&(tex.userData&&tex.userData.cvSrc?tex.userData.cvSrc():tex.image); if (!img || !(img instanceof HTMLCanvasElement)) return null;
   const key=tex.uuid+'|'+str; if (PBR.nm[key]) return PBR.nm[key];
   let w=img.width, h=img.height, src=img; if (w<8||h<8) return null; if (w*h>512*512){ const k=Math.sqrt(512*512/(w*h)); const c2=document.createElement('canvas'); c2.width=Math.max(4,w*k|0); c2.height=Math.max(4,h*k|0); c2.getContext('2d').drawImage(img,0,0,c2.width,c2.height); src=c2; w=c2.width; h=c2.height; }
   const d=src.getContext('2d').getImageData(0,0,w,h).data, L=new Float32Array(w*h); for (let i=0;i<w*h;i++) L[i]=(d[i*4]*0.3+d[i*4+1]*0.59+d[i*4+2]*0.11)/255;
@@ -1277,7 +1280,7 @@ function landUse(x,z){ if (!LU) return {t:0,edge:99,key:0}; const [wx,wz]=luWarp
   const nx=eu<ev?clamp(gx+(fu<LU.CS[0]/2?-1:1),0,63):gx, ny=eu<ev?gy:clamp(gy+(fv<LU.CS[1]/2?-1:1),0,63), nt=LU.types[ny*64+nx];
   return {t, nt, edge:Math.min(eu,ev), redge:nt!==t?Math.min(eu,ev):99, key, u, v}; }          // Geländehöhen wie gerendert + Gras-Detailtextur
 const CORR={SW:1.4, CW:13, HOLE:8.5};   // Bankett, Breite Randstreifen, Loch im Gelände (ab Straßenrand)
-function terrainMeshH(x,z){ if(!TERR || (WORLD && WORLD.graph)) return terrainH(x,z);
+function terrainMeshH(x,z){ if (GTX.on) return gtxH(x,z); if(!TERR || (WORLD && WORLD.graph)) return terrainH(x,z);
   const gx=clamp((x-OFF)/CELL,0,G-0.0001), gz=clamp((z-OFF)/CELL,0,G-0.0001); const ix=gx|0, iz=gz|0, fx=gx-ix, fz=gz-iz, W=G+1;
   const ha=TERR[iz*W+ix], hb=TERR[(iz+1)*W+ix], hc=TERR[(iz+1)*W+ix+1], hd=TERR[iz*W+ix+1];
   return fx+fz<=1 ? ha+(hd-ha)*fx+(hb-ha)*fz : hc+(hb-hc)*(1-fx)+(hd-hc)*(1-fz); }
@@ -1552,10 +1555,10 @@ function gpuFx(nm, m){ const T=TSL, u=m.userData||{}, fx=u.fx||{}; if (u.posNode
       const k=pm.mul(0.9).add(mud.mul(0.1)); nm.emissiveNode=sky.mul(F).mul(k).add(vec3(1.0,0.95,0.85).mul(gl).mul(pm.mul(0.8).add(mud.mul(0.06)))); }
     col=vec4(c,1.0); }
   /* Gelände: Masken-Ausschnitt + Kachel-Mischung + Felder (wie GLSL in terrainHoleMaterial) */
-  if (fx.terrain && !col){ const t=fx.terrain, LT=u.lu||{}, mk=t.dyn?texture(t.dyn.tex, positionWorld.xz.sub(t.dyn.o).div(t.dyn.N*t.dyn.cs)):texture(t.t, P.sub(vec2(t.oe.x)).div(t.oe.y));   /* 0.26.1: Dolomiten-Kacheln: Gelände entlang der Bachrinne ausblenden (DLH) */
+  if (fx.terrain && !col){ const GXF=u.gter&&GTX.on?gtxFrag(H):null; const t=fx.terrain, LT=u.lu||{}, mk=t.dyn?texture(t.dyn.tex, positionWorld.xz.sub(t.dyn.o).div(t.dyn.N*t.dyn.cs)):texture(t.t, P.sub(vec2(t.oe.x)).div(t.oe.y));   /* 0.26.1: Dolomiten-Kacheln: Gelände entlang der Bachrinne ausblenden (DLH) */
     nm.maskNode=mk.r.lessThan(0.5);
     const tileS=float(m.map?m.map.repeat.x/EXT:0.15), wq=P.mul(tileS);
-    m.map.updateMatrix(); const tA=texture(m.map, T.uniform(m.map.matrix).mul(vec3(T.uv(),1.0)).xy), rot=T.mat2(0.8,-0.6,0.6,0.8), tB=texture(m.map, rot.mul(wq).mul(0.71).add(vec2(0.31,0.17)));
+    m.map.updateMatrix(); const tA=texture(m.map, T.uniform(m.map.matrix).mul(vec3(GXF?GXF.uvPlane:T.uv(),1.0)).xy), rot=T.mat2(0.8,-0.6,0.6,0.8), tB=texture(m.map, rot.mul(wq).mul(0.71).add(vec2(0.31,0.17)));
     const nA=H.vnz(P.mul(0.05)).mul(0.65).add(H.vnz(P.mul(0.17)).mul(0.35));
     let tex=mix(tA,tB,smoothstep(0.35,0.65,nA));
     const mac=H.vnz(P.mul(0.011)).mul(0.6).add(H.vnz(P.mul(0.037).add(3.1)).mul(0.4));
@@ -1575,7 +1578,7 @@ function gpuFx(nm, m){ const T=TSL, u=m.userData||{}, fx=u.fx||{}; if (u.posNode
       const ex=T.min(fr.x,luCS.x.sub(fr.x)), ey=T.min(fr.y,luCS.y.sub(fr.y));
       const tx=luT(ci.add(vec2(dx,0.0))), ty=luT(ci.add(vec2(0.0,dy)));
       const edge=T.min(T.select(T.abs(tx.sub(tt)).lessThan(0.5),float(99.0),ex), T.select(T.abs(ty.sub(tt)).lessThan(0.5),float(99.0),ey));
-      const luk=T.attribute('luk','float');
+      const luk=GXF?GXF.col.a:T.attribute('luk','float');
       let k=smoothstep(0.5,9.0,edge.add(H.vnz(P.mul(0.06)).mul(7.0)).add(H.vnz(P.mul(0.45)).mul(1.6)).sub(2.0)).mul(luk);   /* Feldränder weich und unregelmäßig statt harter hellgrüner Streifen */
       const wz=texture(LT.wz, u2.div(2.4)).rgb, wl=dot(wz,vec3(0.3,0.6,0.1));
       const wT=WIND.t;
@@ -1608,7 +1611,7 @@ function gpuFx(nm, m){ const T=TSL, u=m.userData||{}, fx=u.fx||{}; if (u.posNode
       c=c.mul(wv.mul(0.05).mul(float(1.0).sub(k)).add(1.0));
       luW=k; const lcg=pow(max(lc,vec3(0.0)),vec3(1.9)).mul(1.25);
       c=mix(c, lcg.mul(mix(vec3(1.0),tnt,0.5)).mul(fine), luW); }
-    if (m.vertexColors){ nm.vertexColors=false; c=c.mul(mix(T.vertexColor().rgb,vec3(1.0),luW));
+    if (m.vertexColors){ nm.vertexColors=false; c=c.mul(mix(GXF?GXF.col.rgb:T.vertexColor().rgb,vec3(1.0),luW));
       if (WORLD && WORLD.id==='dolo' && window.DLROCK){ const vc=T.vertexColor().rgb, Pw=positionWorld, nW=normalize(T.normalWorldGeometry), mxc=max(vc.r,max(vc.g,vc.b)), mnc=T.min(vc.r,T.min(vc.g,vc.b)), lum=dot(vc,vec3(0.3,0.59,0.11));
         /* 0.25.8 Detailkarte: Normale und Himmelssicht in 10 m aus dem Höhenmodell -> Licht/Schatten, Rinnen und Rippen auch auf dem groben Fernnetz. Aus: NO_DLDET */
         let nD=nW, shd=null; const DET=window.DLDETT && !window.NO_DLDET;
@@ -1661,6 +1664,7 @@ function gpuFx(nm, m){ const T=TSL, u=m.userData||{}, fx=u.fx||{}; if (u.posNode
           const wc=vec3(0.085,0.135,0.07).mul(kr.mul(0.75).add(0.55)).mul(kr2.mul(0.5).add(0.72));   /* Fichtenwald von weitem: dunkel, Kronen als Körnung, Bestände unterschiedlich hell */
           const inL=T.step(0.002,T.min(T.min(uw.x,uw.y),T.min(float(1.0).sub(uw.x),float(1.0).sub(uw.y)))); c=mix(c, wc, wd.mul(far).mul(inL).mul(float(1.0).sub(rk.mul(0.6)))); }
         if (shd) c=c.mul(shd); } }
+    if (GXF){ c=c.mul(GXF.shade); nm.normalNode=normalize(T.cameraViewMatrix.mul(vec4(GXF.n,0.0)).xyz); }   /* 0.37.0 Versuch GPU-Gelände: Farbe/Flur/Normale aus Karten statt Eckpunkten */
     col=vec4(c, tex.a.mul(T.materialReference('opacity','float')));
   }
   /* 0.21.0 Bild-Baum (Impostor): Quad dreht sich zur Kamera, Atlasbild nach Blickrichtung relativ zur Baumdrehung, zwei Nachbarrichtungen weich überblendet */
@@ -4858,7 +4862,8 @@ function puffTexture(){
   g.globalCompositeOperation='source-atop'; const sh=g.createLinearGradient(0,0,0,S); sh.addColorStop(0.45,'rgba(150,160,175,0)'); sh.addColorStop(1,'rgba(150,160,175,.55)'); g.fillStyle=sh; g.fillRect(0,0,S,S);
   const t=new THREE.CanvasTexture(c); return t;
 }
-function grassDetailTexture(){
+function grassDetailTexture(){ if (typeof KTXV!=='undefined' && KTXV.mode!=='aus' && photo('rasen')){ const kt=ktxTex('rasen_detail',512,null,()=>grassDetailCanvas()); if (kt){ kt.anisotropy=renderer.capabilities.getMaxAnisotropy(); return kt; } } const t=new THREE.CanvasTexture(grassDetailCanvas()); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.anisotropy=renderer.capabilities.getMaxAnisotropy(); return t; }
+function grassDetailCanvas(){
   const S=photo('rasen')?512:256, c=document.createElement('canvas'); c.width=S; c.height=S; const g=c.getContext('2d');
   g.fillStyle='#e6e6e6'; g.fillRect(0,0,S,S);
   if (photoFill(g,'rasen',0,0,S,S,S/2)){ const im=g.getImageData(0,0,S,S), d=im.data; let m=0; for (let i=0;i<d.length;i+=4) m+=d[i]*0.25+d[i+1]*0.65+d[i+2]*0.1; m/=d.length/4;
@@ -4866,7 +4871,7 @@ function grassDetailTexture(){
   else for (let i=0;i<5000;i++){ const x=Math.random()*S, y=Math.random()*S, v=170+Math.random()*85|0, h=2+Math.random()*6;
     g.strokeStyle=`rgb(${v},${v},${v})`; g.lineWidth=1; g.beginPath(); g.moveTo(x,y); g.lineTo(x+(Math.random()-0.5)*3,y-h); g.stroke(); }
   for (let i=0;i<40;i++){ g.fillStyle=`rgba(255,255,255,${Math.random()*0.25})`; g.beginPath(); g.arc(Math.random()*S,Math.random()*S,6+Math.random()*16,0,7); g.fill(); }
-  const t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.anisotropy=renderer.capabilities.getMaxAnisotropy(); return t;
+  return c;
 }
 function addLighthouse(group, x, z){
   const h0=terrainH(x,z), L=new THREE.Group(); L.position.set(x,h0-0.5,z);
@@ -5245,6 +5250,130 @@ function buildDoloPano(grp){ const G=GN.dem, S=window.DLSAT; if (!G) return; con
       pc=T.mix(pc.mul(T.mix(T.float(1.0),T.clamp(n1.sub(1.0).mul(0.5).add(1.0),0.7,1.3),inL.mul(T.float(1.0).sub(st)))), wc, wd.mul(T.float(1.0).sub(st.mul(0.8)))); }
     m2.colorNode=T.vec4(pc,1.0); m2.userData.noSnow=true; mat=m2; }catch(e){ console.warn('panotex',e); } }
   const m=new THREE.Mesh(geo,mat); m.name='panorama'; m.receiveShadow=false; m.castShadow=false; m.frustumCulled=false; grp.add(m); window.DLPANO=m; return m; }
+/* ================= 0.37.0 Versuch Sonneninsel (Heiko 30.11.: „anders denken, weniger Speicher, mehr Detail“) =================
+   Drei umschaltbare Versuche, nur auf der Sonneninsel, alles aus = bisheriger Stand:
+   1) Komprimierte Texturen (KTX2/Basis Universal): Fotos als .ktx2 (ETC1S klein oder UASTC hochwertig), im Spiel auf dem Hauptfaden (kein Web Worker)
+      in das Format umgewandelt, das der Grafikchip kann (ETC2/ASTC am iPad, BC am PC). Bleiben auch im Grafikspeicher komprimiert (1/4 bis 1/8).
+   2) Gelände auf dem Grafikchip (CDLOD): statt eines fertigen Dreiecksnetzes (Sonneninsel 201×201 Punkte, 9,7 m) ein kleines Gitterstück, das je Bild
+      für die sichtbaren Quadtree-Knoten wiederverwendet wird (2 Zeichenaufrufe). Höhe aus einer Höhenkarte (Halbfloat) im Vertex-Shader, nah 2 m, fern grob,
+      fließende Übergänge (Morphing), Normalen je Bildpunkt aus der Höhenkarte, Farbe/Flur aus einer Farbkarte.
+   3) Feinstruktur berechnet statt gespeichert: Bodenwellen/Grasbüschel im Nahbereich aus Rauschfunktionen (keine Textur), nur mit 2).
+   Schalter: Einstellungen > Grafik („Versuch Sonneninsel“), URL ?ktx=aus|etc1s|uastc&gter=0|1|2. Zahlen: FPS-Anzeige antippen (Leistungstest). */
+const VERS=(()=>{ const v={ktx:'aus', gter:0}; try{ Object.assign(v, JSON.parse(localStorage.getItem('hicoreRide.vers')||'{}')); }catch(e){}
+  const q=location.search, m1=q.match(/[?&]ktx=(aus|etc1s|uastc)\b/), m2=q.match(/[?&]gter=([012])\b/); if (m1) v.ktx=m1[1]; if (m2) v.gter=+m2[1];
+  v.sig=()=>v.ktx+'|'+v.gter; v.save=()=>{ try{ localStorage.setItem('hicoreRide.vers',JSON.stringify({ktx:v.ktx,gter:v.gter})); }catch(e){} }; return v; })();
+function versOn(def){ return !!(def && def.id==='insel' && window.GPU_MODE); }
+try{ const a=document.getElementById('vKtx'), b=document.getElementById('vGter'); if (a){ a.value=VERS.ktx; a.addEventListener('change',()=>{ VERS.ktx=a.value; VERS.save(); }); } if (b){ b.value=String(VERS.gter); b.addEventListener('change',()=>{ VERS.gter=+b.value; VERS.save(); }); } }catch(e){}
+
+/* ---------- 1) KTX2 ---------- */
+const KTXV={mode:'aus', fmt:'', sup:null, n:0, files:0, kb:0, bytes:0, raw:0, wasmKB:0, ms:{script:0, init:0, fetch:0, tc:0}, err:'', tex:{}, mod:null, used:new Set()};
+function ktxPick(uastc, alpha){ const S=KTXV.sup||{}, T=THREE;
+  if (uastc){ if (S.astc) return [10,T.RGBA_ASTC_4x4_Format,'ASTC 4x4 (aus UASTC)']; if (S.bc) return [7,T.RGBA_BPTC_Format,'BC7 (aus UASTC)']; if (S.etc2) return [1,T.RGBA_ETC2_EAC_Format,'ETC2 RGBA (aus UASTC)']; }
+  else { if (S.etc2) return alpha?[1,T.RGBA_ETC2_EAC_Format,'ETC2 RGBA (aus ETC1S)']:[0,T.RGB_ETC2_Format,'ETC2 RGB (aus ETC1S)']; if (S.bc||S.s3tc) return alpha?[7,T.RGBA_BPTC_Format,'BC7 (aus ETC1S)']:[2,T.RGBA_S3TC_DXT1_Format,'BC1 (aus ETC1S)']; if (S.astc) return [10,T.RGBA_ASTC_4x4_Format,'ASTC 4x4 (aus ETC1S)']; }
+  return null; }
+function ktxTranscode(u8){ const M=KTXV.mod, f=new M.KTX2File(u8);
+  try{ if (!f.isValid()) throw new Error('ungültige Datei'); const ua=!!f.isUASTC(), w=f.getWidth(), h=f.getHeight(), L=f.getLevels(), a=!!f.getHasAlpha(); const pk=ktxPick(ua,a); if (!pk) throw new Error('kein komprimiertes Format verfügbar');
+    if (!f.startTranscoding()) throw new Error('startTranscoding'); const mips=[];
+    for (let l=0;l<L;l++){ const li=f.getImageLevelInfo(l,0,0), dst=new Uint8Array(f.getImageTranscodedSizeInBytes(l,0,0,pk[0])); if (!f.transcodeImage(dst,l,0,0,pk[0],0,-1,-1)) throw new Error('transcodeImage');
+      mips.push({data:dst, width:L>1?li.origWidth:li.width, height:L>1?li.origHeight:li.height}); }
+    KTXV.fmt=pk[2]; return {w,h,mips,fmt:pk[1],alpha:a}; } finally{ try{ f.close(); f.delete(); }catch(e){} } }
+async function ktxPrep(def){ Object.assign(KTXV,{tex:{}, used:new Set(), n:0, files:0, kb:0, bytes:0, raw:0, err:'', mode:'aus', fmt:''});
+  if (!versOn(def) || VERS.ktx==='aus' || !window.KTX_FILES || !KTX_FILES[VERS.ktx]) return; const files=KTX_FILES[VERS.ktx];
+  try{ if (window.GPU_INIT) await GPU_INIT; }catch(e){}
+  const h=n=>{ try{ return !!renderer.hasFeature(n); }catch(e){ return false; } }; KTXV.sup={astc:h('texture-compression-astc'), etc2:h('texture-compression-etc2'), bc:h('texture-compression-bc'), s3tc:h('texture-compression-s3tc')};
+  try{ if (!KTXV.mod){ const t0=performance.now();
+      if (!window.BASIS) await new Promise((res,rej)=>{ const s=document.createElement('script'); s.src=window.BASIS_JS; s.onload=res; s.onerror=()=>rej(new Error('Transcoder nicht geladen')); document.head.appendChild(s); });
+      KTXV.ms.script=performance.now()-t0; const t1=performance.now(); const wb=await (await fetch(window.BASIS_WASM)).arrayBuffer(); KTXV.wasmKB=wb.byteLength/1024;
+      KTXV.mod=await BASIS({wasmBinary:wb}); KTXV.mod.initializeBasis(); KTXV.ms.init=performance.now()-t1; }
+    const t2=performance.now(), ks=Object.keys(files), bufs=await Promise.all(ks.map(k=>fetch(files[k]).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null))); KTXV.ms.fetch=performance.now()-t2;
+    const t3=performance.now(); ks.forEach((k,i)=>{ const b=bufs[i]; if (!b) return; KTXV.kb+=b.byteLength/1024; try{ KTXV.tex[k]=ktxTranscode(new Uint8Array(b)); KTXV.files++; }catch(e){ KTXV.err=k+': '+String(e.message||e).slice(0,80); } });
+    KTXV.ms.tc=performance.now()-t3; if (KTXV.files) KTXV.mode=VERS.ktx; }catch(e){ KTXV.err=String(e.message||e).slice(0,100); console.warn('ktx',e); } }
+/* Ersatz für photoTex/grassDetailTexture: gleiche Mip-Stufe wie die gewünschte Größe; cvSrc liefert bei Bedarf die alte Leinwand (Normalenkarte daraus wie bisher) */
+function ktxTex(k, size, rep, cvSrc){ if (KTXV.mode==='aus') return null; const key=(window.TEX_NEU && KTXV.tex['ph_'+k])?'ph_'+k:k, e=KTXV.tex[key]; if (!e) return null;
+  const S=size||512; let i0=0; while (i0<e.mips.length-1 && Math.max(e.mips[i0].width,e.mips[i0].height)>S) i0++; const mm=e.mips.slice(i0);
+  const t=new THREE.CompressedTexture(mm, mm[0].width, mm[0].height, e.fmt, THREE.UnsignedByteType); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.minFilter=THREE.LinearMipmapLinearFilter; t.magFilter=THREE.LinearFilter; t.generateMipmaps=false;
+  t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy()); if (rep) t.repeat.set(rep[0],rep[1]); t.needsUpdate=true; t.userData.ktx=key; if (cvSrc) t.userData.cvSrc=cvSrc;
+  KTXV.n++; KTXV.bytes+=mm.reduce((a,m)=>a+m.data.byteLength,0); KTXV.raw+=mm[0].width*mm[0].height*4*4/3; KTXV.used.add(key); return t; }
+
+/* ---------- 2) + 3) Gelände auf dem Grafikchip (CDLOD nach Strugar 2009) ---------- */
+const GTX={on:false, mesh:[], old:null, N:0, PG:16, S0:32, L:7, R0:96, MS:0.83, ext:1, off:0, rx:0, root:0, hmF:null, hmT:null, colT:null, mm:null, feinU:null, fein:false, ms:{bake:0}, nf:0, nq:0, key:'', oldMB:0, newMB:0, texMB:0, gpu:true};
+function gtxH(x,z){ const G=GTX, N=G.N, c=G.ext/N; let fx=(x-G.off)/c-0.5, fz=(z-G.off)/c-0.5; fx=fx<0?0:fx>N-1.0001?N-1.0001:fx; fz=fz<0?0:fz>N-1.0001?N-1.0001:fz;
+  const ix=fx|0, iz=fz|0, ax=fx-ix, az=fz-iz, H=G.hmF, k=iz*N+ix; return (H[k]*(1-ax)+H[k+1]*ax)*(1-az)+(H[k+N]*(1-ax)+H[k+N+1]*ax)*az; }
+function gtxBake(def, waterY){ const G=GTX, t0=performance.now(), N=G.N=gfxQ()>=1?2048:1024; G.PG=gfxQ()>=1?32:16; G.ext=EXT; G.off=OFF; const c=EXT/N, DU=THREE.DataUtils, C=new THREE.Color();
+  const hu=new Uint16Array(N*N), hf=new Float32Array(N*N), col=new Uint8Array(N*N*4);
+  for (let j=0;j<N;j++){ const z=OFF+(j+0.5)*c; for (let i=0;i<N;i++){ const x=OFF+(i+0.5)*c, k=j*N+i, h=terrainH(x,z)-(def.graph?1.5:0), q=DU.toHalfFloat(h); hu[k]=q; hf[k]=DU.fromHalfFloat(q);
+    /* Farbe und Flur-Gewicht wie im alten Netz je Eckpunkt (buildWorld, Abschnitt Gelände), hier je Texel */
+    const t=clamp((h-minY+10)/90,0,1);
+    if (def.water && h<waterY+1.2) C.setHSL(0.12,0.45,0.72); else if (ponds.length && inPond(x,z,3) && !inPond(x,z,-2)) C.setHSL(def.grass[0]-0.04, def.grass[1]*0.7, 0.27);
+    else if (def.terrain==='mountains' && h>maxY+25) C.setHSL(0,0,0.55+clamp((h-maxY-25)/40,0,1)*0.4); else C.setHSL(def.grass[0]-0.05*t, def.grass[1], 0.30+0.12*t);
+    const lk=(def.water?clamp((h-waterY-1.4)/2.5,0,1):1)*(ponds.length && inPond(x,z,5)?0:1);
+    col[k*4]=Math.sqrt(Math.max(0,C.r))*255+0.5; col[k*4+1]=Math.sqrt(Math.max(0,C.g))*255+0.5; col[k*4+2]=Math.sqrt(Math.max(0,C.b))*255+0.5; col[k*4+3]=lk*255+0.5; } }
+  G.hmF=hf;
+  /* Min/Max je Quadtree-Knoten (für Abstand und Sichtprüfung) */
+  G.root=G.S0*Math.pow(2,G.L-1); G.rx=-G.root/2; const nL=G.root/G.S0, ci=v=>Math.max(0,Math.min(N-1,v)); const lv=[];
+  { const a=new Float32Array(nL*nL*2); for (let j=0;j<nL;j++) for (let i=0;i<nL;i++){ let lo=1e9, hi=-1e9; const x0=G.rx+i*G.S0, z0=G.rx+j*G.S0;
+      const i0=ci(Math.floor((x0-OFF)/c-1)), i1=ci(Math.ceil((x0+G.S0-OFF)/c)), j0=ci(Math.floor((z0-OFF)/c-1)), j1=ci(Math.ceil((z0+G.S0-OFF)/c));
+      for (let jj=j0;jj<=j1;jj++) for (let ii=i0;ii<=i1;ii++){ const v=hf[jj*N+ii]; if (v<lo) lo=v; if (v>hi) hi=v; } a[(j*nL+i)*2]=lo; a[(j*nL+i)*2+1]=hi; } lv.push(a); }
+  for (let n=nL/2; n>=1; n/=2){ const p=lv[lv.length-1], a=new Float32Array(n*n*2), pn=n*2; for (let j=0;j<n;j++) for (let i=0;i<n;i++){ let lo=1e9, hi=-1e9;
+      for (let c2=0;c2<4;c2++){ const k=((j*2+(c2>>1))*pn+i*2+(c2&1))*2; lo=Math.min(lo,p[k]); hi=Math.max(hi,p[k+1]); } a[(j*n+i)*2]=lo; a[(j*n+i)*2+1]=hi; } lv.push(a); }
+  G.mm=lv;
+  const ht=new THREE.DataTexture(hu,N,N,THREE.RedFormat,THREE.HalfFloatType); ht.magFilter=ht.minFilter=THREE.LinearFilter; ht.generateMipmaps=false; ht.wrapS=ht.wrapT=THREE.ClampToEdgeWrapping; ht.colorSpace=THREE.NoColorSpace; ht.needsUpdate=true; G.hmT=ht;
+  const ct=new THREE.DataTexture(col,N,N,THREE.RGBAFormat,THREE.UnsignedByteType); ct.magFilter=THREE.LinearFilter; ct.minFilter=THREE.LinearMipmapLinearFilter; ct.generateMipmaps=true; ct.wrapS=ct.wrapT=THREE.ClampToEdgeWrapping; ct.colorSpace=THREE.NoColorSpace; ct.anisotropy=4; ct.needsUpdate=true; G.colT=ct;
+  G.texMB=(N*N*2+N*N*4*4/3)/1048576; G.ms.bake=performance.now()-t0; }
+function gtxPatch(n){ const v=[], idx=[]; for (let j=0;j<=n;j++) for (let i=0;i<=n;i++) v.push(i,0,j);
+  for (let j=0;j<n;j++) for (let i=0;i<n;i++){ const a=j*(n+1)+i, b=a+1, c=a+n+1, d=c+1; if ((i+j)&1) idx.push(a,c,b, b,c,d); else idx.push(a,c,d, a,d,b); }
+  const g=new THREE.InstancedBufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(v,3)); g.setIndex(idx);
+  const ia=new THREE.InstancedBufferAttribute(new Float32Array(4*1024),4); ia.setUsage(THREE.DynamicDrawUsage); g.setAttribute('gq',ia); g.instanceCount=0; g.boundingSphere=new THREE.Sphere(new THREE.Vector3(),1e7); return g; }
+/* Vertex: Gitterpunkt (i,0,j) im Knoten -> Welt, Höhe aus der Höhenkarte; im letzten Drittel der LOD-Reichweite auf das gröbere Gitter gleiten (keine Risse, kein Springen) */
+function gtxPosNode(){ const T=TSL, {vec2,vec3,float,texture,clamp,length,positionGeometry,cameraPosition,fract}=T, G=GTX;
+  const q=T.attribute('gq','vec4'), gp=positionGeometry.xz, sp=q.z.div(float(G.PG)), R=float(G.R0).mul(T.exp2(q.w)), ms=R.mul(G.MS);
+  const uvOf=w=>w.sub(float(G.off)).div(float(G.ext)); const w0=vec2(q.x,q.y).add(gp.mul(sp)), h0=texture(G.hmT, uvOf(w0)).level(0).r;
+  const k=clamp(length(vec3(w0.x,h0,w0.y).sub(cameraPosition)).sub(ms).div(R.mul(0.98).sub(ms)),0.0,1.0);
+  const w=w0.sub(fract(gp.mul(0.5)).mul(2.0).mul(sp).mul(k)), h=texture(G.hmT, uvOf(w)).level(0).r; return vec3(w.x,h,w.y); }
+/* für gpuFx: Farbe (sqrt-kodiert), Normale je Bildpunkt aus der Höhenkarte, Feinstruktur */
+function gtxFrag(H){ const T=TSL, {vec2,vec3,vec4,float,texture,normalize,positionWorld,cameraPosition,length,smoothstep}=T, G=GTX, P=positionWorld.xz;
+  const uvH=P.sub(float(G.off)).div(float(G.ext)), cs=texture(G.colT, uvH), col=vec4(cs.rgb.mul(cs.rgb), cs.a);
+  const e=1.0/G.N, cw=G.ext/G.N, hL=texture(G.hmT, uvH.sub(vec2(e,0.0))).r, hR=texture(G.hmT, uvH.add(vec2(e,0.0))).r, hD=texture(G.hmT, uvH.sub(vec2(0.0,e))).r, hU=texture(G.hmT, uvH.add(vec2(0.0,e))).r;
+  let n=normalize(vec3(hL.sub(hR), float(2*cw), hD.sub(hU))), shade=float(1.0);
+  if (G.fein){ /* 3) Bodenwellen 0,6 m und 0,2 m, Büschel-Schatten; nur bis ca. 60 m, aus über GTX.feinU */
+    const fd=float(1.0).sub(smoothstep(25.0,65.0,length(positionWorld.sub(cameraPosition)))).mul(G.feinU);
+    const b1=H.vnz(P.mul(1.7)), b2=H.vnz(P.mul(1.7).add(vec2(5.2,1.3))), b3=H.vnz(P.mul(5.3).add(vec2(2.1,7.7))), b4=H.vnz(P.mul(5.3).add(vec2(9.4,3.1)));
+    const sx=b1.sub(0.5).mul(0.55).add(b3.sub(0.5).mul(0.32)).mul(fd), sz=b2.sub(0.5).mul(0.55).add(b4.sub(0.5).mul(0.32)).mul(fd);
+    n=normalize(vec3(n.x.add(sx), n.y, n.z.add(sz))); shade=b1.mul(0.6).add(b3.mul(0.4)).sub(0.5).mul(0.16).mul(fd).add(1.0); }
+  return {col, n, shade, uvPlane:vec2(uvH.x, float(1.0).sub(uvH.y))}; }
+function gtxBuild(def, waterY, oldMesh, grp){ const G=GTX; G.on=false; G.mesh=[]; G.old=null; if (!versOn(def) || !VERS.gter) return;
+  try{ gtxBake(def, waterY); G.fein=VERS.gter>=2; G.feinU=GUR(1);
+    const om=oldMesh.material, mat=new THREE.MeshLambertMaterial({vertexColors:true, map:om.map}); mat.userData=Object.assign({}, om.userData, {gter:true, posNode:gtxPosNode});
+    const gF=gtxPatch(G.PG), gQ=gtxPatch(G.PG/2);
+    [gF,gQ].forEach((g,i)=>{ const m=new THREE.Mesh(g,mat); m.name=i?'gpuGelaende4':'gpuGelaende'; m.frustumCulled=false; m.receiveShadow=true; m.castShadow=false; m.matrixAutoUpdate=false; grp.add(m); G.mesh.push(m); });
+    G.old=oldMesh; oldMesh.visible=false; G.on=true; G.gpu=true; G.key='';
+    const ob=a=>a?a.array.byteLength:0, og=oldMesh.geometry; G.oldMB=Object.values(og.attributes).reduce((s,a)=>s+ob(a),0)/1048576+(og.index?og.index.array.byteLength/1048576:0);
+    G.newMB=[gF,gQ].reduce((s,g)=>s+Object.values(g.attributes).reduce((t,a)=>t+ob(a),0)+g.index.array.byteLength,0)/1048576;
+  }catch(e){ console.warn('gpu-gelaende',e); G.on=false; if (oldMesh) oldMesh.visible=true; G.mesh.forEach(m=>{ if (m.parent) m.parent.remove(m); }); G.mesh=[]; } }
+const _gtxFr=new THREE.Frustum(), _gtxM=new THREE.Matrix4(), _gtxB=new THREE.Box3(), _gtxC=new THREE.Vector3();
+function gtxSel(i,j,l,out,cam){ const G=GTX, S=G.S0*Math.pow(2,l), x0=G.rx+i*S, z0=G.rx+j*S, n=G.root/S, mm=G.mm[l], k=(j*n+i)*2, lo=mm[k], hi=mm[k+1];
+  const dx=Math.max(x0-cam.x,0,cam.x-x0-S), dz=Math.max(z0-cam.z,0,cam.z-z0-S), dy=Math.max(lo-cam.y,0,cam.y-hi), d2=dx*dx+dy*dy+dz*dz, R=G.R0*Math.pow(2,l);
+  if (d2>R*R) return false; _gtxB.min.set(x0,lo-0.5,z0); _gtxB.max.set(x0+S,hi+0.5,z0+S); if (!_gtxFr.intersectsBox(_gtxB)) return true;
+  if (l===0){ out.f.push(x0,z0,S,0); return true; } const Rn=R/2; if (d2>Rn*Rn){ out.f.push(x0,z0,S,l); return true; }
+  for (let c=0;c<4;c++){ if (!gtxSel(i*2+(c&1), j*2+(c>>1), l-1, out, cam)){ const h=S/2; out.q.push(x0+(c&1)*h, z0+(c>>1)*h, S, l); } } return true; }
+function gtxUpdate(){ const G=GTX; if (!G.on || !G.gpu) return; camera.updateMatrixWorld(); camera.getWorldPosition(_gtxC);
+  const e=camera.matrixWorld.elements, key=Math.round(_gtxC.x*4)+','+Math.round(_gtxC.y*4)+','+Math.round(_gtxC.z*4)+','+Math.round(e[8]*200)+','+Math.round(e[9]*200)+','+Math.round(e[10]*200)+','+camera.fov+','+camera.aspect;
+  if (key===G.key) return; G.key=key; _gtxFr.setFromProjectionMatrix(_gtxM.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+  const out={f:[],q:[]}; gtxSel(0,0,G.L-1,out,_gtxC);
+  [out.f,out.q].forEach((a,i)=>{ const g=G.mesh[i].geometry, at=g.attributes.gq, n=Math.min(a.length/4, at.count); at.array.set(a.length>at.array.length?a.slice(0,at.array.length):a); at.needsUpdate=true; g.instanceCount=n; });
+  G.nf=out.f.length/4; G.nq=out.q.length/4; }
+/* Umschalten alt/neu ohne Neuaufbau (Leistungstest) */
+function gtxShow(gpu){ const G=GTX; if (!G.on) return; G.gpu=!!gpu; G.mesh.forEach(m=>{ m.visible=G.gpu; }); if (G.old) G.old.visible=!G.gpu; G.key=''; }
+function versInfo(){ const L=[]; if (!WORLD || WORLD.id!=='insel') return '';
+  const f=x=>x.toFixed(1).replace('.',','), S=KTXV.sup;
+  if (KTXV.mode!=='aus'){ L.push('Versuch Texturen: '+KTXV.fmt); L.push('  '+KTXV.n+' Texturen '+f(KTXV.bytes/1048576)+' MB statt '+f(KTXV.raw/1048576)+' MB · Dateien '+Math.round(KTXV.kb)+' KB'); L.push('  Transcoder '+Math.round(KTXV.wasmKB+57)+' KB · Start '+Math.round(KTXV.ms.script+KTXV.ms.init)+' ms · Umwandeln '+Math.round(KTXV.ms.tc)+' ms'+(KTXV.err?' · Fehler '+KTXV.err:'')); }
+  else if (VERS.ktx!=='aus') L.push('Versuch Texturen: nicht aktiv'+(KTXV.err?' ('+KTXV.err+')':''));
+  if (S) L.push('Grafikchip kann: ASTC '+(S.astc?'ja':'nein')+', ETC2 '+(S.etc2?'ja':'nein')+', BC '+(S.bc||S.s3tc?'ja':'nein'));
+  if (GTX.on){ L.push('Versuch Gelände: '+(GTX.gpu?'Grafikchip':'altes Netz')+(GTX.fein?' + Feinstruktur':'')); L.push('  Höhen-/Farbkarte '+GTX.N+'² '+f(GTX.texMB)+' MB · Netz '+f(GTX.newMB)+' MB statt '+f(GTX.oldMB)+' MB');
+    L.push('  Knoten '+GTX.nf+'+'+GTX.nq+' · Ecken '+Math.round((GTX.nf*(GTX.PG+1)**2+GTX.nq*(GTX.PG/2+1)**2)/1000)+' Tsd. (alt '+Math.round((G+1)*(G+1)/1000)+' Tsd.) · Aufbau '+Math.round(GTX.ms.bake)+' ms'); }
+  else if (VERS.gter) L.push('Versuch Gelände: nicht aktiv');
+  return L.join('\n'); }
+
 function buildWorld(def){ try{ $('world').style.visibility='visible'; }catch(e){} STG('Weltaufbau '+def.id+(window._bw?' (2.)':'')); window._bw=1; BUILT_R=GFX_BUILD_R; window._alleys=[]; window._alleyN=0;
   N=(def.id==='dolo' && !window.OLD_RTN)?9000:3000; cum=new Float64Array(N+1);   /* 0.26.1 (Heiko: Kehren eckig): 62 km Runde mit vielen Kehren brauchen mehr Fahrlinienpunkte. Alt: OLD_RTN */
   WORLD=def; rnd=12345; GN.bed=undefined; DLH.segs=null; DLH.cx=DLH.cz=1e9; GT.mh=undefined; if (def.id==='dolo') try{ gnData(); if (GN.dem) dlBedIndex(); else console.warn('bachbett: Höhenmodell fehlt'); }catch(e){ console.warn('bachbett',e); GN.bed=null; }
@@ -5322,6 +5451,7 @@ function buildWorld(def){ try{ $('world').style.visibility='visible'; }catch(e){
     const gt=grassDetailTexture(); const gr7=photo('rasen')?3.5:7; gt.repeat.set(EXT/gr7, EXT/gr7); TERR_MAP=gt;
     const tmat=new THREE.MeshLambertMaterial({vertexColors:true, map:gt}); if (LU && !def.graph){ const pt=k=>{ const t=photoTex(k,512); if (t){ t.encoding=gt.encoding; t.anisotropy=gt.anisotropy; } return t; }; tmat.userData.lu={wz:pt('weizen'), wb:pt('waldboden'), bw:pt('blumenwiese'), fw:pt('feldweg')}; if (!tmat.userData.lu.wz) tmat.userData.lu={}; }
     const m = new THREE.Mesh(geo, terrainHoleMaterial(tmat, def.roadW||7, def.graph?{S:1024, keep:true, m8:!window.OLD_GTMASK}:null)); m.material.userData.worldAO=true; m.material.userData.pbr={n:1.2, r:0.95, e:0.7}; m.receiveShadow = true; worldGroup.add(m); if (def.graph) gtInit(def, m, gt);
+    GTX.on=false; if (!def.graph) gtxBuild(def, waterY, m, worldGroup);   /* 0.37.0 Versuch Sonneninsel: Gelände auf dem Grafikchip (VERS.gter) */
     if (def.id==='dolo') try{ buildDoloPano(worldGroup); }catch(e){ console.warn('panorama',e); }
     if (def.id==='dolo' && !window.NO_SHRINES) try{ buildDoloShrines(worldGroup); }catch(e){ console.warn('wegkreuze',e); }
     if (def.id==='dolo' && !window.NO_DLWATER) try{ buildDoloWater(worldGroup); }catch(e){ console.warn('bergbach',e); } if (def.id==='dolo') try{ buildDoloBlocks(worldGroup); }catch(e){ console.warn('blockfeld',e); }
@@ -9293,7 +9423,7 @@ function worldStats(def){
   return {km:len/1000, up:Math.round(up)};
 }
 function renderWorlds(){
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.36.1 Beta · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.37.0 Beta · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`;
   const box=$('worlds'); box.innerHTML='';
   if (!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) selWorld='insel';
   WORLDS.forEach(def=>{ if (!wVis(def)) return;
@@ -9601,9 +9731,9 @@ async function start(){
   const def=WORLDS.find(w=>w.id===selWorld)||WORLDS[0];
   const midRide=S.running && builtWorld===def.id;   /* Grafik während der Fahrt umgestellt: Welt bleibt, Fahrt läuft weiter */
   if (!midRide){
-    if (builtWorld!==def.id || BUILT_R!==GFX_BUILD_R){ const lb=$('loadbox'); $('loadname').textContent=def.name; $('loadstep').textContent='Modelle werden vorbereitet …'; lb.style.display='flex'; $('menu').style.display='none';
+    if (builtWorld!==def.id || BUILT_R!==GFX_BUILD_R || (def.id==='insel' && window._versSig!==VERS.sig())){ const lb=$('loadbox'); $('loadname').textContent=def.name; $('loadstep').textContent='Modelle werden vorbereitet …'; lb.style.display='flex'; $('menu').style.display='none';
       const paint=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
-      try{ await paint(); try{ await dataSwitch(def); }catch(e){ console.warn('weltdaten',e); toast('Weltdaten konnten nicht geladen werden'); } await (window.PROPS_READY||Promise.resolve()); await (window.LC_READY||Promise.resolve()); await (window.DOPM_READY||Promise.resolve()); await (window.PARK_READY||Promise.resolve()); await (window.PHOTO_READY||Promise.resolve()); $('loadstep').textContent='Gelände, Straße, Bäume und Felsen werden gebaut …'; await paint();
+      try{ await paint(); try{ await dataSwitch(def); }catch(e){ console.warn('weltdaten',e); toast('Weltdaten konnten nicht geladen werden'); } await (window.PROPS_READY||Promise.resolve()); await (window.LC_READY||Promise.resolve()); await (window.DOPM_READY||Promise.resolve()); await (window.PARK_READY||Promise.resolve()); await (window.PHOTO_READY||Promise.resolve()); try{ await ktxPrep(def); }catch(e){ console.warn('ktx',e); } window._versSig=def.id==='insel'?VERS.sig():''; $('loadstep').textContent='Gelände, Straße, Bäume und Felsen werden gebaut …'; await paint();
         window.LOADING=!!window.GPU_MODE; const tB0=performance.now(); buildWorld(def); if (def.id==='zittau' && window.ZGKC && GT.on){ $('loadstep').textContent='Umgebung wird geladen …'; const p0=posAt(0); let sp=null; try{ sp=START_PICK||null; }catch(e){} await kcWait([p0,sp], 2600, 15000); gtStream(p0, 999); } gpuFixInst(scene); builtWorld=def.id; window.LOADT={b:performance.now()-tB0, t0:tB0}; $('loadstep').textContent='Grafik wird vorbereitet …'; await paint();
         if (window.GPU_MODE){ const tC0=performance.now(); try{ await GPU_INIT; await gpuCompile(scene); }catch(e){ console.warn('compile',e); } if (window.LOADT){ LOADT.c=performance.now()-tC0; }
           { const tA0=performance.now(); try{ TRAFFIC.prebuild(true); }catch(e){ console.warn('autos',e); } if (window.LOADT) LOADT.a=performance.now()-tA0; }
@@ -10001,6 +10131,7 @@ const LTEST={on:false,
     const meas=async(name)=>{ box.textContent='Leistungstest läuft (weitertreten) …\n'+rkl+res.join('\n')+'\n▶ '+name; await wait(2500); const f0=FRC, t0=performance.now(); FCPU.a=0; FCPU.n=0; await wait(5000); const n=FRC-f0, dt=performance.now()-t0, cpu=FCPU.n?FCPU.a/FCPU.n:0; res.push(name.padEnd(22,' ')+' '+String(Math.round(n*1000/dt)).padStart(3,' ')+' FPS  CPU '+cpu.toFixed(1)+' ms'); };
     try{ F.off=true; F.cap=false; F.probe=false; DRES.set(1);
       await meas('Basis');
+      if (GTX.on){ gtxShow(false); await meas('Gelände: altes Netz'); gtxShow(true); if (GTX.fein){ GTX.feinU.value=0; GURtouch(); await meas('GPU ohne Feinstruktur'); GTX.feinU.value=1; GURtouch(); } }   /* 0.37.0 Versuch Sonneninsel */
       POST.on=false; await meas('ohne Bloom'); POST.on=keep.bloom;
       if (keep.sh){ renderer.shadowMap.enabled=false; await meas('ohne Schatten'); renderer.shadowMap.enabled=true; }
       DRES.MIN0=DRES.MIN; DRES.MIN=0.5; DRES.set(0.7); await meas('Auflösung 70 %'); DRES.set(0.5); await meas('Auflösung 50 %'); DRES.MIN=DRES.MIN0; DRES.set(1);
@@ -10010,7 +10141,7 @@ const LTEST={on:false,
     }catch(e){ res.push('Fehler: '+e.message); }
     unhide(); F.off=keep.off; F.cap=keep.cap; POST.on=keep.bloom; renderer.shadowMap.enabled=keep.sh; DRES.set(1);
     const info=(window.GPU_MODE&&renderer.backend&&renderer.backend.isWebGPUBackend?'WebGPU':'WebGL')+' · Grafik '+$('gfx').value+' · Pixel '+renderer.getPixelRatio().toFixed(2)+' · '+innerWidth+'×'+innerHeight;
-    box.textContent='Leistungstest fertig (Antippen schließt)\n'+rkl+info+'\n'+res.join('\n'); window.LTEST_RES=res; box.style.pointerEvents='auto'; box.onclick=()=>box.remove(); this.on=false; } };
+    const vi=versInfo(); box.textContent='Leistungstest fertig (Antippen schließt)\n'+rkl+info+(vi?'\n'+vi:'')+'\n'+res.join('\n'); window.LTEST_RES=res; box.style.pointerEvents='auto'; box.onclick=()=>box.remove(); this.on=false; } };
 try{ document.getElementById('fps').addEventListener('click',()=>{ LTEST.run(); }); }catch(e){}
 /* 0.32.1 Grafik-Neustart (Heiko 29.11.: Bild fror ein, Zählung/Watt/Widerstand liefen weiter). Ursache dieser Art: GPU-Gerät bzw. WebGL-Kontext verloren
    (meist Speicherdruck); three.js setzt dann _isDeviceLost und zeichnet still nichts mehr, während frame() Logik, HUD und Bluetooth weiter bedient.
@@ -10209,6 +10340,7 @@ function frame(now, wd){
   drawProfile();
   if (ENV_Q.length || ENV_JOB) captureWaterEnv();
   rk0=performance.now(); updateTreeLOD(camera.position); RK.c.Baumstufen=performance.now()-rk0; if (GT.on){ rk0=performance.now(); try{ kcTick(camera.position); }catch(e){ console.warn('kacheln',e); } GT.wk=''; gtStream(camera.position); RK.c[GT.wk||'Kacheln']=performance.now()-rk0; rk0=performance.now(); if (DLH.segs) try{ dlHoleStep(camera.position); }catch(e){ console.warn('bachloch',e); DLH.segs=null; } RK.c.Bach=performance.now()-rk0; rk0=performance.now(); if (FV.on) try{ fvStep(camera.position); }catch(e){ console.warn('fernsicht',e); FV.on=false; } RK.c.Fernsicht=performance.now()-rk0; }
+  if (GTX.on) try{ gtxUpdate(); }catch(e){ console.warn('gpu-gelaende',e); gtxShow(false); GTX.on=false; }
   if (!wd && !GFXR.busy){ rk0=performance.now(); try{ lateWarm(); }catch(e){ console.warn('nachkompilieren',e); } RK.c.Vorkompilieren=performance.now()-rk0; rkMem(0); rk0=performance.now(); try{ POST.render(); GFXR.rerr=0; }catch(e){ if (++GFXR.rerr===1) console.warn('Zeichnen',e); if (GFXR.rerr===60) gfxLost('Fehler beim Zeichnen: '+(e&&e.message)); } }
   if (!wd && !GFXR.busy){ RK.c.Zeichnen=performance.now()-rk0; rkMem(1); } try{ rkEnd(performance.now()-fcpu0); }catch(e){}
   FCPU.a+=performance.now()-fcpu0; FCPU.n++;

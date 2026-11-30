@@ -983,3 +983,9 @@ Merkposten daraus: Dolomiten-Werkzeugkette `dolo_bau.py` → `dolo_terrassen.py`
 - 0.23.1 am iPad prüfen: Speichern in Bluefy (Teilen-Knopf, sonst „An Handy senden“), Dachschnee bei „viel“, Knirschen, Treppen/Wegenden. KI-Gespräch mit Figuren auf dem iPad unzuverlässig.
 - Redmi Note 10 Pro stürzt ab (ruht). Häuserflackern auf „Hoch“ (Chrome iPad) unbestätigt.
 - `tjun` meldet 33 Stellen (Stand 0.29.1; 31 davon schon in 0.29.0, 2 neu durch geteilte Schleifen: Knoten 47 Gegenrichtung, Knoten 60 S 139). Alle bekannt und unkritisch; Vergleich immer gegen den Vorstand laufen lassen (`ROOT=<anderer gpu-Ordner> node tjun.js`).
+
+## Aus UEBERGABE.md verschoben (Stand 0.37.0)
+
+**0.35.1 Kurveninneres Pedal oben** (Heiko 30.11. 08:57, iPad-Screenshot Dolomiten bergab: Pedal falsch herum, gilt überall)
+- Ursache: in `animRider` (Block `NO_COASTPEDAL`) war die Kurvenrichtung vertauscht. `me.turnAhead` (Kurswinkel `atan2(dx,dz)`) ist >0 bei Linkskurve; lokal +x am Rad = links, `crankAng` 0 = linkes Pedal unten. Jetzt Linkskurve → `crankAng` π. Rückwärtsfahrt war schon richtig (Winkeldifferenz bleibt gleich). Alt: `window.OLD_COASTSIDE`.
+- Test `tests/tpedal.js` (OLD=1 für alten Stand): stärkste Links-/Rechtskurve der Zittau-Runde, beide Fahrtrichtungen, road/gravel/mtb, misst Rad-Pedal und Fuß der Figur in Weltlage. Neu 12/12 richtig, alt 12/12 falsch. `terr2` none.
