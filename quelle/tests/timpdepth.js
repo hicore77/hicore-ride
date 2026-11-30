@@ -5,7 +5,8 @@ const {chromium}=require('playwright'); const serve=require('./serve');
  const ctx=await b.newContext({viewport:{width:640,height:360}}); await serve(ctx); const p=await ctx.newPage(); const errs=[]; p.on('pageerror',e=>errs.push('PE '+(e.message||'').slice(0,200)));
  p.on('console',m=>{ const t=m.text(); if (/impRows|impostor/.test(t)) errs.push('C '+t.slice(0,200)); });
  await p.goto('http://127.0.0.1:8765/index.html?'+(wg?'':'gl=1')); await p.waitForFunction(()=>window.glbRiderReady,null,{timeout:800000});
- await p.evaluate((w)=>{ selWorld=w; $('bots').value='0'; $('bSim').click(); }, process.env.W||'insel'); await p.waitForFunction(()=>S.running,null,{timeout:1500000});
+ if (process.env.START!=='0'){ await p.evaluate((w)=>{ selWorld=w; $('bots').value='0'; $('bSim').click(); }, process.env.W||'insel'); await p.waitForFunction(()=>S.running,null,{timeout:1500000}); }
+ else { await p.waitForFunction(()=>GPU_READY===true && typeof impAtlas==='function',null,{timeout:300000}); await p.evaluate(()=>{ if (!IMP.info) impAtlas(null); }); }   /* START=0: ohne Fahrt, nur Atlas (schnell, z. B. für WGPU=1) */
  const r=await p.evaluate(async()=>{ const rd=async rt=>await renderer.readRenderTargetPixelsAsync(rt,0,0,rt.width,rt.height);
    const be=renderer.backend.isWebGPUBackend?'WebGPU':'WebGL'; const keep={rt:IMP.rt,tex:IMP.tex,info:IMP.info};
    const bake=async old=>{ IMP.rt=null; IMP.info=null; window.OLD_IMPDEPTH=old?1:0; impAtlas(IMP.def||null); const o=IMP.rt, dep=!!o.depthBuffer, X=await rd(o); try{ o.dispose(); }catch(e){} return {X,dep,W:o.width,H:o.height}; };
