@@ -83,7 +83,7 @@ W=dolo KM=5 V=11 PRE='window.__SKIP=100' node truck.js   # Ruckler: Zeit/Upload 
 W=dolo KM=1.2 V=12 RND=2 node truck.js                    # dazu jedes 2. Bild zeichnen und neue Pipelines listen (async false = Haken), 0.36.1
 node tlatewarm.js                                          # neues Objekt 30 m voraus: darf keine synchrone Pipeline erzeugen (0.36.1)
 W=zittau GFX=0.5 IPAD=1 node tktxmem.js                    # Grafikspeicher je Textur/Herkunft am See, IPAD=1 wie am iPad (0.37.0/0.38.0)
-node timpdepth.js; WGPU=1 node timpdepth.js               # Bildbaum-Atlas zeilenweise vs. alt pixelgleich? (0.38.0, je ca. 30 min)
+START=0 node timpdepth.js; START=0 WGPU=1 node timpdepth.js   # Bildbaum-Atlas zeilenweise vs. alt gleich? (0.38.0, ohne Fahrt je ca. 5 min)
 CFG='[["name","wx","snow","snowRd","tod"]]' PL='["Jonsdorf"]' OUT=… node tsnow.js   # Schnee-Renderbilder
 OUT=… MODES=rut,forest,gravel,path,top PL=Jonsdorf SN=keine node tways.js   # Wege-Kontrollbilder (0.14.0)
 ```
@@ -111,7 +111,7 @@ rm -rf webgpu-spiel/data webgpu-spiel/props && cp -r quelle/gpu/data quelle/gpu/
 
 **0.38.0 Weniger Grafikspeicher in Zittau** (Schritt 1 nach dem Sonneninsel-Versuch, ohne neue Technik, Heiko/Koordinator 30.11. abends)
 - Messung `tests/tktxmem.js` (neu: `IPAD=1` setzt iPad-Kennung, dann gelten wie am iPad Autos/Züge 1024 px; Liste `gruppen` zeigt mehrfach vorhandene Texturen). Olbersdorfer See, Mittel, Cloud. Mit iPad-Einstellungen: three-Texturen **366,5 → 283,8 MB**, gesamt 483 → 401 MB. Ohne iPad-Kennung (Autos 1536 px): 388 → 337 MB vor dem Wahrzeichen-Teil.
-- (1) Bildatlas der Bäume (`impAtlas`, 2048x3584) behielt seinen Tiefenpuffer (28 MB), gebraucht nur beim Zeichnen. Jetzt `impRows`: Zeile für Zeile in ein Ziel 2048x256 mit Tiefe, Farbe per `copyTextureToTexture` in den Atlas ohne Tiefe (Pixelzeile 0 = unten unter WebGL, oben unter WebGPU), Mipmaps nach der letzten Zeile. Pixelvergleich alt/neu `tests/timpdepth.js` (auch `WGPU=1`): WebGL je Zeile 10–377 von 2,1 Mio. Bytes verschieden (Randpixel), Kiefer und Büsche haben zufällige Blatttexturen (alt/alt genauso verschieden). Alt `OLD_IMPDEPTH`. Gilt auch für Neuaufbau nach Grafik-Neustart.
+- (1) Bildatlas der Bäume (`impAtlas`, 2048x3584) behielt seinen Tiefenpuffer (28 MB), gebraucht nur beim Zeichnen. Jetzt `impRows`: Zeile für Zeile in ein Ziel 2048x256 mit Tiefe, Farbe per `copyTextureToTexture` in den Atlas ohne Tiefe (Pixelzeile 0 = unten unter WebGL, oben unter WebGPU), Mipmaps nach der letzten Zeile. Pixelvergleich alt/neu `tests/timpdepth.js` (auch `WGPU=1`): WebGL je Zeile 10–377 von 2,1 Mio. Bytes verschieden (Randpixel), WebGPU (SwiftShader) 10–626 Bytes, Zeilenlage stimmt; Kiefer und Büsche haben zufällige Blatttexturen (alt/alt genauso verschieden). Alt `OLD_IMPDEPTH`. Gilt auch für Neuaufbau nach Grafik-Neustart.
 - (2) Zielbögen der Wertungen: je Ziel eine eigene 2048x256-Textur (11 in Zittau, 29 MB), jetzt je eine für Sprint und Berg (`SEG._archT`), alt `OLD_ARCHTEX`.
 - (3) `asphaltTexture(mode)` malte bei jedem Aufruf neu (6 Texturen je 5,3 MB), jetzt eine je Art und Weltaufbau (`ASPH_C`, geleert in `buildWorld`), alt `OLD_ASPHC`.
 - (4) Gruft, Kelchsteine, Hochwaldturm, Hochwald-Turm/-Baude, Jonsdorfer Quelle stehen nicht in `LANDMARKS` und hatten deshalb unter „Hoch“ noch 1024 px; jetzt 512 px wie alle Wahrzeichen seit 0.32.2 (`LM_CAP2`, alt `OLD_LMCAP2`, voll weiterhin `LM_HI`).
