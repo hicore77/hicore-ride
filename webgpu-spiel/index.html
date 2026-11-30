@@ -6743,14 +6743,29 @@ function impAtlas(def, rebake){ if (!IMP.on) return null; const wDl=!!(def&&def.
       for (let f=0;f<F;f++){ const th=f/F*Math.PI*2; q.setFromAxisAngle(UP,-th);
         parts.forEach(([g,m])=>{ const o=new THREE.Mesh(g,bm(m)); o.matrixAutoUpdate=false; const M=new THREE.Matrix4().makeTranslation(f+0.5,row,0).multiply(new THREE.Matrix4().makeScale(1/(2*w2),1/H,1/(2*w2))).multiply(new THREE.Matrix4().makeRotationFromQuaternion(q)).multiply(new THREE.Matrix4().makeTranslation(0,-y0,0)); o.matrix.copy(M); o.frustumCulled=false; sc.add(o); }); } });
     const cam=new THREE.OrthographicCamera(0,F,N,0,0.1,20); cam.position.set(0,0,5); cam.updateMatrixWorld(true);
-    const rt=(rebake&&IMP.rt)?IMP.rt:new THREE.RenderTarget(F*S, N*S, {generateMipmaps:true, minFilter:THREE.LinearMipmapLinearFilter, magFilter:THREE.LinearFilter, depthBuffer:true});
+    /* 0.38.0: Der Atlas braucht beim Zeichnen einen Tiefenpuffer (Stamm/Äste/Laub überdecken sich), danach nie wieder. Bisher hing er dauerhaft am Atlas
+       (2048x3584 x 4 B = 28 MB Grafikspeicher). Jetzt Zeile für Zeile in ein kleines Ziel mit Tiefe zeichnen (2048x256) und die Farbe in den Atlas ohne Tiefe
+       kopieren. Inhalt bis auf einzelne Randpixel gleich (unter 0,02 %, tests/timpdepth.js). Alt: window.OLD_IMPDEPTH */
+    const oldD=!!window.OLD_IMPDEPTH || !renderer.copyTextureToTexture;
+    const rt=(rebake&&IMP.rt)?IMP.rt:new THREE.RenderTarget(F*S, N*S, {generateMipmaps:true, minFilter:THREE.LinearMipmapLinearFilter, magFilter:THREE.LinearFilter, depthBuffer:oldD});
     const cc=new THREE.Color(); renderer.getClearColor(cc); const ca=renderer.getClearAlpha(), ac=renderer.autoClear, prt=renderer.getRenderTarget();
-    renderer.setRenderTarget(rt); renderer.setClearColor(new THREE.Color(0,0,0),0);   /* schwarz+0: Atlas ist damit vormultipliziert, Mipmaps mischen keine Fremdfarbe ein */ renderer.autoClear=true; renderer.render(sc,cam);
+    renderer.setClearColor(new THREE.Color(0,0,0),0);   /* schwarz+0: Atlas ist damit vormultipliziert, Mipmaps mischen keine Fremdfarbe ein */ renderer.autoClear=true;
+    if (oldD || !impRows(rt, sc, cam, F, N, S)){ rt.depthBuffer=true; renderer.setRenderTarget(rt); renderer.render(sc,cam); }
     renderer.setRenderTarget(prt); renderer.setClearColor(cc,ca); renderer.autoClear=ac;
     BM.forEach(b=>b.dispose()); geos.forEach(g=>g.dispose()); texs.forEach(t=>t.dispose());
     IMP.tex=rt.texture; IMP.rt=rt; IMP.N=N; IMP.S=S; IMP.info=info; IMP.dl=wDl; impCal(cam); return info;
   }catch(e){ console.warn('impostor',e); IMP.fail=1; IMP.on=false; return null; } }
 /* Ob Render-Target-Texturen beim Auslesen oben/unten vertauscht sind, hängt vom Backend ab (WebGPU/WebGL2): einmal mit einem 2-Farben-Bild messen statt raten */
+/* 0.38.0: Bildatlas zeilenweise zeichnen (siehe impAtlas). Pixelzeile 0 der Textur ist unter WebGL der untere, unter WebGPU der obere Bildrand der Kamera. */
+function impRows(rt, sc, cam, F, N, S){ let tmp=null; const t=rt.texture, mu=t.mipmapsAutoUpdate;
+  try{ tmp=new THREE.RenderTarget(F*S, S, {generateMipmaps:false, minFilter:THREE.NearestFilter, magFilter:THREE.NearestFilter, depthBuffer:true});
+    const wg=!!(renderer.backend && renderer.backend.isWebGPUBackend), c2=new THREE.OrthographicCamera(0,F,1,0,cam.near,cam.far); c2.position.copy(cam.position); const dp=new THREE.Vector2();
+    t.mipmapsAutoUpdate=false; renderer.setRenderTarget(rt); renderer.clear();   /* Atlas auf dem Grafikchip anlegen */
+    for (let k=0;k<N;k++){ c2.bottom=k; c2.top=k+1; c2.updateProjectionMatrix(); c2.updateMatrixWorld(true);
+      renderer.setRenderTarget(tmp); renderer.render(sc,c2); dp.set(0, wg?(N-1-k)*S:k*S); if (k===N-1) t.mipmapsAutoUpdate=mu; renderer.copyTextureToTexture(tmp.texture, t, null, dp); }
+    return true;
+  }catch(e){ console.warn('impRows',e); t.mipmapsAutoUpdate=mu; return false; }
+  finally{ try{ if (tmp) tmp.dispose(); }catch(e){} } }
 function impCal(cam){ const T=TSL; IMP.fl=IMP.fl||T.uniform(0.0); try{ const c=new THREE.RenderTarget(2,2), o=new THREE.RenderTarget(1,1), sc=new THREE.Scene(), sc2=new THREE.Scene(), g=new THREE.PlaneGeometry(1,0.5), mats=[];
     [[1,0,0,0.25],[0,1,0,0.75]].forEach(([r,gg,b,y])=>{ const m=new THREE.MeshBasicNodeMaterial(); m.colorNode=T.vec4(r,gg,b,1.0); mats.push(m); const q=new THREE.Mesh(g,m); q.position.set(0.5,y,0); sc.add(q); });
     const c2=new THREE.OrthographicCamera(0,1,1,0,0.1,20); c2.position.set(0,0,5); c2.updateMatrixWorld(true);
@@ -9215,7 +9230,11 @@ let rnd = 12345; const rand = () => (rnd = (rnd*16807)%2147483647)/2147483647;
 let worldGroup=null, skyDome=null, cloudLayer=null;
 const animated=[];
 // ================= Prozedurale Texturen + Wahrzeichen =================
-function asphaltTexture(mode){
+/* 0.38.0: Jede Straßenart (Haupt/Neben/ohne Markierung) bekam bei jedem Aufruf eine neu gemalte 512x2048-Textur (5,3 MB), in Zittau sechsmal.
+   Jetzt eine je Art und Weltaufbau (ASPH_C wird in buildWorld geleert, damit die Fotos geladen sein können). Alt: window.OLD_ASPHC */
+let ASPH_C={};
+function asphaltTexture(mode){ if (window.OLD_ASPHC) return asphaltTexture0(mode); const k=mode||'-'; const t=ASPH_C[k]; if (t && t.image) return t; return (ASPH_C[k]=asphaltTexture0(mode)); }
+function asphaltTexture0(mode){
   const W=512, H=2048, c=document.createElement('canvas'); c.width=W; c.height=H; const g=c.getContext('2d');
   g.fillStyle='#4a4e54'; g.fillRect(0,0,W,H);
   /* 0.11.8 (Hicore): mit den Poly-Haven-Fotos keine sichtbare Kachelwiederholung: Kacheln zufällig gespiegelt/gedreht und versetzt, ein zweites Asphaltfoto
@@ -9808,7 +9827,7 @@ function buildWorld(def){ try{ $('world').style.visibility='visible'; }catch(e){
     /* 0.25.10 (Hicore: verwaschene Bergrücken): Waldmaske aus der 10-m-Landbedeckung als Textur. Auf dem groben Fernnetz (Eckfarben alle 29 m) zeichnet sie Waldränder und Kronendach je Bildpunkt. Aus: NO_DLWALD */
     if (def.id==='dolo') dlWaldTex(); else window.DLWALDT=null;
   if (def.id==='dolo' && !window.DLROCK){ try{ const t=photoTex('dolomit',512)||photoTex('fels',512); if (t){ t.wrapS=t.wrapT=THREE.RepeatWrapping; t.anisotropy=4; t.needsUpdate=true; window.DLROCK=t; } }catch(e){ console.warn('fels',e); } }
-  if (worldGroup){ scene.remove(worldGroup); disposeGroup(worldGroup); }
+  if (worldGroup){ scene.remove(worldGroup); disposeGroup(worldGroup); } ASPH_C={};
   pbrReset();
   worldGroup=new THREE.Group(); scene.add(worldGroup);
   buildCourse(def);
@@ -11285,11 +11304,12 @@ const SEG={ list:[], act:[], prev:null, show:null, showT:0,
     } else {
       /* aufblasbarer Torbogen */
       const R=hw+0.6, tubeR=0.75; const path=new THREE.Curve(); path.getPoint=t=>new THREE.Vector3(Math.cos(Math.PI*t)*R, Math.sin(Math.PI*t)*R*0.92+0.15, 0);
-      const tex=cv(2048,256,(x,w,h)=>{ x.fillStyle=berg?'#fafafa':'#1f8052'; x.fillRect(0,0,w,h);
+      /* 0.38.0: Bogen-Textur (2048x256, 2,7 MB) gibt es nur zweimal (Sprint/Berg) statt je Ziel neu, alt window.OLD_ARCHTEX */
+      const ak=berg?'b':'s', AT=window.OLD_ARCHTEX?{}:(this._archT=this._archT||{}); const tex=AT[ak]||(AT[ak]=cv(2048,256,(x,w,h)=>{ x.fillStyle=berg?'#fafafa':'#1f8052'; x.fillRect(0,0,w,h);
         if (berg){ x.fillStyle='#d81e1e'; for (let yy=20; yy<h; yy+=64) for (let xx=20+((yy/64|0)%2)*32; xx<w; xx+=64){ x.beginPath(); x.arc(xx,yy,15,0,7); x.fill(); } }
         else { x.fillStyle='#9ee4be'; x.fillRect(0,h*0.25-8,w,16); x.fillRect(0,h*0.75-8,w,16); }
         const txt=(berg?'⛰️ ZIEL BERGWERTUNG':'⚡ ZIEL SPRINTWERTUNG'); x.font='bold 74px system-ui,sans-serif'; x.textAlign='center'; x.textBaseline='middle';
-        for (const [yy,rot] of [[0,1],[h*0.5,0],[h,1]]){ x.save(); x.translate(w/2,yy); if (rot) x.rotate(Math.PI); if (berg){ x.fillStyle='rgba(255,255,255,0.9)'; x.fillRect(-560,-46,1120,92); } x.fillStyle=berg?'#b01010':'#fff'; x.fillText(txt,0,4); x.restore(); } });
+        for (const [yy,rot] of [[0,1],[h*0.5,0],[h,1]]){ x.save(); x.translate(w/2,yy); if (rot) x.rotate(Math.PI); if (berg){ x.fillStyle='rgba(255,255,255,0.9)'; x.fillRect(-560,-46,1120,92); } x.fillStyle=berg?'#b01010':'#fff'; x.fillText(txt,0,4); x.restore(); } }));
       const am=new THREE.MeshLambertMaterial({map:tex}); am.userData.pbr={n:0.2,r:0.55};
       const arch=new THREE.Mesh(new THREE.TubeGeometry(path,72,tubeR,20,false), am); arch.castShadow=true; g.add(arch);
       const fm=new THREE.MeshLambertMaterial({color:berg?0xd81e1e:0x0e3f29});
@@ -11517,7 +11537,9 @@ function b64ToBuf(b64){ const s=atob(b64), u=new Uint8Array(s.length); for(let i
    Wahrzeichen bleiben unverändert. ?texcap=0 aus, ?texcap=1024 erzwingt es auch am Rechner. */
 const TEXCAP=(()=>{ const m=location.search.match(/[?&]texcap=(\d+)/); return m ? +m[1] : (IS_MOBILE ? 1024 : 0); })();
 /* 0.32.2 (Heiko/Koordinator 29.11.: Speicher gegen Grafikausfall): unter „Hoch“ Wahrzeichen-Texturen höchstens 512 px, Oybin-Berg und Burg Oybin 1024 px. Gilt ab dem nächsten Laden der Seite. Voll: window.LM_HI */
-function lmTexCap(name){ if (window.LM_HI) return 0; let q=0.7; try{ q=+$('gfx').value; }catch(e){} if (q>=0.99) return 0; if (name==='oybin_berg' || name==='burg_oybin') return 1024; try{ if (LANDMARKS.some(L=>L.m===name)) return 512; }catch(e){} return 0; }
+function lmTexCap(name){ if (window.LM_HI) return 0; let q=0.7; try{ q=+$('gfx').value; }catch(e){} if (q>=0.99) return 0; if (name==='oybin_berg' || name==='burg_oybin') return 1024; try{ if (LANDMARKS.some(L=>L.m===name)) return 512; }catch(e){} if (!window.OLD_LMCAP2 && LM_CAP2.includes(name)) return 512; return 0; }
+/* 0.38.0: diese Wahrzeichen stehen nicht in LANDMARKS (eigener Aufbau) und behielten deshalb unter „Hoch“ ihre 1024er-Textur (je 5,3 MB statt 1,3 MB). Alt: window.OLD_LMCAP2 */
+const LM_CAP2=['gruft','hochwaldturm','hw_turm','hw_baude','jq_quelle','kelchsteine'];
 function capPropTex(name, root){ const lc=lmTexCap(name), vc=(TEXCAP && /^(veh_|zsb_)/.test(name))?TEXCAP:0; const CAP=lc&&vc?Math.min(lc,vc):(lc||vc); if (!CAP) return; const done=new Set();
   root.traverse(o=>{ if (!o.material) return; (Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{ for (const k of ['map','normalMap','roughnessMap','metalnessMap','emissiveMap','aoMap']){ const t=m[k]; if (!t || done.has(t) || !t.image) continue; done.add(t);
       const im=t.image, w=im.width||0, h=im.height||0; if (Math.max(w,h)<=CAP) continue; const f=CAP/Math.max(w,h), c=document.createElement('canvas'); c.width=Math.round(w*f); c.height=Math.round(h*f);
@@ -13848,7 +13870,7 @@ function worldStats(def){
   return {km:len/1000, up:Math.round(up)};
 }
 function renderWorlds(){
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.37.1 Beta · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.38.0 Beta · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`;
   const box=$('worlds'); box.innerHTML='';
   if (!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) selWorld='insel';
   WORLDS.forEach(def=>{ if (!wVis(def)) return;
