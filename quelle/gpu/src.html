@@ -9293,7 +9293,7 @@ function worldStats(def){
   return {km:len/1000, up:Math.round(up)};
 }
 function renderWorlds(){
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.36.0 Beta · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.36.1 Beta · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`;
   const box=$('worlds'); box.innerHTML='';
   if (!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) selWorld='insel';
   WORLDS.forEach(def=>{ if (!wVis(def)) return;
@@ -9605,7 +9605,7 @@ async function start(){
       const paint=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
       try{ await paint(); try{ await dataSwitch(def); }catch(e){ console.warn('weltdaten',e); toast('Weltdaten konnten nicht geladen werden'); } await (window.PROPS_READY||Promise.resolve()); await (window.LC_READY||Promise.resolve()); await (window.DOPM_READY||Promise.resolve()); await (window.PARK_READY||Promise.resolve()); await (window.PHOTO_READY||Promise.resolve()); $('loadstep').textContent='Gelände, Straße, Bäume und Felsen werden gebaut …'; await paint();
         window.LOADING=!!window.GPU_MODE; const tB0=performance.now(); buildWorld(def); if (def.id==='zittau' && window.ZGKC && GT.on){ $('loadstep').textContent='Umgebung wird geladen …'; const p0=posAt(0); let sp=null; try{ sp=START_PICK||null; }catch(e){} await kcWait([p0,sp], 2600, 15000); gtStream(p0, 999); } gpuFixInst(scene); builtWorld=def.id; window.LOADT={b:performance.now()-tB0, t0:tB0}; $('loadstep').textContent='Grafik wird vorbereitet …'; await paint();
-        if (window.GPU_MODE){ const tC0=performance.now(); try{ await GPU_INIT; await renderer.compileAsync(scene,camera); }catch(e){ console.warn('compile',e); } if (window.LOADT){ LOADT.c=performance.now()-tC0; }
+        if (window.GPU_MODE){ const tC0=performance.now(); try{ await GPU_INIT; await gpuCompile(scene); }catch(e){ console.warn('compile',e); } if (window.LOADT){ LOADT.c=performance.now()-tC0; }
           { const tA0=performance.now(); try{ TRAFFIC.prebuild(true); }catch(e){ console.warn('autos',e); } if (window.LOADT) LOADT.a=performance.now()-tA0; }
           { const tV0=performance.now(); try{ const n=await warmShaders(); if (window.LOADT){ LOADT.v=performance.now()-tV0; LOADT.vn=n; } }catch(e){ console.warn('warm',e); } } const tW0=performance.now(); try{ POST.render(); }catch(e){} await paint(); if (window.LOADT){ LOADT.w=performance.now()-tW0; LOADT.ff=1; } } else try{ stageCompile(); renderer.compile(scene,camera); }catch(e){} $('world').style.visibility='visible'; await paint(); }
       finally{ lb.style.display='none'; window.LOADING=false; } }
@@ -9951,12 +9951,16 @@ const POST={ on:true, ok:null, w:0, h:0,
     this.h1=new THREE.WebGLRenderTarget(q4[0],q4[1],o); this.h2=new THREE.WebGLRenderTarget(q4[0],q4[1],o); this.g1=new THREE.WebGLRenderTarget(e8[0],e8[1],o); this.g2=new THREE.WebGLRenderTarget(e8[0],e8[1],o); },
   pass(m,target){ this.quad.material=m; renderer.setRenderTarget(target); renderer.render(this.scn,this.cam); },
   gpuRender(){ if (!GPU_READY) return; if (!this.on || window.NOBLOOM || LITE){ renderer.render(scene,camera); return; }
-    if (this.pipe===undefined){ try{ const T=TSL; const P=new THREE.RenderPipeline(renderer); const sp=T.pass(scene,camera); const col=sp.getTextureNode('output');
-        const bl=T.bloom(T.min(col,T.vec4(1.2)), 0.2, 0.25, 0.92); bl.smoothWidth.value=0.35; const q=T.screenUV.sub(0.5); const vig=T.float(1.0).sub(T.dot(q,q).mul(0.35));
-        P.outputNode=T.vec4(col.rgb.add(bl.rgb.mul(T.vec3(1.0,0.97,0.9))).mul(vig),1.0); P.outputColorTransform=true; this.pipe=P; }
-      catch(e){ console.warn('Nachbearbeitung (WebGPU) aus',e); this.pipe=null; } }
+    this.mkPipe();
     if (this.pipe){ try{ this.pipe.render(); return; }catch(e){ console.warn('Nachbearbeitung (WebGPU) aus',e); this.pipe=null; } }
     renderer.render(scene,camera); },
+  /* 0.36.1: Ziel der Szene (Zwischenbild der Nachbearbeitung) für das Vorab-Kompilieren; Pipelines hängen am Bildformat */
+  passTarget(){ if (!window.GPU_MODE || !this.on || window.NOBLOOM || LITE) return null; this.mkPipe(); return this.sp||null; },
+  mkPipe(){
+    if (this.pipe===undefined){ try{ const T=TSL; const P=new THREE.RenderPipeline(renderer); const sp=T.pass(scene,camera); this.sp=sp; const col=sp.getTextureNode('output');
+        const bl=T.bloom(T.min(col,T.vec4(1.2)), 0.2, 0.25, 0.92); bl.smoothWidth.value=0.35; const q=T.screenUV.sub(0.5); const vig=T.float(1.0).sub(T.dot(q,q).mul(0.35));
+        P.outputNode=T.vec4(col.rgb.add(bl.rgb.mul(T.vec3(1.0,0.97,0.9))).mul(vig),1.0); P.outputColorTransform=true; this.pipe=P; }
+      catch(e){ console.warn('Nachbearbeitung (WebGPU) aus',e); this.pipe=null; this.sp=null; } } },
   render(){ if (window.GPU_MODE) return this.gpuRender(); if (this.ok===null){ try{ this.setup(); }catch(e){ this.ok=false; } } if (!this.on || !this.ok || window.NOBLOOM || LITE){ renderer.render(scene,camera); return; }
     try{ this.size(); renderer.setRenderTarget(this.rt); renderer.render(scene,camera);
       this.mBright.uniforms.t.value=this.rt.texture; this.mBright.uniforms.px.value.set(1/this.w,1/this.h); this.pass(this.mBright,this.a);
@@ -9989,7 +9993,7 @@ function rkLabel(){ if (window.NO_RK) return ''; const now=performance.now(); wh
 const LTEST={on:false,
   async run(){ if (this.on || !S.running) return; this.on=true; const el=$('fps'), F=FCAP, keep={off:F.off, cap:F.cap, dres:$('dres')?$('dres').value:null, bloom:POST.on, sh:renderer.shadowMap.enabled};
     const box=document.createElement('div'); box.style.cssText='position:fixed;top:34px;left:50%;transform:translateX(-50%);font:600 13px system-ui;color:#fff;background:rgba(0,0,0,.75);padding:8px 12px;border-radius:10px;z-index:50;white-space:pre;line-height:1.45;max-width:96vw;overflow:hidden'; document.body.appendChild(box);
-    const rkl=window.NO_RK?'':'Letzte Ruckler (Abstand · Stelle · CPU · größte Teile ms · neu beim Zeichnen):\n'+(RK.log.length?RK.log.slice().reverse().join('\n'):'keine')+'\n\n'; RK.log.length=0; RK.ts.length=0;
+    const rkl=window.NO_RK?'':'Letzte Ruckler (Abstand · Stelle · CPU · größte Teile ms · neu beim Zeichnen):\n'+(RK.log.length?RK.log.slice().reverse().join('\n'):'keine')+'\nIm Hintergrund übersetzt: '+LW.n+' Arten in '+LW.ok+' Paketen'+(LW.to?', '+LW.to+'× zu langsam':'')+(LW.err?', '+LW.err+' Fehler':'')+'\n\n'; RK.log.length=0; RK.ts.length=0;
     const lay=new Map(), hide=pred=>{ scene.traverse(o=>{ if ((o.isMesh||o.isInstancedMesh) && pred(o) && !lay.has(o)){ lay.set(o,o.layers.mask); o.layers.set(7); } }); }, unhide=()=>{ lay.forEach((m,o)=>{ o.layers.mask=m; }); lay.clear(); };
     const alpha=o=>{ const ms=Array.isArray(o.material)?o.material:[o.material]; return ms.some(m=>m && (m.alphaTest>0 || (m.userData&&m.userData.pbrOrig&&m.userData.pbrOrig.alphaTest>0))); };
     const isTree=o=>{ let q=o; while (q){ if (q===GT.grp && o.isInstancedMesh) return true; if (window.TREE_LOD && TREE_LOD.grp && q===TREE_LOD.grp) return true; q=q.parent; } return !!(window.TREE_LOD && TREE_LOD.types && TREE_LOD.types.some(t=>t.near.includes(o)||t.far.includes(o)||(t.nearS&&t.nearS.includes(o)))); };
@@ -10205,7 +10209,7 @@ function frame(now, wd){
   drawProfile();
   if (ENV_Q.length || ENV_JOB) captureWaterEnv();
   rk0=performance.now(); updateTreeLOD(camera.position); RK.c.Baumstufen=performance.now()-rk0; if (GT.on){ rk0=performance.now(); try{ kcTick(camera.position); }catch(e){ console.warn('kacheln',e); } GT.wk=''; gtStream(camera.position); RK.c[GT.wk||'Kacheln']=performance.now()-rk0; rk0=performance.now(); if (DLH.segs) try{ dlHoleStep(camera.position); }catch(e){ console.warn('bachloch',e); DLH.segs=null; } RK.c.Bach=performance.now()-rk0; rk0=performance.now(); if (FV.on) try{ fvStep(camera.position); }catch(e){ console.warn('fernsicht',e); FV.on=false; } RK.c.Fernsicht=performance.now()-rk0; }
-  if (!wd && !GFXR.busy){ rkMem(0); rk0=performance.now(); try{ POST.render(); GFXR.rerr=0; }catch(e){ if (++GFXR.rerr===1) console.warn('Zeichnen',e); if (GFXR.rerr===60) gfxLost('Fehler beim Zeichnen: '+(e&&e.message)); } }
+  if (!wd && !GFXR.busy){ rk0=performance.now(); try{ lateWarm(); }catch(e){ console.warn('nachkompilieren',e); } RK.c.Vorkompilieren=performance.now()-rk0; rkMem(0); rk0=performance.now(); try{ POST.render(); GFXR.rerr=0; }catch(e){ if (++GFXR.rerr===1) console.warn('Zeichnen',e); if (GFXR.rerr===60) gfxLost('Fehler beim Zeichnen: '+(e&&e.message)); } }
   if (!wd && !GFXR.busy){ RK.c.Zeichnen=performance.now()-rk0; rkMem(1); } try{ rkEnd(performance.now()-fcpu0); }catch(e){}
   FCPU.a+=performance.now()-fcpu0; FCPU.n++;
   /* 0.20.0: Anzeige mit CPU-Zeit je Bild (JS + Zeichenbefehle) und Grund der Begrenzung: „30 FPS · max 30 · CPU 12 ms“. Hängt die Bildrate bei 30, obwohl die CPU nur wenig braucht, liegt es an der Grafik oder am Gerät (Stromsparmodus). */
@@ -10220,8 +10224,57 @@ STG('Menü bereit');
 /* 0.13.0: Shader im Ladebildschirm für ALLES vorbereiten. three kompiliert sonst nur, was beim Start im Bild ist; alles andere (Autos, Züge, Regen, Schnee,
    Wahrzeichen hinter der nächsten Kurve) wurde erst beim ersten Auftauchen übersetzt und hat dann kurz gehakt. Je Material/Objektart ein unsichtbarer Stellvertreter.
    Abschalten: ?warm=0 */
+/* 0.36.1 (Heiko 30.11., Ruckler-Protokoll am iPad: bis 1,8 s „Zeichnen“ mit neuen Shadern): Pipelines hängen am Bildformat. Gezeichnet wird über die Nachbearbeitung
+   in ein Zwischenbild (HalfFloat), vorkompiliert wurde aber für die Leinwand – also passte nichts und alles wurde beim ersten Zeichnen noch einmal synchron übersetzt.
+   gpuCompile kompiliert für das richtige Ziel. Außerdem werden unterwegs neu eingehängte Objekte (Häuser, Wald, Zäune, Felsen, Tiere, Seeobjekte …) mit noch
+   unbekannter Material-/Geometrie-Art sofort im Hintergrund kompiliert (createRenderPipelineAsync); bis die Pipeline fertig ist, lässt three das Objekt einfach aus
+   statt das Bild anzuhalten. Aus: window.OLD_WARMPASS (altes Ziel), window.NO_LATEWARM (kein Nachkompilieren)
+   Neue Objekte bekommen ihre Material-Anpassung (pbrApply: Farben linear, Boden-AO) jetzt sofort beim Einhängen statt erst beim 2,5-s-Durchlauf –
+   vorher wurde jedes neue Objekt zweimal übersetzt (erst roh, dann angepasst), das zweite Mal synchron mitten in der Fahrt. Alt: window.OLD_PBRNOW */
+/* Übersetzungen nacheinander: zwei gleichzeitige compileAsync stören sich in three (gemeinsamer Vorkompilier-Zustand, „_precompilationState is null“) und brechen ab */
+let _gcQ=Promise.resolve();
+function gpuCompile(obj, tgt){ const run=()=>gpuCompile0(obj,tgt); const p=_gcQ.then(run,run); _gcQ=Promise.race([p.catch(()=>{}), new Promise(r=>setTimeout(r,20000))]); return p; }   /* hängt eine fest, geht es nach 20 s weiter */
+function gpuCompile0(obj, tgt){ const sp=window.OLD_WARMPASS?null:POST.passTarget(); if (!sp) return renderer.compileAsync(obj,camera,tgt||null);
+  try{ const o=sp.options||{}; sp.renderTarget.samples=o.samples===undefined?renderer.samples:o.samples; renderer.getDrawingBufferSize(_warmV2); sp.setSize(_warmV2.x,_warmV2.y); }catch(e){}   /* wie PassNode.compileAsync */
+  const t0=renderer.getRenderTarget(), m0=renderer.getMRT(); let pr; try{ renderer.setRenderTarget(sp.renderTarget); renderer.setMRT(sp._mrt||null); pr=renderer.compileAsync(obj,camera,tgt||null); } finally{ renderer.setRenderTarget(t0); renderer.setMRT(m0); } return pr; }
+const WARMK=new Set(), LW={q:[], qf:[], on:false, n:0, busy:0, pend:new Map(), far:[], fi:0, ok:0, to:0, err:0};
+function warmKey(o){ const mats=Array.isArray(o.material)?o.material:[o.material], gg=o.geometry; const kind=o.isInstancedMesh?'I'+(o.instanceColor?'c':''):o.isMesh?'M':o.isLineSegments?'S':o.isLine?'L':'P';
+  return mats.map(m=>m.uuid).join('|')+kind+Object.keys(gg.attributes).sort().join(',')+(gg.index?'x':'')+(gg.groups.length>1?'g':'')+(o.receiveShadow?'r':'')+(o.castShadow?'c':''); }
+function warmProxy(o, G, seen){ const I4=_warmI4;
+  if (o.isSprite && o.material){ const k='sp'+o.material.uuid; if (!seen.has(k)){ seen.add(k); const p=new THREE.Sprite(o.material); p.frustumCulled=false; G.add(p); } return k; }
+  if (!o.geometry || !o.material || o.isSkinnedMesh || o.isBatchedMesh || !(o.isMesh||o.isLine||o.isPoints)) return null;
+  const key=warmKey(o); if (seen.has(key)) return key; seen.add(key); let p;
+  if (o.isInstancedMesh){ p=new THREE.InstancedMesh(o.geometry,o.material,1); p.setMatrixAt(0,I4); if (o.instanceColor) p.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array([1,1,1]),3); }
+  else if (o.isMesh) p=new THREE.Mesh(o.geometry,o.material); else if (o.isLineSegments) p=new THREE.LineSegments(o.geometry,o.material); else if (o.isLine) p=new THREE.Line(o.geometry,o.material); else p=new THREE.Points(o.geometry,o.material);
+  p.frustumCulled=false; p.castShadow=o.castShadow; p.receiveShadow=o.receiveShadow; p.renderOrder=o.renderOrder; G.add(p); return key; }
+const _warmI4=new THREE.Matrix4(), _warmV2=new THREE.Vector2();
+/* unterwegs: neu eingehängte Teilbäume sammeln (Hook auf Object3D.add), einmal je Bild direkt vor dem Zeichnen auswerten */
+(function(){ const add0=THREE.Object3D.prototype.add; THREE.Object3D.prototype.add=function(...a){ const r=add0.apply(this,a); if (LW.on){ for (const o of a) if (o && o!==this && o.isObject3D) LW.q.push(o); } return r; }; })();
+/* Objekte mit noch nicht übersetzter Art bleiben unsichtbar, bis ihre Pipeline im Hintergrund fertig ist (sonst übersetzt das Zeichnen im selben Bild synchron).
+   „visible“ wird dafür am Objekt überdeckt; was das Spiel in der Zeit setzt, wird gemerkt und danach übernommen. Höchstens 6 s (window.LW_MS). Aus: window.NO_LWHIDE */
+function lwHide(o, B){ if (o.__lwH) return; let v=o.visible; o.__lwH=1; Object.defineProperty(o,'visible',{configurable:true, enumerable:true, get(){ return false; }, set(x){ v=x; }});
+  B.push(()=>{ if (!o.__lwH) return; delete o.__lwH; delete o.visible; o.visible=v; }); }
+const _lwFr=new THREE.Frustum(), _lwM=new THREE.Matrix4(), _lwS=new THREE.Sphere();
+function lwFar(){ const F=LW.far; if (!F || !F.length || !LW.on) return; _lwM.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse); _lwFr.setFromProjectionMatrix(_lwM);
+  const cp=camera.position, R=+(window.WARM_R||1500); let n=Math.min(40,F.length);
+  while (n-- > 0 && F.length){ if (LW.fi>=F.length) LW.fi=0; const o=F[LW.fi]; let q=o, ins=false; while (q){ if (q===scene){ ins=true; break; } q=q.parent; }
+    let go=!ins; if (ins && o.geometry){ const g=o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); if (g.boundingSphere){ _lwS.copy(g.boundingSphere).applyMatrix4(o.matrixWorld); const d=_lwS.center.distanceTo(cp); _lwS.radius+=d*0.25+20; go=d-_lwS.radius<R || _lwFr.intersectsSphere(_lwS); } else go=true; }
+    if (go){ if (ins) LW.qf.push(o); F[LW.fi]=F[F.length-1]; F.pop(); } else LW.fi++; } }
+function lateWarm(){ try{ lwFar(); }catch(e){} if (!LW.q.length && !LW.qf.length) return; if (!LW.on || window.NO_LATEWARM){ LW.q=[]; LW.qf=[]; return; } if (!GPU_READY) return; const Q=LW.q, QF=LW.qf; LW.q=[]; LW.qf=[]; let G=null; const B=[], P=LW.pend, nk=[], hide=!window.NO_LWHIDE;
+  const inScene=o=>{ let q=o; while (q){ if (q===scene) return true; q=q.parent; } return false; };
+  /* QF: ferne Objekte von der Merkliste, die evtl. schon gezeichnet wurden – nur vorkompilieren, nie ausblenden */
+  for (const o of QF){ if (!inScene(o)) continue; o.traverse(x=>{ if (x.layers && !x.layers.test(camera.layers)) return; if (!G){ G=new THREE.Group(); G.name='warm'; } warmProxy(x,G,WARMK); }); }
+  for (const o of Q){ if (!inScene(o)) continue; if (!window.OLD_PBRNOW) try{ pbrApply(o); }catch(e){} o.traverse(x=>{ if (x.layers && !x.layers.test(camera.layers)) return;
+      if (!G){ G=new THREE.Group(); G.name='warm'; } const n0=G.children.length, k=warmProxy(x,G,WARMK); if (!k || !hide) return;
+      if (G.children.length>n0){ nk.push(k); lwHide(x,B); } else { const pb=P.get(k); if (pb) lwHide(x,pb); } }); }
+  if (!G || !G.children.length){ B.forEach(f=>f()); return; } LW.n+=G.children.length; LW.busy++; G.updateMatrixWorld(true); nk.forEach(k=>P.set(k,B));
+  let done=false; const fin=to=>{ if (done) return; done=true; LW.busy--; if (to===1) LW.to++; else LW.ok++; nk.forEach(k=>{ if (P.get(k)===B) P.delete(k); }); for (let i=0;i<B.length;i++) B[i](); };
+  setTimeout(()=>fin(1), +(window.LW_MS||6000));
+  try{ const pr=gpuCompile(G, scene); Promise.resolve(pr).catch(e=>{ LW.err++; console.warn('nachkompilieren',e); }).finally(()=>fin(0)); }catch(e){ console.warn('nachkompilieren',e); fin(); } }
 function warmShaders(){ if (/[?&]warm=0\b/.test(location.search) || window.NO_WARM) return Promise.resolve(0);
-  const G=new THREE.Group(); G.name='warm'; const seen=new Set(), I4=new THREE.Matrix4();
+  if (!window.OLD_PBRNOW) try{ pbrApply(scene); }catch(e){}
+  const G=new THREE.Group(); G.name='warm'; WARMK.clear(); const seen=WARMK, I4=new THREE.Matrix4();
+  LW.q=[]; LW.on=!!window.GPU_MODE;   /* schon während des Vorwärmens Neues mitschreiben (Kacheln laden weiter), sonst fehlt es später */
   const add=o=>{ if (o.isSprite && o.material){ const k='sp'+o.material.uuid; if (!seen.has(k)){ seen.add(k); const p=new THREE.Sprite(o.material); p.frustumCulled=false; G.add(p); } return; }
     if (!o.geometry || !o.material || o.isSkinnedMesh || o.isBatchedMesh || !(o.isMesh||o.isLine||o.isPoints)) return;
     const mats=Array.isArray(o.material)?o.material:[o.material], gg=o.geometry;
@@ -10235,10 +10288,15 @@ function warmShaders(){ if (/[?&]warm=0\b/.test(location.search) || window.NO_WA
   const cp=camera.position, sph=new THREE.Sphere(), R=+(window.WARM_R||1500);
   const near=o=>{ if (o.isInstancedMesh || !o.geometry) return true; const gg=o.geometry; if (!gg.boundingSphere) gg.computeBoundingSphere(); if (!gg.boundingSphere) return true; sph.copy(gg.boundingSphere).applyMatrix4(o.matrixWorld); return sph.center.distanceTo(cp)-sph.radius<R; };
   scene.updateMatrixWorld(true);
-  scene.traverse(o=>{ if (o.frustumCulled===false || o.isSprite || near(o)) add(o); });
+  /* 0.36.1: Fernes ohne Texturen kostet keinen Grafikspeicher und wird mit vorgewärmt (z. B. Schilderpfosten, die schon aus 2,5 km im Bild sind und beim ersten Auftauchen 1,8 s hakten).
+     Fernes mit Texturen kommt auf eine Merkliste und wird im Hintergrund nachkompiliert, sobald es näher als 1,5 km oder im Blickfeld ist (lwFar). Alt: window.OLD_WARMFAR */
+  const tex=o=>{ const ms=Array.isArray(o.material)?o.material:[o.material]; return ms.some(m=>m && (m.map||m.normalMap||m.alphaMap||m.emissiveMap||/[0-9a-f]{8}/.test(m.gpuTexKey||''))); };
+  LW.far=[]; LW.fi=0; LW.qf=[]; camera.updateMatrixWorld(); const fr=new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+  const inView=o=>{ const gg=o.geometry; if (!gg) return false; if (!gg.boundingSphere) gg.computeBoundingSphere(); return !!gg.boundingSphere && fr.intersectsSphere(sph.copy(gg.boundingSphere).applyMatrix4(o.matrixWorld)); };
+  scene.traverse(o=>{ if (o.frustumCulled===false || o.isSprite || near(o)) add(o); else if (window.OLD_WARMFAR) return; else if (o.material && (!tex(o) || inView(o))) add(o); else if (o.material) LW.far.push(o); });
   try{ TRAFFIC.pool.forEach(p=>{ if (p._mk) p._mk.g.traverse(add); }); }catch(e){ console.warn('warm verkehr',e); }   /* vorgebaute Autos inkl. Lichter und Kennzeichen */
   scene.add(G); const n=G.children.length;
-  return renderer.compileAsync(scene,camera).then(()=>n, e=>{ console.warn('warm',e); return -n; }).finally(()=>{ scene.remove(G); }); }
+  return gpuCompile(scene).then(()=>n, e=>{ console.warn('warm',e); return -n; }).finally(()=>{ scene.remove(G); LW.on=!!window.GPU_MODE; }); }
 function stageCompile(){ if (!IS_MOBILE) return; try{ const items=[]; scene.children.forEach(c=>{ if (c===worldGroup) worldGroup.children.forEach(w=>items.push(w)); else items.push(c); });
   const vis=items.map(o=>o.visible); const tag=o=>{ let m=null; o.traverse(x=>{ if (!m && x.material) m=Array.isArray(x.material)?x.material[0]:x.material; }); return (o.name||o.type)+(m?' '+m.type+(m.onBeforeCompile&&m.onBeforeCompile.toString().length>20?'*':''):''); };
   items.forEach(o=>o.visible=false);

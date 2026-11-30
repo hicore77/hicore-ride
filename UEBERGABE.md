@@ -1,6 +1,6 @@
 # Hicore Ride: Übergabe (aktueller Stand)
 
-Stand: 30.11.2026. Online (main): **0.36.0** (weniger Ruckler beim Nachladen, Ruckler-Protokoll). Davor 0.35.1 (kurveninneres Pedal oben), 0.35.0 (Dolomiten: Felswände unregelmäßiger, Lärche dichter), 0.34.4 (Grafik-Neustart ohne schwarze Flächen).
+Stand: 30.11.2026. Online (main): **0.36.1** (Shader im Hintergrund übersetzen, 1,8-s-Haken bei km 0,32 behoben). Davor 0.36.0 (weniger Ruckler beim Nachladen, Ruckler-Protokoll), 0.35.1 (kurveninneres Pedal oben).
 Diese Datei ist bewusst kurz und enthält nur, was ein neuer Thread zum Weiterarbeiten braucht.
 Alles Ältere (Entscheidungsgeschichte, frühere Versionen, Hardware-Details, Asset-Herkunft) steht in **`docs/ARCHIV.md`**. Nur bei Bedarf gezielt darin suchen (`grep`), nicht ganz lesen.
 
@@ -80,6 +80,8 @@ cd tests
 node terr2.js        # Seitenfehler, muss "none" ausgeben (liefert quelle/gpu über serve.js aus, kein eigener Server nötig)
 node tturn.js; RBP=32 node tjump.js; node tjun.js   # nach Straßenänderungen (brauchen Server auf 127.0.0.1:8765)
 W=dolo KM=5 V=11 PRE='window.__SKIP=100' node truck.js   # Ruckler: Zeit/Upload je Bild beim Abfahren (0.36.0)
+W=dolo KM=1.2 V=12 RND=2 node truck.js                    # dazu jedes 2. Bild zeichnen und neue Pipelines listen (async false = Haken), 0.36.1
+node tlatewarm.js                                          # neues Objekt 30 m voraus: darf keine synchrone Pipeline erzeugen (0.36.1)
 CFG='[["name","wx","snow","snowRd","tod"]]' PL='["Jonsdorf"]' OUT=… node tsnow.js   # Schnee-Renderbilder
 OUT=… MODES=rut,forest,gravel,path,top PL=Jonsdorf SN=keine node tways.js   # Wege-Kontrollbilder (0.14.0)
 ```
@@ -101,9 +103,15 @@ rm -rf webgpu-spiel/data webgpu-spiel/props && cp -r quelle/gpu/data quelle/gpu/
 
 | Version | Inhalt |
 |---|---|
-| **0.36.0** | **Nachladen ohne Ruckler: Kacheln pendeln nicht mehr in Kehren, Häuser/Fernsicht/Wald/Zäune/Seeobjekte in Zeitscheiben, Geländemaske 1 MB statt 4 MB, Ruckler-Protokoll** |
+| **0.36.1** | **Shader im Hintergrund übersetzen: richtiges Bildziel, neue Objektarten bis zum fertigen Übersetzen ausgeblendet, Übersetzungen nacheinander, Material-Anpassung sofort; 1,8-s-Haken bei km 0,32 (Schilderpfosten) weg** |
+| 0.36.0 | Nachladen ohne Ruckler: Kacheln pendeln nicht mehr in Kehren, Häuser/Fernsicht/Wald/Zäune/Seeobjekte in Zeitscheiben, Geländemaske 1 MB statt 4 MB, Ruckler-Protokoll |
 | 0.35.1 | Kurveninneres Pedal beim Rollen oben (war seit 0.26.1 seitenverkehrt), alle Welten und Räder |
-| 0.35.0 | Dolomiten: Felswände ohne „Torten“-Schichtung (Höhenmodell-Stufen brechen ab, Schichtfugen im Shader und Panorama geneigt/gewellt/ungleich), Lärche dichter und unregelmäßiger, Fichtenkerne ungleich |
+
+**0.36.1 Shader im Hintergrund übersetzen** (Heiko 30.11. 11:59, iPad-Ruckler-Protokoll: bis 1,8 s „Zeichnen“ bei km 0,32 mit Shader +4, Start 231 ms, viele 45–113 ms; „schon wesentlich besser als vorher“)
+- Ursachen (Cloud, `truck.js RND=2` listet jede neue Pipeline, `async false` = Bild hält an): (1) Vorwärmen kompilierte für die Leinwand, gezeichnet wird aber über die Nachbearbeitung ins Zwischenbild → `gpuCompile` setzt das Ziel `POST.sp.renderTarget` (wie `PassNode.compileAsync`), alt `OLD_WARMPASS`. (2) Fernes (> 1,5 km) wurde nie vorgewärmt, z. B. Schilderpfosten (`signMerge`), die aus 2,5 km im Bild sind = die 1,8-s-Stelle. Jetzt: ohne Texturen sofort mit vorwärmen, mit Texturen auf `LW.far`, `lwFar` prüft je Bild 40 davon und kompiliert sie (ohne Ausblenden), sobald < 1,5 km oder im erweiterten Blickfeld, alt `OLD_WARMFAR`. (3) `setInterval(pbrApply)` passte Materialien neuer Objekte erst bis 2,5 s später an → jedes neue Objekt wurde zweimal übersetzt; jetzt `pbrApply` sofort in `lateWarm`, alt `OLD_PBRNOW`. (4) Zwei gleichzeitige `compileAsync` brechen in three ab („_precompilationState is null“) → `gpuCompile` reiht ein (`_gcQ`, je Lauf höchstens 20 s).
+- Unterwegs: Hook auf `Object3D.add` sammelt Neues (`LW.q`, ab Beginn des Vorwärmens), `lateWarm()` direkt vor dem Zeichnen baut je unbekannter Material-/Geometrie-Art einen Stellvertreter und kompiliert asynchron. Objekte dieser Art bleiben unsichtbar, bis die Pipeline fertig ist (`lwHide` überdeckt `visible`, merkt Setzen des Spiels, höchstens 6 s `LW_MS`), sonst würde das Zeichnen im selben Bild synchron übersetzen. Aus `NO_LATEWARM`, nur Ausblenden aus `NO_LWHIDE`. Zähler im Leistungstest unter der Ruckler-Liste („Im Hintergrund übersetzt …“, `LW.ok/to/err`).
+- Ergebnis Cloud (WebGL-Rückfall, jedes 2. Bild gezeichnet): Dolomiten 1,2 km ab Start 6 synchrone Pipelines → 0–3 (Rest: Startbild, ein Material während laufender Übersetzung, Schattenbild von Tieren mit Skelett), Strecke km 0,2–0,35 keine mehr. Zittau 2 km: 3–4 (Wahrzeichen bei km 0,7 wenn das Übersetzen in der Cloud länger als 6 s dauert, Tiere mit Skelett). CPU je Bild für `lateWarm`/`lwFar` im Mittel 0,01–0,03 ms. Kein Mehrspeicher außer Stellvertretern (teilen Geometrie/Material).
+- Offen/nicht in der Cloud prüfbar: echtes WebGPU am iPad (Pipeline-Schlüssel hängt dort zusätzlich am Bildformat/Samples, ist über das Ziel abgedeckt), Aufblenden neuer Objekte sichtbar? Startruck (Textur +29, Geometrie +92 im ersten Bild nach dem Start an anderer Stelle als beim Laden) und Erst-Uploads nicht angefasst. Skelett-Tiere (Schattenbild) nicht vorgewärmt.
 
 **0.36.0 Weniger Ruckler beim Nachladen** (Heiko 30.11. 08:57, iPad Bluefy Mittel, Dolomiten: stabil 30 FPS, aber „kleine Ruckler beim Nachladen“)
 - Messung `tests/truck.js` (neu): fährt die Strecke Bild für Bild ohne Zeichnen ab (`W`, `D0`, `KM`, `V` m/s, `TOP`, `PRE` z. B. `window.__SKIP=100` oder alte Schalter, `window.__EV` Ausdruck am Ende), misst je Bild die Zeit je Funktion (umwickelt) und die zum Hochladen markierten Bytes (Puffer, Texturen, neue Meshes). Zeichnen/Shader sind in der Cloud nicht messbar.
@@ -117,59 +125,9 @@ rm -rf webgpu-spiel/data webgpu-spiel/props && cp -r quelle/gpu/data quelle/gpu/
 - Ursache: in `animRider` (Block `NO_COASTPEDAL`) war die Kurvenrichtung vertauscht. `me.turnAhead` (Kurswinkel `atan2(dx,dz)`) ist >0 bei Linkskurve; lokal +x am Rad = links, `crankAng` 0 = linkes Pedal unten. Jetzt Linkskurve → `crankAng` π. Rückwärtsfahrt war schon richtig (Winkeldifferenz bleibt gleich). Alt: `window.OLD_COASTSIDE`.
 - Test `tests/tpedal.js` (OLD=1 für alten Stand): stärkste Links-/Rechtskurve der Zittau-Runde, beide Fahrtrichtungen, road/gravel/mtb, misst Rad-Pedal und Fuß der Figur in Weltlage. Neu 12/12 richtig, alt 12/12 falsch. `terr2` none.
 
-**0.35.0 Dolomiten-Felswände unregelmäßiger** (Heiko 29.11. 21:53 nach iPad-Test 0.34.0: Hintergrundberge „zu sehr geschichtet“, „wie Torten“; Bäume verfeinern)
-- Ursache (per Abschalten einzelner Teile im Bild geprüft): Hauptsächlich die ferne 75-m-Lage der Wandtextur (`DLWAND`, Poly Haven cliff_side, seitlich projiziert) im Dolomiten-Block von `gpuFx`: waagrechte Fugen in festem Abstand rund um jeden Berg, auf dem groben Ferngelände (480er Netz, ca. 87 m Zellen) am deutlichsten. Dazu die Wandstufen aus `dolo_terrassen.py` (jede Stufe lief rund um den Berg) und dieselbe Textur im Fernpanorama (350 m/1,4 km).
-- Shader: ferne Lage mit eigener Höhe `yF` (Rauschen ±70 m auf ca. 900 m, ±45 m auf ca. 360 m, dazu `sin`-Verzerrung ±28 m = Fugen mal eng, mal weit), Stärke nur fleckig (`sMask` 0,22–0,8 statt 1,9 überall). Schichtbänder `bnd` stärker geneigt. Panorama: `Pp` ebenso (±210/±65 m, `sin` ±110 m). Geometrie-Band in `dlRockD` (11-m-Welle, ergab Moiré auf den Netzen) entfernt. Alles zurück mit `window.OLD_DLSTRATA`.
-- Höhenmodell: `werkzeuge/dolo_terrassen.py` neu (alt mit `TERR_ALT=1`): Bänder stärker geneigt/gewellt, Wandstück sitzt je Stufe an anderer Stelle (ungleiche Abstände), Steilheit `K` je Massiv 2,8–4,6, jede Stufe bricht an anderen Stellen ab (`mf`), ganze Flanken fast ohne Stufen (`patch`). Danach `dolo_detail.py`, `build_gpu.py`. Anteil >70°: roh 0,34 %, 0.25.8 1,46 %, jetzt 1,10 %. Felsbrocken (`meta.json` blk) neu verteilt.
-- Bäume (`treeKit`, alt `OLD_TREEIRR`): Lärche 24 statt 17 Quirle in ungleichen Abständen, 5–7 Äste, Längen streuen, je Quirl 2 kurze Innentriebe (ca. +60 % Ecken je Lärche, Zeichenaufrufe gleich). Fichte (alle Welten): Kernkegel ungleich hoch/breit, leicht versetzt, Rand ungleich gewellt.
-- Bilder vorschau/350_* (Tofana, Lagazuoi, Lärche). `terr2` none, Dolomiten laden ohne Fehler. FPS am iPad ungeprüft (Fels-Shader: einige Rauschabfragen mehr je Pixel, keine Textur mehr).
-- Offen: Heikos Urteil am iPad (Schichtung weg? zu unruhig? FPS auf Mittel). Falls zu unruhig: `sMask` höher bzw. `sin`-Verzerrung kleiner. Nahe Wandlage (9 m) unverändert.
-
-**Leistung 0.20.0–0.21.0** (Details 0.20.0–0.20.2 in `docs/ARCHIV.md`): Kachelwald gebündelt (`GT.w`, `OLD_GTW`), Baumschatten nur nah (`OLD_TREESH`), HUD sparsam (`OLD_HUD`), Leistungstest per Tipp auf FPS-Anzeige (`LTEST`), Messung `tests/tgpuperf.js`. iPad-Lesart: Chrome hängt an Pixeln, Bluefy an den Bäumen.
-
-**0.32.1 Grafik-Neustart ohne Fahrtabbruch** (Heiko 29.11. 18:32: in Olbersdorf Bild eingefroren, Zählung/Watt/Drivo-Widerstand liefen weiter)
-- Ursache dieser Art: GPU-Gerät (WebGPU) bzw. WebGL-Kontext verloren, meist Speicherdruck. three.js setzt dann `renderer._isDeviceLost` und zeichnet still nichts mehr; `frame()` rechnet Logik, HUD, Aufzeichnung und `sendGrade` im selben rAF-Takt weiter. Bisher nur geloggt (WebGPU) bzw. Seite neu geladen (WebGL-Kontext, Fahrt weg).
-- Block `GFXR` vor `HUDT`: `gfxHook` (hängt sich an `renderer.onDeviceLost`), `gfxLost` (max. 3 automatische Neustarts in 3 min, danach nur Hinweis), `gfxRestart` (altes Gerät freigeben, neue Leinwand mit denselben Zuhörern `canvas._ls`, neuer `WebGPURenderer`, Einstellungen übernehmen, `gpuSetup`, Bildatlas der Bäume neu `impAtlas(IMP.def,true)`, `pbrEnv`/`bikeEnv` neu, `warmShaders` max. 25 s, dann `GPU_READY`). Wächter (`setInterval` 200 ms): `renderer._isDeviceLost` prüfen; steht rAF länger als 1,5 s, rechnet er `frame(now,true)` (ohne Zeichnen) weiter und startet nach weiteren 8 s die Grafik neu; doppelte rAF-Ketten enden über gleichen Zeitstempel. 60 Zeichenfehler in Folge lösen ebenfalls aus. Knopf `bGfx` „⟳ Grafik“ in der unteren Leiste. Protokoll `localStorage['hicoreRide.gfxLog']`, aus: `window.NO_GFXAUTO`, `NO_GFXWARM`.
-- `freeCv` (Leinwand-Texturen nach Upload auf 1×1) greift unter WebGPU nie: three r187 ruft `texture.onUpdate` im WebGPU-Renderer nicht auf. Die Leinwände bleiben also voll im Arbeitsspeicher (Vorteil: Neustart kann sie neu hochladen). PNG-Sicherung für den WebGL-Pfad ist eingebaut (`FREECV`, `gfxRestoreCv`), greift dort aber derzeit auch nicht.
-- Blattfotos: `leafHiRes()` 1024 px nur noch ab „Hoch“ (`LEAF_HI` erzwingt), Mittel/Niedrig 512 px.
-- Test `tests/tgfx.js` (Zittau, See, Sim 250 W): Kontextverlust → Neustart 7,3 s (Cloud), Knopf 7,1 s, Bildschleife gesperrt → Logik läuft weiter, Neustart 7,3 s; Bild danach gleich (Bäume-Bildatlas, Wasser, Figuren). Gibt auch Speicher aus.
-- Speicher (three `renderer.info.memory`, Cloud, Mittel, Olbersdorfer See, 800×450): Texturen 446 MB, Geometrie ca. 115 MB, gesamt 564 MB. Größte Brocken: Wahrzeichen-Modelle (`landmarks`, 13 × 1024² ≈ 70 MB), Oybin-Berg 2 × 2048² ≈ 42 MB (auch 5 km entfernt geladen), Leinwand-Masken (u. a. 2048² Objekt-Atlas `zoatlas` 21 MB, mehrere 512×2048), Wege-Atlas 12 MB.
-- **0.34.4** (Heiko 29.11. 21:45, Bild IMG_3104: nach „⟳ Grafik“ manchmal Straße, Fassaden, Dächer, Gelände schwarz, auch wenn vorher alles lief): in der Cloud (WebGL) nicht nachstellbar. Vermutung: am iPad (WebGPU) leben altes und neues Gerät kurz gleichzeitig, große Texturen werden angelegt, aber nicht befüllt (Speicher). Jetzt: `gfxRestart` wartet auf `device.lost` des alten Geräts (max. 2 s) plus Pause 1,2 s (`GFX_PAUSEMS`); `gfxHook` hängt sich auch an `renderer.onError` (`GFXR.errN`, Log „GPU-Fehler: …“). Nach Neustart 25 s Beobachtung (`gfxCheck`/`gfxErrSeen`): erster Fehler → nach 2,5 s `gfxTexAll()` (alle Texturen `needsUpdate`, nur einfache Objekte/Arrays durchlaufen, TSL-Knoten sind Proxys!), kommen danach weitere Fehler → `gfxRestart('retry')` mit 3 s Pause; bleibt es kaputt → Hinweis „Grafik unvollständig – Seite neu laden oder Grafikstufe senken“. Test `tgfx.js` mit `ONLYERR=1 ERRT=1` (künstlicher GPUOutOfMemoryError): Texturen neu (223) → zweiter Fehler → Retry-Neustart 9,7 s. Offen: am iPad bestätigen; Log `localStorage['hicoreRide.gfxLog']`.
-- Offen: am iPad prüfen, ob Neustart klappt und wie lange er dauert; ob Einfrieren seltener wird. 0.32.2 hat die Wahrzeichen schon verkleinert (Messung Cloud: Texturen 459→416 MB, gesamt 579→535 MB, danach noch Burg Oybin). Nächste Hebel: ferne Wahrzeichen erst nahe laden, Leinwand-Masken (u. a. `zoatlas` 2048²).
-
-- 0.21.0 Impostors (`IMP`, `impR` 60 m, `OLD_IMP`), Ruckler-Messung `tstutter2`, `upR`/`OLD_UPR`: Details in `docs/ARCHIV.md`. Poly Haven ist Standard.
-
-**Ältere Versionen** (Details in `docs/ARCHIV.md`, per `grep` suchen): Kacheln/Rand (0.17.0); Fahrgefühl auf Wegen (0.17.1); Echte Bäume aus Luftbild (0.17.2); Hotfix 0.17.3; Treppen 0.18.0, Rennrad nur auf Straßen 0.18.1, echte Bäume/Wald/Äcker 0.19.0; Tschechien (0.19.1), Hotfix Zaun/Arm (0.19.2); Schultern 0.19.3–0.19.8, Gabeln 0.19.5; Drivo 0.25.1–0.25.5; 0.29.0 Blätter, 0.29.1 Zufahrten zum See; 0.31.0/0.32.0 Bewegte Badegäste; 0.30.0 Unbekleidete Badegäste; 0.27.0 Zittau originalgetreu (OSM-Objekte, Olbersdorfer See); 0.26.0 Tiere in den Dolomiten; 0.25.0–0.25.9 Dolomiten (Daten, Höhenmodell TINITALY, Fels, Himmel, Bäche, Häuser, Wegkreuze, Felsbrocken); Bluefy-Anmeldung 0.24.2; 0.23.1 Restpunkte, 0.23.2 Autoräder; Handy-Fernbedienung 0.23.0; Tiere und Autos 0.22.0.
-Merkposten daraus: Dolomiten-Werkzeugkette `dolo_bau.py` → `dolo_terrassen.py` → `dolo_detail.py` → `build_gpu.py`, Test `tdolo.js` (`V`, `EV`, `EVB`, `EVN`, `NEAR`, `WAT2`, `SHR`). Treppen: Jonsdorf Auf der Heide 9 Stufen (Weg-ID 41396618), Oybin Kammstraße (1209305178). Handy-Seite: https://hicore77.github.io/hicore-ride/webgpu-spiel/handy/
-
-**Offen / unsicher**
-- 0.25.5 am iPad prüfen: Kadenz mit Drivo plausibel, geht beim Aufhören auf 0.
-- 0.25.3 am iPad prüfen (Heiko 26.11.: „hat funktioniert“): Widerstand folgt der Steigung (Kammstraße, Lausche), Schwierigkeit-Regler wirkt, keine Aussetzer; Gefälle nur bis −1 % möglich.
-- 0.25.1 am iPad prüfen: Trainersuche findet „DR“ (Stufe 1 Name), Watt/Kadenz im Spiel plausibel gegenüber Stages? Puls- und Stages-Suche weiter ok?
-- 0.25.0 am iPad prüfen: Ladezeit Dolomiten, FPS mit Panorama (LITE/MINI kleiner), Felsfarbe, Steigungen Giau/Falzarego.
-- 0.13.0 am iPad prüfen: Ladezeit-Meldung, Ruckler beim ersten Auto/Zug/Regen, FPS-Anzeige mit Prozent (Details 0.13.0 in docs/ARCHIV.md).
-- 0.16.0 am iPad prüfen: Optik Gravel/MTB, Sitzhaltung, ob Farben direkt nach dem Radwechsel stimmen; Lenkerbreite/Flare/Hoods-Winkel ggf. in `GRAVEL_BAR` nachjustieren.
-- 0.14.0 am iPad prüfen: Wege-Optik (Helligkeit, Grasnarbe, Waldboden), FPS mit den zusätzlichen Wegen.
-- 0.18.0 am iPad prüfen: Treppen-Animation (Absteigen, Schultern, Drübertragen, MTB runter), Tempo auf Treppen, ob Stufen im Gelände versinken/schweben, FPS. FIT-Datei bei Strava auf den echten Straßen?
-- 0.18.1 am iPad prüfen: Rennrad zeigt keine Feld-/Waldwege mehr, fehlt keine echte Straße?
-- 0.17.3 am iPad prüfen: Feldwege frei, Äcker-Optik, FPS am Feld, Wackel-Phasen.
-- 0.17.1 am iPad prüfen: Stärke des Wackelns (Gravel/MTB), Pfützen-Optik und Ausweichen, Matschbrocken sichtbar genug, Rutscher nicht zu oft; FPS mit dem neuen Wege-Shader. Pfützen starten bei Spielbeginn leer, auch wenn es schon lange regnet (echtes Wetter: Regen der letzten Stunden noch nicht ausgewertet).
-- 0.19.0 am iPad prüfen: FPS mit Bäumen überall (v. a. Orte mit vielen Gartenbäumen, Felder), Ladezeit Kacheln, Sträucher, Acker-Farben, Waldwege dichter, Treppe Oybin Kammstraße (Zaun weg? Stufen sichtbar?), Schulter-Arm. Treppen über flachem Gelände: Stufen höchstens 40 cm Abweichung, deshalb teils halb im Boden; ggf. Gelände an Treppen anpassen.
-- 0.17.0 am iPad prüfen: Ladezeit beim Start (Kacheln), Nachladen ohne Ruckler, Felswände (Jonsdorf/Oybin-Umgebung), Ränder Ost (Neiße) und Süd (Tschechien), Wanderer.
-- 0.16.1 am iPad prüfen: Vorauswahl in Orten (Spitzkunnersdorf), ob dezente Abzweig-Hinweise reichen, Ruckler beim automatischen Neuberechnen, Optik der Einmündungen.
-- Idee (Hicore 24.11.): Abbiegen über die Schaltgriffe der elektronischen Schaltung (links/rechts) wählen.
-- 0.15.0 am iPad prüfen: Fahrgefühl Gravel/MTB, Ladezeit (+0,7 s), Wurzeln/Brücken.
-- 0.24.5 am iPad prüfen: Sonneninsel Querwege links/rechts wählbar, nur noch 3 Welten in der Auswahl.
-- 0.24.4 am iPad prüfen: Zäune quer über Straßen/Bahn weg? Fehlen jetzt sichtbar Zäune? Gras auf Pflaster weg, Handy-Pfeile bleiben stehen, Trikots.
-- Konten bestätigt (Hicore 26.11., 19:47, Bluefy): Passwort-Login, Profil, Fahrt mit FIT und Bestzeit im Konto. Noch nicht real getestet: QR-Übergabe vom Handy, FIT-Download aus dem Konto in Bluefy.
-- 0.23.2 am iPad prüfen: Räder im Radkasten, Einlenken beim Überholen und in Kurven, Kreisel-Gegenverkehr.
-- 0.23.1 am iPad prüfen: Speichern in Bluefy (Teilen-Knopf, sonst „An Handy senden“), Dachschnee bei „viel“, Knirschen, Treppen/Wegenden. KI-Gespräch mit Figuren auf dem iPad unzuverlässig.
-- Redmi Note 10 Pro stürzt ab (ruht). Häuserflackern auf „Hoch“ (Chrome iPad) unbestätigt.
-- `tjun` meldet 33 Stellen (Stand 0.29.1; 31 davon schon in 0.29.0, 2 neu durch geteilte Schleifen: Knoten 47 Gegenrichtung, Knoten 60 S 139). Alle bekannt und unkritisch; Vergleich immer gegen den Vorstand laufen lassen (`ROOT=<anderer gpu-Ordner> node tjun.js`).
-
 ## 6. Nächste Schritte
 
-000000000. 0.36.0 am iPad (Dolomiten und Zittau, Mittel, Bluefy): Ruckler beim Nachladen seltener? FPS-Anzeige zeigt „Ruckler n/min“; nach einer Fahrt FPS-Anzeige antippen, oberste Liste (Ursachen) fotografieren. Danach gezielt: viele „Shader +n“ → Shader vorwärmen; viele „Zeichnen“ mit „Geometrie +n“ → Hochladen weiter verteilen.
+000000000. 0.36.1 am iPad (Dolomiten und Zittau, Mittel, Bluefy): Haken bei km 0,32 weg? Weniger „Shader +n“ im Ruckler-Protokoll (FPS-Anzeige antippen, Liste + Zeile „Im Hintergrund übersetzt“ fotografieren)? Tauchen Objekte sichtbar verzögert auf? Danach gezielt: Startruck (erstes Bild nach Startwahl vorab zeichnen), Erst-Uploads verteilen, Skelett-Tiere vorwärmen.
 00000000. 0.32.3 von Heiko am iPad bestätigt (29.11. 21:47, „alles super am Seeufer“). 0.34.2/0.34.3 am iPad: Blätter am Hang nicht mehr waagerecht? Ufer jetzt ca. 40° (Heikos Wunsch), passt das? Bäume/Sträucher weiter nicht im Wasser?
 00000000. 0.32.1/0.34.4 am iPad: „⟳ Grafik“ mehrmals während der Fahrt tippen, bleiben Flächen schwarz? Hinweis-Text? (Dauer, Fahrt läuft weiter?); bei echtem Einfrieren `localStorage['hicoreRide.gfxLog']` bzw. Hinweis-Text notieren. Bei weiteren Ausfällen Texturen senken (siehe 0.32.1).
 0000000. 0.31.0/0.32.0 am iPad: CPU-ms am See auf Mittel mit vorher (11–12 ms) vergleichen; Schwimmer, Umdrehen, Läufer glaubwürdig? Falls zu teuer: `ZAN_WALK`/Anzahl senken oder `NO_ZANIM`.
