@@ -332,6 +332,7 @@ button.on{background:var(--ok);border-color:var(--ok);color:#111}
       <div class="spage" id="sWelt" style="display:none"><button class="sback">‹ Einstellungen</button><h3>Welten</h3>
       <label class="chk"><input type="checkbox" id="unlockAll"> Alle Welten freischalten (zum Ausprobieren)</label>
       <label class="chk"><input type="checkbox" id="zgBad"> Badegäste, Camper und Spieler am Olbersdorfer See (Zittau)</label>
+      <label class="chk"><input type="checkbox" id="ampHalt"> An roten Ampeln halten (Zittau)</label>
       <label class="chk"><input type="checkbox" id="zgFkk"> Unbekleidete Badegäste (FKK-Strand, oben ohne)</label>
       </div>
     </div>
@@ -4099,14 +4100,14 @@ function gTurn(cur, at, e){ const D=gnRG(), A=gAdj(D), M=cur.rev?gRevMain():NET.
   const prefix=cur.ents.slice(0,at.i+1).map(x=>({e:x.e,dir:x.dir}));
   const start=M.ents[0].n0, idx=new Map(); M.ents.forEach((en,j)=>{ if (!idx.has(en.n0)) idx.set(en.n0,j); });
   /* 0.8.0: kurzes Anschlussstück (unter 90 m) läuft automatisch in die längste weiterführende Straße, sonst bleibt keine Zeit für den nächsten Hinweis */
-  const via=[{e,dir}], ex=new Set([e]); let fn=far; if (E.kind==='r' && E.len<90 && !idx.has(far)){ const e2=(A[far]||[]).filter(k=>k!==e && D.edges[k].kind==='r').sort((a,b)=>D.edges[b].len-D.edges[a].len)[0]; if (e2!==undefined){ const E2=D.edges[e2], d2=E2.a===far?0:1; via.push({e:e2,dir:d2}); ex.add(e2); fn=d2?E2.a:E2.b; } }
+  const via=[{e,dir}], ex=new Set([e]); let fn=far; if (E.kind==='r' && E.len<90 && !idx.has(far)){ const e2=(A[far]||[]).filter(k=>k!==e && D.edges[k].kind==='r' && D.canGo(k,far)).sort((a,b)=>D.edges[b].len-D.edges[a].len)[0]; if (e2!==undefined){ const E2=D.edges[e2], d2=E2.a===far?0:1; via.push({e:e2,dir:d2}); ex.add(e2); fn=d2?E2.a:E2.b; } }
   /* 0.9.6: Knoten ohne Abzweig (nur eine weiterführende Straße) einfach weiterfahren, z. B. Windgasse -> An der Lausche bis hoch zur Hubertusbaude, statt unten zu wenden */
-  for (let g=0; g<200 && !idx.has(fn); g++){ const nx=(A[fn]||[]).filter(k=>!ex.has(k)); if (nx.length!==1) break; const E3=D.edges[nx[0]], d3=E3.a===fn?0:1; via.push({e:nx[0],dir:d3}); ex.add(nx[0]); fn=d3?E3.a:E3.b; }
+  for (let g=0; g<200 && !idx.has(fn); g++){ const nx=(A[fn]||[]).filter(k=>!ex.has(k) && D.canGo(k,fn)); if (nx.length!==1) break; const E3=D.edges[nx[0]], d3=E3.a===fn?0:1; via.push({e:nx[0],dir:d3}); ex.add(nx[0]); fn=d3?E3.a:E3.b; }
   let back=gPath(fn, new Set(idx.keys()), ex);
   /* 0.10.17: führt die gewählte Straße in ein Stück Netz ohne Rückweg (z. B. bis an den Rand der Karte), nicht gleich am ersten Knoten wenden,
      sondern der Straße möglichst geradeaus bis zu ihrem Ende folgen; erst dort Wendeschleife */
   if (!back){ for (let g=0; g<120 && (A[fn]||[]).length>1; g++){ const lv=via[via.length-1], LE=D.edges[lv.e], LP=lv.dir?LE.P.slice().reverse():LE.P, q1=LP[LP.length-1], q0=LP[Math.max(0,LP.length-5)], hx=q1.x-q0.x, hz=q1.z-q0.z, hl=Math.hypot(hx,hz)||1;
-      let best=-1, bs=-9; for (const k of A[fn]){ if (ex.has(k)) continue; const K=D.edges[k], f=K.a===fn, Q=f?K.P:K.P.slice().reverse(), r=Q[Math.min(Q.length-1,4)], ox=r.x-q1.x, oz=r.z-q1.z, ol=Math.hypot(ox,oz)||1, sc=(hx*ox+hz*oz)/hl/ol+(K.nm===LE.nm&&LE.nm!=='|'?0.5:0); if (sc>bs){ bs=sc; best=k; } }
+      let best=-1, bs=-9; for (const k of A[fn]){ if (ex.has(k) || !D.canGo(k,fn)) continue; const K=D.edges[k], f=K.a===fn, Q=f?K.P:K.P.slice().reverse(), r=Q[Math.min(Q.length-1,4)], ox=r.x-q1.x, oz=r.z-q1.z, ol=Math.hypot(ox,oz)||1, sc=(hx*ox+hz*oz)/hl/ol+(K.nm===LE.nm&&LE.nm!=='|'?0.5:0); if (sc>bs){ bs=sc; best=k; } }
       if (best<0) break; const K=D.edges[best], d4=K.a===fn?0:1; via.push({e:best,dir:d4}); ex.add(best); fn=d4?K.a:K.b; if (idx.has(fn)) break; }
     back=gPath(fn, new Set(idx.keys()), ex); }
   back=back || gPath(fn, new Set(idx.keys()), null);
@@ -4126,10 +4127,17 @@ function gTurn(cur, at, e){ const D=gnRG(), A=gAdj(D), M=cur.rev?gRevMain():NET.
   const out=gRoute(list, (cur.key?cur.key+',':'')+Math.round(at.rd)+':'+e); out.rev=flip?!cur.rev:!!cur.rev; return out; }
 /* Gegenrichtung als eigene Route: so kommen nach dem Wenden alle Abbiegehinweise wie vorwärts */
 function gRevOf(R){ const o=gRoute(R.ents.slice().reverse().map(x=>({e:x.e,dir:x.dir?0:1})), (R.key||'main')+',rev'); o.rev=!R.rev; o.main=false; return o; }
+/* 0.45.0: führt die Strecke ab Position d0 gegen eine Einbahnstraße (z. B. nach dem Wenden), am Knoten davor in die geradeste erlaubte Straße abbiegen */
+function gOwFix(R, d0){ const D=gnRG(); if (!D || !R) return R; for (let it=0; it<4; it++){ const n=R.ents.length; let j=-1; for (let k=1;k<n;k++){ const en=R.ents[k]; if (en.r1<d0+3) continue; if (!D.canGo(en.e,en.n0)){ j=k; break; } } if (j<1) return R;
+  const pv=R.ents[j-1], node=pv.n1, A=gAdj(D), PE=D.edges[pv.e], P=pv.dir?PE.P.slice().reverse():PE.P, q1=P[P.length-1], q0=P[Math.max(0,P.length-5)], hx=q1.x-q0.x, hz=q1.z-q0.z, hl=Math.hypot(hx,hz)||1;
+  let best=-1, bs=-9; for (const k of (A[node]||[])){ if (k===pv.e || k===R.ents[j].e || !D.canGo(k,node)) continue; const K=D.edges[k]; if (K.kind!=='r') continue; const Q=K.a===node?K.P:K.P.slice().reverse(), r=Q[Math.min(Q.length-1,4)], ox=r.x-q1.x, oz=r.z-q1.z, sc=(hx*ox+hz*oz)/hl/(Math.hypot(ox,oz)||1); if (sc>bs){ bs=sc; best=k; } }
+  if (best<0) return R; let nr=null; try{ nr=gTurn(R,{i:j-1,node,rd:pv.r1},best); }catch(e){ return R; } if (!nr) return R; R=nr; } return R; }
 function gRevMain(){ return NET.revMain||(NET.revMain=gRevOf(NET.main)); }
 function gReverse(){ const C=NET, R=C.cur, old=posAt(S.dist), f=S.dist/L; const nr=R===C.main?gRevMain():R===C.revMain?C.main:gRevOf(R);
   setRoute(nr); let bi=Math.round((1-f)*N)%N, bd=1e9; const w=Math.ceil(N*0.06); for (let o=-w;o<=w;o++){ const i=((Math.round((1-f)*N)+o)%N+N)%N, p=pts[i], d=Math.hypot(p.x-old.x,p.z-old.z); if (d<bd){ bd=d; bi=i; } }
-  S.dist=cum[bi]; S.dir=1; meP.dir=1; C.appl.clear(); C.pend=null; junUI(null); }
+  S.dist=cum[bi]; S.dir=1; meP.dir=1;
+  if (!window.OLD_OWTURN) try{ const f=gOwFix(NET.cur, S.dist); if (f && f!==NET.cur){ const old=posAt(S.dist); setRoute(f); S.dist=gSnapDist(old,S.dist); } }catch(e){ console.warn('einbahn wenden',e); }   /* 0.45.0: Rückweg nie gegen eine Einbahnstraße */
+  C.appl.clear(); C.pend=null; junUI(null); }
 function gRouteOfKey(key){ let cur=NET.main; for (const t of key.split(',')){ const [rd,e]=t.split(':').map(Number); const i=cur.ents.findIndex(en=>Math.abs(en.r1-rd)<2); if (i<0 || isNaN(e)) break; cur=gTurn(cur,{i,node:cur.ents[i].n1,rd},e); } return cur; }
 /* 0.8.0 (Hicore): Sackgassen bleiben als Straße sichtbar, bekommen aber keinen Abbiegehinweis. Ausnahme: echte Anstiege (ab 800 m und 60 Hm, z. B. Lausche, Hochwald) */
 function gOfferable(D,e,node){ const C=D._off||(D._off=new Map()), A=D===GN.rg?gAdj(D):D.adj, k=e+'|'+node+'|'+(D===GN.rg?gAdjKey():''); if (C.has(k)) return C.get(k); const E=D.edges[e], far=E.a===node?E.b:E.a, seen=new Set([far]), st=[far], used=new Set([e]); let len=E.len, top=-1e9, loop=false;
@@ -5550,7 +5558,7 @@ function versInfo(){ const L=[]; if (!WORLD || WORLD.id!=='insel') return '';
   else if (VERS.gter) L.push('Versuch Gelände: nicht aktiv');
   return L.join('\n'); }
 
-function buildWorld(def){ try{ $('world').style.visibility='visible'; }catch(e){} STG('Weltaufbau '+def.id+(window._bw?' (2.)':'')); window._bw=1; BUILT_R=GFX_BUILD_R; window._alleys=[]; window._alleyN=0;
+function buildWorld(def){ try{ AMP.n=0; AMP.lamps=null; AMP.keys=[]; AMP.sl=[]; AMP.inst=[]; AMP.grid=null; }catch(e){} try{ $('world').style.visibility='visible'; }catch(e){} STG('Weltaufbau '+def.id+(window._bw?' (2.)':'')); window._bw=1; BUILT_R=GFX_BUILD_R; window._alleys=[]; window._alleyN=0;
   N=(def.id==='dolo' && !window.OLD_RTN)?9000:3000; cum=new Float64Array(N+1);   /* 0.26.1 (Heiko: Kehren eckig): 62 km Runde mit vielen Kehren brauchen mehr Fahrlinienpunkte. Alt: OLD_RTN */
   WORLD=def; rnd=12345; GN.bed=undefined; DLH.segs=null; DLH.cx=DLH.cz=1e9; GT.mh=undefined; if (def.id==='dolo') try{ gnData(); if (GN.dem) dlBedIndex(); else console.warn('bachbett: Höhenmodell fehlt'); }catch(e){ console.warn('bachbett',e); GN.bed=null; }
   if (def.id==='dolo' && !window.DLWAND){ try{ [['DLWAND','dolowand'],['DLFELS','dolofels'],['DLGRAS','almgras']].forEach(([n,k])=>{ const t=photoTex(k,MINI?512:1024); if (t){ t.wrapS=t.wrapT=THREE.RepeatWrapping; t.anisotropy=MINI?2:8; t.needsUpdate=true; window[n]=t; } }); }catch(e){ console.warn('fels2',e); } }
@@ -7973,6 +7981,99 @@ function zgSignals(g){ const pole=new THREE.MeshStandardMaterial({color:0x7d8287
   if (SM && SM.length){ const by=new Map(), Gs=new THREE.Group(); Gs.name='ampeln'; SM.forEach(G=>{ G.updateMatrixWorld(true); G.children.forEach(m=>{ if (!by.has(m.material)) by.set(m.material,[]); by.get(m.material).push([m.geometry, m.matrixWorld.clone()]); }); });
     by.forEach((L,mat)=>{ const m=new THREE.Mesh(mergeGeo(L),mat); m.castShadow=mat===pole||mat===boxM; m.receiveShadow=true; Gs.add(m); L.forEach(([q])=>q.dispose()); }); g.add(Gs); } }
 function zgSignalsTick(t){ if (!SIGS.ph.length) return; SIGS.ph.forEach(p=>{ const c=((t/1000+p.off)%46+46)%46, st=c<20?'g':c<23?'y':c<45?'r':'ry'; p.r.emissiveIntensity=(st==='r'||st==='ry')?2.2:0.05; p.y.emissiveIntensity=(st==='y'||st==='ry')?2.2:0.05; p.g.emissiveIntensity=st==='g'?2.2:0.05; }); }
+/* ===== 0.45.0 Ampelanlagen nach OSM (Heiko 01.12.2026: „alle Ampeln sollen funktionieren“, große Kreuzungen mit Signalen links, rechts und oben).
+   Quelle: alle OSM-Knoten highway=traffic_signals und crossing=traffic_signals im Gebiet (Overpass 01.12.2026, ODbL), 71 Punkte. Punkte im Umkreis von 32 m bilden eine Anlage.
+   Anlage mit Kreuzungssignal: alle Straßenknoten (ab 3 Arme) bis 22 m um die Signalpunkte gehören dazu, jede Zufahrt bekommt eine Haltelinie und Signale:
+   rechts immer, oben (Ausleger) immer, links zusätzlich bei mehrspurigen Einbahnzufahrten und Bundesstraßen-Einbahn (Ring). Fußgängerampeln: je Fahrtrichtung rechts, auf Hauptstraßen auch oben.
+   Phasen: Zufahrten werden nach Richtung zu Achsen gebündelt (gegenüberliegende zusammen), Hauptachse 24 s grün (Bundesstraße) bzw. 20 s, Nebenachsen 14 s,
+   je 3 s gelb, 2 s alles rot, 1 s rot-gelb. Fußgängerampel: Straße 28 s grün, 12 s Fußgänger. Uhr = Date.now(), damit alle Mitfahrer dieselbe Phase sehen.
+   Wirkung: Fahrer (abschaltbar „An roten Ampeln halten“), Bots und Autos halten bei Rot, bei Gelb nur, wenn sie noch bequem anhalten können; Autos stauen sich. Alt: window.OLD_AMP */
+const ZG_AMP=[[4629.6,-5477.3,"F"],[4910.4,-4797.9,"S"],[5073.3,-5919.2,"S"],[4755.4,-4822.9,"S"],[4452.7,-4306.4,"S"],[5052.2,-4505.6,"S"],[5117.7,-4383.3,"S"],[3927.0,-4627.1,"S"],[5092.8,-5992.5,"S"],[4755.5,-4838.6,"F"],[5009.7,-4915.8,"F"],[4929.0,-5395.2,"S"],[4880.2,-5432.0,"F"],[4649.0,-5944.3,"F"],[-5236.8,-5103.9,"F"],[4331.5,-4954.4,"F"],[4864.6,-4128.1,"S"],[5197.2,-4197.6,"S"],[3197.3,-5463.7,"F"],[5040.6,-4499.5,"F"],[3715.8,-5420.1,"S"],[3207.9,-5464.1,"S"],[3740.7,-5523.4,"S"],[4277.2,-5342.5,"S"],[4897.6,-4791.0,"F"],[4904.3,-4805.5,"F"],[3198.8,-5473.5,"F"],[4445.5,-4296.2,"F"],[5129.3,-4394.2,"F"],[5124.3,-4370.1,"F"],[5108.0,-4400.3,"F"],[5060.2,-4489.7,"F"],[5046.9,-4521.5,"F"],[3197.2,-5457.3,"F"],[3220.5,-5470.0,"F"],[3220.2,-5456.2,"F"],[3220.8,-5458.0,"F"],[3731.6,-5410.4,"F"],[3714.2,-5405.6,"F"],[3719.6,-5428.8,"F"],[3699.9,-5429.9,"F"],[3741.3,-5528.4,"F"],[4051.4,-5500.3,"F"],[4864.9,-4117.0,"F"],[4865.5,-4142.7,"F"],[4879.9,-4127.5,"F"],[4850.2,-4130.2,"F"],[4274.3,-5335.7,"F"],[5186.9,-4194.2,"F"],[4918.3,-4786.9,"F"],[4430.1,-4274.0,"S"],[4064.1,-5491.4,"S"],[4052.9,-5510.6,"S"],[4048.5,-5479.5,"S"],[4040.1,-5494.4,"F"],[4060.3,-5492.0,"F"],[4049.3,-5485.8,"F"],[4740.0,-4828.6,"F"],[3706.6,-5408.9,"F"],[4632.9,-5476.9,"F"],[4256.8,-4096.2,"F"],[3932.9,-4638.0,"F"],[3915.2,-4632.3,"F"],[3921.0,-4616.4,"F"],[3940.2,-4620.9,"F"],[4754.9,-4810.3,"F"],[4771.4,-4817.3,"F"],[5011.7,-4918.6,"F"],[4650.3,-5947.1,"F"],[4652.1,-5950.4,"F"],[4330.1,-4957.4,"F"]];
+const AMP={on:true, inst:[], sl:[], keys:[], rc:new WeakMap(), lamps:null, n:0};
+function ampProg(axes){ const ph=[]; let t=0; axes.forEach((g,i)=>{ ph.push({g0:t, g}); t+=g+5; }); return {ph, T:t}; }
+function ampStK(I, ax, t){ const P=I.prog, s=P.ph[ax]; if (!s) return 'r'; const u=(((t+I.off-s.g0)%P.T)+P.T)%P.T; return u<s.g?'g':u<s.g+3?'y':u>=P.T-1?'ry':'r'; }
+function ampSt(sl){ return ampStK(sl.I, sl.ax, Date.now()/1000); }
+function ampBuild(g){ const D=gnData(); if (!D || !D.adj) return; AMP.inst=[]; AMP.sl=[]; AMP.grid=null;
+  const P0=ZG_AMP.map(([x,z,k])=>({x,z,k,cl:-1})); let nc=0;
+  for (const p of P0){ if (p.cl>=0) continue; p.cl=nc; const st=[p]; while (st.length){ const q=st.pop(); for (const r of P0) if (r.cl<0 && Math.hypot(r.x-q.x,r.z-q.z)<32){ r.cl=nc; st.push(r); } } nc++; }
+  const deg=D.adj.map(a=>a.length), used=new Set();
+  const along=(Q,s)=>{ let acc=0; for (let i=1;i<Q.length;i++){ const l=Math.hypot(Q[i].x-Q[i-1].x,Q[i].z-Q[i-1].z); if (acc+l>=s){ const t=(s-acc)/(l||1); return {x:Q[i-1].x+(Q[i].x-Q[i-1].x)*t, y:Q[i-1].y+(Q[i].y-Q[i-1].y)*t, z:Q[i-1].z+(Q[i].z-Q[i-1].z)*t, tx:(Q[i].x-Q[i-1].x)/(l||1), tz:(Q[i].z-Q[i-1].z)/(l||1)}; } acc+=l; } const a=Q[Q.length-2]||Q[0], b=Q[Q.length-1], l=Math.hypot(b.x-a.x,b.z-a.z)||1; return {x:b.x,y:b.y,z:b.z,tx:(b.x-a.x)/l,tz:(b.z-a.z)/l}; };
+  const isMain=E=>E.c<=1 || (E.lanes||1)>=2;
+  for (let ci=0;ci<nc;ci++){ const C=P0.filter(p=>p.cl===ci), SP=C.filter(p=>p.k==='S'), I={id:ci, x:C.reduce((a,p)=>a+p.x,0)/C.length, z:C.reduce((a,p)=>a+p.z,0)/C.length, ap:[], kind:'k'};
+    let grp=[]; if (SP.length) D.nodes.forEach((n,ni)=>{ if (deg[ni]>=3 && !used.has(ni) && SP.some(p=>Math.hypot(n.x-p.x,n.z-p.z)<30)) grp.push(ni); });
+    if (grp.length){ grp.forEach(n=>used.add(n)); const G=new Set(grp); I.G=G;
+      for (const ni of grp) for (const k of D.adj[ni]){ const E=D.edges[k]; if (E.a===E.b) continue; const far=E.a===ni?E.b:E.a; if (G.has(far) && E.len<70) continue; if (!D.canGo(k,far)) continue;
+        if (I.ap.some(a=>a.k===k)) continue; const Q=E.a===ni?E.P:E.P.slice().reverse();
+        const cw=Math.max(...D.adj[ni].filter(j=>j!==k).map(j=>D.edges[j].w||6), 6);
+        let sd=Math.max(5, cw/2+2.5); 
+        /* OSM-Signal direkt an dieser Zufahrt (je Zufahrt gemappt): Haltelinie dort */
+        for (const p of C){ for (let s=4;s<=34;s+=1){ const q=along(Q,s); if (Math.hypot(q.x-p.x,q.z-p.z)<(E.w||6)/2+1.5 && s+2>sd){ sd=s+2.5; break; } } }
+        sd=Math.min(sd, E.len*0.7); const q=along(Q,sd); I.ap.push({k, E, ni, sd, x:q.x, y:q.y, z:q.z, hx:-q.tx, hz:-q.tz, ow:!!E.ow, main:isMain(E)}); } }
+    else { /* Fußgängerampel: je Signalpunkt die Straße, beide Fahrtrichtungen */ I.kind='f';
+      const seen=[]; for (const p of C){ const r=zgRoadAt(p.x,p.z); if (!r || Math.hypot(r.x-p.x,r.z-p.z)>12 || !r.E) continue; if (seen.some(s=>s.E===r.E && Math.hypot(s.x-r.x,s.z-r.z)<20)) continue; seen.push(r);
+        const E=r.E, sd=4; [1,-1].forEach(sg=>{ const from=sg>0?E.a:E.b; if (E.ow && !D.canGo(E.k,from)) return; const hx=r.tx*sg, hz=r.tz*sg; I.ap.push({k:E.k, E, x:r.x-hx*sd, y:r.y, z:r.z-hz*sd, hx, hz, ow:!!E.ow, main:isMain(E)}); }); } }
+    if (!I.ap.length) continue;
+    /* Achsen: wichtigste Zufahrt zuerst, gegenüberliegende/parallele Zufahrten (bis 40°) in dieselbe Achse */
+    const ax=[]; I.ap.slice().sort((a,b)=>(a.E.c-b.E.c)||((b.E.w||6)-(a.E.w||6))).forEach(a=>{ let j=ax.findIndex(r=>Math.abs(r.hx*a.hx+r.hz*a.hz)>0.766); if (j<0){ if (ax.length<3){ ax.push({hx:a.hx,hz:a.hz,c:a.E.c}); j=ax.length-1; } else { let bj=0, bd=-1; ax.forEach((r,i)=>{ const d=Math.abs(r.hx*a.hx+r.hz*a.hz); if (d>bd){ bd=d; bj=i; } }); j=bj; } } a.ax=j; });
+    if (I.kind==='f' && ax.length>1) I.kind='k';   /* Signale an mehreren Straßen ohne Kreuzungsknoten im Netz: wie Kreuzung schalten */
+    I.prog=I.kind==='f'?{ph:[{g0:0,g:28}], T:45}:ampProg(ax.map((r,i)=>i===0?(r.c<=1?24:20):14));
+    I.off=(ci*17.3+I.x*0.013)%I.prog.T; I.nax=I.kind==='f'?1:ax.length;
+    I.ap.forEach(a=>{ a.I=I; a.w=(a.E.w||6); AMP.sl.push({x:a.x, z:a.z, hx:a.hx, hz:a.hz, tol:a.w/2+3, I, ax:a.ax}); });
+    AMP.inst.push(I); }
+  AMP.n=AMP.inst.length;
+  /* Darstellung: Masten/Gehäuse/Haltelinien zusammengeführt, Lampen als ein InstancedMesh (Farbe je Lampe) */
+  const mPole=new THREE.MeshStandardMaterial({color:0x8a9096, roughness:0.55, metalness:0.45}), mBox=new THREE.MeshStandardMaterial({color:0x1b1d1f, roughness:0.75}),
+        mLine=new THREE.MeshStandardMaterial({color:0xe9e9e4, roughness:0.85, polygonOffset:true, polygonOffsetFactor:-3});
+  const gPole=new THREE.CylinderGeometry(0.075,0.085,1,8), gBox=new THREE.BoxGeometry(1,1,1), Lp=[], Lb=[], Ll=[], lamps=[];
+  const O=new THREE.Object3D(), M=new THREE.Matrix4(), Ml=new THREE.Matrix4();
+  const put=(L,geo,x,y,z,yaw,sx,sy,sz,lx,ly,lz)=>{ O.position.set(x,y,z); O.rotation.set(0,yaw,0); O.scale.set(1,1,1); O.updateMatrix(); Ml.makeTranslation(lx||0,ly||0,lz||0); Ml.scale(new THREE.Vector3(sx,sy,sz)); L.push([geo, O.matrix.clone().multiply(Ml)]); };
+  const head=(I,ax,x,y,z,yaw,lx)=>{ put(Lb,gBox,x,y,z,yaw,0.3,0.92,0.24,lx,0,0); put(Lb,gBox,x,y,z,yaw,0.52,1.12,0.02,lx,0,-0.13);
+    [['r',0.29],['y',0],['g',-0.29]].forEach(([c,h])=>{ put(Lb,gBox,x,y,z,yaw,0.25,0.035,0.15,lx,h+0.12,0.19); O.position.set(x,y,z); O.rotation.set(0,yaw,0); O.updateMatrix(); lamps.push({I,ax,c,m:O.matrix.clone().multiply(new THREE.Matrix4().makeTranslation(lx,h,0.125))}); }); };
+  for (const I of AMP.inst) for (const a of I.ap){ const yaw=Math.atan2(-a.hx,-a.hz), rx=-a.hz, rz=a.hx, W=a.w, half=W/2;   /* rechts = (-hz, hx) */
+    const oR=half+0.9, gy=x=>terrainH(x[0],x[1]);
+    const pR=[a.x+rx*oR, a.z+rz*oR], over=I.kind==='k' || a.main, yR=gy(pR), hR=over?6.3:3.6;
+    put(Lp,gPole,pR[0],yR+hR/2,pR[1],yaw,1,hR,1); head(I,a.ax,pR[0],yR+2.9,pR[1],yaw,0);
+    if (over){ const oH=a.ow?0:W/4, armL=oR-oH+0.35, cx=a.x+rx*(oR+oH)/2, cz=a.z+rz*(oR+oH)/2;   /* Ausleger über die Mitte der eigenen Fahrspuren */
+      put(Lp,gBox,cx,yR+6.05,cz,yaw+Math.PI/2,armL,0.13,0.13); put(Lp,gPole,a.x+rx*oH,yR+5.95,a.z+rz*oH,yaw,0.6,0.3,0.6); head(I,a.ax,a.x+rx*oH,yR+5.25,a.z+rz*oH,yaw,0); }
+    if (a.ow && a.main){ const oL=-(W/2+0.9), pL=[a.x+rx*oL, a.z+rz*oL], yL=gy(pL); put(Lp,gPole,pL[0],yL+1.8,pL[1],yaw,1,3.6,1); head(I,a.ax,pL[0],yL+2.9,pL[1],yaw,0); }
+    /* Haltelinie quer über die eigenen Fahrspuren */
+    const lw=a.ow?W:W/2, lc=a.ow?0:W/4; put(Ll,gBox,a.x+rx*lc,a.y+0.035,a.z+rz*lc,yaw+Math.PI/2,lw-0.3,0.03,0.4); }
+  if (window.AMP_DBG) AMP._dbg={p:Lp.map(m=>[...m[1].elements.slice(12,15), m[1].elements[5]]), b:Lb.map(m=>m[1].elements.slice(12,15)), l:Ll.map(m=>[...m[1].elements.slice(12,15), m[1].elements[0], m[1].elements[2]]), lamps:lamps.map(l=>[...l.m.elements.slice(12,15), l.c, l.I.id, l.ax])};
+  const Gs=new THREE.Group(); Gs.name='ampeln';
+  [[Lp,mPole,true],[Lb,mBox,true],[Ll,mLine,false]].forEach(([L,m,sh])=>{ if (!L.length) return; const me=new THREE.Mesh(mergeGeo(L),m); me.castShadow=sh; me.receiveShadow=true; Gs.add(me); });
+  if (lamps.length){ const lm=new THREE.MeshBasicMaterial({color:0xffffff, toneMapped:false}); lm.userData.noSnow=true; const im=new THREE.InstancedMesh(new THREE.CircleGeometry(0.1,14), lm, lamps.length); im.name='ampellampen';
+    const off={r:new THREE.Color(0.10,0.02,0.015), y:new THREE.Color(0.10,0.07,0.01), g:new THREE.Color(0.015,0.07,0.03)};
+    lamps.forEach((l,i)=>{ im.setMatrixAt(i,l.m); im.setColorAt(i,off[l.c]); }); im.instanceMatrix.needsUpdate=true; im.instanceColor.needsUpdate=true; im.frustumCulled=false; Gs.add(im);
+    const keys=new Map(); lamps.forEach((l,i)=>{ const k=l.I.id+'|'+l.ax; if (!keys.has(k)) keys.set(k,{I:l.I, ax:l.ax, st:'', L:[]}); keys.get(k).L.push([i,l.c]); });
+    AMP.lamps={im, off, on:{r:new THREE.Color(3.2,0.35,0.18), y:new THREE.Color(3.0,1.9,0.25), g:new THREE.Color(0.35,3.0,1.1)}}; AMP.keys=[...keys.values()]; }
+  g.add(Gs); AMP.rc=new WeakMap(); try{ AMP.on=store.get('ampHalt', true)!==false; }catch(e){} }
+function ampTick(){ const A=AMP.lamps; if (!A) return; const t=Date.now()/1000; let ch=false;
+  for (const K of AMP.keys){ const st=ampStK(K.I,K.ax,t); if (st===K.st) continue; K.st=st; ch=true; const lit={r:st==='r'||st==='ry', y:st==='y'||st==='ry', g:st==='g'}; for (const [i,c] of K.L) A.im.setColorAt(i, lit[c]?A.on[c]:A.off[c]); }
+  if (ch) A.im.instanceColor.needsUpdate=true; }
+/* Haltelinien entlang der aktuellen Strecke (je Linie pts/cum einmal berechnet): f = in Streckenrichtung, b = in Gegenrichtung */
+function ampRoute(){ if (!AMP.sl.length || !pts || pts.length<2) return null; let R=AMP.rc.get(pts); if (R) return R; R={f:[],b:[]};
+  const n=pts.length, loop=Math.hypot(pts[0].x-pts[n-1].x,pts[0].z-pts[n-1].z)<30;
+  if (!AMP.grid){ AMP.grid=new Map(); AMP.sl.forEach(s=>{ const k=Math.floor(s.x/60)+','+Math.floor(s.z/60); if (!AMP.grid.has(k)) AMP.grid.set(k,[]); AMP.grid.get(k).push(s); }); }
+  const last=new Map(), lastB=new Map(), near=new Set();
+  for (let i=0;i<(loop?n:n-1);i++){ const a=pts[i], b=pts[(i+1)%n]; const dx=b.x-a.x, dz=b.z-a.z, l=Math.hypot(dx,dz); if (l<0.01) continue; near.clear();
+    for (let f=0, m=Math.ceil(l/50); f<=m; f++){ const qx=a.x+dx*f/m, qz=a.z+dz*f/m, cx=Math.floor(qx/60), cz=Math.floor(qz/60); for (let u=-1;u<=1;u++) for (let v=-1;v<=1;v++){ const L2=AMP.grid.get((cx+u)+','+(cz+v)); if (L2) L2.forEach(s=>near.add(s)); } }
+    for (const s of near){ if (Math.abs(s.x-a.x)>l+s.tol && Math.abs(s.x-b.x)>l+s.tol) continue;
+      const t=clamp(((s.x-a.x)*dx+(s.z-a.z)*dz)/(l*l),0,1), dd=Math.hypot(a.x+dx*t-s.x,a.z+dz*t-s.z); if (dd>s.tol) continue; const dot=(dx*s.hx+dz*s.hz)/l; const d=cum[i]+t*l;
+      if (dot>0.8 && d-(last.get(s)??-1e9)>25){ R.f.push({d, sl:s}); last.set(s,d); } else if (dot<-0.8 && d-(lastB.get(s)??-1e9)>25){ R.b.push({d, sl:s}); lastB.set(s,d); } } }
+  R.f.sort((a,b)=>a.d-b.d); R.b.sort((a,b)=>a.d-b.d); AMP.rc.set(pts,R); return R; }
+/* nächste Haltelinie vor Position d in Richtung dir (bis maxA m), dd = Abstand */
+function ampNext(d, dir, maxA){ const R=ampRoute(); if (!R) return null; const Ls=dir>0?R.f:R.b; let best=null;
+  for (const e of Ls){ let dd=(e.d-d)*dir; if (L>0){ dd=((dd%L)+L)%L; if (dd>L-1) dd-=L; } if (dd>-0.6 && dd<maxA && (!best || dd<best.dd)) best={dd, sl:e.sl}; } return best; }
+/* Muss bei dieser Ampel gehalten werden? Gelb: nur wenn bequem möglich (3,2 m/s²); Rot: nicht, wenn selbst eine Vollbremsung (6 m/s²) nicht mehr reicht. o merkt sich „fahre durch“ */
+function ampMustStop(n, v, o){ const st=ampSt(n.sl); if (st==='g'){ o._ag=null; return false; } if (o._ag===n.sl) return false;
+  if (st==='y'){ if (v*v/6.4 < n.dd-1 || o._as===n.sl){ o._as=n.sl; return true; } o._ag=n.sl; return false; }
+  if (o._as!==n.sl && v*v/12 > n.dd+0.5){ o._ag=n.sl; return false; } o._as=n.sl; return true; }
+/* Fahrer: weich bis zur Haltelinie bremsen; steht ein Auto wartend davor, dahinter */
+function ampRider(dt){ AMP.wait=0; if (!AMP.n || !AMP.on || S.ut || !S.running) return; const s=S.dir||1, n=ampNext(S.dist, s, 110); if (!n || !ampMustStop(n, meP.v, AMP)) return;
+  let stopAt=n.dd-1.2; for (const c of TRAFFIC.act){ if (c.cd!==s || c.ampW==null) continue; const r=TRAFFIC.rel(c.d); if (r>0 && r<n.dd+2) stopAt=Math.min(stopAt, r-TRAFFIC.types[c.ti].len*0.5-2.0); }
+  const vmax=stopAt<=0?0:Math.sqrt(2*2.6*stopAt); if (meP.v>vmax) meP.v=Math.max(vmax, meP.v-5.5*dt); if (stopAt<=0.05) meP.v=0;
+  AMP.wait=meP.v<0.3?1:0; if (AMP.wait && !AMP._toast){ AMP._toast=1; toast('🚦 Rot – warten'); } if (!AMP.wait) AMP._toast=0; }
+
 function zgExtras099(g){ const r=zgRoadAt(3822,912); if (!r) return; let nx=3822-r.x, nz=912-r.z; { const l=Math.hypot(nx,nz)||1; nx/=l; nz/=l; }
   const qx=r.x+nx*(r.w/2+5.5), qz=r.z+nz*(r.w/2+5.5), q=zgPlaceFree('jq_quelle',qx,qz,2*qx-r.x,2*qz-r.z,0.2); if (q){ q.traverse(m=>{ if (m.isMesh){ m.castShadow=true; m.receiveShadow=true; } }); g.add(q); }
   ZG_NOTREE.push({k:'jq', x:qx, z:qz, ax:9, az:9}, {k:'jq', x:3832, z:928, ax:15, az:15});
@@ -8012,7 +8113,7 @@ function buildLandmarks(){ const g=new THREE.Group(); g.name='landmarks'; const 
   try{ zgExtras099(g); }catch(e){ console.warn('extras099',e); }
   try{ zgGruft(g); }catch(e){ console.warn('gruft',e); }
   try{ zgKircheHW(g); }catch(e){ console.warn('kirche hw',e); }
-  try{ zgSignals(g); }catch(e){ console.warn('ampel',e); }
+  try{ if (window.OLD_AMP) zgSignals(g); else ampBuild(g); }catch(e){ console.warn('ampel',e); }
   /* frei platzierte Modelle: Kelchsteine an der Kammstraße (links bergauf nach Lückendorf, OSM/Wikipedia 50.8331 N, 14.7416 O) */
   [['kelchsteine',113,1880,26]].forEach(([m,x,z,dmax])=>{ const o=propObject(m); if (!o) return; const R=zgRoadAt(x,z); let X=x, Z=z, yaw=0; if (R){ const dx=x-R.x, dz=z-R.z, d=Math.hypot(dx,dz)||1, k=Math.min(d,dmax)/d; X=R.x+dx*k; Z=R.z+dz*k; yaw=Math.atan2(-dx,-dz); }
     o.position.set(X,terrainH(X,Z)-0.6,Z); o.rotation.y=yaw; o.traverse(q=>{ if (q.isMesh){ q.castShadow=true; q.receiveShadow=true; const ms=Array.isArray(q.material)?q.material:[q.material]; const nm=ms.map(m=>{ const k=m.clone(); if (k.color) k.color.multiply(new THREE.Color(0xc8cacc)); return k; }); q.material=Array.isArray(q.material)?nm:nm[0]; } }); g.add(o); EGG.kelch=[X,Z];
@@ -8099,7 +8200,7 @@ const TRAFFIC={ on:true, pool:[], act:[], pk:null, rLane:-0.3, rLaneT:-0.3, acc:
           {m:'veh_traktor', wr:[0.50,0.80],len:4.40, w:2.30, h:2.95, wt:1.4, paint:0, slow:1},
           {m:'polizeiauto', wr:[0.33,0.33],len:4.45, w:1.85, h:1.75, wt:0, paint:0, police:1, rot:Math.PI} ],
   cols:[0xb3121f,0x1b3b80,0x111316,0xa9aeb3,0xf2f2f0,0x5d636b,0x24563a,0x7a1820,0x3d73b8,0xc79a12,0x8c8f94,0x2a2d33],
-  reset(){ this.act.forEach(c=>c.o&&c.o.parent&&c.o.parent.remove(c.o)); this.act=[]; this.pool=[]; this.pk=null; this.rLane=this.rLaneT=-1.5; this.nextT=3+Math.random()*5;
+  reset(){ this.act.forEach(c=>c.o&&c.o.parent&&c.o.parent.remove(c.o)); this.act=[]; (this.xact||[]).forEach(c=>c.o&&c.o.parent&&c.o.parent.remove(c.o)); this.xact=[]; this.pool=[]; this.pk=null; this.rLane=this.rLaneT=-1.5; this.nextT=3+Math.random()*5;
     if (this._keep && this._keep.length===21 && !window.NO_CARCACHE){ this.pool=this._keep; this.pool.forEach(p=>p.busy=false); this.polCd=90; this.hold=0; this.polEnd&&this.polEnd(); return; }   /* 0.13.0: vorgebaute Autos behalten */
     const tw=this.types.reduce((s,t)=>s+t.wt,0);
     for (let i=0;i<20;i++){ let r=Math.random()*tw, ti=0; while (r>this.types[ti].wt){ r-=this.types[ti].wt; ti++; } const T=this.types[ti];
@@ -8143,7 +8244,7 @@ const TRAFFIC={ on:true, pool:[], act:[], pk:null, rLane:-0.3, rLaneT:-0.3, acc:
   engKey(c){ if (c.eng) return c.eng; const m=(this.types[c.ti]||{}).m||''; const o=c.police?['e_kombi','e_sport']:m==='veh_traktor'?['e_traktor']:m==='veh_van'?['e_van']:m==='veh_suv'?['e_suv','e_van']:m==='veh_kombi'?['e_kombi','e_sport','e_alt']:['e_klein','e_alt','e_sport','e_kombi']; c.eng=o[Math.floor(Math.random()*o.length)]; c.ePitch=0.9+Math.random()*0.2; return c.eng; },
   carAudio(dt, rp){ const A=typeof AMB!=='undefined'?AMB:null; if (!A||!A.ctx||!A.master||!A.buf||!A.buf.e_klein) return false; const c=A.ctx, cv=A.vol.sndTraffic??0.6, play=A.on!==false && S.running, t=c.currentTime;
     const R=new THREE.Vector3(1,0,0); try{ R.applyQuaternion(camera.quaternion); }catch(e){}
-    for (const car of this.act){ if (!car.o) continue; const k=this.engKey(car), b=A.buf[k]; if (!b) continue; const o=car.o.position, dx=o.x-rp.x, dz=o.z-rp.z, d=Math.hypot(dx,dz);
+    for (const car of (this.xact&&this.xact.length?this.act.concat(this.xact):this.act)){ if (!car.o) continue; const k=this.engKey(car), b=A.buf[k]; if (!b) continue; const o=car.o.position, dx=o.x-rp.x, dz=o.z-rp.z, d=Math.hypot(dx,dz);
       if (!car.au){ if (d>330 || !play) continue; try{ const s=c.createBufferSource(); s.buffer=b; s.loop=true; const f=c.createBiquadFilter(); f.type='lowpass'; f.frequency.value=900; const q=A.p3(o.x,o.y+0.6,o.z), p=!q&&c.createStereoPanner?c.createStereoPanner():null, g=c.createGain(); g.gain.value=0; s.connect(f); if (q){ f.connect(q); q.connect(g); } else if (p){ f.connect(p); p.connect(g); } else f.connect(g); g.connect(A.master); s.start(0, Math.random()*b.duration); car.au={s,f,p,q,g,pd:d,vr:0}; }catch(e){ continue; } }
       const au=car.au, vr=clamp((au.pd-d)/Math.max(dt,1e-3),-45,45); au.pd=d; au.vr=au.vr*0.85+vr*0.15;
       const sp=Math.min(1,car.v/22), tr=k==='e_traktor', vol=play? cv*(tr?1.1:0.9)*(0.3+0.7*Math.min(1,car.v/9+0.15))*Math.min(1,9/(d+5)) : 0;
@@ -8315,6 +8416,43 @@ const TRAFFIC={ on:true, pool:[], act:[], pk:null, rLane:-0.3, rLaneT:-0.3, acc:
         const bm2=new THREE.MeshBasicMaterial({map:TRAFFIC.beamTex, transparent:true, opacity:0.55, blending:THREE.AdditiveBlending, depthWrite:false, fog:true, polygonOffset:true, polygonOffsetFactor:-2}), bq=new THREE.Mesh(new THREE.PlaneGeometry(7,16),bm2);
         bq.rotation.x=-Math.PI/2; if (fd>0) bq.rotation.z=Math.PI; bq.position.set(0,0.06,fz+fd*8.2); bq.renderOrder=3; L.add(bq); } }catch(e){}
     if (!PROP_LIB[P.T.m]){ g.rotation.order='YXZ'; } return g; },
+  /* 0.45.0 (Heiko 01.12.: auf dem Ring kamen Autos entgegen): Gegenverkehr nie auf Einbahnstraßen; zweispurige Einbahn: Autos auch links. Alt: window.OLD_OWCARS */
+  owAt(d){ try{ if (!NET || !NET.graph || !GN.rg) return null; const E=gEdgeAt(((d%L)+L)%L); return E && E.ow ? E : null; }catch(e){ return null; } },
+  owFree(a,b){ const n=Math.max(1,Math.ceil(Math.abs(b-a)/15)); for (let i=0;i<=n;i++) if (this.owAt(a+(b-a)*i/n)) return false; return true; },
+  bLat(c,W){ return c.lane && !window.OLD_OWCARS ? W/4 : -W/4; },
+
+  /* 0.45.0 Querverkehr an Ampelkreuzungen (Heiko 01.12.: „dass wirklich der Verkehr wie in echt fließt“): nähert sich der Fahrer einer Ampelkreuzung, kommen auf den
+     Querstraßen Autos, halten bei Rot an der Haltelinie, stauen sich und fahren bei Grün geradeaus über die Kreuzung. Höchstens 3 zugleich, eigene Liste (xact). Alt: window.NO_XTR */
+  xact:[], xT:3,
+  xPath(I,a){ const D=gnData(), E=a.E, ni=a.ni; if (ni==null) return null; const Qin=E.a===ni?E.P.slice().reverse():E.P.slice(); const P=[], cl=[0];
+    const add=q=>{ if (P.length){ const l=P[P.length-1], d=Math.hypot(q.x-l.x,q.z-l.z); if (d<0.05) return; cl.push(cl[cl.length-1]+d); } P.push(q); };
+    let inL=0; for (let i=1;i<Qin.length;i++) inL+=Math.hypot(Qin[i].x-Qin[i-1].x,Qin[i].z-Qin[i-1].z); let skip=Math.max(0,inL-170), acc=0;
+    for (let i=0;i<Qin.length;i++){ if (i>0) acc+=Math.hypot(Qin[i].x-Qin[i-1].x,Qin[i].z-Qin[i-1].z); if (acc>=skip) add(Qin[i]); }
+    const sStop=cl[cl.length-1]-a.sd; let node=ni, prev=E.k, out=0;
+    for (let h=0; h<4 && out<150; h++){ const l1=P[P.length-1], l0=P[Math.max(0,P.length-4)], hx=l1.x-l0.x, hz=l1.z-l0.z, hl=Math.hypot(hx,hz)||1; let best=-1, bs=-0.5;   /* geradeaus, an Einmündungen abbiegen */
+      for (const k of D.adj[node]){ if (k===prev || !D.canGo(k,node)) continue; const K=D.edges[k]; if (K.a===K.b) continue; const Q=K.a===node?K.P:K.P.slice().reverse(), r=Q[Math.min(Q.length-1,3)], ox=r.x-l1.x, oz=r.z-l1.z, sc=(hx*ox+hz*oz)/hl/(Math.hypot(ox,oz)||1); if (sc>bs){ bs=sc; best=k; } }
+      if (best<0) break; const K=D.edges[best], Q=K.a===node?K.P:K.P.slice().reverse(); for (const q of Q){ if (out>150) break; const l=P[P.length-1]; out+=Math.hypot(q.x-l.x,q.z-l.z); add(q); } prev=best; node=K.a===node?K.b:K.a; }
+    if (out<30) return null; return {P, cl, L:cl[cl.length-1], sStop, w:E.w||6, I, ax:a.ax}; },
+  xAt(X,s){ const P=X.P, C=X.cl; let i=1; while (i<P.length-1 && C[i]<s) i++; const a=P[i-1], b=P[i], l=(C[i]-C[i-1])||1, t=clamp((s-C[i-1])/l,0,1); return {x:a.x+(b.x-a.x)*t, y:a.y+(b.y-a.y)*t, z:a.z+(b.z-a.z)*t, tx:(b.x-a.x)/l, tz:(b.z-a.z)/l}; },
+  /* am Ende des Querwegs: liegt er auf der Strecke des Fahrers, als normales Streckenauto weiterfahren (kein Verschwinden im Blickfeld) */
+  xHand(c){ if (!c.o || !pts || !pts.length) return false; const p=c.o.position; let bd=1e9, bi=-1; for (let i=0;i<N;i++){ const q=pts[i], dd=(q.x-p.x)*(q.x-p.x)+(q.z-p.z)*(q.z-p.z); if (dd<bd){ bd=dd; bi=i; } }
+    if (bi<0 || bd>49 || this.act.length>=this.MAXA+2) return false; const a=pts[bi], b=pts[(bi+1)%N], k=Math.cos(c.hd-Math.atan2(b.x-a.x,b.z-a.z)), fw=k>0.7?1:k<-0.7?-1:0; if (!fw) return false;
+    if (fw!==(S.dir||1) && this.owAt(cum[bi])) return false; const W=roadWAt(cum[bi]); this.xact.splice(this.xact.indexOf(c),1); Object.assign(c,{d:cum[bi], cd:fw, lat:-W/4, latT:-W/4, mode:'drive', stopT:0, lane:0, pr:null}); delete c.X; this.act.push(c); return true; },
+  xKill(c){ this.auOff(c); if (c.o&&c.o.parent) c.o.parent.remove(c.o); c.pick.busy=false; this.xact.splice(this.xact.indexOf(c),1); },
+  xStep(dt, active){ if (window.NO_XTR || !AMP.n || !scene){ if (this.xact.length) [...this.xact].forEach(c=>this.xKill(c)); return; }
+    const me0=posAt(S.dist);
+    if (active){ this.xT-=dt; if (this.xT<=0){ this.xT=2.5+Math.random()*3.5; let I=null, bd=230; for (const J of AMP.inst){ if (J.kind!=='k') continue; const d=Math.hypot(J.x-me0.x,J.z-me0.z); if (d<bd){ bd=d; I=J; } }
+      if (I && this.xact.length<3){ const n=ampNext(S.dist,S.dir||1,260), pax=n&&n.sl.I===I?n.sl.ax:-1; const cand=I.ap.filter(a=>a.ax!==pax && a.ni!=null);
+        const a=cand[Math.floor(Math.random()*cand.length)], free=this.pool.filter(p=>!p.busy && !p.police && !this.types[p.ti].slow);
+        if (a && free.length){ a._xp=a._xp||this.xPath(I,a); const X=a._xp; if (X){ const p0=this.xAt(X,0); if (Math.hypot(p0.x-me0.x,p0.z-me0.z)>45 && !this.xact.some(o=>o.X===X && o.s<14)){ const pick=free[Math.floor(Math.random()*free.length)];
+          const c={...pick, pick, X, s:0, v:pick.vU*0.85, lat:-X.w/4, cd:1, d:0, mode:'drive'}; c.o=this.make(c); if (c.o){ pick.busy=true; scene.add(c.o); this.xact.push(c); } } } } } } }
+    for (const c of [...this.xact]){ const X=c.X, T=this.types[c.ti]; let vt=c.vU*0.9; if (c.lights){ const on=ATMO.dark(); if (c.lights.visible!==on) c.lights.visible=on; }
+      const dd=X.sStop-c.s; if (dd>-0.6 && dd<110 && ampMustStop({dd, sl:X.sl||(X.sl={I:X.I, ax:X.ax})}, c.v, c)){ const rem=dd-(T.len*0.5+1.3); vt=Math.min(vt, rem<=0.3?0:Math.sqrt(6*rem)); }
+      for (const o of this.xact){ if (o===c || o.X!==X || o.s<=c.s) continue; const gp=o.s-c.s-(this.types[o.ti].len+T.len)*0.5; vt=Math.min(vt, gp<2.3?0:Math.max(0,o.v+(gp-2.3-c.v*0.8)*0.5)); }
+      const q=this.xAt(X,c.s), dx=me0.x-q.x, dz=me0.z-q.z, al=dx*q.tx+dz*q.tz, la=Math.abs(-dx*q.tz+dz*q.tx); if (al>0 && al<T.len*0.5+12 && la<2.6) vt=Math.min(vt, al<T.len*0.5+3?0:2);   /* nie in den Fahrer */
+      c.v+=Math.sign(vt-c.v)*Math.min(Math.abs(vt-c.v),(vt>c.v?2.2:6)*dt); c.s+=c.v*dt; if (c.s>X.L-1){ if (!this.xHand(c)) this.xKill(c); continue; } if (Math.hypot(q.x-me0.x,q.z-me0.z)>600){ this.xKill(c); continue; }
+      const p=this.xAt(X,c.s), rx=-p.tz, rz=p.tx, off=X.w/4; c.o.position.set(p.x+rx*off, p.y+0.06, p.z+rz*off); c.hd=Math.atan2(p.tx,p.tz); c.o.rotation.set(0,c.hd,0);
+      if (c.wh) c.wh.forEach(w=>{ w.a+=w.s*c.v*dt/w.r; w.pv.rotation.x=w.a; }); } },
   rel(d){ const s=S.dir||1; let r=(d-S.dist)%L; if (r>L/2) r-=L; if (r<-L/2) r+=L; return r*s; },   /* >0: vor dem Fahrer (in seiner Fahrtrichtung) */
   town(x,z){ try{ return typeof gnInner==='function' && GN.res ? gnInner(x,z) : false; }catch(e){ return false; } },
   klass(x,z){ try{ const D=NET&&NET.graph?gnData():null; if (!D) return 2; const n=gnNear(x,z,25); return n.k>=0?(D.edges[n.k].c||3):3; }catch(e){ return 3; } },
@@ -8333,12 +8471,14 @@ const TRAFFIC={ on:true, pool:[], act:[], pk:null, rLane:-0.3, rLaneT:-0.3, acc:
     if (kind<0.5){ d=S.dist+s*(650+Math.random()*450); cd=-s; }                     /* Gegenverkehr */
     else if (kind<0.82){ d=S.dist-s*(230+Math.random()*200); cd=s; }               /* kommt von hinten und überholt */
     else { d=S.dist+s*(500+Math.random()*400); cd=s; }                               /* langsamer vorn (Traktor) oder parkt kurz am Rand */
+    let noPark=false; if (!window.OLD_OWCARS && cd===-s && !this.owFree(S.dist-s*80, d)){ d=S.dist+s*(450+Math.random()*450); cd=s; kind=0.9; noPark=true; }   /* Einbahnstraße: kein Gegenverkehr, stattdessen vorausfahrend */
     if (L<2600 && Math.abs(d-S.dist)>L/2-80) return;
     const p=posAt(d), tw=this.town(p.x,p.z); v=T.slow?pick.vS:(tw?pick.vU:pick.vR);
     const W=roadWAt(d); if (W<3.6 && !T.slow) return;   /* Feldweg: keine Autos */
-    const stop=!T.slow && kind>=0.82 && Math.random()<0.5;
+    const stop=!T.slow && kind>=0.82 && Math.random()<0.5 && !noPark && (window.OLD_OWCARS || !this.owAt(d));
     const c={...pick, pick, d, cd, v:stop?0:v*0.9, lat:-W/4, latT:-W/4, mode:stop?'stop':'drive', stopT:stop?25+Math.random()*40:0, o:null};
     if (stop) c.lat=c.latT=-(W/2+0.4);   /* parkt halb neben der Fahrbahn */
+    { const oE=window.OLD_OWCARS?null:this.owAt(d); if (oE && (oE.lanes||1)>=2 && !stop && W>=6 && Math.random()<0.45){ c.lane=1; c.lat=c.latT=W/4; } }
     c.o=this.make(c); if (!c.o) return; pick.busy=true; scene.add(c.o); this.act.push(c); },
   kill(c){ this.auOff(c); if (c.police && c.mode!=='drive') this.polEnd(); if (c.o&&c.o.parent) c.o.parent.remove(c.o); c.pick.busy=false; this.act.splice(this.act.indexOf(c),1); },
   remap(){ /* neue Strecke nach Abbiegen/Wenden: Autos auf die neue Linie umrechnen, sonst ausblenden */
@@ -8356,12 +8496,13 @@ const TRAFFIC={ on:true, pool:[], act:[], pk:null, rLane:-0.3, rLaneT:-0.3, acc:
     for (const c of [...this.act]){ const T=this.types[c.ti], r=this.rel(c.d), same=c.cd===s, W=roadWAt(c.d), half=W/2;
       if (onW || (NET && NET.graph && offR(gEdgeAt(c.d)))){ try{ this.kill(c); }catch(e){} continue; }
       if ((r<-450 || r>1700 || (L<2600 && Math.abs(r)>L/2-40)) && !(c.police && c.mode!=='drive' && Math.abs(r)<600)){ this.kill(c); continue; }
+      if (!window.OLD_OWCARS && NET && NET.graph){ const oE=this.owAt(c.d); if (!same && oE && !(c.police && c.mode!=='drive')){ this.kill(c); continue; } if (c.lane && !(oE && (oE.lanes||1)>=2)){ c.lane=0; if (c.mode==='drive') c.latT=this.bLat(c,W); } }
       const p=posAt(c.d), tw=this.town(p.x,p.z); let vt=T.slow?c.vS:(tw?c.vU:c.vR);
       if (c.lights){ const on=ATMO.dark(); if (c.lights.visible!==on) c.lights.visible=on; }
       /* Kurven: Querbeschleunigung höchstens ca. 2,8 m/s² (Sicht 25 m voraus) */
       const h0=headingAt(c.d), h1=headingAt(c.d+c.cd*25); let dh=Math.abs(Math.atan2(Math.sin(h1-h0),Math.cos(h1-h0))); if (dh>0.02) vt=Math.min(vt, Math.sqrt(2.8*25/dh));
       if (W<5) vt*=0.8; vt=Math.max(vt, 4);
-      if (c.mode==='stop'){ c.stopT-=active?dt:0; vt=0; if (c.stopT<=0 && Math.abs(r)>60){ c.mode='drive'; c.latT=-W/4; } }
+      if (c.mode==='stop'){ c.stopT-=active?dt:0; vt=0; if (c.stopT<=0 && Math.abs(r)>60){ c.mode='drive'; c.latT=this.bLat(c,W); } }
       /* 0.10.1 Polizei (Hicore): innerorts genau 50. Überholt man sie im Ort schneller als 50: Blaulicht, Martinshorn, überholen, ausbremsen, Belehrung, weiterfahren */
       const PM=c.police && c.mode!=='drive' && c.mode!=='pass';
       if (c.police){ const ah=same?-r:r; if (c.mode==='drive' && tw) vt=50/3.6;
@@ -8373,12 +8514,14 @@ const TRAFFIC={ on:true, pool:[], act:[], pk:null, rLane:-0.3, rLaneT:-0.3, acc:
         else if (c.mode==='leave'){ vt=c.chT<2.5?0:(tw?50/3.6:c.vR); if (c.chT>2.5) c.latT=(same&&ah>-14)?Math.max(0.9,Math.min(W/4+0.3,half-0.9)):-W/4; if (c.chT>1.5){ this.hold=0; } if (c.chT>7){ c.blueOn=false; c.mode='drive'; this.polBusy=0; } }
         if (c.fl){ if (c.flash){ c.flashT+=dt; const on=(c.flashT<0.18)||(c.flashT>0.36&&c.flashT<0.54); c.fl.forEach(m=>m.visible=on); if (c.flashT>0.6){ c.flash=0; c.fl.forEach(m=>m.visible=false); } } }
         if (c.blue){ const ph=(performance.now()/85|0)%8; c.blue[0].visible=!!c.blueOn&&(ph===0||ph===2); c.blue[1].visible=!!c.blueOn&&(ph===4||ph===6); } }
+      /* 0.45.0: Ampel. Bei Rot (und Gelb, wenn bequem möglich) vor der Haltelinie halten; dahinter stauen sich die anderen über den Abstand. Alt: window.OLD_AMPCAR */
+      c.ampW=null; if (!window.OLD_AMPCAR && AMP.n && c.mode!=='stop' && !PM){ const n=ampNext(c.d, c.cd, 110); if (n && ampMustStop(n, c.v, c)){ c.ampW=n.dd; const rem=n.dd-(T.len*0.5+1.3); vt=Math.min(vt, rem<=0.3?0:Math.sqrt(2*3.0*rem)); if (c.mode==='pass' && c.lat<0.6){ c.mode='drive'; c.latT=this.bLat(c,W); } } }
       /* Fahrer als Hindernis: gleiche Richtung, Fahrer vor dem Auto */
       const ahead=same? -r : r;     /* >0: Fahrer liegt vor dem Auto */
       /* 0.10.16 (Hicore: Autos rollten langsam auf und über den Fahrer): Abstand wird jetzt immer geregelt, nicht nur solange das Auto schneller ist;
          an engen/kurvigen Anstiegen überholen sie, sobald es geht (wartet ein Auto schon länger, reicht weniger Platz) */
       if (same && c.mode!=='stop' && !PM){
-        if (ahead>0 && ahead<90){ c.wait=(c.wait||0)+(c.v<rv+1.5&&ahead<40?dt:0); const slow=rv<6, pat=c.wait>12;
+        if (ahead>0 && ahead<90 && !(c.lane && c.lat>0.6)){ c.wait=(c.wait||0)+(c.v<rv+1.5&&ahead<40?dt:0); const slow=rv<6, pat=c.wait>12;
           /* 0.11.8 (Hicore: Überholer und Gegenverkehr fuhren ineinander): Sichtweite nach Zeitbedarf. Überholzeit = (Abstand + Wiedereinscheren) / Geschwindigkeitsüberschuss,
              in der Zeit kommt der Gegenverkehr mit seiner Geschwindigkeit näher; dazu 70 m Reserve */
           const vP=Math.max(rv+5, Math.min(vt, slow?Math.max(rv+5,8):vt)), tP=(ahead+16)/Math.max(2, vP-rv);
@@ -8387,24 +8530,25 @@ const TRAFFIC={ on:true, pool:[], act:[], pk:null, rLane:-0.3, rLaneT:-0.3, acc:
           /* schon beim Überholen, aber Gegenverkehr kommt zu nah: noch hinter dem Fahrer -> abbrechen und wieder einscheren; schon daneben -> zügig vorbei */
           if (c.mode==='pass'){ let gO=1e9, vO=0; for (const o of this.act){ if (o===c || o.cd===c.cd) continue; const dw=((((o.d-c.d)*c.cd)%L)+L)%L; if (dw<gO){ gO=dw; vO=o.v; } }
             if (gO<1e8){ const tRest=(ahead+14)/Math.max(2, c.v-rv), tMeet=gO/Math.max(3, c.v+vO);
-              if (tMeet<tRest+2.5){ if (ahead>4){ c.mode='drive'; c.latT=-W/4; c.wait=Math.max(c.wait||0, 6); c.abort=4; } else { c.boost=1; } } } }
+              if (tMeet<tRest+2.5){ if (ahead>4){ c.mode='drive'; c.latT=this.bLat(c,W); c.wait=Math.max(c.wait||0, 6); c.abort=4; } else { c.boost=1; } } } }
           if (c.abort>0){ c.abort-=dt; free=false; }
           const hA=headingAt(c.d+c.cd*(ahead+(slow?35:60))); if (Math.abs(Math.atan2(Math.sin(hA-h0),Math.cos(hA-h0)))>(slow?(pat?0.9:0.7):0.45)) free=false;
           if (W<(slow?3.3:4.4)) free=false;
+          if (c.ampW!=null && c.ampW<ahead+80) free=false;   /* 0.45.0: vor roter Ampel nicht überholen */
           if (c.mode==='pass' || (free && ahead<45 && c.v>=rv-0.5)){ c.mode='pass'; c.latT=Math.max(0.9, Math.min(W/4+0.3, half-0.9)); vt=Math.min(vt, slow?Math.max(rv+5,8):vt); if (c.boost) vt=Math.max(vt, rv+9); }
           if (!(c.mode==='pass' && c.lat>0.6)){ const g0=T.len*0.5+7, gMin=T.len*0.5+1.8;
             vt=Math.min(vt, Math.max(0, rv+(ahead-g0)*0.35)); if (ahead<gMin) vt=0; }
         }
-        if (c.mode==='pass' && ahead<-12){ c.mode='drive'; c.latT=-W/4; c.wait=0; c.boost=0; }
+        if (c.mode==='pass' && ahead<-12){ c.mode='drive'; c.latT=this.bLat(c,W); c.wait=0; c.boost=0; }
       }
       /* Gegenverkehr: steht der Fahrer auf seiner Spur (beim Überholen), bremst er */
       if (!same && ahead>0 && ahead<70 && this.rLane>0.4) vt=Math.min(vt, ahead<35?0:3);
       /* Gegenverkehr wartet, wenn ein Fahrzeug auf seiner Spur überholt */
       /* 0.11.8: früher und weicher bremsen (auch schon, wenn der Überholer gerade ausschert), bis zum Stillstand rechts am Rand */
       for (const o of this.act){ if (o===c || o.cd===c.cd || (o.lat<0.3 && !(o.mode==='pass' && o.latT>0.3))) continue; const dd=((o.d-c.d)*c.cd%L+L)%L; if (dd<200){ vt=Math.min(vt, dd<55?0:Math.max(0,(dd-55)*0.22)); c.latT=-Math.max(W/4, half-1.1); c.yield=2; } }
-      if (c.yield>0 && !same){ c.yield-=dt; if (c.yield<=0) c.latT=-W/4; }
+      if (c.yield>0 && !same){ c.yield-=dt; if (c.yield<=0) c.latT=this.bLat(c,W); }
       /* Abstand zu anderen Fahrzeugen derselben Richtung */
-      for (const o of this.act){ if (o===c || o.cd!==c.cd) continue; const dd=((o.d-c.d)*c.cd%L+L)%L; if (dd>0 && dd<35 && Math.abs(o.lat-c.lat)<1.6){ vt=Math.min(vt, dd<12?0:o.v); } }
+      for (const o of this.act){ if (o===c || o.cd!==c.cd) continue; const dd=((o.d-c.d)*c.cd%L+L)%L; if (dd>0 && dd<(window.OLD_CARGAP?35:70) && Math.abs(o.lat-c.lat)<1.6){ if (window.OLD_CARGAP) vt=Math.min(vt, dd<12?0:o.v); else { const gp=dd-(this.types[o.ti].len+T.len)*0.5; vt=Math.min(vt, gp<2.3?0:Math.max(0, o.v+(gp-2.3-c.v*0.8)*0.5)); } }   /* 0.45.0: Stau mit ca. 2,5 m Lücke statt 12 m (Alt: OLD_CARGAP) */ }
       const a=vt>c.v?2.2:6; c.v+=Math.sign(vt-c.v)*Math.min(Math.abs(vt-c.v),a*dt);
       c.d+=c.cd*c.v*dt;
       if (window.OLD_CARDYN) c.lat+=Math.sign(c.latT-c.lat)*Math.min(Math.abs(c.latT-c.lat),(c.mode==='pass'?1.4:1.0)*dt);
@@ -8420,11 +8564,12 @@ const TRAFFIC={ on:true, pool:[], act:[], pk:null, rLane:-0.3, rLaneT:-0.3, acc:
       if (same && c.mode!=='stop' && !c.police && c.v>2 && c.pr!=null && c.pr>0 && r<=0 && !(this.hornCd>0)){ const tw2=this.town(p.x,p.z); if (Math.random()<(tw2?0.12:0.45)){ this.hornCd=tw2?150:60; const k=T.slow||T.m==='veh_van'?0.8:1; setTimeout(()=>this.horn(k, Math.random()<0.5), 300+Math.random()*1200); } }
       c.pr=r;
       const dist=Math.abs(r); if (dist<70) near++;
-      if (same && r>-(T.len+3) && r<26 && (c.v<rv-0.3 || c.mode==='stop') && c.lat<0 && !(c.police && /block|talk|leave/.test(c.mode))) pass=true;
+      if (same && r>-(T.len+3) && r<26 && (c.v<rv-0.3 || c.mode==='stop') && c.lat<0 && c.ampW==null && !(c.police && /block|talk|leave/.test(c.mode))) pass=true;
       /* Windschatten: dicht hinter einem Fahrzeug gleicher Richtung */
       if (same && r>T.len*0.5+0.8 && r<T.len*0.5+16 && Math.abs(c.lat-this.rLane)<1.4 && c.v>3) drf=Math.min(drf, 0.45+(r-T.len*0.5)*0.03*(T.slow||T.m==='veh_van'?0.8:1));
       const vol=(T.slow?1.3:1)*Math.min(1,c.v/12+0.15)/(1+(dist/14)*(dist/14)); if (vol>snd){ snd=vol; sndV=c.v*(c.cd===s?1:-1)*(r>0?-1:1); }
     }
+    try{ this.xStep(dt, active && !onW); }catch(e){ if (!this._xe){ this._xe=1; console.warn('querverkehr',e); } }
     /* Ziel-Spur des Fahrers */
     this.rLaneT = pass ? Math.min(W0/4, W0/2-0.9) : W0<3.4 ? -Math.max(0, Math.min(0.3, W0/2-0.6)) : -Math.max(0.3, W0/2-(WORLD&&WORLD.id==='dolo'&&!window.OLD_RLANE?1.0:0.5));   /* 0.25.9 Dolomiten: 1 m vom Fahrbahnrand, in Kurven sonst auf dem Pflasterstreifen */   /* 0.15.0: schmale Wege mittig */   /* Hicore: rechts fahren, ca. 50 cm vom Fahrbahnrand */
     this.rLane += Math.sign(this.rLaneT-this.rLane)*Math.min(Math.abs(this.rLaneT-this.rLane), 0.9*dt);
@@ -9554,6 +9699,7 @@ const LEAD={ cur:{}, t:0, first:true,
     try{ if (me.glb){ const mj=this.jerseyFor('me',$('jersey').value); if (me.jer!==mj) applyJersey(mj); } }catch(e){}
     try{ for (const [k,q] of MP.peers){ if (q.r && q.r.glb){ const pj=this.jerseyFor(k,q.j); if (q.r.jer!==pj) applyJersey(pj,q.r); } } }catch(e){} } };
 showJerseyThumb();
+$('ampHalt').checked = store.get('ampHalt', true)!==false; $('ampHalt').onchange=()=>{ store.set('ampHalt',$('ampHalt').checked); AMP.on=$('ampHalt').checked; };
 $('unlockAll').checked = store.get('unlockAll', false); $('zgBad').checked = store.get('zgBad', true)!==false; $('zgBad').onchange=()=>{ store.set('zgBad',$('zgBad').checked); ZO.bathOn=$('zgBad').checked; ZO.cells.forEach(c=>{ c.rebuild=true; }); };
 $('zgFkk').checked = store.get('zgFkk', true)!==false; $('zgFkk').onchange=()=>{ store.set('zgFkk',$('zgFkk').checked); ZO.fkkOn=$('zgFkk').checked && !window.NO_FKK; const miss=ZO.fkkOn?ZO_FKK.filter(n=>!PROP_LIB[n]):[]; const go=()=>ZO.cells.forEach(c=>{ c.rebuild=true; }); if (miss.length) loadProps(miss).then(go).catch(e=>console.warn('fkk',e)); else go(); };
 $('unlockAll').onchange = ()=>{ store.set('unlockAll',$('unlockAll').checked); renderWorlds(); };
@@ -9607,7 +9753,7 @@ function worldStats(def){
   return {km:len/1000, up:Math.round(up)};
 }
 function renderWorlds(){
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.44.0 Beta · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.45.0 Beta · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`;
   const box=$('worlds'); box.innerHTML='';
   if (!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) selWorld='insel';
   WORLDS.forEach(def=>{ if (!wVis(def)) return;
@@ -9886,7 +10032,7 @@ $('bImg').onclick=downloadImage;
 $('bBack').onclick=()=>{ $('summary').style.display='none'; $('menu').style.display='flex'; renderWorlds(); };
 $('bCam').onclick=()=>{ camMode=(camMode+1)%3; window.orbitReset&&orbitReset(); };
 /* 0.3.2: Wenden wie in anderen Radspielen: Richtung umkehren, dabei kurz abbremsen; Kamera schwenkt weich mit */
-function turnAround(){ if (!S.running || S.ut) return; S.ut={t:0, D:3.2, d0:S.dist, od:S.dir||1}; S.dir=-(S.dir||1); meP.dir=S.dir; meP.v=Math.min(meP.v,5); try{ SEG.prev=null; SEG.act.length=0; }catch(e){} toast(S.dir<0?'↩ Gewendet: Gegenrichtung':'↩ Gewendet: normale Richtung'); }
+function turnAround(){ if (!S.running || S.ut) return; if (!window.OLD_OWTURN && NET && NET.graph){ try{ const E=gEdgeAt(((S.dist%L)+L)%L); if (E && E.ow){ toast('⛔ Einbahnstraße: hier nicht wenden'); return; } }catch(e){} }   /* 0.45.0 */ S.ut={t:0, D:3.2, d0:S.dist, od:S.dir||1}; S.dir=-(S.dir||1); meP.dir=S.dir; meP.v=Math.min(meP.v,5); try{ SEG.prev=null; SEG.act.length=0; }catch(e){} toast(S.dir<0?'↩ Gewendet: Gegenrichtung':'↩ Gewendet: normale Richtung'); }
 $('bTurn').onclick=turnAround; addEventListener('keydown',e=>{ if ((e.key==='u'||e.key==='U') && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) turnAround(); });
 $('bErg').onclick=()=>{ S.erg=!S.erg; $('bErg').classList.toggle('on',S.erg); $('ergbox').style.display=S.erg?'flex':'none';
   if (S.erg){ sendErg(+$('ergW').value); toast('ERG: Trainer hält '+$('ergW').value+' W'); } else { trainer.lastGradeSent=null; trainer.lastSentAt=0; toast('Zurück zur Steigungssimulation'); }
@@ -10391,7 +10537,7 @@ const HUDT={t:0, r:0, v:{}, gc:null}; function hudT(id,v){ v=String(v); if (HUDT
 const FCAP={cap:false, probe:false, ld:0, n:0, t0:0, next:0, off:/[?&]fps=60/.test(location.search)};
 function frame(now, wd){
   if (!wd){ if (now===GFXR.lastNow){ GFXR.dup=(GFXR.dup||0)+1; return; } GFXR.lastNow=now; GFXR.fN=(GFXR.fN||0)+1; requestAnimationFrame(frame); GFXR.lastF=performance.now(); }   /* gleicher Zeitstempel = zweite Kette (nach Anstoß durch den Wächter) endet hier */   /* wd: Aufruf durch den Wächter, wenn die Bildschleife steht (Logik läuft weiter) */
-  if (SIGS.ph.length) zgSignalsTick(now);
+  if (SIGS.ph.length) zgSignalsTick(now); if (AMP.lamps) ampTick();
   if (!builtWorld || window.LOADING){ last=now; return; }   /* WebGPU: während des Ladens nicht zeichnen, Shader werden parallel vorbereitet */
   /* Gleichmäßiger Bildtakt: schafft das Gerät keine ~55 Bilder/s, wird fest auf 30 begrenzt (jedes 2. Bild). 40-50 fps mit wechselnden Abständen ruckeln sichtbar, 30 gleichmäßige nicht. ?fps=60 schaltet das ab. */
   { const F=FCAP; if (F.cap && now-F.ld < 1000/30-6) return; const fiv=F.ld?now-F.ld:0; F.ld=now; F.n++; if (fiv>(F.mx||0)) F.mx=fiv; if (!F.t0) F.t0=now;
@@ -10429,6 +10575,7 @@ function frame(now, wd){
     try{ stairStep(dt); }catch(e){ if (!STAIR._e){ STAIR._e=1; console.warn('treppe',e); } }   /* 0.9.5: vor engen Kurven/Abbiegungen von selbst bremsen */
     if (S.ut){ meP.v=Math.min(meP.v,5); S.ut.t+=dt; if (S.ut.t>=S.ut.D){ S.ut=null; if (NET && NET.graph && (S.dir||1)<0) try{ gReverse(); }catch(e){ console.warn('wenden',e); } } }
     if (TRAFFIC.hold) meP.v=Math.max(0, meP.v-(TRAFFIC.hold>1?6:2.6)*dt);
+    try{ ampRider(dt); }catch(e){ if (!AMP._e){ AMP._e=1; console.warn('ampel fahrer',e); } }   /* 0.45.0: rote Ampel */
     if (ZSB.hold || ZSB.holdS) meP.v=Math.max(0, meP.v-3.2*dt);   /* Schmalspurbahn hat Vorrang am Bahnübergang */   /* Polizei bremst den Fahrer aus */
     S.speed = meP.v; if (!S.ut) S.dist += (S.dir||1)*meP.v*dt; S.odo = (S.odo||0) + meP.v*dt; S.time += dt; S.energy += S.power*dt;
     if (S.dist<0) S.dist+=L;
@@ -10439,7 +10586,7 @@ function frame(now, wd){
     recordSample(dt);
     SEG.step(dt); try{ LEAD.step(dt); }catch(e){}
 
-    withMain(()=>{ for (const b of bots){ const wv = b.watts*(1+0.06*Math.sin(now/7000+b.watts)); b.st=b.st||{v:6,m:75,draft:1}; stepPhysics(b.st, wv, b.d, dt); b.d+=b.st.v*dt; b.cad=85+Math.sin(now/3000+b.watts)*5; } });
+    withMain(()=>{ for (const b of bots){ const wv = b.watts*(1+0.06*Math.sin(now/7000+b.watts)); b.st=b.st||{v:6,m:75,draft:1}; stepPhysics(b.st, wv, b.d, dt); try{ if (AMP.n){ const n=ampNext(b.d,1,90); if (n && ampMustStop(n,b.st.v,b)){ const rr=n.dd-1.3, vm=rr<=0?0:Math.sqrt(5.2*rr); if (b.st.v>vm) b.st.v=Math.max(vm,b.st.v-5.5*dt); if (rr<=0.05) b.st.v=0; } } }catch(e){} b.d+=b.st.v*dt; b.cad=85+Math.sin(now/3000+b.watts)*5; } });
   }
 
   S.brk=false; if (!active && S.running && S.paused && meP.v>0.05 && !S.ut){ const a=3+meP.v*0.5; meP.v=Math.max(0,meP.v-a*dt); S.speed=meP.v; S.dist+=(S.dir||1)*meP.v*dt; if (S.dist<0) S.dist+=L; try{ netStep(); }catch(e){} S.brk=meP.v>0.05; } else if (!active && S.paused){ S.speed=0; }   /* 0.9.5: Bremsweg bei Pause */
