@@ -1,5 +1,13 @@
 # Hicore Ride: Archiv
 
+**0.50.0 Ottokarplatz** (Vorlagen `/mnt/project-files/ottokarplatz/` IMG_3139–3148, nur Anschauung; Grundrisse OSM-API in der Sandbox)
+- **Schauburg** Ottokarplatz 17 (180869348): Saalbau mit Lisenen, zweistufigem Walmdach und Obergaden-Fensterband, Schornsteine, Schauseite Ost mit Schildband (ohne Schrift), hohem Mittelfenster, Eingang mit Vordach; niedriger Südanbau.
+- **Hotel Schwarzer Bär** (242015090, building=hotel): creme, 3 Geschosse, graues Walmdach mit 6+3 Gauben, Blumenkästen, rote Fahnen, Bärenfigur (Silhouette), Rundbogeneingang mit Vordach; Front West zur Kreuzung.
+- **Eckhaus Ottokarplatz 10 / Friedensstraße 1** (242015107, 479962321): zwei Rahmen `ott10` (Front Nordwest) und `ott10b` (Front Friedensstraße), 4 Geschosse, Läden, achteckiger Eckturm mit 8,5-m-Spitzhelm und Kreuz, Zwerchgiebel mit Spitzen, Erker mit Balkonen.
+- **Ottokarplatz 19** (301089878, gelb, Laden, Walmdach mit Gauben), **Ottokarplatz 21** (245036460, langer gelber Bau, Satteldach, Gaubenreihen, 3 Treppenhaus-Vorbauten West), **Reichenberger Straße 56** (318416068, hell, 4 Geschosse, zwei Ecktürmchen mit Spitzhelmen an der Ostseite, Balkone).
+- Kachel-Kästen weg über `ZG_NOBLD` (7 Schwerpunkte, auch in `tringbau.js`). Gruppe i = 2 Zeichenaufrufe. +17.400 Dreiecke (Ringbau 31 Gebäude, 166.600 Dreiecke), Bauzeit Ring 325 → 376 ms einmalig, keine Texturen. `tringbau`: keine Kachel-Kästen übrig, keine Fehler; `terr2`: none.
+- Ungeprüft am iPad: Optik/Lage, ob Turmhaus und Schauburg-Front stimmen (Schauseite angenommen nach Osten), FPS am Ottokarplatz.
+
 **0.44.0 Häuser wie am echten Ort** (Heiko 30.11. 21:58/22:00: Zittau Altbau/Gründerzeit, keine Umgebinde in Zittau; Haustypen nach Quellen statt Zufall)
 - Werkzeug `werkzeuge/haus_quellen.py ROHDATEN` (Rohdaten `zg2/haus_quellen.tar.xz` entpacken; `ZAEHLEN=1` nur Statistik; idempotent; **nach kacheln.py/osm_gebaeude.py erneut ausführen**). Schreibt in den Gebäudeblock der Kacheln: `k` Bit 0–3 Klasse, 4–8 Haustyp (`HCODE`), 9–11 Dach (1 flach, 2 Sattel, 3 Walm, 4 Krüppelwalm→Walm, 5 Pult, 6 Zelt, 7 Misch), 12–14 Baujahrklasse; bei Dach>0 ist `h` gepackt (Bit 0–9 Firsthöhe dm, 10–15 Traufhöhe 0,5 m). Holen der Rohdaten (Sandbox): `werkzeuge/haus_quellen_sandbox/LIESMICH.md`.
 - Quellen (alle offen, kommerziell erlaubt, im Spiel unter Datenquellen und in `docs/DATENQUELLEN.md`): LoD2 Sachsen (GeoSN, dl-de/by-2-0, 102 CityGML-Kacheln, 61.341 Gebäudeteile), Zensus 2022 100-m-Gitter Baujahr + Gebäudetyp (dl-de/by-2-0), Kulturdenkmale über Wikidata (CC0; Sachsen 5.258 Objekte, 4.376 liegen in einem Spiel-Grundriss), RÚIAN Tschechien (ČÚZK, CC BY 4.0; Geschosse, Nutzung, Baujahr, Holzbauweise; 32 Gemeinden, 36.389 Objekte).
