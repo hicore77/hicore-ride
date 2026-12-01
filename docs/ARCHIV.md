@@ -1,5 +1,7 @@
 # Hicore Ride: Archiv
 
+**0.50.1 Treppe Polizeirevier auf der Fahrbahn** (Heiko 01.12. 19:50, Screenshot): Die Freitreppe wurde so lang wie der Hang hoch ist (Gebäude steht auf dem höchsten Geländepunkt, 28 Stufen à 32 cm = 9 m bis auf den Theaterring). Neu `stair(F,S,t0,t1,yTop,dMax,col)`: Fuß auf dem Gelände vor der Treppe, Tiefe höchstens `dMax` (Polizei 3,6 m). Polizei am Hang 1,45 m tiefer gesetzt (hinten im Gelände statt 2,9 m Sockel vorn), Westflügel auf gleicher Höhe. Alt: `OLD_RBSTAIR`. Neuer Test `tests/tstrasse.js` prüft alle bodennahen Ecken aller Ring-Gebäude gegen die Fahrbahn (gnNear, Rand 0,5 m): vorher Polizei 4 m drin, Reichenberger Str. 56 2,5 m, Ottokarplatz 19 1,5 m; jetzt nur noch Rs 56 Nordostecke 0,6 m (OSM-Grundriss liegt dort an der Fahrbahn) und Ott 19 innerhalb des Randes.
+
 **0.50.0 Ottokarplatz** (Vorlagen `/mnt/project-files/ottokarplatz/` IMG_3139–3148, nur Anschauung; Grundrisse OSM-API in der Sandbox)
 - **Schauburg** Ottokarplatz 17 (180869348): Saalbau mit Lisenen, zweistufigem Walmdach und Obergaden-Fensterband, Schornsteine, Schauseite Ost mit Schildband (ohne Schrift), hohem Mittelfenster, Eingang mit Vordach; niedriger Südanbau.
 - **Hotel Schwarzer Bär** (242015090, building=hotel): creme, 3 Geschosse, graues Walmdach mit 6+3 Gauben, Blumenkästen, rote Fahnen, Bärenfigur (Silhouette), Rundbogeneingang mit Vordach; Front West zur Kreuzung.
