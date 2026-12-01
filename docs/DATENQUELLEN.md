@@ -48,3 +48,4 @@ Weitere geprüfte, freie Quellen für später (noch nicht genutzt): ambientCG (C
 ## Wo die Angaben im Spiel stehen
 
 Startmenü, Reiter „Welt“, unten „Datenquellen und Lizenzen“. Bei neuen Quellen dort und hier ergänzen.
+- Tankstellen (0.45.2): OpenStreetMap über Overture Maps 2026-11-18 (Orte gas_station, Tankstellendächer building=roof), ODbL. Darstellung ohne Markennamen und Logos.
