@@ -1,11 +1,11 @@
-// 0.45.1: Blitzer Töpferberg (ab 55 km/h, Fenster, Polizei), Trainingsmodus, Stadtverkehr-Kosten
+// 0.45.1/0.47.0: Blitzer Töpferberg 16 (ab 55 km/h, Fenster, Polizei), Trainingsmodus, Stadtverkehr-Kosten
 const {chromium}=require('playwright');
 (async()=>{ const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']});
  const ctx=await b.newContext({viewport:{width:640,height:360}}); await require("./serve")(ctx); const p=await ctx.newPage(); const errs=[]; p.on('pageerror',e=>errs.push('PE '+e.message)); p.on('console',m=>{ if (/blitz|polizei|verkehr/i.test(m.text())) console.log('C',m.text().slice(0,200)); });
  await p.goto('http://127.0.0.1:8765/index.html?gl=1'); await p.waitForFunction(()=>window.glbRiderReady,null,{timeout:800000});
  await p.evaluate(()=>{ selWorld='zittau'; buildWorld(WORLDS.find(w=>w.id==='zittau')); builtWorld='zittau'; $('bSim').click(); });
  await p.waitForFunction(()=>S.running,null,{timeout:300000}).catch(()=>{});
- const r=await p.evaluate(()=>{ window.requestAnimationFrame=()=>0; const out={on:BLITZ.on, x:Math.round(BLITZ.x), z:Math.round(BLITZ.z), hx:+(BLITZ.hx||0).toFixed(2), hz:+(BLITZ.hz||0).toFixed(2)};
+ const r=await p.evaluate(()=>{ window.requestAnimationFrame=()=>0; const out={on:BLITZ.on, x:Math.round(BLITZ.x), z:Math.round(BLITZ.z), hx:+(BLITZ.hx||0).toFixed(2), hz:+(BLITZ.hz||0).toFixed(2), sd:Math.round(BLITZ.sd||0), side:BLITZ.side, post:[+(BLITZ.px||0).toFixed(1),+(BLITZ.pz||0).toFixed(1)], best:+(BLITZ.best||0).toFixed(1), toHouse:+Math.hypot((BLITZ.px||0)-4407.1,(BLITZ.pz||0)+5447.4).toFixed(1), meshes:BLITZ.G?BLITZ.G.children.length:0};
    const D=gnRG(), A=gAdj(D);
    const ring=D.edges.find(E=>E.street==='Karl-Liebknecht-Ring' && E.ow), path=[]; let e=ring.k, from=ring.ow>0?ring.a:ring.b;
    for (let i=0;i<70;i++){ const E=D.edges[e], dir=E.a===from?0:1, to=dir?E.a:E.b; path.push({e,dir}); const nx=(A[to]||[]).filter(k=>k!==e && D.canGo(k,to)); if (!nx.length) break; nx.sort((x,y)=>((/Ring|Zirkus|Töpfer|Heine|Theater/.test(D.edges[y].street||'')?1:0)-(/Ring|Zirkus|Töpfer|Heine|Theater/.test(D.edges[x].street||'')?1:0))); e=nx[0]; from=to; }
