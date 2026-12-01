@@ -1,6 +1,6 @@
 # Hicore Ride: Übergabe (aktueller Stand)
 
-Stand: 01.12.2026. Online (main): **0.53.0** (Amtsgericht Lessingstraße 1). Davor 0.52.0 (Dresdner/Äußere Weberstraße: zwei Eckvillen, Eckhaus Ä. W. 70, gelbe Klinkerfabrik), 0.51.0 (Theodor-Körner-Allee), 0.50.1 (Treppe Polizeirevier endet vor der Straße), 0.50.0 (Ottokarplatz). Davor 0.49.0 (Stadtbad, Eckbau Milchstraße), 0.48.0 (Weberkirche, Sankt Jakob, Villen Dr.-Brinitzer-Straße, Fußgängerampel entschärft).
+Stand: 01.12.2026. Online (main): **0.54.0** (Kreuzungen als Asphaltfläche). Davor 0.53.0 (Amtsgericht Lessingstraße 1), 0.52.0 (Dresdner/Äußere Weberstraße: zwei Eckvillen, Eckhaus Ä. W. 70, gelbe Klinkerfabrik), 0.51.0 (Theodor-Körner-Allee), 0.50.1 (Treppe Polizeirevier endet vor der Straße), 0.50.0 (Ottokarplatz). Davor 0.49.0 (Stadtbad, Eckbau Milchstraße), 0.48.0 (Weberkirche, Sankt Jakob, Villen Dr.-Brinitzer-Straße, Fußgängerampel entschärft).
 Diese Datei ist bewusst kurz und enthält nur, was ein neuer Thread zum Weiterarbeiten braucht.
 Alles Ältere (Entscheidungsgeschichte, frühere Versionen, Hardware-Details, Asset-Herkunft) steht in **`docs/ARCHIV.md`**. Nur bei Bedarf gezielt darin suchen (`grep`), nicht ganz lesen.
 
@@ -109,9 +109,18 @@ rm -rf webgpu-spiel/data webgpu-spiel/props && cp -r quelle/gpu/data quelle/gpu/
 
 | Version | Inhalt |
 |---|---|
-| **0.53.0** | **Amtsgericht Lessingstraße 1 nach Heikos Foto (Turm mit Haube, Konsolbalkon, Ziergiebel, Mauer mit Zaun, Freitreppe mit Putto)** |
+| **0.54.0** | **Kreuzungen als zusammenhängende Asphaltfläche mit ausgerundeten Ecken, Nebenstraßen/Pflaster/Bankett enden am Rand, kleine Verkehrsdreiecke als Sperrfläche** |
+| 0.53.0 | **Amtsgericht Lessingstraße 1 nach Heikos Foto (Turm mit Haube, Konsolbalkon, Ziergiebel, Mauer mit Zaun, Freitreppe mit Putto)** |
 | 0.52.0 | **Dresdner/Äußere Weberstraße: Eckvilla Heinrich-Mann-Straße 5 (runder Eckerker, Atlant, Kuppel), Eckvilla 3a (Klinker, Eckturm mit Helm), Klinker-Eckhaus Äußere Weberstraße 70 mit Eckturm, gelbe Klinkerfabrik Äußere Weberstraße 87–91** |
-| 0.51.0 | **Theodor-Körner-Allee: Backsteinfabrik mit Staffelgiebel und Schornstein, Fraunhofer-Zentrum, Nr. 2a/2b (Rundbogenhaus, Flachbau), Sandsteinvilla Nr. 4** |
+
+**0.54.0 Kreuzungen als Asphaltfläche** (Heiko 01.12. ca. 21:10, 2 Spiel-Screenshots + 5 Apple-Karten-Luftbilder als Anschauung: Straßenbänder liefen ineinander/übereinander, Gras-/Pflasterzwickel, Pflasterstreifen quer über die andere Straße)
+- `jpBuild` (Block `/*JPALGO*/` in `src.html`, auch von `tests/jp_algo.js` geladen): je Netzknoten mit ≥3 Kanten (oder Knick >30°, nicht in Kreiseln) eine Fläche aus den Fahrbahnrändern der Arme; Ecke = Schnitt der Randlinien, ausgerundet (Bordradius 6 m ab 6 m Breite, sonst 4,5 m; Tangente höchstens 14 m), Rückzug je Arm höchstens 30 m bzw. 48 % der Kante. `JP.cut` = Rückzug je Kante/Ende.
+- `jpFaces`: umschlossene Flächen zwischen Netzkanten; Sperrfläche (weiße 45°-Schraffur, `jpTexture('sperr')`), wenn < 400 m² oder mittlere Breite (2A/Umfang) < 6 m, kein OSM-Baum (`ZGTREES`) darin, keine Kreisel-Insel. 15 Stück, z. B. Theaterring/Goethestraße; das große Dreieck am Klienebergerplatz (1.100 m², Breite 10 m) bleibt Wiese.
+- Querstraßen (`XR`) enden 0,5 m in der Fläche (`jpTrim`), letzte 3 m flach; Hauptband läuft durch, ist in Flächen ohne Markierung (plain). Fläche 2 cm unter den Bändern, polygonOffset nach hinten. Höhe fein (2,5-m-Zellen, `jpH`): nie über der Hauptstrecke (deren Höhe ist geglättet und lag bis 34 cm tiefer als das Netz); liegt die Hauptstrecke am Knoten tiefer, sinkt die Fläche und Querstraßen laufen auf 12 m darauf zu (`JP.dy`, max. 6 cm).
+- Gelände (`terrainH` → `jpCapH`, 15 cm unter der Fläche, 4 m weicher Rand), Bankett/Böschung des Hauptkorridors, Grasstreifen der Querstraßen, Pflaster-/Splittstreifen, Gras, Hecken/Zäune weichen der Fläche; Pflasterrütteln nicht auf Flächen.
+- Kosten: 179 Kreuzungsflächen + 15 Sperrflächen, Rechenzeit 40–65 ms einmalig beim Bauen, 2 Netze statt 1 (alter runder Fleck entfällt) = +1 Zeichenaufruf, ca. 18.000 + 1.900 Dreiecke (vorher 3.600 im Fleck), Texturen 2× 512×1024 (Canvas, ca. 5,6 MB GPU mit Mipmaps). Alt: `window.OLD_JPATCH` (alles wie vorher), `OLD_JPFINE` (grobe Dreiecke).
+- Prüfen: `node tjp.js` (Anzahl, Gelände nie über der Fläche, Fläche nie über dem Hauptband, Netzfläche = Polygonfläche, `OUT=…` Lageplan), `node tjpdump.js` + `node tjpplan.js` + `python3 ../werkzeuge/jp_bild.py plan.json bild.png 90 1500 [gameplan.json]` (Draufsicht alt/neu). tjun 33 (Basis), tamp/tow/terr2 ohne Fehler.
+- Ungeprüft am iPad: Optik (Lippen zwischen Band und Fläche?, Texturrichtung, Schraffur), FPS. Nicht im Spielnetz: Töpferberg/Bahnhofstraße und Ottokarplatz-Nebenstraßen (Straßen fehlen im Netz). Noch nicht: Verkehrsinseln mit Bord, Abbiegepfeile/Haltelinien aus OSM je Spur, Schraffur an Fahrbahnteilern.
 
 **0.53.0 Amtsgericht Lessingstraße 1** (Heiko 01.12. ca. 21:00, Foto `/mnt/project-files/ring2/9bb66182-IMG_3169.png`, nur Anschauung; Apple Karten beschriftet es mit „Theaterring 5“, laut OSM sind das aber zwei Gebäude: Amtsgericht 53060149 building=civic, Theaterring 5 = Christian-Weise-Gymnasium 49365901, ca. 110 m entfernt; das Gymnasium-Modell aus 0.47.0 bleibt)
 - Rahmen `amtsgericht` (u nach Norden, v nach Osten): Südkopf S, Gelenk J, langer Nordflügel N an der Ostseite (OSM-L-Form). Beiger Putz, Sandsteinsockel 2,2 m mit Souterrainfenstern, 3 Geschosse, Eckpilaster, rotes Walmdach mit Gauben, Konsolbalkon mit Eisengitter im 2. OG Südseite, Turm mit Schieferhaube und Laterne über der einspringenden Ecke, geschweifter Ziergiebel mit Vasen, Giebelrisalit am Nordflügel, Eingang West mit Freitreppe (3 m), Pfeiler mit Putto, Bruchsteinmauer mit Zaunfeldern 3,2 m vor der Südseite, zwei Fahnenmasten.
@@ -124,13 +133,6 @@ rm -rf webgpu-spiel/data webgpu-spiel/props && cp -r quelle/gpu/data quelle/gpu/
 - **Gelbe Klinkerfabrik Äußere Weberstraße 87–91** (97877592, `fab2` + `fab2_h`, ohne Werbung/Fahnen): Längsbau 99 m, 5 Geschosse, 30 Achsen, rote Bänder, Rundbögen EG, Treppenhaus mit Giebel West, Abluftrohr; Hallen über den restlichen OSM-Grundriss mit Shed-Oberlichtern.
 - Kachel-Kästen weg über `ZG_NOBLD` (4 Schwerpunkte). Gruppe k = 2 Zeichenaufrufe. +33.300 Dreiecke (Ringbau 43 Gebäude, 222.900 Dreiecke), Bauzeit Ring 391 → ca. 430–590 ms einmalig (Cloud schwankt), keine Texturen. `tringbau`: keine Kachel-Kästen übrig; `terr2`: none; `tstrasse`: neue Bauten frei (Ä. W. 70 nach Anpassung höchstens im 0,5-m-Rand).
 - Ungeprüft am iPad: Optik/Lage, FPS an der Dresdner Straße.
-
-**0.51.0 Theodor-Körner-Allee** (Vorlagen `/mnt/project-files/ottokarplatz/` IMG_3151–3156, nur Anschauung; Grundrisse OSM-API in der Sandbox)
-- **Backsteinfabrik** hinter der Aral (OSM 397430876 + 460356068, Rahmen `fabrik`, u nach Süden): dunkler Klinker, helle Eckquader, Rundbogenfenster in OG 1/2, Schriftband ohne Schrift, Satteldächer, Staffelgiebel nach Norden, Gauben, Schornstein ca. 25 m. Nur die Hauptflügel nachgebaut (kleiner Anbau 4281/−4828 bleibt Kachel).
-- **Theodor-Körner-Allee 2b** (310407101, cremegelb, Rundbogenfenster mit dunkelroten Rahmen, Walmdach) und **2a** (310407109, Flachbau mit Glasfront), **Nr. 4** (188820195, Sandsteinvilla mit Bänderung und Verdachungen).
-- **Fraunhofer** Nr. 6 (1112487073, ohne Logo): graue Halle mit Fensterband, weißer Kasten kragt 4,5 m nach Westen aus; Technikhalle `fhg_h` (Blechfassade, Geländer, Abluftrohr).
-- „Hochwaldstraße 1“ (IMG_3157/3158) ist der Hochschulbau Haus Z I aus 0.46.0, nichts Neues.
-- Kachel-Kästen weg über `ZG_NOBLD` (6 Schwerpunkte). Gruppe j = 2 Zeichenaufrufe. +23.100 Dreiecke (Ringbau 37 Gebäude, 189.600 Dreiecke), Bauzeit Ring 312 → 391 ms einmalig, keine Texturen. `tringbau`: keine Kachel-Kästen übrig; `terr2`: none; `tstrasse`: neue Bauten frei bis auf eine Ecke des Flachbaus 2a (danach 0,8 m verkleinert).
 
 **Blitzer/Polizei sind Überraschung (Heiko 01.12.):** nirgends für Spieler beschreiben (Menütext, Vorschau-Seite, Hinweise). Trainingsmodus-Text nur „Du fährst ohne Unterbrechung durch. Nichts in der Welt hält dich auf oder bremst dich.“ Details 0.45.1 in `docs/ARCHIV.md`.
 
