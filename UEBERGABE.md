@@ -1,6 +1,6 @@
 # Hicore Ride: Übergabe (aktueller Stand)
 
-Stand: 01.12.2026. Online (main): **0.50.0** (Ottokarplatz: Schauburg, Hotel Schwarzer Bär, Eckhaus mit Turm u. a.). Davor 0.49.0 (Stadtbad, Eckbau Milchstraße), 0.48.0 (Weberkirche, Sankt Jakob, Villen Dr.-Brinitzer-Straße, Fußgängerampel entschärft).
+Stand: 01.12.2026. Online (main): **0.50.1** (Treppe Polizeirevier endet vor der Straße) und 0.50.0 (Ottokarplatz: Schauburg, Hotel Schwarzer Bär, Eckhaus mit Turm u. a.). Davor 0.49.0 (Stadtbad, Eckbau Milchstraße), 0.48.0 (Weberkirche, Sankt Jakob, Villen Dr.-Brinitzer-Straße, Fußgängerampel entschärft).
 Diese Datei ist bewusst kurz und enthält nur, was ein neuer Thread zum Weiterarbeiten braucht.
 Alles Ältere (Entscheidungsgeschichte, frühere Versionen, Hardware-Details, Asset-Herkunft) steht in **`docs/ARCHIV.md`**. Nur bei Bedarf gezielt darin suchen (`grep`), nicht ganz lesen.
 
@@ -84,7 +84,7 @@ W=dolo KM=1.2 V=12 RND=2 node truck.js                    # dazu jedes 2. Bild z
 node tlatewarm.js                                          # neues Objekt 30 m voraus: darf keine synchrone Pipeline erzeugen (0.36.1)
 node tamp.js; node tow.js; node tblitz.js; node tfix452.js                                  # Ampeln (Anlagen, Halten, Stau, Querverkehr, Kosten) und Einbahn (0.45.0)
 python3 ../werkzeuge/ringbau_bild.py weber bild.png 255 8 55   # Prüfbild Ring-Gebäude ohne GPU (RB_GEO; Namen: park ring6 turn theater hs polizei gym bhf weber jakob tb24 db4 villen)
-node tringbau.js; node tbrems.js                            # Ring-Gebäude (Netze, Kachel-Kästen weg) / Bremsgründe Theaterring→Töpferberg (0.48.0)
+node tringbau.js; node tbrems.js; node tstrasse.js                            # Ring-Gebäude (Netze, Kachel-Kästen weg) / Bremsgründe Theaterring→Töpferberg (0.48.0)
 OUT=plan.json node tampplan.js                             # Lageplan der Ampeln als JSON für Draufsichten (0.45.0)
 W=zittau GFX=0.5 IPAD=1 node tktxmem.js                    # Grafikspeicher je Textur/Herkunft am See, IPAD=1 wie am iPad (0.37.0/0.38.0)
 START=0 node timpdepth.js; START=0 WGPU=1 node timpdepth.js   # Bildbaum-Atlas zeilenweise vs. alt gleich? (0.38.0, ohne Fahrt je ca. 5 min)
@@ -120,6 +120,8 @@ rm -rf webgpu-spiel/data webgpu-spiel/props && cp -r quelle/gpu/data quelle/gpu/
 - **Ottokarplatz 19** (301089878, gelb, Laden, Walmdach mit Gauben), **Ottokarplatz 21** (245036460, langer gelber Bau, Satteldach, Gaubenreihen, 3 Treppenhaus-Vorbauten West), **Reichenberger Straße 56** (318416068, hell, 4 Geschosse, zwei Ecktürmchen mit Spitzhelmen an der Ostseite, Balkone).
 - Kachel-Kästen weg über `ZG_NOBLD` (7 Schwerpunkte, auch in `tringbau.js`). Gruppe i = 2 Zeichenaufrufe. +17.400 Dreiecke (Ringbau 31 Gebäude, 166.600 Dreiecke), Bauzeit Ring 325 → 376 ms einmalig, keine Texturen. `tringbau`: keine Kachel-Kästen übrig, keine Fehler; `terr2`: none.
 - Ungeprüft am iPad: Optik/Lage, ob Turmhaus und Schauburg-Front stimmen (Schauseite angenommen nach Osten), FPS am Ottokarplatz.
+
+**0.50.1 Treppe Polizeirevier auf der Fahrbahn** (Heiko 01.12. 19:50, Screenshot): Die Freitreppe wurde so lang wie der Hang hoch ist (Gebäude steht auf dem höchsten Geländepunkt, 28 Stufen à 32 cm = 9 m bis auf den Theaterring). Neu `stair(F,S,t0,t1,yTop,dMax,col)`: Fuß auf dem Gelände vor der Treppe, Tiefe höchstens `dMax` (Polizei 3,6 m). Polizei am Hang 1,45 m tiefer gesetzt (hinten im Gelände statt 2,9 m Sockel vorn), Westflügel auf gleicher Höhe. Alt: `OLD_RBSTAIR`. Neuer Test `tests/tstrasse.js` prüft alle bodennahen Ecken aller Ring-Gebäude gegen die Fahrbahn (gnNear, Rand 0,5 m): vorher Polizei 4 m drin, Reichenberger Str. 56 2,5 m, Ottokarplatz 19 1,5 m; jetzt nur noch Rs 56 Nordostecke 0,6 m (OSM-Grundriss liegt dort an der Fahrbahn) und Ott 19 innerhalb des Randes.
 
 **0.49.0 Stadtbad und Eckbau Milchstraße** (Vorlagen `/mnt/project-files/ring2/` und `ottokarplatz/`, nur Anschauung)
 - **Stadtbad** Töpferberg 1 (OSM 53629418), zwei Rahmen: `stadtbad` (Kopfbau zur Milchstraße mit Gründerzeit-Fassade, Tür Ostseite, Zahnschnitt, Ochsenauge, flaches Walmdach; Halle mit Rundbogenfenstern und Säulenvorhalle 10 Säulen + Gebälk + Treppe zur Nordseite) und `stadtbad_w` (Schwimmhalle mit Satteldach, Anbau; Turm r 3,1 m, Rundbogen-Dreiergruppen, Balustrade, Schornstein).
