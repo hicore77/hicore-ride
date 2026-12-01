@@ -1159,3 +1159,18 @@ Merkposten daraus: Dolomiten-Werkzeugkette `dolo_bau.py` → `dolo_terrassen.py`
 - **Eckbau Milchstraße** `hkp1` (Haberkornplatz 1, Kachel-Kasten 4551,95/−5432,28): gelber Klinker 0xd9a75d, rote Bänder, Sandstein-Sockel, Risalite mit Staffelgiebeln (`rg`) und Vasen, steile Walmdächer mit Gauben, Vorbau mit Balkon und Freitreppe zur Milchstraße.
 - Kachel-Kästen weg über `ZG_NOBLD` (2 Schwerpunkte, auch in `tringbau.js`). Gruppe h = 2 Zeichenaufrufe, +35.400 Dreiecke (Ringbau 24 Gebäude, 149.200 Dreiecke), Bauzeit Ring 282 → 325 ms einmalig, keine Texturen. `tringbau`: keine Kachel-Kästen übrig, keine Fehler; `terr2`: none.
 - Ungeprüft am iPad: Optik/Lage, FPS am Töpferberg/Stadtbad.
+
+**0.51.0 Theodor-Körner-Allee** (Vorlagen `/mnt/project-files/ottokarplatz/` IMG_3151–3156, nur Anschauung; Grundrisse OSM-API in der Sandbox)
+- **Backsteinfabrik** hinter der Aral (OSM 397430876 + 460356068, Rahmen `fabrik`, u nach Süden): dunkler Klinker, helle Eckquader, Rundbogenfenster in OG 1/2, Schriftband ohne Schrift, Satteldächer, Staffelgiebel nach Norden, Gauben, Schornstein ca. 25 m. Nur die Hauptflügel nachgebaut (kleiner Anbau 4281/−4828 bleibt Kachel).
+- **Theodor-Körner-Allee 2b** (310407101, cremegelb, Rundbogenfenster mit dunkelroten Rahmen, Walmdach) und **2a** (310407109, Flachbau mit Glasfront), **Nr. 4** (188820195, Sandsteinvilla mit Bänderung und Verdachungen).
+- **Fraunhofer** Nr. 6 (1112487073, ohne Logo): graue Halle mit Fensterband, weißer Kasten kragt 4,5 m nach Westen aus; Technikhalle `fhg_h` (Blechfassade, Geländer, Abluftrohr).
+- „Hochwaldstraße 1“ (IMG_3157/3158) ist der Hochschulbau Haus Z I aus 0.46.0, nichts Neues.
+- Kachel-Kästen weg über `ZG_NOBLD` (6 Schwerpunkte). Gruppe j = 2 Zeichenaufrufe. +23.100 Dreiecke (Ringbau 37 Gebäude, 189.600 Dreiecke), Bauzeit Ring 312 → 391 ms einmalig, keine Texturen. `tringbau`: keine Kachel-Kästen übrig; `terr2`: none; `tstrasse`: neue Bauten frei bis auf eine Ecke des Flachbaus 2a (danach 0,8 m verkleinert).
+
+**0.52.0 Dresdner Straße / Äußere Weberstraße** (Vorlagen `/mnt/project-files/strassenzuege/` IMG_3198/3199/3201/3205, nur Anschauung; Grundrisse OSM)
+- **Eckvilla Heinrich-Mann-Straße 5** (245056554, `hms5`): Sandstein-Hochparterre mit Rustika, Klinkerfelder zwischen Sandsteinlisenen, runder Eckerker ab 1. OG auf Konsole mit Atlant, Kuppel mit Laterne, zwei Ziergiebel mit Obelisken, Freitreppe an der Ecke (1,8 m), Rückflügel.
+- **Eckvilla 3a** (245056578, `hms3a`): dunkelroter Klinker, Sandstein-Erdgeschoss, steiles Walmdach mit Gauben und zwei Ziergiebeln, achteckiger Eckturm mit 7,9-m-Helm.
+- **Äußere Weberstraße 70** (245056596, Rahmen `aw70` + `aw70b` für den schrägen Nordflügel): helles Ladengeschoss, 3 OG Klinker, Eckturm in der spitzen Westecke. Die Spielstraße (Netz-Kante 342) läuft bis 3,7 m durch den OSM-Grundriss, deshalb Baukörper verkleinert: Flügel `aw70b` parallel zur Straße, 4 m von der Mittellinie (Haus wirkt schmaler als in echt).
+- **Gelbe Klinkerfabrik Äußere Weberstraße 87–91** (97877592, `fab2` + `fab2_h`, ohne Werbung/Fahnen): Längsbau 99 m, 5 Geschosse, 30 Achsen, rote Bänder, Rundbögen EG, Treppenhaus mit Giebel West, Abluftrohr; Hallen über den restlichen OSM-Grundriss mit Shed-Oberlichtern.
+- Kachel-Kästen weg über `ZG_NOBLD` (4 Schwerpunkte). Gruppe k = 2 Zeichenaufrufe. +33.300 Dreiecke (Ringbau 43 Gebäude, 222.900 Dreiecke), Bauzeit Ring 391 → ca. 430–590 ms einmalig (Cloud schwankt), keine Texturen. `tringbau`: keine Kachel-Kästen übrig; `terr2`: none; `tstrasse`: neue Bauten frei (Ä. W. 70 nach Anpassung höchstens im 0,5-m-Rand).
+- Ungeprüft am iPad: Optik/Lage, FPS an der Dresdner Straße.
