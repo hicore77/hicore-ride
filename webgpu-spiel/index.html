@@ -7936,7 +7936,7 @@ const KC={st:new Map(), busy:0, t:0};
 function kcOn(){ return !!(window.ZGKC && WORLD && WORLD.id==='zittau'); }
 function kcOf(g){ return Math.floor(g*GT.S/window.ZGKC.S); }
 function bldDecode(a, add){ let i=0; while (i<a.length){ const n=a[i], k=a[i+1], hd=a[i+2]; let x=a[i+3], z=a[i+4]; const P=[[x,z]]; let qx=Math.round(x*4), qz=Math.round(z*4); i+=5; for (let j=1;j<n;j++){ qx+=a[i]; qz+=a[i+1]; i+=2; P.push([qx/4,qz/4]); }
-    let cx=0, cz=0; P.forEach(p=>{ cx+=p[0]/n; cz+=p[1]/n; }); if (WORLD&&WORLD.id==='zittau' && (Math.hypot(cx-HW.x,cz-HW.z)<50 || Math.hypot(cx-HWT.x,cz-HWT.z)<24 || ZG_NOBLD.some(q=>Math.hypot(cx-q[0],cz-q[1])<3))) continue;
+    let cx=0, cz=0; P.forEach(p=>{ cx+=p[0]/n; cz+=p[1]/n; }); if (WORLD&&WORLD.id==='zittau' && (Math.hypot(cx-HW.x,cz-HW.z)<50 || Math.hypot(cx-HWT.x,cz-HWT.z)<24 || ZG_NOBLD.some(q=>Math.hypot(cx-q[0],cz-q[1])<3) || fuelRoofHit(cx,cz))) continue;
     /* 0.44.0: k Bit 0-3 Klasse, 4-8 Haustyp aus Quellen (HCODE), 9-11 Dach (1 flach, 2 Sattel, 3 Walm, 4 Krüppelwalm, 5 Pult, 6 Zelt, 7 Misch), 12-14 Baujahrklasse; bei Dach>0 ist h gepackt: Bit 0-9 Firsthöhe dm, 10-15 Traufhöhe in 0,5 m (werkzeuge/haus_quellen.py) */
     const rf=(k>>9)&7; let h=hd/10, ev=0; if (rf){ const hu=hd&0xffff; h=(hu&1023)/10; ev=(hu>>10)/2; }
     add({P,k:k&15,h,cx,cz,hc:(k>>4)&31,rf,ag:(k>>12)&7,ev}); } }
@@ -12496,15 +12496,57 @@ function ampMustStop(n, v, o){ const st=ampSt(n.sl); if (st==='g'){ o._ag=null; 
   if (st==='y'){ if (v*v/6.4 < n.dd-1 || o._as===n.sl){ o._as=n.sl; return true; } o._ag=n.sl; return false; }
   if (o._as!==n.sl && v*v/12 > n.dd+0.5){ o._ag=n.sl; return false; } o._as=n.sl; return true; }
 /* Fahrer: weich bis zur Haltelinie bremsen; steht ein Auto wartend davor, dahinter */
-function ampRider(dt){ AMP.wait=0; if (!AMP.n || !AMP.on || window.TRAIN || S.ut || !S.running) return; const s=S.dir||1, n=ampNext(S.dist, s, 110); if (!n || !ampMustStop(n, meP.v, AMP)) return;
+function ampRider(dt){ AMP.wait=0; AMP.brk=0; if (!AMP.n || !AMP.on || window.TRAIN || S.ut || !S.running) return; const s=S.dir||1, n=ampNext(S.dist, s, 110); if (!n || !ampMustStop(n, meP.v, AMP)) return;
   let stopAt=n.dd-1.2; for (const c of TRAFFIC.act){ if (c.cd!==s || c.ampW==null) continue; const r=TRAFFIC.rel(c.d); if (r>0 && r<n.dd+2) stopAt=Math.min(stopAt, r-TRAFFIC.types[c.ti].len*0.5-2.0); }
-  const vmax=stopAt<=0?0:Math.sqrt(2*2.6*stopAt); if (meP.v>vmax) meP.v=Math.max(vmax, meP.v-5.5*dt); if (stopAt<=0.05) meP.v=0;
+  const vmax=stopAt<=0?0:Math.sqrt(2*2.6*stopAt); if (meP.v>vmax-0.3 && stopAt<40) AMP.brk=1; if (meP.v>vmax) meP.v=Math.max(vmax, meP.v-5.5*dt); if (stopAt<=0.05) meP.v=0;
   AMP.wait=meP.v<0.3?1:0; if (AMP.wait && !AMP._toast){ AMP._toast=1; toast('🚦 Rot – warten'); } if (!AMP.wait) AMP._toast=0; }
 
 /* 0.45.1 Blitzer am Töpferberg (Heiko 01.12.: auf dem Ring bergab vor dem Abzweig Dresdner Straße, blitzt ab 55 km/h, kleines Fenster „Du wurdest gerade geblitzt“, Polizei in der Nähe hält an
    und belehrt). Standort nach Heikos Beschreibung (in OSM ist dort kein Blitzer eingetragen): rechts am Töpferberg ca. 65 m vor der Haltelinie der Ampel Töpferberg/Äußere Weberstraße.
    Säule wie eine stationäre Messsäule, roter Blitz, Blitzerfoto im Spiel gezeichnet. Im Trainingsmodus blitzt er auch, die Polizei hält aber nicht an. Alt: window.NO_BLITZ */
 const BLITZ={on:false, cd:0};
+/* ===== 0.45.2 Tankstellen nach OSM (Heiko 01.12.: an der Aral-Tankstelle am Ring stand ein brauner Holzkasten; „eine blaue Tankstelle, keine Namen“).
+   Daten: werkzeuge/tankstellen.py (Overture 2026-11-18, Quelle OSM/ODbL: Orte gas_station + Tankstellendach building=roof). Je Eintrag [cx,cz,Länge,Breite,Winkel,Farbe,Dach aus OSM].
+   Farben ohne Marken, Logos oder Namen: b blau, g grün, r rot, w neutral. Das Dach ersetzt den Kachel-Kasten (bldDecode), darunter Zapfinseln; Preismast an der Straße.
+   Ohne OSM-Dach nur Zapfinsel und Preismast. Alles ein Netz mit Farbe je Ecke + ein Netz für die Preistafeln. Alt: window.OLD_FUEL */
+const ZG_FUEL=[[-8691.2,7371.7,27.4,18.1,2.297,"w",1],[8409.5,-253.3,18.1,13.9,-2.963,"g",1],[8550.9,-221.6,11.0,6.8,-1.391,"g",1],[4877.4,6962.5,18.1,8.8,1.985,"r",1],[5465.1,6171.2,14,9,0,"g",0],[8021.1,6173.9,19.6,8.4,1.688,"r",1],[-10168.6,-13441.3,14,9,0,"w",0],[-7980.4,-5139.6,14.0,7.9,0.472,"r",1],[5615.7,-3718.5,14,9,0,"w",0],[6424.7,-4493.3,30.6,7.7,-2.766,"w",1],[4340.8,-4893.4,29.2,22.1,2.934,"b",1],[7239.1,-5256.9,28.8,15.3,-2.925,"w",1],[7727.6,-4793.5,48.6,14.6,-2.807,"g",1],[6016.0,-2957.1,14,9,0,"g",0],[6001.5,-2980.9,14,9,0,"g",0],[6127.7,-2802.5,14,9,0,"w",0],[9721.0,-9796.1,14.3,9.5,0.576,"r",1],[9699.7,-9738.0,14,9,0,"w",0],[5456.8,-5757.2,28.7,21.2,-2.604,"w",1],[-9385.8,-7585.9,49.6,21.3,-2.411,"w",1],[-9298.0,-7607.4,18.5,7.1,-2.543,"w",1],[-9279.0,-7829.9,15.7,10.7,-1.136,"r",1],[-2058.2,-13038.6,19.3,12.1,1.275,"w",1]];
+const FUELC={b:[0.05,0.33,0.75], g:[0.10,0.52,0.22], r:[0.80,0.12,0.10], w:[0.22,0.36,0.62]};
+function fuelRoofHit(x,z){ if (window.OLD_FUEL || !WORLD || WORLD.id!=='zittau') return false; for (const f of ZG_FUEL){ if (!f[6]) continue; const dx=x-f[0], dz=z-f[1]; if (Math.abs(dx)>40 || Math.abs(dz)>40) continue; const c=Math.cos(f[4]), s=Math.sin(f[4]), u=dx*c+dz*s, v=-dx*s+dz*c; if (Math.abs(u)<f[2]/2+1.5 && Math.abs(v)<f[3]/2+1.5) return true; } return false; }
+function fuelPriceTex(){ const c=document.createElement('canvas'); c.width=128; c.height=256; const x=c.getContext('2d'); x.fillStyle='#173f8f'; x.fillRect(0,0,128,256);
+  const rows=[['Super','1,78'],['Super E10','1,72'],['Diesel','1,65']]; rows.forEach(([n,v],i)=>{ const y=18+i*80; x.fillStyle='#fff'; x.font='bold 15px system-ui,sans-serif'; x.fillText(n,10,y+10); x.fillStyle='#0d2a66'; x.fillRect(8,y+18,112,46); x.fillStyle='#fff'; x.font='bold 36px ui-monospace,Menlo,monospace'; x.fillText(v,12,y+54); x.font='bold 18px ui-monospace,monospace'; x.fillText('9',100,y+38); });
+  const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=4; return t; }
+function zgFuel(g){ if (window.OLD_FUEL || typeof ZG_FUEL==='undefined' || !WORLD || WORLD.id!=='zittau') return; const pos=[], nor=[], col=[], pP=[], pN=[], pU=[]; const box=new THREE.BoxGeometry(1,1,1).toNonIndexed(), M=new THREE.Matrix4(), Q=new THREE.Quaternion(), E3=new THREE.Euler(), V=new THREE.Vector3(), Sc=new THREE.Vector3(), nm=new THREE.Matrix3();
+  const add=(x,y,z,sx,sy,sz,yaw,c)=>{ E3.set(0,yaw,0); Q.setFromEuler(E3); M.compose(V.set(x,y,z),Q,Sc.set(sx,sy,sz)); nm.getNormalMatrix(M); const P=box.attributes.position, N=box.attributes.normal, t=new THREE.Vector3();
+    for (let i=0;i<P.count;i++){ t.fromBufferAttribute(P,i).applyMatrix4(M); pos.push(t.x,t.y,t.z); t.fromBufferAttribute(N,i).applyMatrix3(nm).normalize(); nor.push(t.x,t.y,t.z); col.push(c[0],c[1],c[2]); } };
+  const panel=(x,y,z,w,h,yaw)=>{ const cs=Math.cos(yaw), sn=Math.sin(yaw); for (const sd of [1,-1]){ const nx=sn*sd, nz=cs*sd, ox=x+nx*0.21, oz=z+nz*0.21, rx=cs*sd*w/2, rz=-sn*sd*w/2; const A=[ox-rx,y,oz-rz], B=[ox+rx,y,oz+rz], C=[ox+rx,y+h,oz+rz], D=[ox-rx,y+h,oz-rz];
+      [A,B,C,A,C,D].forEach(p=>pP.push(...p)); for (let i=0;i<6;i++) pN.push(nx,0,nz); pU.push(0,0,1,0,1,1,0,0,1,1,0,1); } };
+  const W=[0.93,0.94,0.95], G=[0.55,0.57,0.6], D=[0.12,0.13,0.15], Y=[0.98,0.80,0.15]; let n=0;
+  for (const f of ZG_FUEL){ const [cx,cz,len,wid,ang,fc,roof]=f, C=FUELC[fc]||FUELC.w, c=Math.cos(ang), s=Math.sin(ang), yaw=-ang;   /* Länge entlang (c,s) */
+    const at=(u,v)=>[cx+u*c-v*s, cz+u*s+v*c]; let y0=1e9; [[-1,-1],[1,-1],[1,1],[-1,1],[0,0]].forEach(([a,b])=>{ const [x,z]=at(a*len/2,b*wid/2); y0=Math.min(y0,terrainH(x,z)); });
+    if (roof && !window.NO_FUELPAVE){ const ex=3, nu=Math.ceil((len+2*ex)/3), nv=Math.ceil((wid+2*ex)/3), du=(len+2*ex)/nu, dv=(wid+2*ex)/nv, PV=[0.47,0.48,0.5];   /* gepflasterte Fläche, dem Gelände folgend */
+      const vtx=(i,j)=>{ const [x,z]=at(-len/2-ex+i*du, -wid/2-ex+j*dv); return [x,terrainH(x,z)+0.07,z]; };
+      for (let i=0;i<nu;i++) for (let j=0;j<nv;j++){ const a=vtx(i,j), b=vtx(i+1,j), cc=vtx(i+1,j+1), d=vtx(i,j+1); for (const q of [a,cc,b,a,d,cc]){ pos.push(q[0],q[1],q[2]); nor.push(0,1,0); col.push(PV[0],PV[1],PV[2]); } } }
+    if (roof){ const H=4.8, th=0.75; add(cx,y0+H+th/2,cz,len,th,wid,yaw,C); add(cx,y0+H-0.03,cz,len-0.3,0.06,wid-0.3,yaw,W); add(cx,y0+H+th+0.04,cz,len-0.1,0.08,wid-0.1,yaw,[0.85,0.86,0.88]);
+      add(cx,y0+H+th/2,cz,len+0.04,0.16,wid+0.04,yaw,W);   /* weiße Zierlinie */
+      /* Zapfinseln in einer Reihe (auf der Straßenseite); breites Dach: hinten der Shop (der Kachel-Kasten unter dem Dach entfällt) */
+      let vs=0; try{ const R=zgRoadAt(cx,cz); if (R) vs=Math.sign(-(R.x-cx)*s+(R.z-cz)*c)||1; }catch(e){}
+      const big=wid>13, nI=Math.max(1,Math.min(4,Math.round(len/8))), vI=big?vs*wid*0.2:0;
+      if (big){ const sd=wid*0.36, [x,z]=at(0,-vs*(wid/2-sd/2-0.6)), ys=terrainH(x,z); add(x,ys+1.6,z,len*0.62,3.2,sd,yaw,W); const [gx,gz]=at(0,-vs*(wid/2-sd-0.55)); add(gx,ys+1.45,gz,len*0.5,2.2,0.08,yaw,[0.25,0.32,0.4]); add(x,ys+3.25,z,len*0.62+0.1,0.15,sd+0.1,yaw,C); }
+      for (let i=0;i<nI;i++) for (let j=0;j<1;j++){ const u=(i+0.5-nI/2)*(len/nI), v=vI, [x,z]=at(u,v), yi=terrainH(x,z);
+        add(x,(yi+y0+H)/2,z,0.42,y0+H-yi,0.42,yaw,W);   /* Stütze */
+        add(x,yi+0.1,z,1.2,0.2,Math.min(6,(big?wid*0.4:wid*0.6)),yaw,G);   /* Insel */
+        for (const k of [-1,1]){ const [px,pz]=at(u, v+k*Math.min(1.6,wid*0.18)); const yp=terrainH(px,pz); add(px,yp+1.0,pz,0.55,1.8,0.9,yaw,W); add(px,yp+1.95,pz,0.6,0.22,0.95,yaw,C); add(px,yp+1.35,pz,0.57,0.35,0.5,yaw,D); add(px+0.33*c,yp+1.0,pz+0.33*s,0.1,0.5,0.1,yaw,D); } } }
+    else { const [x,z]=at(0,0), yi=terrainH(x,z); add(x,yi+0.1,z,1.2,0.2,4.5,yaw,G); for (const k of [-1,1]){ const [px,pz]=at(0,k*1.3), yp=terrainH(px,pz); add(px,yp+1.0,pz,0.55,1.8,0.9,yaw,W); add(px,yp+1.95,pz,0.6,0.22,0.95,yaw,C); add(px,yp+1.35,pz,0.57,0.35,0.5,yaw,D); } }
+    /* Preismast an der nächsten Straße, zur Fahrbahn quer */
+    try{ const R=zgRoadAt(cx,cz); if (R){ let nx=cx-R.x, nz=cz-R.z; const d=Math.hypot(nx,nz)||1; nx/=d; nz/=d; const off=Math.min(d-2, R.w/2+2.6); if (off>R.w/2+0.8){ const x=R.x+nx*off, z=R.z+nz*off, yp=terrainH(x,z), py=Math.atan2(-R.tx,-R.tz);
+        add(x,yp+3.2,z,1.5,6.4,0.4,py,C); add(x,yp+6.0,z,1.56,0.9,0.44,py,W); add(x,yp+0.15,z,1.8,0.3,0.6,py,G); panel(x,yp+1.2,z,1.3,2.6,py); } } }catch(e){}
+    n++; }
+  if (!pos.length) return; box.dispose(); const gm=new THREE.BufferGeometry(); gm.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); gm.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3)); gm.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
+  const m=new THREE.Mesh(gm,new THREE.MeshStandardMaterial({vertexColors:true, roughness:0.55, metalness:0.1})); m.castShadow=true; m.receiveShadow=true; m.name='tankstellen'; g.add(m);
+  if (pP.length){ const gp=new THREE.BufferGeometry(); gp.setAttribute('position',new THREE.Float32BufferAttribute(pP,3)); gp.setAttribute('normal',new THREE.Float32BufferAttribute(pN,3)); gp.setAttribute('uv',new THREE.Float32BufferAttribute(pU,2));
+    const mp=new THREE.Mesh(gp,new THREE.MeshStandardMaterial({map:fuelPriceTex(), roughness:0.5, emissive:0x222222})); mp.name='preistafeln'; g.add(mp); }
+  ZG_FUEL._n=n; }
+
 function zgBlitzer(g){ BLITZ.on=false; if (window.NO_BLITZ || !AMP.n) return; let a=null; for (const I of AMP.inst) for (const q of I.ap) if (!a && /Töpferberg/.test(q.E.street||'') && q.ni!=null) a=q; if (!a) return;
   const E=a.E, Q=E.a===a.ni?E.P:E.P.slice().reverse(), want=Math.min(a.sd+65, E.len-4); let acc=0, p=null;
   for (let i=1;i<Q.length && !p;i++){ const l=Math.hypot(Q[i].x-Q[i-1].x,Q[i].z-Q[i-1].z); if (acc+l>=want){ const t=(want-acc)/(l||1); p={x:Q[i-1].x+(Q[i].x-Q[i-1].x)*t, y:Q[i-1].y+(Q[i].y-Q[i-1].y)*t, z:Q[i-1].z+(Q[i].z-Q[i-1].z)*t}; } acc+=l; }
@@ -12588,6 +12630,7 @@ function buildLandmarks(){ const g=new THREE.Group(); g.name='landmarks'; const 
   try{ zgKircheHW(g); }catch(e){ console.warn('kirche hw',e); }
   try{ if (window.OLD_AMP) zgSignals(g); else ampBuild(g); }catch(e){ console.warn('ampel',e); }
   try{ zgBlitzer(g); }catch(e){ console.warn('blitzer',e); }
+  try{ zgFuel(g); }catch(e){ console.warn('tankstellen',e); }
   /* frei platzierte Modelle: Kelchsteine an der Kammstraße (links bergauf nach Lückendorf, OSM/Wikipedia 50.8331 N, 14.7416 O) */
   [['kelchsteine',113,1880,26]].forEach(([m,x,z,dmax])=>{ const o=propObject(m); if (!o) return; const R=zgRoadAt(x,z); let X=x, Z=z, yaw=0; if (R){ const dx=x-R.x, dz=z-R.z, d=Math.hypot(dx,dz)||1, k=Math.min(d,dmax)/d; X=R.x+dx*k; Z=R.z+dz*k; yaw=Math.atan2(-dx,-dz); }
     o.position.set(X,terrainH(X,Z)-0.6,Z); o.rotation.y=yaw; o.traverse(q=>{ if (q.isMesh){ q.castShadow=true; q.receiveShadow=true; const ms=Array.isArray(q.material)?q.material:[q.material]; const nm=ms.map(m=>{ const k=m.clone(); if (k.color) k.color.multiply(new THREE.Color(0xc8cacc)); return k; }); q.material=Array.isArray(q.material)?nm:nm[0]; } }); g.add(o); EGG.kelch=[X,Z];
@@ -12921,14 +12964,14 @@ const TRAFFIC={ on:true, pool:[], act:[], pk:null, rLane:-0.3, rLaneT:-0.3, acc:
         if (a && free.length){ a._xp=a._xp||this.xPath(I,a); const X=a._xp; if (X){ const p0=this.xAt(X,0); if (Math.hypot(p0.x-me0.x,p0.z-me0.z)>45 && !this.xact.some(o=>o.X===X && o.s<14)){ const pick=free[Math.floor(Math.random()*free.length)];
           const c={...pick, pick, X, s:0, v:pick.vU*0.85, lat:-X.w/4, cd:1, d:0, mode:'drive'}; c.o=this.make(c); if (c.o){ pick.busy=true; scene.add(c.o); this.xact.push(c); } } } } } } }
     for (const c of [...this.xact]){ const X=c.X, T=this.types[c.ti]; let vt=c.vU*0.9; if (c.lights){ const on=ATMO.dark(); if (c.lights.visible!==on) c.lights.visible=on; }
-      const dd=X.sStop-c.s; if (dd>-0.6 && dd<110 && ampMustStop({dd, sl:X.sl||(X.sl={I:X.I, ax:X.ax})}, c.v, c)){ const rem=dd-(T.len*0.5+1.3); vt=Math.min(vt, rem<=0.3?0:Math.sqrt(6*rem)); }
+      const dd=X.sStop-c.s; c._ms=0; if (dd>-0.6 && dd<110 && ampMustStop({dd, sl:X.sl||(X.sl={I:X.I, ax:X.ax})}, c.v, c)){ c._ms=1; const rem=dd-(T.len*0.5+1.3); vt=Math.min(vt, rem<=0.3?0:Math.sqrt(6*rem)); }
       for (const o of this.xact){ if (o===c || o.X!==X || o.s<=c.s) continue; const gp=o.s-c.s-(this.types[o.ti].len+T.len)*0.5; vt=Math.min(vt, gp<2.3?0:Math.max(0,o.v+(gp-2.3-c.v*0.8)*0.5)); }
       const q=this.xAt(X,c.s), dx=me0.x-q.x, dz=me0.z-q.z, al=dx*q.tx+dz*q.tz, la=Math.abs(-dx*q.tz+dz*q.tx); if (al>0 && al<T.len*0.5+12 && la<2.6) vt=Math.min(vt, al<T.len*0.5+3?0:2);   /* nie in den Fahrer */
       /* 0.45.1 (Heiko 01.12.: fährt er bei abgeschaltetem Ampelhalt bei Rot durch, sollen ihn die Autos sehen, bremsen und hupen): Fahrerweg 3 s vorausschauen; kreuzt er die Bahn des
          Autos etwa dann, wenn das Auto dort ankommt, bremst es (notfalls stark) vor ihm und hupt einmal. Alt: window.OLD_XYIELD */
-      let cf=false; if (!window.OLD_XYIELD && (meP.v>0.5 || (al>0 && la<3.2))){ const sd=S.dir||1; for (let t=0;t<=3.01;t+=0.5){ const pr=posAt(S.dist+sd*meP.v*t), ex=pr.x-q.x, ez=pr.z-q.z, a2=ex*q.tx+ez*q.tz, l2=Math.abs(-ex*q.tz+ez*q.tx);
+      let cf=false; if (!window.OLD_XYIELD && !(c._ms && !window.OLD_XHORN) && (meP.v>0.5 || (al>0 && la<3.2))){ const sd=S.dir||1; if (this._xmT!==S.dist){ this._xmT=S.dist; this._xm=1e9; if (!window.OLD_XHORN && !window.TRAIN && AMP.on && AMP.n){ const n=ampNext(S.dist, sd, 110); if (n && ampMustStop(n, meP.v, AMP)) this._xm=Math.max(0, n.dd-1); } } const xm=this._xm; for (let t=0;t<=3.01;t+=0.5){ const pr=posAt(S.dist+sd*Math.min(meP.v*t, xm)), ex=pr.x-q.x, ez=pr.z-q.z, a2=ex*q.tx+ez*q.tz, l2=Math.abs(-ex*q.tz+ez*q.tx);
           if (l2<3.4 && a2>-1 && a2<T.len*0.5+8+c.v*(t+1.6)){ const tc=Math.max(0,a2-T.len*0.5)/Math.max(c.v,0.5); if (t<0.01 || Math.abs(tc-t)<2.2 || tc<t){ cf=true; vt=Math.min(vt, Math.max(0,(a2-T.len*0.5-4)*0.55)); break; } } } }
-      if (cf){ c.yl=1.2; if (!c.hornd && c.v>2 && !(this.xHornCd>0)){ c.hornd=1; this.xHornCd=4; const k=T.m==='veh_van'?0.8:1; setTimeout(()=>{ try{ this.horn(k, Math.random()<0.6); }catch(e){} }, 150+Math.random()*350); } } else if (c.yl>0) c.yl-=dt;
+      if (cf){ c.yl=1.2; if (!c.hornd && (c.v>2 || (X.I && /^(g|ry)$/.test(ampStK(X.I,X.ax,Date.now()/1000)) && X.sStop-c.s<20)) && (meP.v>1.2 || window.OLD_XHORN) && !(this.xHornCd>0)){ c.hornd=1; this.xHornCd=4; const k=T.m==='veh_van'?0.8:1; setTimeout(()=>{ try{ this.horn(k, Math.random()<0.6); }catch(e){} }, 150+Math.random()*350); } } else if (c.yl>0) c.yl-=dt;
       c.v+=Math.sign(vt-c.v)*Math.min(Math.abs(vt-c.v),(vt>c.v?2.2:(cf?8.5:6))*dt); c.s+=c.v*dt; if (c.s>X.L-1){ if (!this.xHand(c)) this.xKill(c); continue; } if (Math.hypot(q.x-me0.x,q.z-me0.z)>600){ this.xKill(c); continue; }
       const p=this.xAt(X,c.s), rx=-p.tz, rz=p.tx, off=X.w/4; c.o.position.set(p.x+rx*off, p.y+0.06, p.z+rz*off); c.hd=Math.atan2(p.tx,p.tz); c.o.rotation.set(0,c.hd,0);
       if (c.wh) c.wh.forEach(w=>{ w.a+=w.s*c.v*dt/w.r; w.pv.rotation.x=w.a; }); } },
@@ -13004,6 +13047,8 @@ const TRAFFIC={ on:true, pool:[], act:[], pk:null, rLane:-0.3, rLaneT:-0.3, acc:
       /* 0.10.16 (Hicore: Autos rollten langsam auf und über den Fahrer): Abstand wird jetzt immer geregelt, nicht nur solange das Auto schneller ist;
          an engen/kurvigen Anstiegen überholen sie, sobald es geht (wartet ein Auto schon länger, reicht weniger Platz) */
       if (same && c.mode!=='stop' && !PM){
+        /* 0.45.2 (Heiko 01.12.: auf dem zweispurigen Ring sollen ihn die Autos überholen, auch wenn er steht): Einbahn mit 2 Spuren -> auf die linke Spur wechseln, wenn sie dort frei ist. Alt: window.OLD_OWPASS */
+        if (!window.OLD_OWPASS && !c.lane && ahead>0 && ahead<70 && W>=6){ const oE=this.owAt(c.d), oE2=this.owAt(c.d+c.cd*(ahead+12)); if (oE && oE2 && (oE.lanes||1)>=2 && (oE2.lanes||1)>=2 && !this.act.some(o=>o!==c && o.cd===c.cd && o.lat>0.3 && Math.abs(((o.d-c.d)*c.cd%L+L+L/2)%L-L/2)<(T.len+this.types[o.ti].len)*0.5+5)){ c.lane=1; c.mode='drive'; c.latT=this.bLat(c,W); c.wait=0; } }
         if (ahead>0 && ahead<90 && !(c.lane && c.lat>0.6)){ c.wait=(c.wait||0)+(c.v<rv+1.5&&ahead<40?dt:0); const slow=rv<6, pat=c.wait>12;
           /* 0.11.8 (Hicore: Überholer und Gegenverkehr fuhren ineinander): Sichtweite nach Zeitbedarf. Überholzeit = (Abstand + Wiedereinscheren) / Geschwindigkeitsüberschuss,
              in der Zeit kommt der Gegenverkehr mit seiner Geschwindigkeit näher; dazu 70 m Reserve */
@@ -13044,7 +13089,7 @@ const TRAFFIC={ on:true, pool:[], act:[], pk:null, rLane:-0.3, rLaneT:-0.3, acc:
       c.o.position.set(P2.x+Math.cos(hd)*ln, P2.y+0.06, P2.z-Math.sin(hd)*ln); c.hd=hd+(rev?Math.PI:0); c.o.rotation.set(0,c.hd,0); c.o.rotateX(-Math.atan(gr)); c.rbA=false; if (rev && NET && NET.graph){ const RB=gnRBAt(P2.x,P2.z,0.4); if (RB){ this.rbFix(c,RB,P2); c.rbA=true; } } this.steerStep(c, dt, gr); if (c.wh) c.wh.forEach(w=>{ w.a+=w.s*c.v*dt/w.r; w.pv.rotation.x=w.a; if (w.m){ const bl=c.v/w.r>26; if (bl!==!!w.bl){ w.bl=bl; w.m.material=this.wheelMat(w.slow, bl); } } });
       /* Fahrer weicht nach rechts, wenn ein Auto nah ist; überholt selbst langsame/parkende Fahrzeuge links */
       /* Hicore: überholt der Fahrer ein fahrendes Auto, hupt es manchmal (Land eher, Stadt selten) */
-      if (same && c.mode!=='stop' && !c.police && c.v>2 && c.pr!=null && c.pr>0 && r<=0 && !(this.hornCd>0)){ const tw2=this.town(p.x,p.z); if (Math.random()<(tw2?0.12:0.45)){ this.hornCd=tw2?150:60; const k=T.slow||T.m==='veh_van'?0.8:1; setTimeout(()=>this.horn(k, Math.random()<0.5), 300+Math.random()*1200); } }
+      if (same && c.mode!=='stop' && !c.police && c.v>2 && c.pr!=null && c.pr>0 && r<=0 && !(this.hornCd>0) && (window.OLD_XHORN || (c.ampW==null && !AMP.wait && rv>1.5))){ const tw2=this.town(p.x,p.z); if (Math.random()<(tw2?0.12:0.45)){ this.hornCd=tw2?150:60; const k=T.slow||T.m==='veh_van'?0.8:1; setTimeout(()=>this.horn(k, Math.random()<0.5), 300+Math.random()*1200); } }
       c.pr=r;
       const dist=Math.abs(r); if (dist<70) near++;
       if (same && r>-(T.len+3) && r<26 && (c.v<rv-0.3 || c.mode==='stop') && c.lat<0 && c.ampW==null && !(c.police && /block|talk|leave/.test(c.mode))) pass=true;
@@ -14236,7 +14281,7 @@ function worldStats(def){
   return {km:len/1000, up:Math.round(up)};
 }
 function renderWorlds(){
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.45.1 Beta · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.45.2 Beta · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`;
   const box=$('worlds'); box.innerHTML='';
   if (!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) selWorld='insel';
   WORLDS.forEach(def=>{ if (!wVis(def)) return;
@@ -15091,7 +15136,9 @@ function frame(now, wd){
   AMB.update(dt, S.running, builtWorld||selWorld);   /* Umgebung bleibt hörbar, Fahrgeräusche hängen am Tempo */
   try{ if (!LITE || (LEAVES.im && LEAVES.im.count)) LEAVES.update(dt, active && !LITE); }catch(e){ if(!LEAVES.err){ LEAVES.err=1; console.warn('Blätter',e); } }
   if (!window.NO_COASTPEDAL) try{ const dr=S.dir||1, h0=headingAt(S.dist), h1=headingAt(S.dist+dr*Math.max(14,(S.speed||0)*1.8)); me.turnAhead=Math.atan2(Math.sin(h1-h0),Math.cos(h1-h0)); }catch(e){ me.turnAhead=0; }
-  animRider(me, active?S.cadence:0, (active||S.brk)?S.speed:0, dt, active?S.power:0);
+  /* 0.45.2 (Heiko 01.12.: an der roten Ampel trat die Figur weiter): hält das Spiel den Fahrer an (Ampel, Polizei, Auto davor, Bahnübergang), hört er auf zu treten und stellt beim Stillstand den Fuß ab, auch wenn am Trainer weiter Watt/Kadenz kommen. Alt: window.OLD_HELDPEDAL */
+  const held=!window.OLD_HELDPEDAL && (AMP.wait || AMP.brk || (!window.TRAIN && (TRAFFIC.hold || ZSB.hold || ZSB.holdS)));
+  animRider(me, active&&!held?S.cadence:0, (active||S.brk)?S.speed:0, dt, active&&!held?S.power:0);
   withMain(()=>{ for (const b of bots){ placeRider(b.r, b.d, b.lane); animRider(b.r, active?b.cad:0, active&&b.st?b.st.v:0, dt, active?(b.pw!=null?b.pw:b.watts):null); } });
   try{ MP.frame(dt, now, active); }catch(e){ if (!MP.err){ MP.err=1; console.warn('MP',e); } }
   try{ CMP.frame(dt, active); }catch(e){ if (!CMP.err){ CMP.err=1; console.warn('CMP',e); } }
