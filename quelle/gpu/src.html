@@ -8121,6 +8121,309 @@ function zgFuel(g){ if (window.OLD_FUEL || typeof ZG_FUEL==='undefined' || !WORL
     const mp=new THREE.Mesh(gp,new THREE.MeshStandardMaterial({map:fuelPriceTex(), roughness:0.5, emissive:0x222222})); mp.name='preistafeln'; g.add(mp); }
   ZG_FUEL._n=n; }
 
+/* 0.46.0 (Heiko 01.12.2026, Vorlagen Apple Karten nur als Anschauung, nichts übernommen): markante Gebäude am Zittauer Ring prozedural nachgebaut
+   (Parkschule, Karl-Liebknecht-Ring 6, Hauptturnhalle, Gerhart-Hauptmann-Theater, Hochschule Haus Z I). Maßstab Wiedererkennung, nicht 1:1.
+   Grundrisse/Lage aus OSM, Höhen aus LoD2 und Fotos. Die alten Kachel-Kästen entfallen über ZG_NOBLD. Alt: window.NO_RINGBAU.
+   Prüfbilder ohne GPU: python3 werkzeuge/ringbau_bild.py park bild.png (liest den Block zwischen RB-BEGIN/RB-END aus dieser Datei). */
+/*RB-BEGIN*/
+function RB_GEO(TH, only){
+  const lin=h=>{ const f=v=>Math.pow(v/255,2.2); return [f((h>>16)&255), f((h>>8)&255), f(h&255)]; };
+  const mul=(c,k)=>[c[0]*k,c[1]*k,c[2]*k];
+  const OUT=[];
+  /* ---------- Grundbausteine ---------- */
+  function Bld(name, ox, oz, ang){ const F={name, ox, oz, c:Math.cos(ang), s:Math.sin(ang), w:{p:[],n:[],c:[]}, g:{p:[],n:[],c:[]}, s2:{p:[],n:[],u:[]}, y0:0, yG:0}; OUT.push(F); return F; }
+  const W=(F,u,y,v)=>[F.ox+u*F.c-v*F.s, y, F.oz+u*F.s+v*F.c];
+  const WN=(F,nu,ny,nv)=>[nu*F.c-nv*F.s, ny, nu*F.s+nv*F.c];
+  const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]], crs=(a,b)=>[a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]], dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+  const nrm=a=>{ const l=Math.hypot(a[0],a[1],a[2])||1; return [a[0]/l,a[1]/l,a[2]/l]; };
+  /* Dreieck in Weltkoordinaten; hint = ungefähre Außenrichtung (Normale wird daraus orientiert) */
+  function triW(B, a, b, c, hint, col){ let n=nrm(crs(sub(b,a),sub(c,a))); if (dot(n,hint)<0){ const t=b; b=c; c=t; n=[-n[0],-n[1],-n[2]]; }
+    B.p.push(...a,...b,...c); for (let i=0;i<3;i++){ B.n.push(n[0],n[1],n[2]); B.c.push(col[0],col[1],col[2]); } }
+  /* lokale Punkte [u,y,v] */
+  function tri(F,B,a,b,c,hl,col){ triW(B, W(F,...a), W(F,...b), W(F,...c), WN(F,...hl), col); }
+  function quad(F,B,a,b,c,d,hl,col){ tri(F,B,a,b,c,hl,col); tri(F,B,a,c,d,hl,col); }
+  function box(F,B,u0,u1,y0,y1,v0,v1,col,bot){ if (u0>u1){ const t=u0; u0=u1; u1=t; } if (v0>v1){ const t=v0; v0=v1; v1=t; }
+    quad(F,B,[u0,y1,v0],[u1,y1,v0],[u1,y1,v1],[u0,y1,v1],[0,1,0],col);
+    if (bot) quad(F,B,[u0,y0,v0],[u1,y0,v0],[u1,y0,v1],[u0,y0,v1],[0,-1,0],col);
+    quad(F,B,[u0,y0,v0],[u1,y0,v0],[u1,y1,v0],[u0,y1,v0],[0,0,-1],col);
+    quad(F,B,[u0,y0,v1],[u1,y0,v1],[u1,y1,v1],[u0,y1,v1],[0,0,1],col);
+    quad(F,B,[u0,y0,v0],[u0,y0,v1],[u0,y1,v1],[u0,y1,v0],[-1,0,0],col);
+    quad(F,B,[u1,y0,v0],[u1,y0,v1],[u1,y1,v1],[u1,y1,v0],[1,0,0],col); }
+  /* Seiten eines Blocks: p0, Richtung d, Außennormale n (lokal u,v), Länge */
+  function sides(b){ return [ {p:[b.u0,b.v0], d:[1,0], n:[0,-1], L:b.u1-b.u0}, {p:[b.u1,b.v0], d:[0,1], n:[1,0], L:b.v1-b.v0}, {p:[b.u1,b.v1], d:[-1,0], n:[0,1], L:b.u1-b.u0}, {p:[b.u0,b.v1], d:[0,-1], n:[-1,0], L:b.v1-b.v0} ]; }
+  const SP=(S,t,o)=>[S.p[0]+S.d[0]*t+S.n[0]*o, S.p[1]+S.d[1]*t+S.n[1]*o];
+  /* Rechteck in der Fassadenebene (t0..t1, y0..y1) im Abstand o vor der Wand */
+  function fq(F,B,S,t0,t1,y0,y1,o,col){ const a=SP(S,t0,o), b=SP(S,t1,o); quad(F,B,[a[0],y0,a[1]],[b[0],y0,b[1]],[b[0],y1,b[1]],[a[0],y1,a[1]],[S.n[0],0,S.n[1]],col); }
+  /* Quader vor der Wand: t0..t1, y0..y1, Tiefe o0..o1 (o>0 = vor der Wand) */
+  function fb(F,B,S,t0,t1,y0,y1,o0,o1,col){ const a=SP(S,t0,o0), b=SP(S,t1,o1); box(F,B,Math.min(a[0],b[0]),Math.max(a[0],b[0]),y0,y1,Math.min(a[1],b[1]),Math.max(a[1],b[1]),col); }
+  /* Dreieck in der Fassadenebene */
+  function ft(F,B,S,p,q,r,o,col){ const P=x=>{ const a=SP(S,x[0],o); return [a[0],x[1],a[1]]; }; tri(F,B,P(p),P(q),P(r),[S.n[0],0,S.n[1]],col); }
+  /* Fenster: Glas in F.g, Faschen/Sohlbank/Sprossen in F.w */
+  function win(F,S,t,yb,w,h,o){ o=o||{}; const fw=o.fw!=null?o.fw:0.14, fr=o.fr||WHITE, tr=o.tr, gl=o.gl||GLASS, arch=!!o.arch, B=F.w, G=F.g;
+    const t0=t-w/2, t1=t+w/2, yr=arch?yb+h-w/2:yb+h, segs=7;
+    fq(F,G,S,t0,t1,yb,yr,0.025,gl);
+    if (arch){ for (let i=0;i<segs;i++){ const a0=Math.PI*i/segs, a1=Math.PI*(i+1)/segs; ft(F,G,S,[t,yr],[t+Math.cos(a0)*w/2,yr+Math.sin(a0)*w/2],[t+Math.cos(a1)*w/2,yr+Math.sin(a1)*w/2],0.025,gl); } }
+    /* Rahmen (weiß) und Sprossen */
+    const k=0.07; fq(F,B,S,t0,t0+k,yb,yr,0.035,fr); fq(F,B,S,t1-k,t1,yb,yr,0.035,fr); fq(F,B,S,t0,t1,yb,yb+k,0.035,fr);
+    if (!arch) fq(F,B,S,t0,t1,yr-k,yr,0.035,fr);
+    if (o.spr!==false){ fq(F,B,S,t-0.035,t+0.035,yb,arch?yr+w/2-0.02:yr,0.04,fr); const yh=arch?yr:yb+h*0.68; fq(F,B,S,t0,t1,yh-0.035,yh+0.035,0.04,fr); if (o.spr===2){ fq(F,B,S,t0,t1,yb+h*0.35-0.03,yb+h*0.35+0.03,0.04,fr); } }
+    /* Faschen (Umrahmung) */
+    if (tr && fw>0){ fq(F,B,S,t0-fw,t0,yb,yr,0.05,tr); fq(F,B,S,t1,t1+fw,yb,yr,0.05,tr);
+      if (arch){ for (let i=0;i<segs;i++){ const a0=Math.PI*i/segs, a1=Math.PI*(i+1)/segs, r0=w/2, r1=w/2+fw, P=(a,r)=>[t+Math.cos(a)*r, yr+Math.sin(a)*r];
+          const A=P(a0,r0), Bq=P(a1,r0), C=P(a1,r1), D=P(a0,r1); ft(F,B,S,A,Bq,C,0.05,tr); ft(F,B,S,A,C,D,0.05,tr); }
+        if (o.key) fb(F,B,S,t-0.16,t+0.16,yr+w/2-0.05,yr+w/2+fw+0.22,0,0.1,tr); }
+      else fq(F,B,S,t0-fw,t1+fw,yr,yr+fw,0.05,tr);
+      if (o.cap) fb(F,B,S,t0-fw-0.15,t1+fw+0.15,yr+fw+(arch?w/2:0),yr+fw+(arch?w/2:0)+0.16,0,0.18,tr); }
+    if (o.sill!==false) fb(F,B,S,t0-fw-0.06,t1+fw+0.06,yb-0.12,yb,0,0.13,o.sl||tr||fr); }
+  /* Fensterreihe gleichmäßig über die Seite (oder Bereich a..b), n Achsen oder Achsmaß ax */
+  function row(F,S,yb,w,h,o,a,b,n,ax){ a=a||0; b=b!=null?b:S.L; const L=b-a; if (!n) n=Math.max(1,Math.round(L/(ax||3.4))); const sp=L/n; for (let i=0;i<n;i++){ const t=a+sp*(i+0.5); if (o&&o.skip&&o.skip(t)) continue; win(F,S,t,yb,w,h,o); } return sp; }
+  /* waagerechtes Band/Gesims über die ganze Seite */
+  function band(F,S,y,h,o,col,a,b){ a=a!=null?a:-o; b=b!=null?b:S.L+o; fb(F,F.w,S,a,b,y,y+h,0,o,col); }
+  /* Bandrustika: Fugen im Erdgeschoss */
+  function rust(F,S,y0,y1,col,step){ step=step||0.42; for (let y=y0+step; y<y1-0.05; y+=step) fq(F,F.w,S,0,S.L,y-0.025,y+0.025,0.012,col); }
+  /* Eckquader */
+  function quoin(F,S,y0,y1,col,end){ let i=0; for (let y=y0; y<y1-0.2; y+=0.6, i++){ const w=i%2?0.55:0.9; if (end!==1) fb(F,F.w,S,0,w,y,y+0.5,0,0.06,col); if (end!==0) fb(F,F.w,S,S.L-w,S.L,y,y+0.5,0,0.06,col); } }
+  /* Walmdach (bei hmax < volle Höhe oben abgeflacht), Dachüberstand ov */
+  function hip(F,b,y,pitch,hmax,col,ov){ ov=ov!=null?ov:0.45; const u0=b.u0-ov, u1=b.u1+ov, v0=b.v0-ov, v1=b.v1+ov, L=u1-u0, Wd=v1-v0; const i=Math.min(hmax/pitch, Math.min(L,Wd)/2), yt=y+i*pitch, B=F.w;
+    const a=[u0,y,v0], bb=[u1,y,v0], c=[u1,y,v1], d=[u0,y,v1], A=[u0+i,yt,v0+i], Bq=[u1-i,yt,v0+i], C=[u1-i,yt,v1-i], D=[u0+i,yt,v1-i];
+    quad(F,B,a,bb,Bq,A,[0,1,-1],col); quad(F,B,bb,c,C,Bq,[1,1,0],col); quad(F,B,c,d,D,C,[0,1,1],col); quad(F,B,d,a,A,D,[-1,1,0],col);
+    if (L-2*i>0.01 && Wd-2*i>0.01) quad(F,B,A,Bq,C,D,[0,1,0],col);
+    /* Traufkasten */
+    box(F,B,u0,u1,y-0.22,y,v0,v0+0.3,mul(col,0.8)); box(F,B,u0,u1,y-0.22,y,v1-0.3,v1,mul(col,0.8)); box(F,B,u0,u0+0.3,y-0.22,y,v0,v1,mul(col,0.8)); box(F,B,u1-0.3,u1,y-0.22,y,v0,v1,mul(col,0.8)); return yt; }
+  /* Satteldach, First parallel zu u (ax='u') bzw. v; Giebeldreiecke in Wandfarbe wc; ends: [Giebel bei Anfang, Ende] */
+  function gable(F,b,y,pitch,col,wc,ax,ov,ends,tr){ ov=ov!=null?ov:0.35; ends=ends||[1,1]; const B=F.w;
+    const M=ax==='u'?(s,t,yy)=>[s,yy,t]:(s,t,yy)=>[t,yy,s];   /* s entlang First, t quer */
+    const s0=(ax==='u'?b.u0:b.v0), s1=(ax==='u'?b.u1:b.v1), t0=(ax==='u'?b.v0:b.u0), t1=(ax==='u'?b.v1:b.u1), tm=(t0+t1)/2, h=(t1-t0)/2*pitch;
+    const hs=(sg)=>ax==='u'?[0,1,sg]:[sg,1,0];
+    quad(F,B,M(s0-ov,t0-ov,y-ov*pitch),M(s1+ov,t0-ov,y-ov*pitch),M(s1+ov,tm,y+h),M(s0-ov,tm,y+h),hs(-1),col);
+    quad(F,B,M(s0-ov,t1+ov,y-ov*pitch),M(s1+ov,t1+ov,y-ov*pitch),M(s1+ov,tm,y+h),M(s0-ov,tm,y+h),hs(1),col);
+    const he=(sg)=>ax==='u'?[sg,0,0]:[0,0,sg];
+    if (ends[0]) tri(F,B,M(s0,t0,y),M(s0,t1,y),M(s0,tm,y+h),he(-1),wc);
+    if (ends[1]) tri(F,B,M(s1,t0,y),M(s1,t1,y),M(s1,tm,y+h),he(1),wc);
+    if (tr){ [[0,s0,-1],[1,s1,1]].forEach(([k,s,sg])=>{ if (!ends[k]) return; const o=sg*0.12; for (const [ta,tb] of [[t0,tm],[t1,tm]]){ const p=M(s+o,ta,y), q=M(s+o,tb,y+h); /* Ortgangleiste */
+          quad(F,B,p,q,[q[0],q[1]+0.28,q[2]],[p[0],p[1]+0.28,p[2]],he(sg),tr); } }); }
+    return y+h; }
+  /* Flachdach mit Attika */
+  function flat(F,b,y,col,att,ac){ const B=F.w; quad(F,B,[b.u0,y,b.v0],[b.u1,y,b.v0],[b.u1,y,b.v1],[b.u0,y,b.v1],[0,1,0],col); if (att){ const a=att, t=0.3, c=ac||col;
+      box(F,B,b.u0,b.u1,y,y+a,b.v0,b.v0+t,c); box(F,B,b.u0,b.u1,y,y+a,b.v1-t,b.v1,c); box(F,B,b.u0,b.u0+t,y,y+a,b.v0,b.v1,c); box(F,B,b.u1-t,b.u1,y,y+a,b.v0,b.v1,c); } }
+  /* Wände eines Blocks: Sockel (dunkler) + Wand */
+  function walls(F,b,y1,wc,pc,ph){ box(F,F.w,b.u0,b.u1,F.yG-1.2,F.y0+(ph||0),b.v0,b.v1,pc||wc); box(F,F.w,b.u0,b.u1,F.y0+(ph||0),y1,b.v0,b.v1,wc); }
+  /* Spitze (Pyramide auf Sockel) */
+  function spire(F,u,v,y,w,h,col,cap){ const B=F.w, r=w/2; if (cap) box(F,B,u-r,u+r,y,y+cap,v-r,v+r,col); const y1=y+(cap||0), T=[u,y1+h,v];
+    [[[u-r,y1,v-r],[u+r,y1,v-r],[0,0.3,-1]],[[u+r,y1,v-r],[u+r,y1,v+r],[1,0.3,0]],[[u+r,y1,v+r],[u-r,y1,v+r],[0,0.3,1]],[[u-r,y1,v+r],[u-r,y1,v-r],[-1,0.3,0]]].forEach(([a,b2,hn])=>tri(F,B,a,b2,T,hn,col)); }
+  /* Ziergiebel vor der Wand (Dreieck mit Ortgang), Dicke d nach hinten */
+  function pedi(F,S,t0,t1,y,h,wc,tr,d){ d=d||0.6; const tm=(t0+t1)/2, B=F.w; ft(F,B,S,[t0,y],[t1,y],[tm,y+h],0.02,wc);
+    const P=(t,yy,o)=>{ const a=SP(S,t,o); return [a[0],yy,a[1]]; };
+    for (const [ta,sg] of [[t0,1],[t1,-1]]){ const a=P(ta,y,0.02), b2=P(tm,y+h,0.02), a2=P(ta,y,-d), b3=P(tm,y+h,-d); quad(F,B,a,b2,b3,a2,[0,1,0],tr||wc);
+      const o2=0.18; const c1=P(ta,y,o2), c2=P(tm,y+h,o2); quad(F,B,a,b2,c2,c1,[S.n[0],1,S.n[1]],tr||wc); quad(F,B,[a[0],a[1]+0.25,a[2]],[b2[0],b2[1]+0.25,b2[2]],[c2[0],c2[1]+0.25,c2[2]],[c1[0],c1[1]+0.25,c1[2]],[0,1,0],tr||wc); quad(F,B,c1,c2,[c2[0],c2[1]+0.25,c2[2]],[c1[0],c1[1]+0.25,c1[2]],[S.n[0],0,S.n[1]],tr||wc); } }
+  /* Uhr: Zifferblatt-Scheibe mit Rand und Zeigern */
+  function clock(F,S,t,y,r){ const B=F.w, n=16; for (let i=0;i<n;i++){ const a0=2*Math.PI*i/n, a1=2*Math.PI*(i+1)/n;
+      ft(F,B,S,[t,y],[t+Math.cos(a0)*r,y+Math.sin(a0)*r],[t+Math.cos(a1)*r,y+Math.sin(a1)*r],0.07,lin(0xf4f1e6));
+      ft(F,B,S,[t+Math.cos(a0)*r,y+Math.sin(a0)*r],[t+Math.cos(a0)*(r+0.14),y+Math.sin(a0)*(r+0.14)],[t+Math.cos(a1)*(r+0.14),y+Math.sin(a1)*(r+0.14)],0.07,lin(0x2a2a2a));
+      ft(F,B,S,[t+Math.cos(a0)*r,y+Math.sin(a0)*r],[t+Math.cos(a1)*(r+0.14),y+Math.sin(a1)*(r+0.14)],[t+Math.cos(a1)*r,y+Math.sin(a1)*r],0.07,lin(0x2a2a2a)); }
+    const hd=lin(0x1a1a1a); fq(F,B,S,t-0.04,t+0.04,y,y+r*0.8,0.09,hd); const a=-0.5; ft(F,B,S,[t-0.04,y],[t+0.04,y],[t+Math.cos(a)*r*0.55,y+Math.sin(a)*r*0.55],0.09,hd); ft(F,B,S,[t,y+0.04],[t,y-0.04],[t+Math.cos(a)*r*0.55,y+Math.sin(a)*r*0.55],0.09,hd); }
+  /* Tür (Rundbogen möglich), dunkles Holz */
+  function door(F,S,t,y,w,h,arch,tr){ const B=F.w, dc=lin(0x3b2a20), yr=arch?y+h-w/2:y+h; fq(F,B,S,t-w/2,t+w/2,y,yr,0.03,dc);
+    if (arch) for (let i=0;i<7;i++){ const a0=Math.PI*i/7, a1=Math.PI*(i+1)/7; ft(F,B,S,[t,yr],[t+Math.cos(a0)*w/2,yr+Math.sin(a0)*w/2],[t+Math.cos(a1)*w/2,yr+Math.sin(a1)*w/2],0.03,dc); }
+    if (tr){ const fw=0.25; fq(F,B,S,t-w/2-fw,t-w/2,y,yr,0.06,tr); fq(F,B,S,t+w/2,t+w/2+fw,y,yr,0.06,tr);
+      if (arch) for (let i=0;i<7;i++){ const a0=Math.PI*i/7, a1=Math.PI*(i+1)/7, P=(a,r)=>[t+Math.cos(a)*r, yr+Math.sin(a)*r]; ft(F,B,S,P(a0,w/2),P(a1,w/2),P(a1,w/2+fw),0.06,tr); ft(F,B,S,P(a0,w/2),P(a1,w/2+fw),P(a0,w/2+fw),0.06,tr); }
+      else fq(F,B,S,t-w/2-fw,t+w/2+fw,yr,yr+fw,0.06,tr); } }
+  /* Treppe vor einer Seite: n Stufen bis Höhe hy, Breite t0..t1, Stufentiefe dp */
+  function steps(F,S,t0,t1,hy,dp,col){ const n=Math.max(1,Math.round(hy/0.16)), sh=hy/n; for (let i=0;i<n;i++) fb(F,F.w,S,t0,t1,F.yG-0.5,F.y0+hy-i*sh-hy+sh*(n-i)-sh*0+0,0,dp*(i+1),col); }
+  /* Gaube auf einem Walmdach (Seite S, Traufe y, Dachneigung p) */
+  function dormer(F,S,t,y,p,w,h,wc,rc,ov){ ov=ov||0.45; const ins=1.3, d=1.6, yb=y+(ins-ov)*p-0.15; const a=SP(S,t-w/2,-ins), b2=SP(S,t+w/2,-ins-d);
+    box(F,F.w,Math.min(a[0],b2[0]),Math.max(a[0],b2[0]),yb,yb+h,Math.min(a[1],b2[1]),Math.max(a[1],b2[1]),wc);
+    const S2={p:SP(S,0,-ins), d:S.d, n:S.n, L:S.L}; win(F,S2,t,yb+0.25,w*0.55,h-0.55,{fr:WHITE, spr:true, sill:false});
+    /* Dächlein */ const P=(tt,yy,o)=>{ const q=SP(S,tt,o); return [q[0],yy,q[1]]; }, yt=yb+h, hr=w*0.35;
+    quad(F,F.w,P(t-w/2-0.15,yt,-ins+0.2),P(t,yt+hr,-ins+0.2),P(t,yt+hr,-ins-d),P(t-w/2-0.15,yt,-ins-d),[S.d[0]*-1,1,S.d[1]*-1],rc);
+    quad(F,F.w,P(t+w/2+0.15,yt,-ins+0.2),P(t,yt+hr,-ins+0.2),P(t,yt+hr,-ins-d),P(t+w/2+0.15,yt,-ins-d),[S.d[0],1,S.d[1]],rc);
+    ft(F,F.w,S2,[t-w/2,yt],[t+w/2,yt],[t,yt+hr],0.01,wc); }
+  /* Höhenbezug: yG = tiefster, y0 = höchster Geländepunkt unter dem Grundriss */
+  function ground(F,pts){ let lo=1e9, hi=-1e9; pts.forEach(([u,v])=>{ const p=W(F,u,0,v), h=TH(p[0],p[2]); lo=Math.min(lo,h); hi=Math.max(hi,h); }); F.yG=lo; F.y0=hi+0.05; }
+  const rect=(u0,u1,v0,v1)=>({u0,u1,v0,v1});
+  const corners=(...bs)=>{ const r=[]; bs.forEach(b=>r.push([b.u0,b.v0],[b.u1,b.v0],[b.u1,b.v1],[b.u0,b.v1],[(b.u0+b.u1)/2,(b.v0+b.v1)/2])); return r; };
+  const WHITE=lin(0xf2f0ea), GLASS=lin(0x1c232b);
+
+  /* ---------- 1. Parkschule, Karl-Liebknecht-Ring 4 (OSM Weg 180869344) ----------
+     Roter Klinker mit hellen Sandsteinbändern, Hochparterre über Sockel, drei Geschosse, steiles Schieferdach (oben abgeflacht),
+     drei Risalite zur Straße (+u): Mitte mit Uhrengiebel und Türmchen, außen Ziergiebel mit Spitzen, Rundbogenportal im rechten Risalit. */
+  if (!only || only==='park'){ const F=Bld('parkschule', 5019.4, -4870.4, -2.5003);
+    const BR=lin(0xa8483a), BAND=lin(0xe3d6bd), SAND=lin(0xd9cbb0), PL=lin(0xb9ae9c), RF=lin(0x565b64), GR=lin(0x7d7f84);
+    const M=rect(-8.6,9.2,-30.7,30.7), Rm=rect(7.5,10.4,-6.7,7.0), Ra=rect(7.5,9.9,-20.9,-15.1), Rb=rect(7.5,9.9,15.6,21.3), Bm=rect(-10.4,-7.5,-6.7,7.0), Ba=rect(-9.7,-7.5,-20.9,-15.1), Bb=rect(-9.7,-7.5,15.6,21.3);
+    ground(F, corners(M,Rm,Bm)); const P=1.5, E=P+3*4.0;   /* Sockel 1,5 m, Traufe */
+    const brickWall=(b)=>{ walls(F,b,F.y0+E,BR,PL,P); sides(b).forEach(S=>{ for (let y=F.y0+P+0.55; y<F.y0+E-0.3; y+=0.62) fq(F,F.w,S,0,S.L,y,y+0.13,0.012,BAND);
+        band(F,S,F.y0+P-0.05,0.3,0.1,SAND); band(F,S,F.y0+P+4.0-0.1,0.25,0.08,SAND); band(F,S,F.y0+E-0.55,0.55,0.3,SAND); }); };
+    [M,Rm,Ra,Rb,Bm,Ba,Bb].forEach(brickWall);
+    const wo={fr:WHITE, tr:SAND, fw:0.16, spr:true, cap:false};
+    const flr=(S,a,b,n)=>{ for (let f=0;f<3;f++) row(F,S,F.y0+P+0.95+f*4.0,1.35,2.35,Object.assign({},wo,{cap:f===0}),a,b,n); row(F,S,F.y0+0.35,1.0,0.7,{fr:WHITE,tr:SAND,fw:0.1,spr:false,sill:false},a,b,n); };
+    /* Hauptbau: Längsseiten in Abschnitten zwischen den Risaliten, Schmalseiten */
+    const SM=sides(M); [SM[1],SM[3]].forEach(S=>{ const segs=[[0,9.6,3],[15.4,23.8,3],[37.5,46.0,3],[51.7,61.4,3]]; segs.forEach(([a,b,n])=>flr(S,a,b,n)); });
+    [SM[0],SM[2]].forEach(S=>flr(S,0,S.L,4));
+    /* Risalite: vorn 2 bzw. 4 Achsen, Fenster mit Sandsteinrahmen */
+    [Rm,Bm].forEach(b=>{ const S=sides(b)[b===Rm?1:3]; flr(S,1.0,S.L-1.0,4); });
+    [Ra,Rb,Ba,Bb].forEach(b=>{ const S=sides(b)[(b===Ra||b===Rb)?1:3]; flr(S,0.4,S.L-0.4,2); });
+    /* Dächer */
+    const yE=F.y0+E; hip(F,M,yE,1.05,6.2,RF,0.5);
+    [Ra,Rb,Ba,Bb].forEach(b=>gable(F,rect(b.u0-1.5,b.u1,b.v0,b.v1),yE,1.1,RF,BR,'u',0.3,[0,1]));
+    gable(F,rect(Rm.u0-2,Rm.u1,Rm.v0,Rm.v1),yE,0.95,RF,BR,'u',0.3,[0,1]); gable(F,rect(Bm.u0,Bm.u1+2,Bm.v0,Bm.v1),yE,0.95,RF,BR,'u',0.3,[1,0]);
+    /* Ziergiebel: Mitte mit Uhr (Aufsatz + Dreieck + Türmchen), außen Staffelgiebel mit Spitze */
+    const gz=(S,big,front)=>{ const t0=0.2, t1=S.L-0.2, tm=S.L/2;
+      if (big){ const h1=4.6; fb(F,F.w,S,t0+1.6,t1-1.6,yE,yE+h1,-0.5,0.1,BR); for (let y=yE+0.5;y<yE+h1;y+=0.62) fq(F,F.w,S,t0+1.6,t1-1.6,y,y+0.13,0.112,BAND);
+        band(F,S,yE+h1-0.25,0.3,0.25,SAND,t0+1.3,t1-1.3); pedi(F,S,t0+1.6,t1-1.6,yE+h1+0.05,3.4,BR,SAND,0.6); clock(F,S,tm,yE+h1+1.3,0.85);
+        win(F,S,tm-2.4,yE+0.5,0.8,1.9,{arch:true,fr:WHITE,tr:SAND,fw:0.12,spr:false}); win(F,S,tm+2.4,yE+0.5,0.8,1.9,{arch:true,fr:WHITE,tr:SAND,fw:0.12,spr:false});
+        const sp=(t,y,w,h,c)=>{ const q=SP(S,t,0.05); spire(F,q[0],q[1],y,w,h,RF,c); };
+        sp(t0+1.6,yE+h1,0.7,2.4,1.2); sp(t1-1.6,yE+h1,0.7,2.4,1.2); sp(tm,yE+h1+3.4,0.5,2.6,0.6);
+        /* Dachreiter über dem Mittelrisalit */ if (front){ const q=SP(S,tm,-6.5); box(F,F.w,q[0]-0.55,q[0]+0.55,yE+5.5,yE+7.4,q[1]-0.55,q[1]+0.55,GR); spire(F,q[0],q[1],yE+7.4,1.3,3.2,RF); }
+        return; }
+      const hs=[1.6,1.3,1.1,0.9], ws=[S.L-0.4, S.L-1.6, S.L-2.8, S.L-4.0]; let y=yE; for (let i=0;i<hs.length;i++){ const a=tm-ws[i]/2, b=tm+ws[i]/2; fb(F,F.w,S,a,b,y,y+hs[i],-0.5,0.08,BR); fb(F,F.w,S,a-0.1,b+0.1,y+hs[i]-0.18,y+hs[i],-0.5,0.16,SAND); y+=hs[i]; }
+      win(F,S,tm,yE+0.35,0.9,1.6,{arch:true,fr:WHITE,tr:SAND,fw:0.12,spr:false}); const q=SP(S,tm,0.0); spire(F,q[0],q[1],y,0.6,2.8,RF,0.7);
+      const q1=SP(S,t0+0.25,0.05), q2=SP(S,t1-0.25,0.05); spire(F,q1[0],q1[1],yE,0.45,1.6,SAND,0.5); spire(F,q2[0],q2[1],yE,0.45,1.6,SAND,0.5); };
+    gz(sides(Rm)[1],true,true); gz(sides(Ra)[1],false); gz(sides(Rb)[1],false); gz(sides(Bm)[3],true); gz(sides(Ba)[3],false); gz(sides(Bb)[3],false);
+    /* Portal mit Rundbogen und Treppe im Risalit Ra (Straßenseite), Treppe */
+    { const S=sides(Ra)[1]; door(F,S,S.L/2,F.y0+0.0,1.8,3.2,true,SAND); fb(F,F.w,S,S.L/2-1.7,S.L/2+1.7,F.yG-0.5,F.y0,0,2.4,PL); }
+    { const S=sides(Bm)[3]; door(F,S,S.L/2,F.y0+0.0,2.0,3.4,true,SAND); fb(F,F.w,S,S.L/2-2,S.L/2+2,F.yG-0.5,F.y0,0,2.6,PL); }
+    /* Eckquader aus Sandstein an den Risaliten */
+    [Rm,Ra,Rb].forEach(b=>{ const S=sides(b)[1]; quoin(F,S,F.y0+P,yE-0.6,SAND); }); [Bm,Ba,Bb].forEach(b=>{ const S=sides(b)[3]; quoin(F,S,F.y0+P,yE-0.6,SAND); });
+    /* Gauben im Hauptdach */ [SM[1],SM[3]].forEach(S=>{ [5,19.6,42,56.5].forEach(t=>dormer(F,S,t,yE,1.05,1.3,1.6,BR,RF,0.5)); });
+  }
+
+  /* ---------- 2. Karl-Liebknecht-Ring 6 (OSM 245036466): gelber Palazzo-Würfel ----------
+     4 Geschosse + Mezzanin, Rundbogenfenster mit Faschen, kräftiges Kranzgesims, flaches Walmdach, Balkon mit zwei Standfiguren
+     zur Straße (-v), hölzerner Wintergarten an der Ecke (-u,-v). */
+  if (!only || only==='ring6'){ const F=Bld('ring6', 5070.1, -4980.0, -1.0825);
+    const Y=lin(0xe4cf98), TR=lin(0xf0e4c4), PL=lin(0xb8a888), RF=lin(0x6b5a50), WD=lin(0x7a5532), ST=lin(0xd8d2c4);
+    const M=rect(-9.6,14.5,-8.8,5.2), T=rect(-0.1,5.0,5.2,8.8), WG=rect(-14.5,-9.6,-8.8,-4.6);
+    ground(F, corners(M,WG)); const P=1.4, fl=[4.4,4.0,3.8,3.3], E=P+fl.reduce((a,b)=>a+b,0)+1.0;
+    walls(F,M,F.y0+E,Y,PL,P); walls(F,T,F.y0+E-1.0,Y,PL,P);
+    const SM=sides(M); const ys=[]; { let y=F.y0+P; fl.forEach(h=>{ ys.push(y); y+=h; }); }
+    SM.forEach((S,k)=>{ rust(F,S,F.y0+P,ys[1],mul(Y,0.82),0.45); band(F,S,F.y0+P-0.1,0.25,0.12,TR); band(F,S,ys[1]-0.15,0.35,0.15,TR); band(F,S,ys[2]-0.1,0.2,0.1,TR); band(F,S,ys[3]-0.1,0.2,0.1,TR);
+      const n=k%2?4:6;   /* Längsseiten (v) 6 Achsen, Schmalseiten 4 */
+      row(F,S,ys[0]+1.0,1.1,2.4,{fr:WHITE,tr:TR,fw:0.18,arch:true,spr:true,key:true},0,S.L,n);
+      row(F,S,ys[1]+0.9,1.1,2.5,{fr:WHITE,tr:TR,fw:0.2,arch:true,spr:true,cap:true,key:true},0,S.L,n);
+      row(F,S,ys[2]+0.85,1.05,2.3,{fr:WHITE,tr:TR,fw:0.18,arch:true,spr:true,key:true},0,S.L,n);
+      row(F,S,ys[3]+0.75,1.0,1.9,{fr:WHITE,tr:TR,fw:0.16,arch:false,spr:true},0,S.L,n);
+      row(F,S,ys[3]+fl[3]+0.25,0.75,0.5,{fr:WHITE,tr:TR,fw:0.1,spr:false,sill:false},0,S.L,n);   /* Mezzanin */
+      row(F,S,F.y0+0.35,0.8,0.6,{fr:WHITE,fw:0,spr:false,sill:false},0,S.L,n);
+      band(F,S,F.y0+E-0.2,0.5,0.55,TR); band(F,S,F.y0+E-0.55,0.3,0.2,TR); quoin(F,S,F.y0+P,F.y0+E-0.6,TR); });
+    hip(F,M,F.y0+E+0.3,0.42,3.2,RF,0.7); hip(F,T,F.y0+E-0.7,0.42,1.6,RF,0.3);
+    { const S=sides(T)[2]; for (let f=0;f<4;f++) win(F,S,S.L/2,ys[f]+1.6,1.0,2.0,{fr:WHITE,tr:TR,fw:0.15,arch:true,spr:true}); }
+    /* Balkon mit Figuren mittig an der Straßenseite (-v, Seite 0) */
+    { const S=SM[0], tm=S.L*0.58, yb=ys[1]; fb(F,F.w,S,tm-2.6,tm+2.6,yb-0.25,yb,0,1.3,TR); for (let i=0;i<9;i++) fb(F,F.w,S,tm-2.4+i*0.6,tm-2.3+i*0.6,yb,yb+0.95,1.15,1.25,lin(0x2b2b2b)); fb(F,F.w,S,tm-2.6,tm+2.6,yb+0.95,yb+1.03,1.1,1.3,lin(0x2b2b2b));
+      door(F,S,tm,F.y0+0.1,1.5,3.0,true,TR); for (const dt of [-1.9,1.9]){ fb(F,F.w,S,tm+dt-0.5,tm+dt+0.5,F.yG-0.3,F.y0+1.3,0.1,1.1,PL); /* Figur */ const q=SP(S,tm+dt,0.6);
+        box(F,F.w,q[0]-0.28,q[0]+0.28,F.y0+1.3,F.y0+2.6,q[1]-0.22,q[1]+0.22,ST); box(F,F.w,q[0]-0.22,q[0]+0.22,F.y0+2.6,F.y0+3.0,q[1]-0.2,q[1]+0.2,ST); box(F,F.w,q[0]-0.13,q[0]+0.13,F.y0+3.0,F.y0+3.32,q[1]-0.13,q[1]+0.13,ST); } }
+    /* Wintergarten: Holzfachwerk mit vielen Scheiben, auf Sockel */
+    { const b=WG, y1=F.y0+P+3.6; box(F,F.w,b.u0,b.u1,F.yG-1,F.y0+P,b.v0,b.v1,PL); sides(b).forEach((S,k)=>{ if (k===1) return; fq(F,F.g,S,0.15,S.L-0.15,F.y0+P+0.9,y1-0.3,0.02,lin(0x3a4248));
+        fb(F,F.w,S,0,S.L,F.y0+P,F.y0+P+0.9,0,0.06,WD); const n=Math.max(2,Math.round(S.L/0.8)); for (let i=0;i<=n;i++){ const t=0.1+(S.L-0.2)*i/n; fq(F,F.w,S,t-0.06,t+0.06,F.y0+P+0.9,y1,0.04,WD); }
+        for (const y of [F.y0+P+1.9,F.y0+P+2.6]) fq(F,F.w,S,0,S.L,y-0.04,y+0.04,0.04,WD); fb(F,F.w,S,0,S.L,y1-0.3,y1,0,0.08,WD); });
+      gable(F,rect(b.u0,b.u1+0.4,b.v0,b.v1),y1,0.5,lin(0x555a5e),WD,'v',0.25); }
+  }
+
+  /* ---------- 3. Hauptturnhalle Zittau, Theaterring 10 (OSM 77518101) ----------
+     Sandfarben, hohe Rundbogenfenster, Ecken mit Rustika, flaches Satteldach mit Tempelgiebeln an den Stirnseiten, Eingangsbau mit Giebel und Freitreppe. */
+  if (!only || only==='turn'){ const F=Bld('turnhalle', 4916.0, -5453.2, 2.0696);
+    const S0=lin(0xe0c79a), TR=lin(0xead8b4), DK=lin(0xc7ab7c), PL=lin(0xb59f7a), RF=lin(0x5c5e63);
+    const M=rect(-23.1,27.5,-22.4,22.4), EB=rect(-27.9,-23.1,-12.2,13.0);
+    ground(F, corners(M,EB)); const P=1.2, E=P+9.6;
+    walls(F,M,F.y0+E,S0,PL,P); walls(F,EB,F.y0+P+7.0,S0,PL,P);
+    sides(M).forEach((S,k)=>{ band(F,S,F.y0+P-0.1,0.3,0.12,TR); rust(F,S,F.y0+P,F.y0+P+2.2,DK,0.5); band(F,S,F.y0+P+2.2,0.25,0.1,TR);
+      /* Eckrisalite mit Rustika (je 5 m), dazwischen hohe Rundbogenfenster */
+      fb(F,F.w,S,0,5.0,F.y0+P,F.y0+E,0,0.25,S0); fb(F,F.w,S,S.L-5.0,S.L,F.y0+P,F.y0+E,0,0.25,S0);
+      const SR={p:SP(S,0,0.25), d:S.d, n:S.n, L:S.L}; rust(F,{p:SR.p,d:S.d,n:S.n,L:5.0},F.y0+P,F.y0+E-0.8,DK,0.55); rust(F,{p:SP(S,S.L-5.0,0.25),d:S.d,n:S.n,L:5.0},F.y0+P,F.y0+E-0.8,DK,0.55);
+      win(F,SR,2.5,F.y0+P+2.7,1.6,5.0,{arch:true,fr:lin(0x3d3a36),tr:TR,fw:0.22,spr:2,key:true}); win(F,SR,S.L-2.5,F.y0+P+2.7,1.6,5.0,{arch:true,fr:lin(0x3d3a36),tr:TR,fw:0.22,spr:2,key:true});
+      const n=Math.round((S.L-10)/6.5); row(F,S,F.y0+P+2.5,3.0,6.0,{arch:true,fr:lin(0x3d3a36),tr:TR,fw:0.28,spr:2,key:true},5.0,S.L-5.0,n);
+      band(F,S,F.y0+E-0.6,0.6,0.45,TR); band(F,S,F.y0+E-1.0,0.25,0.15,TR); });
+    gable(F,M,F.y0+E,0.17,RF,S0,'u',0.5,[1,1],TR);
+    /* Eingangsbau zur Stirnseite -u: Giebel, Rundbogentür, Fenster, Treppe */
+    { const S=sides(EB)[3], yE=F.y0+P+7.0; sides(EB).forEach(S2=>{ band(F,S2,yE-0.5,0.5,0.35,TR); rust(F,S2,F.y0+P,F.y0+P+2.2,DK,0.5); });
+      gable(F,EB,yE,0.32,RF,S0,'v',0.35,[1,1]); pedi(F,S,0.2,S.L-0.2,yE+0.05,(S.L/2)*0.32,S0,TR,0.5);
+      door(F,S,S.L/2,F.y0+0.0,2.4,4.0,true,TR); row(F,S,F.y0+P+1.6,1.4,3.6,{arch:true,fr:lin(0x3d3a36),tr:TR,fw:0.2,spr:true},0,S.L/2-2.5,2); row(F,S,F.y0+P+1.6,1.4,3.6,{arch:true,fr:lin(0x3d3a36),tr:TR,fw:0.2,spr:true},S.L/2+2.5,S.L,2);
+      for (let i=0;i<5;i++) fb(F,F.w,S,S.L/2-3.5-i*0.3,S.L/2+3.5+i*0.3,F.yG-0.5,F.y0-i*0.2,0,0.5+i*0.45,PL); }
+  }
+
+  /* ---------- 4. Gerhart-Hauptmann-Theater, Theaterring 12 (OSM 36574630) ----------
+     Hell, Flachdächer; zur Straße (+u) Freitreppe, eingeschossige Pfeilervorhalle mit Glas, darüber Foyerbau mit hoher schmaler Fensterreihe,
+     Schriftzug links daneben; hinten Bühnenturm. */
+  if (!only || only==='theater'){ const F=Bld('theater', 4863.5, -5503.1, 1.9313);
+    const C=lin(0xe6dfcc), TR=lin(0xf1ecdf), PL=lin(0xa7a297), RF=lin(0x8d8b86), DG=lin(0x2f3236);
+    const AU=rect(-14.5,19.0,-17.1,16.2), FO=rect(19.0,27.1,-10.6,10.2), BT=rect(-32.5,-14.5,-9.7,8.7), BH=rect(-34.1,-14.5,-17.1,16.1), WL=rect(19.0,25.9,-25.0,-16.8), WR=rect(19.0,25.5,16.1,25.0), PO=rect(27.1,33.8,-12.6,12.6);
+    ground(F, corners(AU,FO,BH,PO)); const hy=1.3;   /* Foyer liegt erhöht (Freitreppe) */
+    const wall=(b,h,att)=>{ walls(F,b,F.y0+h,C,PL,0.6); flat(F,b,F.y0+h,RF,att||0.5,TR); sides(b).forEach(S=>band(F,S,F.y0+h-0.1,0.1,0.2,TR)); };
+    wall(AU,15.5); wall(BH,13.0); wall(BT,24.6,0.6); wall(FO,15.0,0.6); wall(WL,8.0); wall(WR,8.0);
+    /* Foyer: hohe schmale Fenster über der Vorhalle (10 Achsen) */
+    { const S=sides(FO)[1]; row(F,S,F.y0+hy+5.8,1.05,7.4,{fr:lin(0xe8e4da),tr:TR,fw:0.05,spr:2,sill:false},1.0,S.L-1.0,10);
+      fq(F,F.g,S,1.0,S.L-1.0,F.y0+hy,F.y0+hy+4.6,0.03,lin(0x252a30)); for (let i=0;i<=12;i++){ const t=1.0+(S.L-2.0)*i/12; fq(F,F.w,S,t-0.05,t+0.05,F.y0+hy,F.y0+hy+4.6,0.05,lin(0x4a4c4f)); }
+      fq(F,F.w,S,1.0,S.L-1.0,F.y0+hy+2.6,F.y0+hy+2.7,0.05,lin(0x4a4c4f)); }
+    /* Vorhalle: Dachplatte auf Pfeilern */
+    { const b=PO, y1=F.y0+hy+4.9; box(F,F.w,b.u0,b.u1,y1,y1+0.9,b.v0,b.v1,TR); box(F,F.w,b.u0-0.05,b.u1+0.05,y1+0.75,y1+0.9,b.v0-0.05,b.v1+0.05,C);
+      box(F,F.w,b.u0,b.u1,F.yG-0.5,F.y0+hy,b.v0,b.v1,PL);
+      const n=10; for (let i=0;i<n;i++){ const v=b.v0+0.35+(b.v1-b.v0-0.7)*i/(n-1); box(F,F.w,b.u1-0.95,b.u1-0.25,F.y0+hy,y1,v-0.35,v+0.35,TR); }
+      for (const v of [b.v0+0.35,b.v1-0.35]) box(F,F.w,b.u0+0.2,b.u1-0.25,F.y0+hy,y1,v-0.35,v+0.35,TR);
+      /* Freitreppe zur Straße */ const S=sides(b)[1]; for (let i=0;i<8;i++) fb(F,F.w,S,-1.5-i*0.1,b.v1-b.v0+1.5+i*0.1,F.yG-0.5,F.y0+hy-i*hy/8,0,0.45+i*0.42,PL);
+      fb(F,F.w,S,-3.0,-1.5,F.yG-0.5,F.y0+hy+0.9,0,4.0,PL); }
+    /* Schriftzug links neben dem Foyer (Seite +u des Zuschauerhauses, v 10.2..16.2) */
+    { const S=sides(AU)[1], a=S.L-6.0+0.3, b=S.L-0.3, y0=F.y0+9.0, y1=F.y0+13.0, P0=SP(S,a,0.03), P1=SP(S,b,0.03), B=F.s2, nn=WN(F,S.n[0],0,S.n[1]);
+      const p=[W(F,P0[0],y0,P0[1]), W(F,P1[0],y0,P1[1]), W(F,P1[0],y1,P1[1]), W(F,P0[0],y1,P0[1])], uv=[[0,0],[1,0],[1,1],[0,1]];
+      [[0,1,2],[0,2,3]].forEach(T=>{ let ord=T; const n2=nrm(crs(sub(p[T[1]],p[T[0]]),sub(p[T[2]],p[T[0]]))); if (dot(n2,nn)<0) ord=[T[0],T[2],T[1]]; ord.forEach(i=>{ B.p.push(...p[i]); B.n.push(...nn); B.u.push(...uv[i]); }); }); }
+    /* Seitenfenster: Reihen kleiner Fenster oben am Zuschauerhaus und Bühnenturm, Seitenflügel mit Fenstern */
+    [0,2].forEach(k=>{ const S=sides(AU)[k]; row(F,S,F.y0+11.2,1.0,1.6,{fr:lin(0xe8e4da),tr:TR,fw:0.08,spr:true},2,S.L-2,9); row(F,S,F.y0+4.0,1.3,3.0,{fr:lin(0xe8e4da),tr:TR,fw:0.08,spr:true},2,S.L-2,7);
+      const S2=sides(BT)[k===0?0:2]; row(F,S2,F.y0+21.2,0.8,1.2,{fr:lin(0xe8e4da),tr:TR,fw:0.06,spr:false},1.5,S2.L-1.5,8); const S3=sides(BH)[k]; row(F,S3,F.y0+4.0,1.2,2.2,{fr:lin(0xe8e4da),tr:TR,fw:0.06,spr:true},1,S3.L-1,5); });
+    [WL,WR].forEach((b,j)=>{ const S=sides(b)[1]; row(F,S,F.y0+2.6,1.2,3.6,{fr:lin(0xe8e4da),tr:TR,fw:0.08,spr:true},0.8,S.L-0.8,2); const S2=sides(b)[j?2:0]; row(F,S2,F.y0+2.6,1.2,3.6,{fr:lin(0xe8e4da),tr:TR,fw:0.08,spr:true},0.5,S2.L-0.5,2); });
+    { const S=sides(BH)[3]; row(F,S,F.y0+4.0,1.2,2.2,{fr:lin(0xe8e4da),tr:TR,fw:0.06,spr:true},2,S.L-2,8); fq(F,F.w,S,S.L/2-3,S.L/2+3,F.y0,F.y0+5.5,0.04,DG); }
+  }
+
+  /* ---------- 5. Hochschule Haus Z I, Ecke Theodor-Körner-Allee/Hochwaldstraße (OSM 32070049) ----------
+     Großer beiger Gründerzeitbau: Bandrustika im Hochparterre, Sprossenfenster mit Faschen, Kranzgesims, Walmdach mit Gauben;
+     zur Theodor-Körner-Allee (+u) Mittelrisalit mit Dreiecksgiebel und Spitze, Seitenflügel mit Dreiecksgiebeln. */
+  if (!only || only==='hs'){ const F=Bld('hochschule', 4696.5, -4749.5, -1.0763);
+    const BE=lin(0xe2d2b3), TR=lin(0xeee3cc), DK=lin(0xcdb995), PL=lin(0xb3a68e), RF=lin(0x4f4744);
+    const P=1.6, fl=[4.3,4.1,4.0], E=P+fl[0]+fl[1]+fl[2];
+    /* Nordteil (Ecke): eigener, leicht gedrehter Rahmen; Südteil: langer Flügel mit Mittelrisalit */
+    const SUD=[rect(-79.1,-46.7,2.3,19.3), rect(-46.7,-33.9,0.5,21.7), rect(-33.9,24.0,1.8,19.4)];
+    const NB={ox:0, oz:0}; { const a=-0.135, cu=50.5, cv=-0.5; NB.a=a; NB.cu=cu; NB.cv=cv; }
+    const ys=[]; let yy=0; fl.forEach(h=>{ ys.push(yy); yy+=h; });
+    const facade=(F2,b,skipSide,yE,axes)=>{ sides(b).forEach((S,k)=>{ if (skipSide&&skipSide.includes(k)) return; const y0=F2.y0+P;
+        band(F2,S,F2.y0+P-0.1,0.28,0.12,TR); rust(F2,S,y0,y0+fl[0],DK,0.44); band(F2,S,y0+fl[0]-0.1,0.3,0.14,TR); band(F2,S,y0+fl[0]+fl[1]-0.1,0.18,0.08,TR);
+        const n=axes&&axes[k]?axes[k]:Math.max(1,Math.round(S.L/3.6));
+        row(F2,S,y0+0.95,1.25,2.45,{fr:WHITE,tr:TR,fw:0.16,spr:true},0,S.L,n);
+        row(F2,S,y0+fl[0]+0.9,1.25,2.45,{fr:WHITE,tr:TR,fw:0.18,spr:true,cap:true},0,S.L,n);
+        row(F2,S,y0+fl[0]+fl[1]+0.85,1.2,2.3,{fr:WHITE,tr:TR,fw:0.16,spr:true},0,S.L,n);
+        row(F2,S,F2.y0+0.35,0.9,0.65,{fr:WHITE,fw:0,spr:false,sill:false},0,S.L,n);
+        band(F2,S,yE-0.6,0.6,0.5,TR); band(F2,S,yE-1.05,0.25,0.18,TR); quoin(F2,S,y0+fl[0],yE-1.1,TR); }); };
+    /* Südteil */
+    { const F2=F; ground(F2, corners(...SUD)); const yE=F2.y0+E;
+      SUD.forEach((b,i)=>{ walls(F2,b,yE+(i===1?0.6:0),BE,PL,P); facade(F2,b,i===1?[]:(i===0?[1]:[3]),yE+(i===1?0.6:0)); });
+      hip(F2,SUD[0],yE,0.9,5.2,RF,0.5); hip(F2,SUD[2],yE,0.9,5.2,RF,0.5); hip(F2,SUD[1],yE+0.6,0.9,5.6,RF,0.5);
+      [0,2].forEach(k=>{ const S=sides(SUD[1])[k]; pedi(F2,S,0.3,S.L-0.3,yE+0.65,2.8,BE,TR,0.8); win(F2,S,S.L/2,yE+0.9,1.0,1.3,{arch:true,fr:WHITE,tr:TR,fw:0.12,spr:false,sill:false}); });
+      [0,2].forEach(k=>{ const S=sides(SUD[0])[k], S2=sides(SUD[2])[k]; [S,S2].forEach(Q=>{ const n=Math.round(Q.L/7.2); for (let i=0;i<n;i++) dormer(F2,Q,(i+0.5)*Q.L/n,yE,0.9,1.3,1.6,BE,RF,0.5); }); });
+      { const S=sides(SUD[1])[2]; door(F2,S,S.L/2,F2.y0,2.0,3.4,true,TR); fb(F2,F2.w,S,S.L/2-2,S.L/2+2,F2.yG-0.5,F2.y0,0,2.0,PL); } }
+    /* Nordteil als eigenes Gebäude-Teil (gedreht), Ecke zur Theodor-Körner-Allee */
+    { const a0=-1.0763, ca=Math.cos(a0), sa=Math.sin(a0), ox=4696.5+NB.cu*ca-NB.cv*sa, oz=-4749.5+NB.cu*sa+NB.cv*ca; const F2=Bld('hochschule_n', ox, oz, a0+NB.a);
+      const M=rect(-25.5,26.5,-15.5,15.5), RM=rect(26.5,28.2,-5.4,5.4), WA=rect(-25.5,-12.5,-17.2,-15.5), WB=rect(-25.5,-12.5,15.5,17.6);
+      ground(F2, corners(M,RM)); const yE=F2.y0+E;
+      [M,RM,WA,WB].forEach(b=>walls(F2,b,yE+(b===RM?0.8:0),BE,PL,P));
+      facade(F2,M,[],yE,[13,8,13,8]); facade(F2,RM,[3],yE+0.8,[0,1,3,1]); facade(F2,WA,[2],yE,[3,1,0,1]); facade(F2,WB,[0],yE,[0,1,3,1]);
+      hip(F2,M,yE,0.95,5.6,RF,0.5); gable(F2,rect(RM.u0-4,RM.u1,RM.v0,RM.v1),yE+0.8,0.75,RF,BE,'u',0.3,[0,1]);
+      { const S=sides(RM)[1]; pedi(F2,S,0.1,S.L-0.1,yE+0.85,(S.L/2)*0.75,BE,TR,0.6); win(F2,S,S.L/2,yE+1.0,1.1,1.8,{arch:true,fr:WHITE,tr:TR,fw:0.14,spr:false,sill:false});
+        const q=SP(S,S.L/2,0.1); spire(F2,q[0],q[1],yE+0.85+(S.L/2)*0.75,0.6,2.6,TR,0.8); door(F2,S,S.L/2,F2.y0,2.0,3.3,true,TR); fb(F2,F2.w,S,S.L/2-2.2,S.L/2+2.2,F2.yG-0.5,F2.y0,0,2.2,PL); }
+      [[WA,0],[WB,2]].forEach(([b,k])=>{ gable(F2,rect(b.u0,b.u1,b.v0-(k===2?3:0),b.v1+(k===0?3:0)),yE,0.8,RF,BE,'u',0.3,[0,0]); const S=sides(b)[k]; pedi(F2,S,0.1,S.L-0.1,yE+0.05,2.4,BE,TR,0.6); });
+      [0,2].forEach(k=>{ const S=sides(M)[k]; [16,20,24,28,32,36].forEach(t=>dormer(F2,S,t,yE,0.95,1.3,1.6,BE,RF,0.5)); }); [1,3].forEach(k=>{ const S=sides(M)[k]; [6,25].forEach(t=>dormer(F2,S,t,yE,0.95,1.3,1.6,BE,RF,0.5)); }); }
+  }
+  return OUT; }
+/*RB-END*/
+let RB_MAT=null;
+function ringSignTex(){ const cv=document.createElement('canvas'); cv.width=512; cv.height=384; const x=cv.getContext('2d'); x.clearRect(0,0,512,384); x.fillStyle='#3b3a38'; x.font='bold 92px Arial, Helvetica, sans-serif'; x.textBaseline='top';
+  ['GERHART-','HAUPTMANN-','THEATER'].forEach((s,i)=>x.fillText(s,8,18+i*118)); const t=new THREE.CanvasTexture(cv); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=4; return t; }
+function zgRingBau(g){ if (window.NO_RINGBAU || !WORLD || WORLD.id!=='zittau') return; const t0=performance.now(); let O; try{ O=RB_GEO(terrainH); }catch(e){ console.warn('ringbau',e); return; }
+  if (!RB_MAT) RB_MAT={w:new THREE.MeshStandardMaterial({vertexColors:true, roughness:0.88, metalness:0}), g:new THREE.MeshStandardMaterial({vertexColors:true, roughness:0.28, metalness:0.15}), s:null};
+  /* nahe Gebäude teilen sich ein Netz (weniger Zeichenaufrufe), Sichtbarkeit über Frustum je Gruppe */
+  const GR={parkschule:'a', ring6:'a', turnhalle:'b', theater:'b', hochschule:'c', hochschule_n:'c'}, acc={}; let tri=0;
+  O.forEach(F=>{ const k=GR[F.name]||F.name, A=acc[k]||(acc[k]={w:{p:[],n:[],c:[]}, g:{p:[],n:[],c:[]}, s:{p:[],n:[],u:[]}}); ['w','g'].forEach(q=>{ A[q].p.push(...F[q].p); A[q].n.push(...F[q].n); A[q].c.push(...F[q].c); }); A.s.p.push(...F.s2.p); A.s.n.push(...F.s2.n); A.s.u.push(...F.s2.u); });
+  Object.keys(acc).forEach(k=>{ const A=acc[k]; ['w','g'].forEach(q=>{ if (!A[q].p.length) return; const gm=new THREE.BufferGeometry(); gm.setAttribute('position',new THREE.Float32BufferAttribute(A[q].p,3)); gm.setAttribute('normal',new THREE.Float32BufferAttribute(A[q].n,3)); gm.setAttribute('color',new THREE.Float32BufferAttribute(A[q].c,3)); gm.computeBoundingSphere();
+      const m=new THREE.Mesh(gm,RB_MAT[q]); m.castShadow=q==='w'; m.receiveShadow=true; m.name='ringbau_'+k+q; g.add(m); tri+=A[q].p.length/9; });
+    if (A.s.p.length){ if (!RB_MAT.s) RB_MAT.s=new THREE.MeshStandardMaterial({map:ringSignTex(), transparent:true, alphaTest:0.3, roughness:0.8, depthWrite:false}); const gm=new THREE.BufferGeometry(); gm.setAttribute('position',new THREE.Float32BufferAttribute(A.s.p,3)); gm.setAttribute('normal',new THREE.Float32BufferAttribute(A.s.n,3)); gm.setAttribute('uv',new THREE.Float32BufferAttribute(A.s.u,2));
+      const m=new THREE.Mesh(gm,RB_MAT.s); m.name='ringbau_schrift'; g.add(m); } });
+  window.RINGBAU={n:O.length, tri:Math.round(tri), ms:Math.round(performance.now()-t0)}; }
+
 function zgBlitzer(g){ BLITZ.on=false; if (window.NO_BLITZ || !AMP.n) return; let a=null; for (const I of AMP.inst) for (const q of I.ap) if (!a && /Töpferberg/.test(q.E.street||'') && q.ni!=null) a=q; if (!a) return;
   const E=a.E, Q=E.a===a.ni?E.P:E.P.slice().reverse(), want=Math.min(a.sd+65, E.len-4); let acc=0, p=null;
   for (let i=1;i<Q.length && !p;i++){ const l=Math.hypot(Q[i].x-Q[i-1].x,Q[i].z-Q[i-1].z); if (acc+l>=want){ const t=(want-acc)/(l||1); p={x:Q[i-1].x+(Q[i].x-Q[i-1].x)*t, y:Q[i-1].y+(Q[i].y-Q[i-1].y)*t, z:Q[i-1].z+(Q[i].z-Q[i-1].z)*t}; } acc+=l; }
@@ -8205,6 +8508,7 @@ function buildLandmarks(){ const g=new THREE.Group(); g.name='landmarks'; const 
   try{ if (window.OLD_AMP) zgSignals(g); else ampBuild(g); }catch(e){ console.warn('ampel',e); }
   try{ zgBlitzer(g); }catch(e){ console.warn('blitzer',e); }
   try{ zgFuel(g); }catch(e){ console.warn('tankstellen',e); }
+  try{ zgRingBau(g); }catch(e){ console.warn('ringbau',e); }
   /* frei platzierte Modelle: Kelchsteine an der Kammstraße (links bergauf nach Lückendorf, OSM/Wikipedia 50.8331 N, 14.7416 O) */
   [['kelchsteine',113,1880,26]].forEach(([m,x,z,dmax])=>{ const o=propObject(m); if (!o) return; const R=zgRoadAt(x,z); let X=x, Z=z, yaw=0; if (R){ const dx=x-R.x, dz=z-R.z, d=Math.hypot(dx,dz)||1, k=Math.min(d,dmax)/d; X=R.x+dx*k; Z=R.z+dz*k; yaw=Math.atan2(-dx,-dz); }
     o.position.set(X,terrainH(X,Z)-0.6,Z); o.rotation.y=yaw; o.traverse(q=>{ if (q.isMesh){ q.castShadow=true; q.receiveShadow=true; const ms=Array.isArray(q.material)?q.material:[q.material]; const nm=ms.map(m=>{ const k=m.clone(); if (k.color) k.color.multiply(new THREE.Color(0xc8cacc)); return k; }); q.material=Array.isArray(q.material)?nm:nm[0]; } }); g.add(o); EGG.kelch=[X,Z];
@@ -8270,7 +8574,7 @@ function buildOybinBerg(){ const g=new THREE.Group(); g.name='oybinberg'; const 
 const OYB={cx:150, cz:668, ax:140, az:88, top:68, sink:4, ry:0, bx:112, bz:668, burgL:60, burgRy:0, burgSink:8}; const ZG_NOTREE=[];
 /* 0.9.10: Hochwaldschanze frei von Bäumen (Anlauf, Turm, Aufsprunghang Richtung Oybin, nach Hicore), abgerissenes Gebäude am Aufsprung weg */
 [[-569,1718,16],[-560,1703,22],[-582,1690,16],[-568,1676,20],[-555,1655,22],[-550,1686,25],[-540,1669,27],[-529,1650,27],[-519,1632,22]].forEach(([x,z,r])=>ZG_NOTREE.push({k:'schanze',x,z,ax:r,az:r}));
-const ZG_NOBLD=[[-558.5,1679.3],[-2548.5,-6860.5],[-2580.8,-6850.0]];   /* 0.11.7: Kirche Hainewalde eigener Nachbau */   /* 0.10.21: Gruft Hainewalde wird eigens gebaut */
+const ZG_NOBLD=[[-558.5,1679.3],[-2548.5,-6860.5],[-2580.8,-6850.0]].concat(window.NO_RINGBAU?[]:[[5020.32,-4870.83],[5070.55,-4978.70],[4913.20,-5446.66],[4862.01,-5503.07],[4710.47,-4758.81]]);   /* 0.46.0: Ring-Gebäude eigener Nachbau (zgRingBau) */   /* 0.11.7: Kirche Hainewalde eigener Nachbau */   /* 0.10.21: Gruft Hainewalde wird eigens gebaut */
 function buildOybinFelsen(def){ if (PROP_LIB.oybin_berg) return buildOybinBerg(); const g=new THREE.Group(); g.name='oybinfelsen'; const keep=SANDR; SANDR=[]; let sd=815; const rnd=()=>((sd=(sd*16807)%2147483647)/2147483647);
   let top=[-1e9,190,665]; for (let x=120;x<=260;x+=5) for (let z=600;z<=730;z+=5){ const h=terrainH(x,z); if (h>top[0]) top=[h,x,z]; }
   const [hT,X0,Z0]=top;
@@ -9855,7 +10159,7 @@ function worldStats(def){
   return {km:len/1000, up:Math.round(up)};
 }
 function renderWorlds(){
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.45.2 Beta · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.46.0 Beta · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`;
   const box=$('worlds'); box.innerHTML='';
   if (!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) selWorld='insel';
   WORLDS.forEach(def=>{ if (!wVis(def)) return;
