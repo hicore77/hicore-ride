@@ -44,6 +44,14 @@ const {chromium}=require('playwright');
    { const t0=performance.now(); AMP.rc=new WeakMap(); ampRoute(); const t1=performance.now(); for (let i=0;i<1000;i++){ AMP.keys.forEach(K=>K.st=''); ampTick(); } const t2=performance.now(); for (let i=0;i<1000;i++) ampNext(S.dist,1,110); const t3=performance.now();
      const g=new THREE.Group(); const t4=performance.now(); ampBuild(g); const t5=performance.now(); for (let i=0;i<200;i++) TRAFFIC.xStep(0.016,true); const t6=performance.now();
      out.cost={routeMs:+(t1-t0).toFixed(2), tickAllChangeUs:+((t2-t1)).toFixed(2), nextUs:+((t3-t2)).toFixed(2), buildMs:+(t5-t4).toFixed(1), xStepUs:+((t6-t5)*5).toFixed(1)}; }
+   /* 0.45.1: Fahrer fährt bei abgeschaltetem Ampelhalt bei Rot über die Kreuzung, Querachse grün: Querautos bremsen und hupen */
+   { const st=rt.f.find(x=>x.sl.I.kind==='k'); if (st){ const I=st.sl.I, now=Date.now()/1000; TRAFFIC.act.slice().forEach(c=>TRAFFIC.kill(c)); TRAFFIC.xact.slice().forEach(c=>TRAFFIC.xKill(c)); const cross=I.ap.find(a=>a.ax!==st.sl.ax);
+       for (let o=0;o<I.prog.T;o+=0.5){ I.off=o; if (ampStK(I,cross.ax,now+1)==='g' && ampStK(I,cross.ax,now+12)==='g') break; }
+       let horns=0; const oh=TRAFFIC.horn.bind(TRAFFIC); TRAFFIC.horn=(...a)=>{ horns++; oh(...a); };
+       AMP.on=false; TRAFFIC.pk=pts; S.dist=st.d-200; meP.v=0; for (let t2=0;t2<6;t2+=0.05){ TRAFFIC.xT=Math.min(TRAFFIC.xT,0.3); TRAFFIC.step(0.05,true); }
+       const n0=TRAFFIC.xact.length; S.dist=st.d-45; meP.v=8; let minD=99, brk=0;
+       for (let t2=0;t2<12;t2+=0.05){ ampRider(0.05); S.dist+=meP.v*0.05; TRAFFIC.step(0.05,true); const P=posAt(S.dist); TRAFFIC.xact.forEach(c=>{ const d=Math.hypot(c.o.position.x-P.x,c.o.position.z-P.z); minD=Math.min(minD,d); if (c.yl>0) brk++; }); }
+       out.redrun={xBefore:n0, minDist:+minD.toFixed(1), brakingFrames:brk, horns}; AMP.on=true; } }
    const dbg=[]; [[5117.7,-4383.3],[4649,-5944],[5197,-4197]].forEach(([x,z])=>{ const Dd=gnData(); const nn=Dd.nodes.map((n,i)=>[i,Math.round(Math.hypot(n.x-x,n.z-z)),Dd.adj[i].length]).filter(q=>q[1]<60); const rr=zgRoadAt(x,z); dbg.push({x,z,nn,road:rr?[Math.round(Math.hypot(rr.x-x,rr.z-z)),gStreet(rr.E)]:null}); }); out.dbg=dbg;
    return out; });
  console.log(JSON.stringify({nInst:r.nInst,nSL:r.nSL,nLamps:r.nLamps,drawAmp:r.drawAmp}));
