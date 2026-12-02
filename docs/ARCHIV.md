@@ -1,5 +1,7 @@
 # Hicore Ride: Archiv
 
+**0.61.1 Automatischer Abgleich** (Heiko 02.12. 20:12: Daten erst nach „Jetzt abgleichen“ da): `sync()` lief beim Anmelden, brach aber ab, weil `GATE.can()` noch falsch war (Status/Admin-Prüfung lief noch). Seit 0.60.3 fiel das auf, weil lokal nichts mehr übrig bleibt. Jetzt starten `GATE.check` und `WA.check` den Abgleich, sobald Speichern erlaubt ist und für dieses Konto noch nicht abgeglichen wurde (`ACC.syncedFor`). Test `tfrei.js` Fall 9 (Anmelden + Neuladen), 17/17.
+
 **0.61.0 Menü kompakter** (Heiko 02.12. 19:55 mit iPad-Bildern: „kompakter, übersichtlicher“): Reiter Welt im Raster bündig (Tageszeit | Fahrrad, Olbersdorfer See | Gruppenfahrt), „Weitere Welten …“ klein unter den Karten, Datenquellen und „Alle Welten freischalten“ ans Ende; `gateBox` direkt unter den Reitern, einzeilig mit Knopf rechts (display flex); Geräte: Trainer und Puls nebeneinander (`.devrow`), Handy-Kasten als Zeile (`.hbox`). Nur CSS/Umstellung im Menü-HTML, Alt: `window.OLD_MENU` (Klasse `oldMenu`). Bilder: `node tests/tmenubild.js` (OUT, PFX, W/H, WAIT=adm|0), Vorher/Nachher in `/mnt/project-files/menue/`.
 
 **0.60.3 Konten strikt trennen** (Heiko 02.12. 19:53–20:00: Testkonto am selben iPad hatte sofort seinen Namen, Gewicht, km; „Test“ umbenannt → stand danach auch in seinem Admin-Konto)
