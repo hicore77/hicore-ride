@@ -423,12 +423,19 @@ const LDP={ props:0,
   bytes(t0,t1){ let net=0, cache=0, n=0; try{ const E=performance.getEntriesByType('resource').concat(performance.getEntriesByType('navigation'));
       for (const e of E){ const st=e.startTime||0; if (st<t0 || st>=t1) continue; const d=e.decodedBodySize||e.encodedBodySize||0, tr=e.transferSize||0; if (!d && !tr) continue; n++; if (tr>300) net+=e.encodedBodySize||tr; else cache+=d; } }catch(e){} return {net, cache, n}; },
   mb(b){ return (b/1048576).toFixed(b<10485760?1:0)+' MB'; },
+  /* 0.63.2 Diagnose Mac (Heiko 02.12.: Welt leer am MacBook M1 Chrome): Grafikweg, Adapter, Zeichenweg, GPU-Fehler */
+  diag(){ const R=[]; try{ const bk=renderer&&renderer.backend, ai=bk&&bk.adapter&&bk.adapter.info; R.push(['Grafik', (window.GPU_BACKEND||'?')+(ai?' · '+[ai.vendor,ai.architecture,ai.description].filter(Boolean).join(' '):'')]);
+      R.push(['Zeichenweg', 'Bloom '+(POST.on?'an':'aus')+(POST.on?(POST.pipe?' · Zwischenbild':' · direkt'):(window.POST0&&POST.pipe0?' · Zwischenbild':' · direkt'))+' · Stufe '+(($('gfx')||{}).value||'?')+(LITE?' · LITE':'')+' · Versuch '+VERS.sig()+' · KZ '+(KZ.on?'an':'aus')]);
+      let n=0, v=0; scene.traverse(o=>{ if (o.isMesh){ n++; if (o.visible) v++; } }); R.push(['Szene', n+' Netze, Kamera '+camera.position.toArray().map(x=>Math.round(x)).join('/')]);
+      const E=window._gpuEL||[]; R.push(['GPU-Fehler', E.length?E.length+': '+E[0]:'keine']); if (E.length>1) R.push(['', E[E.length-1]]);
+      let gl=''; try{ gl=localStorage.getItem('hicoreRide.gfxLog')||''; }catch(e){} if (gl) R.push(['Grafik-Protokoll', gl.slice(-120)]); }catch(e){ R.push(['Diagnose', String(e.message||e).slice(0,120)]); } return R; },
   show(L){ if (!ADMUI.on() || window.NO_LDP) return; const s=x=>((x||0)/1000).toFixed(1)+' s'; const M=this.bytes(0,L.tS), W=this.bytes(L.tS,performance.now());
-    const tot=(performance.now()-L.tS);
+    const tot=(performance.now()-L.tS); const esc=x=>String(x).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'})[c]);
     const rows=[['Gesamt ab Losfahren', s(tot)], ['Warten auf Dateien (Menü noch nicht fertig, Weltdaten)', s(L.pre)], ['Welt bauen (Gelände, Straßen, Häuser)', s(L.b-(L.kc||0))], ['Umgebung nachladen (Kacheln)', s(L.kc)], ['Shader übersetzen', s(L.c)], ['Autos vorbereiten', s(L.a)], ['Shader vorwärmen', s(L.v)], ['Erstes Bild', s(L.w)], ['Sonstiges (Zwischenbilder, Texturen vorbereiten)', s(tot-(L.pre||0)-(L.b||0)-(L.c||0)-(L.a||0)-(L.v||0)-(L.w||0))],
+      ...LDP.diag(),
       ['Im Menü geladen', this.mb(M.net)+' Netz, '+this.mb(M.cache)+' Cache ('+M.n+' Dateien)'], ['Menü fertig nach', this.props?s(this.props):'noch nicht'], ['Beim Start geladen', this.mb(W.net)+' Netz, '+this.mb(W.cache)+' Cache ('+W.n+' Dateien)']];
     let el=document.getElementById('ldpBox'); if (!el){ el=document.createElement('div'); el.id='ldpBox'; el.style.cssText='position:fixed;left:50%;top:12%;transform:translateX(-50%);z-index:60;background:rgba(15,18,24,.92);color:#fff;border:1px solid #f97316;border-radius:12px;padding:12px 16px;font:13px/1.45 system-ui,sans-serif;max-width:92vw;cursor:pointer'; el.onclick=()=>el.remove(); document.body.appendChild(el); }
-    el.innerHTML='<b>Ladeprotokoll '+(L.w0||'')+'</b> <span style="opacity:.6">(antippen schließt)</span><table style="border-collapse:collapse;margin-top:6px">'+rows.map(r=>'<tr><td style="padding:1px 14px 1px 0;opacity:.8">'+r[0]+'</td><td style="text-align:right;white-space:nowrap">'+r[1]+'</td></tr>').join('')+'</table>';
+    el.innerHTML='<b>Ladeprotokoll '+(L.w0||'')+'</b> <span style="opacity:.6">(antippen schließt)</span><table style="border-collapse:collapse;margin-top:6px">'+rows.map(r=>'<tr><td style="padding:1px 14px 1px 0;opacity:.8">'+esc(r[0])+'</td><td style="text-align:right;white-space:normal;max-width:52vw">'+esc(r[1])+'</td></tr>').join('')+'</table>';
     try{ localStorage.setItem('hicoreRide.ldp', JSON.stringify({v:'0.61.2', w:L.w0, t:Math.round(tot), rows})); }catch(e){} } };
 let toastT; function toast(m){ const t=$('toast'); t.textContent=m; t.classList.add('show'); try{ hudStack(); }catch(e){} clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('show'),2600); }
 
@@ -517,7 +524,7 @@ const ADMUI={ ready:false,
     else if (window.OLD_DEF612){ if (kz) kz.value='1'; if (va) va.value='alt'; if (tx) tx.value='neu'; if (bl) bl.value='1'; if (dr) dr.value='1'; if (ua) ua.checked=false; if (fs && g('fpsShow',null)===null) fs.value='0'; }
     else { /* 0.61.2 (Heiko 02.12.): Standard für Mitglieder = Heikos flüssige iPad-Werte: Mittel (Auswahl bleibt), komprimiert an, Versuch Sonneninsel neu (nicht am Handy), Poly Haven, Bloom aus, Auflösung automatisch; keine FPS-Anzeige */
       const vn=!IS_PHONE; VERS.ktx=vn?'uastc':'aus'; VERS.gter=vn?2:0; VERS.url();
-      if (kz) kz.value='1'; if (va) va.value=vn?'neu':'alt'; if (tx) tx.value='neu'; if (bl) bl.value='0'; if (dr) dr.value='1'; if (ua) ua.checked=false; if (fs) fs.value='0'; }
+      if (kz) kz.value='1'; if (va) va.value=vn?'neu':'alt'; if (tx) tx.value='neu'; if (bl) bl.value=IS_MOBILE?'0':'1'; if (dr) dr.value='1'; if (ua) ua.checked=false; if (fs) fs.value='0'; }   /* 0.63.2: Bloom aus nur auf Tablet/Handy (Heikos iPad), am Rechner an (Mac-Chrome blieb ohne Bloom leer) */
     try{ POST.on=!bl || bl.value==='1'; }catch(e){} }
 };
 ADMUI.apply();
@@ -614,7 +621,7 @@ function headingAt(d){ const a=posAt(d-5), b=posAt(d+5); return Math.atan2(b.x-a
 const canvas = $('world');
 { const ae=canvas.addEventListener.bind(canvas); canvas._ls=[]; canvas.addEventListener=(...a)=>{ if (!/^webglcontext/.test(a[0])) canvas._ls.push(a); return ae(...a); }; }   /* 0.32.1: Zuhörer merken, damit ein Grafik-Neustart (neue Leinwand) sie mitnimmt */
 const IS_MOBILE=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints>1 && /Macintosh/.test(navigator.userAgent));
-try{ performance.setResourceTimingBufferSize(3000); }catch(e){}   /* 0.61.2 Ladeprotokoll: Standard 250 Einträge reichen nicht (Menü lädt über 200 Dateien) */
+try{ performance.setResourceTimingBufferSize(3000); }catch(e){} if (/[?&]post0=1\b/.test(location.search)) window.POST0=1;   /* 0.61.2 Ladeprotokoll: Standard 250 Einträge reichen nicht (Menü lädt über 200 Dateien) */
 const IS_PHONE=/iPhone|iPod|Android.*Mobile|Mobile.*Android/i.test(navigator.userAgent) || (IS_MOBILE && Math.min(screen.width,screen.height)<560);
 let LITE=(()=>{ try{ const v=localStorage.getItem('hicoreRide.gfx'); if (IS_PHONE && localStorage.getItem('hicoreRide.gfxUser')!=='1') return true; return v===null ? IS_PHONE : JSON.parse(v)==='0.35'; }catch(e){ return IS_PHONE; } })();   /* Smartphone-Stufe: alles Teure aus, Fahrer bleibt voll */
 if (window.GPU_MODE) try{ const DK=/^hicoreRide\.(bootN|mini|stage|gpu|pbrSafe)$/, SP=Storage.prototype, g=SP.getItem, st=SP.setItem, rm=SP.removeItem, mk=k=>(typeof k==='string'&&DK.test(k))?k.replace('hicoreRide.','hicoreRideGPU.'):k;   /* Beta: eigene Absturz-/Grafik-Merker, damit sich altes Spiel und Beta nicht gegenseitig in den Notfallmodus schicken */
@@ -625,7 +632,7 @@ STG('Start');
 let MINI=false; try{ const n=+(localStorage.getItem('hicoreRide.bootN')||0); const q=location.search; if (/[?&]normal\b/.test(q)) localStorage.removeItem('hicoreRide.mini'); MINI=/[?&]mini\b/.test(q) || (!window.GPU_MODE && IS_MOBILE && !/[?&]normal\b/.test(q) && (localStorage.getItem('hicoreRide.mini')==='1' || n>=1));
   if (MINI){ localStorage.setItem('hicoreRide.mini','1'); LITE=true; } localStorage.setItem('hicoreRide.bootN',String(n+1)); setTimeout(()=>{ try{ localStorage.setItem('hicoreRide.bootN','0'); }catch(_){} },20000); setTimeout(()=>STG('ok'),25000); }catch(e){}   /* Notfall-Sparmodus nach Absturz */
 let renderer, GPU_INIT=null, GPU_READY=false; { let err=null; const tries=[{antialias:!LITE, powerPreference:LITE?'low-power':'default', stencil:false}, {antialias:false, stencil:false}, {antialias:false, stencil:false, precision:'mediump', failIfMajorPerformanceCaveat:false}];   /* Ausweich-Stufen, falls Chrome den ersten Versuch ablehnt */
-  if (window.GPU_MODE){ try{ renderer=new THREE.WebGPURenderer({canvas, antialias:!LITE, powerPreference:'high-performance', forceWebGL:/[?&]gl=1/.test(location.search)||!navigator.gpu}); gfxHook(renderer); GPU_INIT=renderer.init().then(()=>{ GPU_READY=true; try{ const bk=renderer.backend; window.GPU_BACKEND=bk&&bk.isWebGPUBackend?'WebGPU':'WebGL2'; try{ localStorage.setItem('hicoreRide.gpu',window.GPU_BACKEND==='WebGPU'?'WebGPU':'WebGL2 (Rückfall)'); }catch(e){} try{ renderWorlds(); }catch(e){} const dv=bk&&bk.device; if (dv){ dv.lost.then(i=>{ console.warn('GPU-Gerät verloren',i.reason,i.message); try{ gpuLostMark(i.message); }catch(e){} }); dv.addEventListener('uncapturederror',ev=>{ if ((window._gpuE=(window._gpuE||0)+1)<6) console.warn('GPU-Fehler',ev.error&&ev.error.message); }); } }catch(e){} }).catch(e=>console.warn('WebGPU init',e));
+  if (window.GPU_MODE){ try{ renderer=new THREE.WebGPURenderer({canvas, antialias:!LITE, powerPreference:'high-performance', forceWebGL:/[?&]gl=1/.test(location.search)||!navigator.gpu}); gfxHook(renderer); GPU_INIT=renderer.init().then(()=>{ GPU_READY=true; try{ const bk=renderer.backend; window.GPU_BACKEND=bk&&bk.isWebGPUBackend?'WebGPU':'WebGL2'; try{ localStorage.setItem('hicoreRide.gpu',window.GPU_BACKEND==='WebGPU'?'WebGPU':'WebGL2 (Rückfall)'); }catch(e){} try{ renderWorlds(); }catch(e){} const dv=bk&&bk.device; if (dv){ dv.lost.then(i=>{ console.warn('GPU-Gerät verloren',i.reason,i.message); try{ gpuLostMark(i.message); }catch(e){} }); dv.addEventListener('uncapturederror',ev=>{ const m=String(ev.error&&ev.error.message||ev.error||'?'); try{ (window._gpuEL=window._gpuEL||[]).length<20 && _gpuEL.push(m.slice(0,160)); }catch(e){} if ((window._gpuE=(window._gpuE||0)+1)<6) console.warn('GPU-Fehler',m); }); } }catch(e){} }).catch(e=>console.warn('WebGPU init',e));
       renderer.capabilities={ isWebGL2:true, getMaxAnisotropy:()=>16 }; renderer.extensions={ has:()=>true }; gpuSetup(); }catch(e){ err=e; renderer=null; } }
   else for (const o of tries){ try{ renderer=new THREE.WebGLRenderer(Object.assign({canvas},o)); if (o!==tries[0]){ LITE=true; try{ localStorage.setItem('hicoreRide.gfx',JSON.stringify('0.35')); }catch(_){} } break; }catch(e){ err=e; } }
   if (!renderer){ const d=document.createElement('div'); d.style.cssText='position:fixed;left:8px;right:8px;top:22%;z-index:9999;background:#b3261e;color:#fff;font:15px/1.4 system-ui;padding:14px;border-radius:10px';
@@ -11408,7 +11415,7 @@ function worldStats(def){
 }
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.63.1 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.63.2 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();
@@ -12152,14 +12159,14 @@ const POST={ on:true, ok:null, w:0, h:0,
     this.h1=new THREE.WebGLRenderTarget(q4[0],q4[1],o); this.h2=new THREE.WebGLRenderTarget(q4[0],q4[1],o); this.g1=new THREE.WebGLRenderTarget(e8[0],e8[1],o); this.g2=new THREE.WebGLRenderTarget(e8[0],e8[1],o); },
   pass(m,target){ this.quad.material=m; renderer.setRenderTarget(target); renderer.render(this.scn,this.cam); },
   gpuRender(){ if (!GPU_READY) return;
-    /* 0.63.1 (Heiko 02.12. MacBook M1 Chrome: ohne Bloom nur Himmel und Grün): ohne Bloom nicht mehr direkt auf die Leinwand, sondern wie mit Bloom über ein Zwischenbild (pass + Ausgabe), nur ohne Leuchten. Alt: window.OLD_POST0 */
-    if (!this.on && !window.OLD_POST0 && !LITE){ this.mkPipe0(); if (this.pipe0){ try{ this.pipe0.render(); return; }catch(e){ console.warn('Ausgabe (WebGPU) direkt',e); this.pipe0=null; } } renderer.render(scene,camera); return; }
+    /* 0.63.1 Versuch: ohne Bloom über ein Zwischenbild statt direkt auf die Leinwand. Half am Mac nicht, seit 0.63.2 nur noch mit window.POST0 (bzw. &post0=1) */
+    if (!this.on && window.POST0 && !LITE){ this.mkPipe0(); if (this.pipe0){ try{ this.pipe0.render(); return; }catch(e){ console.warn('Ausgabe (WebGPU) direkt',e); this.pipe0=null; } } renderer.render(scene,camera); return; }
     if (!this.on || window.NOBLOOM || LITE){ renderer.render(scene,camera); return; }
     this.mkPipe();
     if (this.pipe){ try{ this.pipe.render(); return; }catch(e){ console.warn('Nachbearbeitung (WebGPU) aus',e); this.pipe=null; } }
     renderer.render(scene,camera); },
   /* 0.36.1: Ziel der Szene (Zwischenbild der Nachbearbeitung) für das Vorab-Kompilieren; Pipelines hängen am Bildformat */
-  passTarget(){ if (!window.GPU_MODE || LITE) return null; if (!this.on){ if (window.OLD_POST0) return null; this.mkPipe0(); return this.sp0||null; } if (window.NOBLOOM) return null; this.mkPipe(); return this.sp||null; },
+  passTarget(){ if (!window.GPU_MODE || LITE) return null; if (!this.on){ if (!window.POST0) return null; this.mkPipe0(); return this.sp0||null; } if (window.NOBLOOM) return null; this.mkPipe(); return this.sp||null; },
   mkPipe0(){ if (this.pipe0!==undefined) return; try{ const T=TSL; const P=new THREE.RenderPipeline(renderer); const sp=T.pass(scene,camera); this.sp0=sp; P.outputNode=sp.getTextureNode('output'); P.outputColorTransform=true; this.pipe0=P; }
     catch(e){ console.warn('Ausgabe (WebGPU) direkt',e); this.pipe0=null; this.sp0=null; } },
   mkPipe(){
