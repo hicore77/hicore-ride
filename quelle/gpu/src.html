@@ -11310,7 +11310,7 @@ function worldStats(def){
 }
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.60.2 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.60.3 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();
@@ -11459,7 +11459,36 @@ const ACC={ sb:null, user:null, prof:null, applying:false, syncing:false, pushT:
     try{ localStorage.setItem('hicoreRide.bootN','0'); localStorage.setItem('hicoreRide.stage','ok'); }catch(e){}
     try{ const {error}=await this.sb.auth.signInWithOAuth({provider:'google', options:{redirectTo:this.redir()}}); if (error) throw error; }catch(e){ this.st(this.em(e),'err'); } },
   async logout(){ try{ clearTimeout(this.pushT); if (this.user) await this.pushProf().catch(()=>{}); await this.sb.auth.signOut({scope:'local'}); }catch(e){ console.warn('ACC',e); }
-    this.user=null; this.prof=null; this.rides=[]; this.nBest=0; STV.linked=null; this.ui(); this.st('Abgemeldet. Deine Einstellungen bleiben auf diesem Gerät.'); },
+    this.user=null; this.prof=null; this.rides=[]; this.nBest=0; STV.linked=null;
+    if (!window.OLD_ACCSEP){ this.wipe(); this.ownSet(''); this.ui(); this.st('Abgemeldet. Deine persönlichen Daten wurden von diesem Gerät entfernt, sie liegen weiter in deinem Konto.'); return; }
+    this.ui(); this.st('Abgemeldet. Deine Einstellungen bleiben auf diesem Gerät.'); },
+  /* 0.60.3 Konten strikt trennen (Heiko 02.12.: Testkonto bekam Name, Gewicht usw. seines Kontos).
+     Ursache: persönliche Daten lagen nur einmal je Gerät im localStorage; ein neues Konto ohne Profil lud sie beim ersten Abgleich als eigenes hoch (sync → pushProf, syncBests, flushQ).
+     Jetzt: Besitzer der lokalen Daten (hicoreRide.accOwner). Anderes Konto = persönliche Daten auf Standard, dann aus dem eigenen Konto laden. Abmelden/Löschen leert sie.
+     Geräteeinstellungen (Grafik, Ton, Trainer-Glättung/-Korrektur) bleiben. Fahrten in der Warteschlange gehören dem Konto, mit dem sie gefahren wurden. Alt: window.OLD_ACCSEP */
+  /* je Konto: alle Profil-Einstellungen (auch Trainer-Schwierigkeit/Glättung/Korrektur, Heiko 02.12.) außer reinen Geräte-/Admin-Schaltern */
+  PERS:['mass','diff','bots','jersey','pwSmooth','pwFac','bike','tod','wx','snow','snowRd','sndOn','sndSur','mpName','hudMode','world','ftp','hrmax','stvAuto','totalKm','mpRoom','mpAuto'],
+  own(){ try{ return localStorage.getItem('hicoreRide.accOwner')||''; }catch(e){ return ''; } },
+  ownSet(id){ try{ if (id) localStorage.setItem('hicoreRide.accOwner',id); else localStorage.removeItem('hicoreRide.accOwner'); }catch(e){} },
+  /* beim Anmelden: gehören die lokalen Daten einem anderen Konto, erst leeren */
+  claim(id){ if (window.OLD_ACCSEP || !id) return; const o=this.own();
+    const q=this.Q(); if (q.some(it=>!it.u)){ q.forEach(it=>{ if (!it.u) it.u=o||id; }); this.setQ(q); }
+    if (o && o!==id) this.wipe(); this.ownSet(id); },
+  wipe(){ this.applying=true;
+    try{ this.PERS.forEach(k=>{ try{ localStorage.removeItem('hicoreRide.'+k); }catch(e){} });
+      WORLDS.forEach(w=>{ try{ localStorage.removeItem('hicoreRide.seg_'+w.id); }catch(e){} });
+      try{ localStorage.removeItem('hicoreRide.accLocalT'); }catch(e){}
+      const ek=this.PERS.filter(k=>k!=='world' && k!=='hudMode' && $(k));
+      ek.forEach(k=>{ const el=$(k);
+        if (el.type==='checkbox') el.checked=el.defaultChecked;
+        else if (el.tagName==='SELECT'){ const d=[...el.options].find(o=>o.defaultSelected)||el.options[0]; if (d) el.value=d.value; } else el.value=el.defaultValue||'';
+        try{ el.dispatchEvent(new Event('change')); }catch(e){} });
+      ek.forEach(k=>{ try{ localStorage.removeItem('hicoreRide.'+k); }catch(e){} });
+      this.rides=[]; this.nBest=0; try{ const r=$('accRides'); if (r) r.innerHTML=''; }catch(e){}
+      const sa=$('stvAuto'); if (sa) sa.checked=true; const af=$('accFtp'), ah=$('accHr'), an=$('accName'); if (af) af.value=''; if (ah) ah.value=''; if (an) an.value='';
+      totalKm=0; try{ renderWorlds(); }catch(e){} }
+    finally{ this.applying=false; }
+    try{ localStorage.removeItem('hicoreRide.accLocalT'); }catch(e){} },
   async setPw(){ const p=$('accNewPw').value||''; if (p.length<6){ this.st('Passwort zu kurz (mind. 6 Zeichen).','err'); return; }
     try{ const {error}=await this.sb.auth.updateUser({password:p}); if (error) throw error; $('accNewPw').value=''; this.st('Passwort gespeichert. Du kannst dich jetzt auch mit Passwort anmelden.','on'); }catch(e){ this.st(this.em(e),'err'); } },
   async delAcc(){ if (!this.user) return; const b=$('accDel');
@@ -11467,10 +11496,10 @@ const ACC={ sb:null, user:null, prof:null, applying:false, syncing:false, pushT:
     this.st('Lösche Konto …'); try{ if (STV.linked) await STV.call({a:'disconnect'}).catch(()=>{}); const uid=this.user.id; const {data:fl}=await this.sb.storage.from('fit').list(uid,{limit:1000});
       if (fl && fl.length){ const {error:e1}=await this.sb.storage.from('fit').remove(fl.map(f=>uid+'/'+f.name)); if (e1) throw e1; }
       const {error}=await this.sb.rpc('delete_my_account'); if (error) throw error; await this.sb.auth.signOut({scope:'local'}).catch(()=>{});
-      this.user=null; this.prof=null; this.rides=[]; this.ui(); this.st('Konto gelöscht. Die Einstellungen auf diesem Gerät bleiben.','on'); }
+      this.user=null; this.prof=null; this.rides=[]; if (!window.OLD_ACCSEP){ this.setQ(this.Q().filter(it=>it.u && it.u!==uid)); this.wipe(); this.ownSet(''); } this.ui(); this.st(window.OLD_ACCSEP?'Konto gelöscht. Die Einstellungen auf diesem Gerät bleiben.':'Konto gelöscht, auch die persönlichen Daten auf diesem Gerät.','on'); }
     catch(e){ this.st(this.em(e),'err'); } b.textContent='Konto löschen'; this.delArm=0; },
   onAuth(ev,ses){ const u=ses&&ses.user||null, was=this.user&&this.user.id; this.user=u;
-    if (u && was!==u.id){ this.cleanUrl(); this.ui(); if (this.hch && !this.handBusy){ this.handStop(); $('accHandBox').style.display='none'; } if (ev==='SIGNED_IN'){ toast('Angemeldet: '+(u.email||'')); } this.sync(); }
+    if (u && was!==u.id){ this.claim(u.id); this.prof=null; this.rides=[]; try{ STV.linked=null; }catch(e){} this.cleanUrl(); this.ui(); if (this.hch && !this.handBusy){ this.handStop(); $('accHandBox').style.display='none'; } if (ev==='SIGNED_IN'){ toast('Angemeldet: '+(u.email||'')); } this.sync(); }
     else if (!u && was){ this.prof=null; this.rides=[]; this.nBest=0; this.ui(); }
     else this.ui(); },
   /* ---- Einstellungen ---- */
@@ -11531,7 +11560,7 @@ const ACC={ sb:null, user:null, prof:null, applying:false, syncing:false, pushT:
   saveRide(){ if (window.NO_ACC || !this.sb){ this.sum(''); return; }
     try{ if (S.sim){ this.sum('Fahrten ohne Trainer werden nicht im Konto gespeichert.'); return; }
       if (track.length<60){ this.sum('Fahrt zu kurz für das Konto (mindestens 1 Minute).'); return; }
-      const it=this.rideItem(); const q=this.Q(); q.push(it); while (q.length>10) q.shift(); this.setQ(q);
+      const it=this.rideItem(); if (this.user) it.u=this.user.id; const q=this.Q(); q.push(it); while (q.length>10) q.shift(); this.setQ(q);
       if (!this.user){ this.sum('☁️ <a href="#" id="sumAccL">Anmelden</a>, dann wird diese Fahrt im Konto gespeichert.'); const l=$('sumAccL'); if (l) l.onclick=e=>{ e.preventDefault(); this.show(); }; return; }
       this.sum('☁️ Speichere Fahrt im Konto …'); this.flushQ().then(n=>{ this.sum(n>0?'☁️ Fahrt im Konto gespeichert.':'☁️ Noch nicht gespeichert, wird beim nächsten Start nachgeholt.'); }); }
     catch(e){ console.warn('ACC ride',e); this.sum(''); } },
@@ -11540,7 +11569,7 @@ const ACC={ sb:null, user:null, prof:null, applying:false, syncing:false, pushT:
     if (e1 && !/exist|duplicate|409/i.test(String(e1.message||e1.statusCode||e1))) throw e1;
     const {error:e2}=await this.sb.from('rides').upsert(Object.assign({user_id:uid, fit_path:path}, it.row),{onConflict:'id', ignoreDuplicates:true}); if (e2) throw e2; },
   async flushQ(){ if (!this.user || this.flushing || !GATE.can()) return 0; this.flushing=true; let n=0;
-    const ids=[]; try{ let q=this.Q(); for (const it of q.slice()){ try{ await this.upRide(it); n++; ids.push(it.row.id); q=this.Q().filter(x=>x.row.id!==it.row.id); this.setQ(q); }catch(e){ console.warn('ACC upload',e); this.st('Fahrt hochladen fehlgeschlagen: '+this.em(e),'err'); break; } } }
+    const ids=[]; try{ let q=this.Q(); for (const it of q.slice()){ if (!window.OLD_ACCSEP && it.u && it.u!==this.user.id) continue; try{ await this.upRide(it); n++; ids.push(it.row.id); q=this.Q().filter(x=>x.row.id!==it.row.id); this.setQ(q); }catch(e){ console.warn('ACC upload',e); this.st('Fahrt hochladen fehlgeschlagen: '+this.em(e),'err'); break; } } }
     finally{ this.flushing=false; } if (n) this.loadRides(); if (ids.length) try{ STV.auto(ids); }catch(e){} return n; },
   async loadRides(){ if (!this.user) return; const el=$('accRides');
     try{ const {data,error}=await this.sb.from('rides').select('*').order('started_at',{ascending:false}).limit(50); if (error) throw error; this.rides=data||[]; this.drawRides(); }
