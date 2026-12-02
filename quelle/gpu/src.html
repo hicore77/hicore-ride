@@ -226,6 +226,7 @@ button.on{background:var(--ok);border-color:var(--ok);color:#111}
 <div id="accIn" style="display:none"><div class="accTx" id="accWho"></div>
 <h4>Profil</h4><div class="accGrid"><label>Name<input id="accName" maxlength="16" autocomplete="nickname"></label><label>Gewicht Fahrer + Rad (kg)<input id="accMass" type="number" min="40" max="160"></label><label>FTP (Watt)<input id="accFtp" type="number" min="50" max="600" placeholder="–"></label><label>Puls max.<input id="accHr" type="number" min="100" max="230" placeholder="–"></label></div>
 <h4>Strava</h4><div class="accTx" id="stvTx">Fahrten automatisch zu Strava hochladen.</div><label class="stvChk" id="stvAutoL" style="display:none"><input type="checkbox" id="stvAuto" checked> Fahrten nach „Beenden“ automatisch hochladen</label><div class="mpbtn"><button id="stvGo" class="stv">Mit Strava verbinden</button><button id="stvOff" style="display:none">Trennen</button></div>
+<div id="accAdm" style="display:none"><h4>Admin: Welten</h4><div class="accTx">Du siehst als Admin alle Welten. Angehakt = auch für alle anderen sichtbar (angemeldet oder nicht). Gilt sofort, ohne neue Version.</div><div id="accAdmL"></div></div>
 <h4>Meine Fahrten</h4><div id="accRides" class="accRides">–</div>
 <div class="accTx" id="accBest"></div>
 <details class="accPw" id="accGiveD"><summary>Anderes Gerät anmelden (z. B. Bluefy)</summary><div class="accTx">Im anderen Gerät unter 👤 auf „Mit Handy oder Chrome anmelden“ tippen und den angezeigten Code hier eingeben. Dieses Gerät wird dabei abgemeldet (die Anmeldung zieht um).</div><input id="accGive" maxlength="6" autocapitalize="characters" autocomplete="off" placeholder="Code vom anderen Gerät"><div class="mpbtn"><button id="accGiveGo" class="pri">Anmeldung übertragen</button></div></details>
@@ -423,7 +424,43 @@ const WORLDS = [
 ];
 
 /* 0.24.5: hidden = in der Auswahl ausgeblendet (Code bleibt), zum Testen window.SHOW_ALL_WORLDS=1 */
-const wVis=w=>!!w && (!w.hidden || !!window.SHOW_ALL_WORLDS);
+/* 0.58.0 Welten freischalten (Heiko 02.12.): Admin (Tabelle app_admins, SQL supabase/welten.sql) sieht alle Welten, alle anderen (auch ohne Anmeldung) nur die in world_access
+   freigeschalteten (Start: Sonneninsel). Nur eine Sperre in der Oberfläche, die Weltdaten liegen öffentlich. Zwischenspeicher in localStorage: ohne Server bleibt der Admin Admin,
+   andere sehen die zuletzt bekannten Welten (sonst nur die Sonneninsel). Tabelle fehlt (SQL noch nicht ausgeführt) = alle Welten wie bisher. Testen: window.SHOW_ALL_WORLDS=1, alt: window.OLD_WACC */
+const WA={ DEF:['insel'], busy:false,
+  ls(k,d){ try{ const v=localStorage.getItem('hicoreRide.'+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } },
+  lsSet(k,v){ try{ if (v==null) localStorage.removeItem('hicoreRide.'+k); else localStorage.setItem('hicoreRide.'+k, JSON.stringify(v)); }catch(e){} },
+  uid(){ try{ const s=JSON.parse(localStorage.getItem('hicoreRide.auth')||'null'); return (s&&s.user&&s.user.id)||''; }catch(e){ return ''; } },
+  init(){ const c=this.ls('wacc',null); this.setup=c?c.setup!==false:true; this.open=new Set(c&&Array.isArray(c.open)?c.open:this.DEF); const a=this.ls('wadm',''); this.admin=!!a && a===this.uid(); },
+  ok(w){ if (window.OLD_WACC || window.SHOW_ALL_WORLDS || this.admin || !this.setup) return true; return this.open.size ? this.open.has(w.id) : this.DEF.includes(w.id); },
+  save(){ this.lsSet('wacc',{setup:this.setup, open:[...this.open]}); },
+  changed(){ try{ renderWorlds(); }catch(e){} try{ this.ui(); }catch(e){} },
+  /* Freigaben lesen (jeder darf lesen, nur mit publishable Key) */
+  async load(){ if (window.OLD_WACC) return false; try{ const r=await fetch(MP.URL+'/rest/v1/world_access?select=world,open',{headers:{apikey:MP.KEY}, cache:'no-store'}); const j=await r.json().catch(()=>null);
+      if (!r.ok){ if (r.status===404 || (j && /PGRST205|42P01/.test(String(j.code||'')))){ this.setup=false; this.save(); this.changed(); } return false; }
+      if (!Array.isArray(j)) return false; this.setup=true; this.open=new Set(j.filter(x=>x&&x.open).map(x=>String(x.world))); this.save(); this.changed(); return true; }
+    catch(e){ return false; } },
+  /* Admin? Nur der Server weiß es (is_admin, security definer). Ohne Netz bleibt der gemerkte Wert, abgemeldet wird er gelöscht. */
+  async check(){ let acc=null; try{ acc=ACC; }catch(e){} if (!acc || !acc.user || !acc.sb){ if (this.admin && !this.uid()){ this.admin=false; this.lsSet('wadm',null); this.changed(); } return; }
+    const uid=ACC.user.id; try{ const {data,error}=await ACC.sb.rpc('is_admin');
+      if (error){ if (/PGRST202|42883|Could not find the function/i.test(String(error.code)+' '+String(error.message))){ this.lsSet('wadm',null); if (this.admin){ this.admin=false; this.changed(); } } return; }
+      if (!ACC.user || ACC.user.id!==uid) return; const a=data===true; this.lsSet('wadm', a?uid:null); if (a!==this.admin){ this.admin=a; this.changed(); } else this.ui(); }catch(e){} },
+  /* Admin-Bereich im Konto-Fenster */
+  ui(){ const box=document.getElementById('accAdm'); if (!box || this.busy) return; let u=null; try{ u=ACC.user; }catch(e){} const on=!!(u && this.admin && this.setup); box.style.display=on?'block':'none'; if (!on) return;
+    const L=document.getElementById('accAdmL'); L.innerHTML='';
+    WORLDS.forEach(w=>{ if (w.hidden) return; const lab=document.createElement('label'); lab.className='stvChk'; const cb=document.createElement('input'); cb.type='checkbox'; cb.checked=this.open.has(w.id); cb.dataset.w=w.id;
+      cb.onchange=()=>this.set(w.id,cb.checked,cb); lab.append(cb,' '+w.name); L.appendChild(lab); }); },
+  async set(id,on,cb){ if (this.busy){ cb.checked=!on; return; } if (!on && this.open.size<=1 && this.open.has(id)){ cb.checked=true; ACC.st('Mindestens eine Welt muss für alle offen bleiben.','err'); return; }
+    this.busy=true; cb.disabled=true; ACC.st('Speichere …'); const nm=(WORLDS.find(w=>w.id===id)||{}).name||id;
+    try{ const {error}=await ACC.sb.from('world_access').upsert({world:id, open:on, updated_at:new Date().toISOString()},{onConflict:'world'}); if (error) throw error;
+      if (on) this.open.add(id); else this.open.delete(id); this.save(); ACC.st(nm+(on?' ist jetzt für alle sichtbar.':' ist jetzt nur noch für dich sichtbar.'),'on'); }
+    catch(e){ cb.checked=!on; const m=String(e&&e.message||e); ACC.st('Nicht gespeichert: '+(/row-level security|permission denied|42501/i.test(m)?'keine Admin-Rechte.':ACC.em(e)),'err'); }
+    cb.disabled=false; this.busy=false; }
+};
+WA.init();
+const wVis=w=>!!w && (!w.hidden || !!window.SHOW_ALL_WORLDS) && WA.ok(w);
+/* Ersatzwelt, wenn die gewählte nicht (mehr) sichtbar ist: Sonneninsel, sonst die erste sichtbare */
+const wFallback=()=>{ const ok=w=>{ if (!wVis(w)) return false; try{ return isUnlocked(w); }catch(e){ return true; } }; const w=WORLDS.find(x=>x.id==='insel'&&ok(x))||WORLDS.find(ok); return w?w.id:'insel'; };
 // Kurs-Daten (werden pro Welt neu gesetzt)
 let N = 3000;   /* 0.26.1: je Welt (Dolomiten 9000, siehe buildWorld) */
 let pts=[], cum=new Float64Array(N+1), L=1, minY=0, maxY=1, WORLD=WORLDS[0];
@@ -10848,7 +10885,7 @@ const AMB={ ctx:null, on:true, vol:{}, preview:0, t:0, nextBird:2, clickAcc:0, g
 const store = { get(k,d){ try{ const v=localStorage.getItem('hicoreRide.'+k); return v===null?d:JSON.parse(v); }catch(e){ return d; } },
                 set(k,v){ try{ localStorage.setItem('hicoreRide.'+k, JSON.stringify(v)); }catch(e){} } };
 let totalKm = store.get('totalKm', 0);
-let selWorld = store.get('world', 'insel'); if (!wVis(WORLDS.find(w=>w.id===selWorld))) selWorld='zittau';
+let selWorld = store.get('world', 'insel'); if (!wVis(WORLDS.find(w=>w.id===selWorld))) selWorld=wFallback();
 let builtWorld = null;
 
 // ---------- Anzeige ausblenden (0.4.8): einzelne Teile per Einstellung, schnell per H / 👁: 0 alles, 1 nur oben, 2 nur Fahrer ----------
@@ -11191,9 +11228,10 @@ function worldStats(def){
   return {km:len/1000, up:Math.round(up)};
 }
 function renderWorlds(){
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.57.0 Beta · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.58.0 Beta · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`;
   const box=$('worlds'); box.innerHTML='';
-  if (!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) selWorld='insel';
+  /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
+  if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();
   WORLDS.forEach(def=>{ if (!wVis(def)) return;
     const st=worldStats(def), un=isUnlocked(def);
     const el=document.createElement('div'); el.className='wcard'+(def.id===selWorld?' sel':'')+(un?'':' lock');
@@ -11203,9 +11241,10 @@ function renderWorlds(){
     if (un) el.onclick=()=>{ selWorld=def.id; store.set('world',selWorld); renderWorlds(); };
     box.appendChild(el);
   });
+  if (WORLDS.some(w=>!w.hidden && !wVis(w))){ const n=document.createElement('div'); n.className='meta'; n.style.cssText='opacity:.7;padding:4px 2px'; n.textContent='Weitere Welten sind in Vorbereitung.'; box.appendChild(n); }
   try{ spRender(); }catch(e){}
 }
-renderWorlds();
+renderWorlds(); WA.load();
 
 /* 0.24.0 Konten (Supabase Auth, dasselbe Projekt wie Multiplayer): Anmelden per E-Mail-Code (geht auch in Bluefy, weil kein Link in einem anderen Browser nötig ist), Passwort oder Google.
    Gespeichert: Profil + Einstellungen (Tabelle profiles, neuere Seite gewinnt), Bestzeiten (segment_bests, beste Zeit gewinnt), Fahrten mit echtem Trainer (rides + FIT-Datei im Bucket fit).
@@ -11299,10 +11338,10 @@ const ACC={ sb:null, user:null, prof:null, applying:false, syncing:false, pushT:
     $('accHr').onchange=()=>{ const v=Math.round(+$('accHr').value||0); store.set('hrmax',v>=100&&v<=230?v:0); };
     $('accMail').value=store.get('accMail','');
     this.ui(); },
-  show(){ this.ui(); $('accModal').style.display='flex'; if (this.user){ this.loadRides(); STV.refresh(); } else setTimeout(()=>{ try{ if (!$('accMail').value) $('accMail').focus(); }catch(e){} },50); },
+  show(){ this.ui(); $('accModal').style.display='flex'; if (this.user){ this.loadRides(); STV.refresh(); if (WA.admin) WA.load(); } else setTimeout(()=>{ try{ if (!$('accMail').value) $('accMail').focus(); }catch(e){} },50); },
   hide(){ $('accModal').style.display='none'; if (!this.hch) $('accHandBox').style.display='none'; },
   name(){ const n=store.get('mpName',''); return n || (this.user&&this.user.email ? this.user.email.split('@')[0] : ''); },
-  ui(){ const u=this.user; $('accOut').style.display=u?'none':'block'; $('accIn').style.display=u?'block':'none';
+  ui(){ const u=this.user; if (((u&&u.id)||'')!==(this._waU||'')){ this._waU=(u&&u.id)||''; try{ WA.check(); }catch(e){} } try{ WA.ui(); }catch(e){} $('accOut').style.display=u?'none':'block'; $('accIn').style.display=u?'block':'none';
     $('accBtn').textContent=u?'👤 '+(this.name()||'Konto'):'👤 Anmelden'; $('accBtn').classList.toggle('on',!!u);
     if (u){ const via=(u.app_metadata&&u.app_metadata.provider)==='google'?'Google':'E-Mail'; $('accWho').textContent='Angemeldet als '+(u.email||'?')+' ('+via+')';
       if (document.activeElement!==$('accName')) $('accName').value=store.get('mpName','');
