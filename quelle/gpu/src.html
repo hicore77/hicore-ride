@@ -11354,7 +11354,7 @@ function worldStats(def){
 }
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.61.2 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.62.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();
@@ -11750,7 +11750,7 @@ async function start(){
   if (!midRide){
     if (builtWorld!==def.id || BUILT_R!==GFX_BUILD_R || (def.id==='insel' && window._versSig!==VERS.sig())){ const tS=performance.now(); const lb=$('loadbox'); $('loadname').textContent=def.name; $('loadstep').textContent='Modelle werden vorbereitet …'; lb.style.display='flex'; $('menu').style.display='none';
       const paint=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
-      try{ await paint(); try{ await dataSwitch(def); }catch(e){ console.warn('weltdaten',e); toast('Weltdaten konnten nicht geladen werden'); } await (window.PROPS_READY||Promise.resolve()); await (window.LC_READY||Promise.resolve()); await (window.DOPM_READY||Promise.resolve()); await (window.PARK_READY||Promise.resolve()); await (window.PHOTO_READY||Promise.resolve()); await (window.KZ_READY||Promise.resolve()); try{ await ktxPrep(def); }catch(e){ console.warn('ktx',e); } window._versSig=def.id==='insel'?VERS.sig():''; const tPre=performance.now()-tS; $('loadstep').textContent='Gelände, Straße, Bäume und Felsen werden gebaut …'; await paint();
+      try{ await paint(); try{ await dataSwitch(def); }catch(e){ console.warn('weltdaten',e); toast('Weltdaten konnten nicht geladen werden'); } await propsFor(def.id); await (window.LC_READY||Promise.resolve()); await (window.DOPM_READY||Promise.resolve()); await (window.PARK_READY||Promise.resolve()); await (window.PHOTO_READY||Promise.resolve()); await (window.KZ_READY||Promise.resolve()); try{ await ktxPrep(def); }catch(e){ console.warn('ktx',e); } window._versSig=def.id==='insel'?VERS.sig():''; const tPre=performance.now()-tS; $('loadstep').textContent='Gelände, Straße, Bäume und Felsen werden gebaut …'; await paint();
         window.LOADING=!!window.GPU_MODE; const tB0=performance.now(); buildWorld(def); if (def.id==='zittau' && window.ZGKC && GT.on){ $('loadstep').textContent='Umgebung wird geladen …'; const p0=posAt(0); let sp=null; try{ sp=START_PICK||null; }catch(e){} const tK0=performance.now(); await kcWait([p0,sp], 2600, 15000); window.__kcT=performance.now()-tK0; gtStream(p0, 999); } else window.__kcT=0; gpuFixInst(scene); builtWorld=def.id; window.LOADT={b:performance.now()-tB0, t0:tB0, tS, pre:tPre, kc:window.__kcT, w0:def.name}; $('loadstep').textContent='Grafik wird vorbereitet …'; await paint();
         if (window.GPU_MODE){ const tC0=performance.now(); try{ await GPU_INIT; await gpuCompile(scene); }catch(e){ console.warn('compile',e); } if (window.LOADT){ LOADT.c=performance.now()-tC0; }
           { const tA0=performance.now(); try{ TRAFFIC.prebuild(true); }catch(e){ console.warn('autos',e); } if (window.LOADT) LOADT.a=performance.now()-tA0; }
@@ -12456,7 +12456,21 @@ function stageCompile(){ if (!IS_MOBILE) return; try{ const items=[]; scene.chil
   items.forEach(o=>o.visible=false);
   items.forEach((o,i)=>{ if (!vis[i]) return; o.visible=true; STG('Shader '+i+'/'+items.length+': '+tag(o)); renderer.compile(scene,camera); o.visible=false; });
   items.forEach((o,i)=>o.visible=vis[i]); STG('Shader fertig'); }catch(e){ console.warn('compile',e); } }
-window.PROPS_READY=loadProps().catch(e=>console.warn('Props',e)).then(()=>{ LDP.props=performance.now(); });
+/* 0.62.0 Nur gewählte Welt laden (Heiko 02.12.: Menü lud 109 MB für alle Welten, davon ca. 88 MB Modelle + deren komprimierte Texturen).
+   Modelle, die nur eine Welt braucht, lädt erst der Start dieser Welt (bzw. das Menü, wenn sie dort schon gewählt ist). Alles nicht Gelistete lädt wie bisher für jede Welt.
+   Alt: window.OLD_PROPALL (alles im Menü). */
+const PROP_WORLD={
+  zittau:['kirche_spitzk','amt_spitzk','kirche_oybin','jaegerwaeldchen','sonnebergbaude','hubertusbaude','ruebezahlbaude','hotel_hwb','kreuzhaus','jq_haus','gruft','hochwaldturm','hw_turm','hw_baude','jq_quelle','kelchsteine','oybin_berg','burg_oybin','zsb_lok','zsb_gruen','zsb_rot','bank_wanderer','wanderer1','wanderer2','kletterer','kletterer2','jeep','jaeger','auto_rot'],   /* Wahrzeichen, Schmalspurbahn, Szenen (buildLandmarks/ZSB/buildZgScenes/Kelchsteine/Hainewalde) */
+  dolo:['alpkuh','steinbock','gaemse','murmel','yeti'],   /* buildDoloFauna */
+  graph:['bussard','eichhorn','katze','meise','hirsch','reh'] };   /* eggStep (nur Kartenwelten) */
+const PROPS_REQ=new Map();
+function propNamesFor(id){ const def=WORLDS.find(w=>w.id===id)||{}; const all=[...new Set([...Object.keys(PROP_GLB), ...(window.PROP_LIST||[])])].filter(n=>!/^zs_/.test(n));
+  if (window.OLD_PROPALL) return all;
+  return all.filter(n=>PROP_WORLD.zittau.includes(n)?id==='zittau':PROP_WORLD.dolo.includes(n)?id==='dolo':PROP_WORLD.graph.includes(n)?!!def.graph:true); }
+function propsFor(id){ const names=propNamesFor(id), want=names.filter(n=>!PROPS_REQ.has(n)); if (want.length){ const p=loadProps(want).catch(e=>console.warn('Props',e)); want.forEach(n=>PROPS_REQ.set(n,p)); }
+  return Promise.all(names.map(n=>PROPS_REQ.get(n))); }
+window.PROPS_READY=propsFor(selWorld).then(()=>{ LDP.props=performance.now(); });
+{ const rw0=renderWorlds; let pT=0; renderWorlds=function(){ const r=rw0.apply(this,arguments); clearTimeout(pT); pT=setTimeout(()=>{ try{ if (!S.running) propsFor(selWorld); }catch(e){} },400); return r; }; }   /* 0.62.0: im Menü gewählte Welt schon vorladen (Admin wechselt Welt, Freigabe ändert Auswahl) */
 requestAnimationFrame(frame);
 </script>
 </body>
