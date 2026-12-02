@@ -89,7 +89,7 @@ let FN;
  const {chromium}=require('playwright'); const serve=require('./serve'); const FAKE=fs.readFileSync(__dirname+'/fake_auth.js','utf8'); const OUT=process.env.OUT||'';
  SRV.db.rides=[]; SRV.files={}; SRV.db.strava_links=[]; SRV.db.strava_states=[]; ST.seen=[]; ST.nUp=0;
  const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']}); const errs=[];
- const ctx=await b.newContext({viewport:{width:1000,height:760}}); await serve(ctx); await ctx.addInitScript(FAKE); await ctx.exposeFunction('__srv', j=>JSON.stringify(SRV.handle(j)));
+ const ctx=await b.newContext({viewport:{width:1000,height:760}}); await serve(ctx); await ctx.addInitScript(FAKE); await ctx.addInitScript(()=>{ window.SHOW_ADMIN=1; }); /* 0.59.0: „Code per E-Mail“ nur für Admin */ await ctx.exposeFunction('__srv', j=>JSON.stringify(SRV.handle(j)));
  await ctx.route(ENV.SUPABASE_URL+'/functions/v1/strava', async rt=>{ const q=rt.request(); if (q.method()==='OPTIONS') return rt.fulfill({status:200, headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*'}});
    const h=q.headers(); const r=await FN.serve(new Request(q.url(),{method:'POST', headers:{'content-type':'application/json', authorization:h.authorization||''}, body:q.postData()}));
    rt.fulfill({status:r.status, headers:{'content-type':'application/json','access-control-allow-origin':'*'}, body:await r.text()}); });

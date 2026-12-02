@@ -2,7 +2,7 @@
 const {chromium}=require('playwright'); const serve=require('./serve'); const fs=require('fs'); const FAKE=fs.readFileSync(__dirname+'/fake_auth.js','utf8'); const SRV=require('./fake_auth_srv')();
 (async()=>{ const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']}); const OUT=process.env.OUT||''; const errs=[], res=[];
  const ok=(n,c,x)=>{ res.push((c?'OK   ':'FEHLER ')+n+(x!==undefined?' · '+JSON.stringify(x).slice(0,300):'')); };
- const dev=async(name)=>{ const ctx=await b.newContext({viewport:{width:1000,height:700}, acceptDownloads:true}); await serve(ctx); await ctx.addInitScript(FAKE); await ctx.exposeFunction('__srv', j=>JSON.stringify(SRV.handle(j)));
+ const dev=async(name)=>{ const ctx=await b.newContext({viewport:{width:1000,height:700}, acceptDownloads:true}); await serve(ctx); await ctx.addInitScript(FAKE); await ctx.addInitScript(()=>{ window.SHOW_ADMIN=1; }); /* 0.59.0: „Code per E-Mail“ nur für Admin sichtbar */ await ctx.exposeFunction('__srv', j=>JSON.stringify(SRV.handle(j)));
    const p=await ctx.newPage(); p.on('pageerror',e=>errs.push(name+' PE '+e.message)); p.on('console',m=>{ if (m.type()==='error' && !/WebGL|GPU|404|Failed to load/.test(m.text())) errs.push(name+' CE '+m.text().slice(0,200)); });
    await p.goto('http://127.0.0.1:8765/index.html?gl=1'); await p.waitForFunction(()=>typeof ACC!=='undefined' && ACC.sb,null,{timeout:600000}); await p.waitForTimeout(500); return p; };
  const t0=Date.now(); const A=await dev('A'); ok('Seite A geladen, Konto-Modul aktiv ('+Math.round((Date.now()-t0)/1000)+' s)', true);
