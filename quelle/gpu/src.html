@@ -504,8 +504,8 @@ const GATE={ st:'', pend:[], busy:false,
       if (st==='admin' || WA.admin) this.loadPend(); this.ui(); }
     catch(e){ this.ui(); } },
   /* Admin: Konten laden und freigeben */
-  async loadPend(){ let sb=null; try{ sb=ACC.sb; }catch(e){} if (!sb || !this.user()) return; try{ const {data,error}=await sb.rpc('admin_users'); if (error){ this.pend=null; this.ui(); return; } this.pend=Array.isArray(data)?data:[]; this.ui(); }catch(e){} },
-  async set(id,st,btn){ if (this.busy) return; this.busy=true; if (btn) btn.disabled=true; try{ const {error}=await ACC.sb.rpc('admin_set_user',{uid:id, st}); if (error) throw error; ACC.st(st==='frei'?'Konto freigegeben.':st==='abgelehnt'?'Konto abgelehnt.':'Konto zurückgesetzt.','on'); }
+  async loadPend(){ let sb=null; try{ sb=ACC.sb; }catch(e){} if (!sb || !this.user()) return; try{ const {data,error}=await sb.rpc('admin_users'); if (error){ this.pend=null; this.ui(); return; } this.pend=Array.isArray(data)?data:[]; try{ const j=await STV.call({a:'admin_strava'}); this.stv=new Map((j.links||[]).map(l=>[l.user_id,l.name||''])); }catch(e){ this.stv=null; } this.ui(); }catch(e){} },   /* 0.60.2: wer belegt einen Strava-Platz */
+  async set(id,st,btn){ if (this.busy) return; this.busy=true; if (btn) btn.disabled=true; try{ const {error}=await ACC.sb.rpc('admin_set_user',{uid:id, st}); if (error) throw error; if (st==='abgelehnt' && this.stv && this.stv.has(id)) await STV.call({a:'admin_disconnect', uid:id}).catch(()=>{}); ACC.st(st==='frei'?'Konto freigegeben.':st==='abgelehnt'?'Konto abgelehnt.':'Konto zurückgesetzt.','on'); }
     catch(e){ ACC.st('Nicht gespeichert: '+ACC.em(e),'err'); } this.busy=false; await this.loadPend(); },
   nWait(){ return Array.isArray(this.pend)?this.pend.filter(x=>x.status==='wartet' && !x.is_admin).length:0; },
   badge(){ const n=(WA.admin||this.st==='admin')?this.nWait():0; return n?' · '+n+' neu':''; },
@@ -523,10 +523,12 @@ const GATE={ st:'', pend:[], busy:false,
     try{ const b=el('accBtn'); if (b && u){ b.textContent='👤 '+(ACC.name()||'Konto')+this.badge(); } }catch(e){}
     const us=el('accUsr'); if (!us) return; const adm=!!u && (WA.admin||this.st==='admin') && Array.isArray(this.pend); us.style.display=adm?'block':'none'; if (!adm) return;
     const Lb=el('accUsrL'); Lb.innerHTML=''; const lab={wartet:'wartet', frei:'frei', abgelehnt:'abgelehnt'};
-    const rows=this.pend.filter(x=>!x.is_admin); if (!rows.length){ Lb.textContent='Keine Konten.'; return; }
+    if (this.stv){ const n=document.createElement('div'); n.className='accTx'; n.textContent='Strava: '+this.stv.size+' von 10 Plätzen belegt (frei wird ein Platz durch „Strava trennen“, Sperren oder Konto löschen im Spiel).'; Lb.appendChild(n); }
+    const rows=this.pend.filter(x=>!x.is_admin); if (!rows.length){ Lb.appendChild(document.createTextNode('Keine Konten.')); return; }
     rows.forEach(x=>{ const r=document.createElement('div'); r.className='usrRow'; const sp=document.createElement('span'); sp.textContent=(x.email||x.user_id)+' '; const sm=document.createElement('small'); sm.textContent=lab[x.status]||x.status; sp.appendChild(sm); r.appendChild(sp);
       const mk=(t,st,pri)=>{ const b=document.createElement('button'); b.textContent=t; if (pri) b.className='pri'; b.onclick=()=>this.set(x.user_id,st,b); r.appendChild(b); };
       if (x.status!=='frei') mk('Freigeben','frei',true); if (x.status!=='abgelehnt' && !x.is_admin) mk(x.status==='frei'?'Sperren':'Ablehnen','abgelehnt');
+      if (this.stv && this.stv.has(x.user_id)){ sm.textContent+=' · Strava'+(this.stv.get(x.user_id)?' ('+this.stv.get(x.user_id)+')':''); const b=document.createElement('button'); b.textContent='Strava trennen'; b.onclick=async()=>{ b.disabled=true; try{ await STV.call({a:'admin_disconnect', uid:x.user_id}); ACC.st('Strava-Verbindung aufgehoben, Platz frei.','on'); }catch(e){ ACC.st('Strava: '+e.message,'err'); } this.loadPend(); }; r.appendChild(b); }
       Lb.appendChild(r); }); }
 };
 GATE.init();
@@ -11308,7 +11310,7 @@ function worldStats(def){
 }
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.60.1 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.60.2 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();
