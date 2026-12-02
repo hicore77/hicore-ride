@@ -13,6 +13,7 @@ const EXTRA=`(()=>{ const C=window.HC_SB.createClient; window.HC_SB.createClient
   return c; }; })();`;
 function wa(j){ const o=JSON.parse(j);
   if (DB.down) return {data:null, error:{message:'Failed to fetch'}};
+  if (o.op==='rpc' && o.n==='my_status') return {data:DB.admins.has(o.uid)?'admin':'frei', error:null};   /* 0.60.0: Konten hier freigegeben */
   if (o.op==='rpc'){ if (!DB.setup) return {data:null, error:{code:'PGRST202', message:'Could not find the function public.is_admin'}}; return {data:!!o.uid && DB.admins.has(o.uid), error:null}; }
   if (o.op==='up'){ if (!o.uid || !DB.admins.has(o.uid)) return {data:null, error:{code:'42501', message:'new row violates row-level security policy for table "world_access"'}};
     DB.writes++; const r=DB.wa.find(x=>x.world===o.row.world); if (r) r.open=o.row.open; else DB.wa.push({world:o.row.world, open:o.row.open}); return {data:null, error:null}; } }
@@ -43,7 +44,7 @@ function wa(j){ const o=JSON.parse(j);
  ok('Besucher: Standardwerte (komprimiert an, Versuch alt, Poly Haven, Bloom an, nicht alles freigeschaltet)', u.kz===true && u.ktx==='aus' && u.tex===true && u.post===true && u.ua===false && u.bl==='1', u);
  ok('Besucher: FPS-Anzeige standardmäßig aus', u.fps==='0', u.fps);
  ok('Besucher: gespeicherte Werte unangetastet', u.lsKz==='0' && u.lsBl==='0' && u.lsUa==='true', u);
- ok('Besucher: Kopfzeile ohne Technik', /Version 0\.59\.0 Beta$/.test(u.prog), u.prog);
+ ok('Besucher: Kopfzeile ohne Technik', /Version 0\.60\.0 Beta$/.test(u.prog), u.prog);
  const fpsTxt=await p1.evaluate(()=>{ $('fpsShow').value='1'; S.running=true; return new Promise(r=>setTimeout(()=>r($('fps').title+'|'+typeof LTEST),300)); });
  ok('Besucher: FPS ohne Leistungstest-Hinweis', fpsTxt.startsWith('|'), fpsTxt);
  await p1.evaluate(()=>{ S.running=false; });
@@ -51,7 +52,7 @@ function wa(j){ const o=JSON.parse(j);
  ok('Besucher: Gruppenfahrt ausgeblendet und gesperrt', mp0.box==='none' && !mp0.ch, mp0);
  // 2) normaler Nutzer angemeldet: bleibt einfach
  await login(p1,'freund@test.de'); u=await ui(p1); ok('Nutzer: weiter einfach', !u.adm && u.hid.length===0, u);
- const mp1=await p1.evaluate(()=>getComputedStyle($('mpBox')).display); ok('Nutzer: Gruppenfahrt sichtbar', mp1!=='none', mp1);
+ await p1.waitForTimeout(500); const mp1=await p1.evaluate(()=>({d:getComputedStyle($('mpBox')).display, st:GATE.st, can:GATE.can(), off:GATE.off(), u:!!ACC.user})); ok('Nutzer: Gruppenfahrt sichtbar', mp1.d!=='none', mp1);
  await p1.evaluate(()=>ACC.logout()); await p1.waitForTimeout(800); const mp2=await p1.evaluate(()=>getComputedStyle($('mpBox')).display); ok('abgemeldet: Gruppenfahrt wieder weg', mp2==='none', mp2);
  await c1.close();
 
