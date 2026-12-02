@@ -1,0 +1,37 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0d1117">
+<title>Hicore Ride Strava</title>
+<style>
+body{margin:0;background:#0d1117;color:#f0f3f6;font:16px/1.45 system-ui,-apple-system,sans-serif;display:flex;min-height:100vh;align-items:center;justify-content:center}
+.box{width:min(380px,calc(100% - 32px));padding:20px 0;text-align:center}
+h1{font-size:22px;margin:0 0 10px}p{color:#9aa4af;font-size:15px;margin:8px 0}
+#st{font-size:17px;margin:18px 0 8px;color:#f0f3f6}#st.ok{color:#3fb950}#st.err{color:#ff7b72}
+a.btn{display:block;margin-top:16px;padding:13px;border-radius:12px;background:#fc4c02;color:#fff;font-weight:700;text-decoration:none}
+</style></head><body><div class="box">
+<h1>🚴 Hicore Ride + Strava</h1>
+<div id="st">Verbinde mit Strava …</div>
+<p id="tx"></p>
+<a class="btn" id="back" href="../" style="display:none">Zurück zum Spiel</a>
+</div>
+<script>
+/* 0.57.0: Rücksprung von Strava (redirect_uri). Schickt code + state an die Edge Function "strava" (Aktion finish).
+   Der state verbindet den Rücksprung mit dem Spielkonto, deshalb klappt es auch, wenn diese Seite in einem anderen Browser aufgeht (z. B. Safari statt Bluefy). */
+const URL_SB='https://snpmmskruuzqrvvsdztz.supabase.co', KEY='sb_publishable_a1YQq6t9obBaiHeQiEB5QQ_tpzzWHWR';
+const $=id=>document.getElementById(id), qs=new URLSearchParams(location.search);
+function st(t,c){ $('st').textContent=t; $('st').className=c||''; }
+let same=false; try{ same=!!localStorage.getItem('hicoreRide.stvPend'); }catch(e){}
+function back(ret){ const b=$('back'); if (ret) b.href=ret; b.style.display='block';
+  if (!same) $('tx').textContent='Läuft das Spiel in einer anderen App (z. B. Bluefy), einfach dorthin zurückwechseln und das Konto-Fenster (👤) öffnen.'; }
+(async()=>{ try{ history.replaceState(null,'',location.pathname); }catch(e){}
+  const body={a:'finish', state:qs.get('state')||'', code:qs.get('code')||'', scope:qs.get('scope')||'', error:qs.get('error')||''};
+  if (!body.state){ st('Kein Strava-Rücksprung gefunden.','err'); back(); return; }
+  /* gleicher Browser wie das Spiel: dessen Anmeldung mitschicken (falls die JWT-Prüfung der Funktion an ist) */
+  let tok=KEY; try{ const s=JSON.parse(localStorage.getItem('hicoreRide.auth')||'null'); if (s && s.access_token) tok=s.access_token; }catch(e){}
+  let r, j={};
+  try{ r=await fetch(URL_SB+'/functions/v1/strava',{method:'POST', headers:{'Content-Type':'application/json', apikey:KEY, Authorization:'Bearer '+tok}, body:JSON.stringify(body)}); j=await r.json().catch(()=>({})); }
+  catch(e){ st('Keine Verbindung zum Server. Bitte im Spiel erneut verbinden.','err'); back(); return; }
+  if (!r.ok || j.error){ let m=j.error||j.message||('Fehler '+r.status); if (!j.error && r.status===401) m='In Supabase bei der Funktion „strava“ die JWT-Prüfung ausschalten, dann erneut verbinden.'; if (!j.error && r.status===404) m='Die Funktion „strava“ ist in Supabase noch nicht eingerichtet.'; st(m,'err'); back(); return; }
+  st('Verbunden'+(j.name?' als '+j.name:'')+'. Deine Fahrten landen jetzt bei Strava.','ok'); back(j.ret);
+  if (same && j.ret) setTimeout(()=>{ location.href=j.ret; },1800);
+})();
+</script>
+</body></html>
