@@ -120,6 +120,7 @@ rm -rf webgpu-spiel/data webgpu-spiel/props && cp -r quelle/gpu/data quelle/gpu/
 - Spiel `GATE` nach `ADMUI` in `src.html`: ohne Anmeldung/Freigabe Klasse `gated` am Menü (Losfahren-Zeile weg), Kasten `gateBox` mit Text und „Anmelden oder registrieren“ bzw. „Erneut prüfen“; `start()` bricht ab. Konto-Fenster: Hinweis `accGate`, Strava und Fahrten (`accFull`, `accFull2`) ausgeblendet, kein Abgleich (`pushProf`, `sync`, `bestPush`, `flushQ` prüfen `GATE.can()`), keine Gruppenfahrt. Admin: Abschnitt „Admin: Konten“ (`accUsr`) mit Freigeben/Ablehnen/Sperren, Konto-Knopf zeigt „· n neu“ (Abruf beim Login, Konto-Fenster, Menü).
 - Kein Aussperren: Admin über `WA.admin`-Merker immer frei; Status je Konto in `hicoreRide.appr`, Freigegebene fahren bei Serverausfall weiter; `my_status` fehlt (SQL nicht ausgeführt) = Anmeldung reicht.
 - Nur Oberflächensperre, Daten öffentlich (Heiko bekannt). Keine Benachrichtigung per Mail (bräuchte Mailversand in Supabase), nur der Hinweis am Konto-Knopf.
+- Heiko 02.12. ca. 19:35 MEZ: SQL ausgeführt, klappte. Test mit Testkonto und abgemeldet steht aus.
 - Cloud-Tests: auf 127.0.0.1/localhost ist die Sperre aus (sonst bräuchten alle Tests ein Konto), `window.GATE_TEST=1` schaltet sie dort ein. Alt: `window.OLD_GATE`. Prüfen: `node tests/tfrei.js` 15/15; `tadm` 22/22, `twa` 19/19, `tstrava` ok, `tacc` bis auf „Doppelte Registrierung: Hinweis“ (schon auf 0.59.0 so: späte Abgleich-Meldung überschreibt den Hinweis, Zeitproblem im Test). `tacc`/`tstrava` setzen jetzt `SHOW_ADMIN=1` (Code per E-Mail ist Admin-Knopf).
 
 **0.59.0 Einfache Einstellungen** (Heiko 02.12. 18:32: normale Nutzer nur Trikot, Welt, Grafik und ein paar kleine Dinge; Prüfsachen nur für ihn)
@@ -145,7 +146,7 @@ rm -rf webgpu-spiel/data webgpu-spiel/props && cp -r quelle/gpu/data quelle/gpu/
 
 ## 6. Nächste Schritte
 
-00000000000000000000000. 0.60.0 Freigabe: Heiko führt `supabase/freigabe.sql` aus (Kontrolle: alle bisherigen Konten „frei“), prüft abgemeldet (nur Anmelden) und mit einem Testkonto (wartet → freigeben). Später möglich: Mail an Heiko bei neuer Anmeldung (Supabase-Webhook/Edge Function + Mailversand).
+00000000000000000000000. 0.60.0 Freigabe: `supabase/freigabe.sql` von Heiko am 02.12. ca. 19:35 MEZ ausgeführt (klappte), Freigabe ist aktiv. Offen: Heiko prüft abgemeldet (nur Anmelden) und mit einem Testkonto (wartet → freigeben). Später möglich: Mail an Heiko bei neuer Anmeldung (Supabase-Webhook/Edge Function + Mailversand).
 0000000000000000000000. 0.59.0 Einstellungen: Heiko prüft am iPad (angemeldet als Admin alles da? abgemeldet einfach?) und sagt, was umsortiert werden soll.
 000000000000000000000. 0.58.0 Welten: SQL ausgeführt, Admin am iPad bestätigt (02.12. 18:30). Offen: Gegentest abgemeldet (nur Sonneninsel). Später bei Bedarf: Freigabe pro Person, echter Schutz der Weltdaten (Daten hinter Anmeldung) erst bei Verkauf.
 00000000000000000000. 0.57.0 Strava: läuft bei Heiko (02.12.). Später: Mitfahrer als Strava-Sportler (max. 10), offizielle Strava-Button-Grafik, evtl. Fahrtname wählbar.
