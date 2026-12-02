@@ -65,6 +65,16 @@ function wa(j){ const o=JSON.parse(j);
  DB.noSql=true; let {ctx:c4,p:p4}=await mk(); await p4.addInitScript(GT); await go(p4); await login(p4,'x@test.de'); await p4.waitForTimeout(800); s=await st(p4); ok('ohne SQL: angemeldet reicht', s.st==='nosql' && !s.gated, s); await c4.close(); DB.noSql=false;
  // 8) lokale Prüfläufe ohne GATE_TEST: nicht gesperrt
  let {ctx:c5,p:p5}=await mk(); await go(p5); s=await st(p5); ok('Cloud-Prüflauf (127.0.0.1): nicht gesperrt', !s.gated && s.go, s); await c5.close();
+ // 9) 0.61.1: freigegebenes Konto meldet sich an → Profil vom Server ohne „Jetzt abgleichen“
+ { let {ctx:c6,p:p6}=await mk(); await p6.addInitScript(GT); await go(p6); await login(p6,'auto@test.de'); const id=await p6.evaluate(()=>ACC.user&&ACC.user.id);
+   DB.users[id].status='frei'; SRV.db.profiles.push({id, name:'Serverwert', mass:71, settings:{mpName:'Serverwert', mass:'71', _t:Date.now()}, total_km:42});
+   await p6.evaluate(()=>ACC.logout()); await p6.waitForTimeout(500); await p6.evaluate(()=>{ $('accModal').style.display='none'; });
+   await login(p6,'auto@test.de'); await p6.waitForTimeout(2500);
+   const v=await p6.evaluate(()=>({name:store.get('mpName',''), mass:$('mass').value, km:totalKm, btn:$('accBtn').textContent, st:GATE.st}));
+   ok('Anmelden lädt Profil automatisch (Name, Gewicht, km)', v.name==='Serverwert' && v.mass==='71' && v.km===42 && /Serverwert/.test(v.btn), v);
+   await p6.reload(); await p6.waitForFunction(()=>{ try{ return !!(ACC.sb && ACC.user); }catch(e){ return false; } },null,{timeout:900000}); await p6.waitForTimeout(2500);
+   const w=await p6.evaluate(()=>({name:store.get('mpName',''), btn:$('accBtn').textContent, sy:ACC.syncedFor===ACC.user.id}));
+   ok('Neuladen: abgeglichen ohne Knopf', w.name==='Serverwert' && w.sy, w); await c6.close(); }
  ok('keine Seitenfehler', errs.length===0, errs.slice(0,5));
  console.log(res.join('\n')); await b.close(); process.exit(res.some(x=>x.startsWith('FEHLER'))?1:0);
 })().catch(e=>{ console.error(e); console.log(res.join('\n')); process.exit(1); });
