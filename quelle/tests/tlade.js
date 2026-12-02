@@ -9,13 +9,13 @@ const T={'.html':'text/html','.js':'application/javascript','.jpg':'image/jpeg',
    if (!fs.existsSync(f)) { L.push({ph:phase,f:u.pathname,by:0,t:Date.now()-t0,nf:1}); return r.fulfill({status:404,body:'nf'}); }
    const body=fs.readFileSync(f); L.push({ph:phase,f:u.pathname.replace(/^\/(data\/)?/,''),by:body.length,t:Date.now()-t0}); r.fulfill({status:200,contentType:T[path.extname(f)]||'application/octet-stream',body}); });
  ctx.on('request',q=>{ if (!q.url().startsWith('http://127.0.0.1')) L.push({ph:phase,f:'EXT '+q.url().slice(0,90),by:0,t:Date.now()-t0}); });
- const p=await ctx.newPage(); if (process.env.PRE) await p.addInitScript(process.env.PRE); const errs=[]; p.on('pageerror',e=>errs.push('PE '+(e.message).slice(0,200)));
+ const p=await ctx.newPage(); if (process.env.PRE) await p.addInitScript(process.env.PRE); const errs=[]; p.on('pageerror',e=>errs.push('PE '+(e.message).slice(0,200))); p.on('console',m=>{ if (/Prop|error/i.test(m.type()+m.text()) && m.type()!=='log') errs.push(m.type()+' '+m.text().slice(0,200)); });
  await p.goto('http://127.0.0.1:8765/index.html?gl=1'+(process.env.QS||''));
  await p.waitForFunction(()=>window.glbRiderReady,null,{timeout:600000}); const tm=Date.now()-t0;
- await p.waitForTimeout(+(process.env.MENU||20)*1000);
+ if (process.env.SEL) await p.evaluate(w=>{ selWorld=w; renderWorlds(); },process.env.SEL); await p.waitForTimeout(+(process.env.MENU||20)*1000);
  const W=process.env.W; let tw=0;
  if (W){ phase='start:'+W; const a=Date.now(); await p.evaluate(w=>{ selWorld=w; $('bots').value='0'; $('bSim').click(); },W);
-   await p.waitForFunction(()=>S.running,null,{timeout:1500000}); tw=Date.now()-a; phase='fahrt'; console.log('LOADT', JSON.stringify(await p.evaluate(()=>{ const L=window.LOADT||{}; const o={}; for (const k in L) o[k]=typeof L[k]==='number'?Math.round(L[k]):L[k]; return o; }))); await p.waitForTimeout(+(process.env.RIDE||10)*1000); console.log('LDP-Kasten:\n'+await p.evaluate(()=>{ const e=document.getElementById('ldpBox'); return e?e.innerText:'(keiner)'; })); }
+   await p.waitForFunction(()=>S.running,null,{timeout:1500000}); tw=Date.now()-a; phase='fahrt'; console.log('LOADT', JSON.stringify(await p.evaluate(()=>{ const L=window.LOADT||{}; const o={}; for (const k in L) o[k]=typeof L[k]==='number'?Math.round(L[k]):L[k]; return o; }))); await p.waitForTimeout(+(process.env.RIDE||10)*1000); console.log('PROP_LIB', await p.evaluate(()=>Object.keys(PROP_LIB).length)); console.log('LDP-Kasten:\n'+await p.evaluate(()=>{ const e=document.getElementById('ldpBox'); return e?e.innerText:'(keiner)'; })); }
  const sum={}; L.forEach(e=>{ sum[e.ph]=(sum[e.ph]||0)+e.by; });
  console.log('Menü bereit nach', (tm/1000).toFixed(1),'s; Weltstart', (tw/1000).toFixed(1),'s');
  for (const k in sum) console.log('PHASE', k, (sum[k]/1048576).toFixed(2),'MB', L.filter(e=>e.ph===k).length,'Dateien');
