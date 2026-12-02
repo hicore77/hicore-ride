@@ -79,6 +79,19 @@ let FN;
  SRV.db.strava_links[0].expires_at=0; ST.revoked=true; const rid3='11111111-2222-4333-8444-777777777777'; SRV.db.rides.push({id:rid3, user_id:'u-a-1', fit_path:'u-a-1/'+rid3+'.fit'}); SRV.files['fit:u-a-1/'+rid3+'.fit']=fit.toString('base64');
  r=await call({a:'upload', ride:rid3},'tok:u-a-1'); ok('widerrufene Verbindung: Hinweis neu verbinden, Verbindung gelöscht', r.s===400 && r.j.code==='relink' && SRV.db.strava_links.length===0, r.j);
  ST.revoked=false;
+ // 0.60.2: Trennen mit abgelaufenem Token, Admin trennt andere, Verbinden nur freigegeben
+ { const t0=tok(null); SRV.db.strava_links.push({user_id:'u-a-1', access_token:t0.access_token, refresh_token:t0.refresh_token, expires_at:0}); ST.deauth=null; ST.refreshes=0;
+   r=await call({a:'disconnect'},'tok:u-a-1'); ok('Trennen mit abgelaufenem Token: erst erneuern, dann bei Strava abmelden (Platz frei)', r.s===200 && ST.refreshes===1 && !!ST.deauth && ST.deauth!==t0.access_token && SRV.db.strava_links.length===0, {ref:ST.refreshes, d:ST.deauth});
+   const OTHER='22222222-3333-4444-8555-666666666666'; const t1=tok(null); SRV.db.strava_links.push({user_id:OTHER, athlete_name:'Freund', access_token:t1.access_token, refresh_token:t1.refresh_token, expires_at:Math.floor(Date.now()/1000)+9999});
+   r=await call({a:'admin_strava'},'tok:u-a-1'); ok('Nicht-Admin: Strava-Liste verweigert', r.s===403, r.j);
+   r=await call({a:'admin_disconnect', uid:OTHER},'tok:u-a-1'); ok('Nicht-Admin: fremde Verbindung nicht trennbar', r.s===403 && SRV.db.strava_links.length===1, r.j);
+   SRV.db.app_admins=[{user_id:'u-a-1'}];
+   r=await call({a:'admin_strava'},'tok:u-a-1'); ok('Admin: Liste der Strava-Verbindungen', r.s===200 && r.j.links.length===1 && r.j.links[0].name==='Freund', r.j);
+   ST.deauth=null; r=await call({a:'admin_disconnect', uid:OTHER},'tok:u-a-1'); ok('Admin: fremde Verbindung bei Strava aufgehoben', r.s===200 && r.j.removed===true && ST.deauth===t1.access_token && SRV.db.strava_links.length===0, r.j);
+   SRV.db.app_admins=[]; SRV.db.app_users=[{user_id:'u-a-1', status:'wartet'}];
+   r=await call({a:'start', cb:'https://hicore77.github.io/x/handy/strava.html'},'tok:u-a-1'); ok('wartendes Konto: Verbinden verweigert', r.s===403 && r.j.code==='wartet', r.j);
+   SRV.db.app_users[0].status='frei'; r=await call({a:'start', cb:'https://hicore77.github.io/x/handy/strava.html'},'tok:u-a-1'); ok('freigegebenes Konto: Verbinden geht', r.s===200 && /oauth\/authorize/.test(r.j.url||''), r.j);
+   delete SRV.db.app_users; delete SRV.db.app_admins; }
  // fehlende Secrets / Tabellen
  delete ENV.STRAVA_CLIENT_SECRET; r=await call({a:'start', cb:'https://hicore77.github.io/x/handy/strava.html'},'tok:u-a-1'); ok('fehlendes Secret: klare Meldung', r.s===500 && /Secrets/.test(r.j.error), r.j); ENV.STRAVA_CLIENT_SECRET='geheim-xyz';
  const keep=SRV.db.strava_links; delete SRV.db.strava_links; r=await call({a:'status'},'tok:u-a-1'); ok('fehlende Tabelle: klare Meldung', r.s===500 && /strava.sql/.test(r.j.error), r.j); SRV.db.strava_links=keep;

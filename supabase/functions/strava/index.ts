@@ -1,4 +1,6 @@
 // Hicore Ride 0.57.0: Strava-Verbindung und Fahrten-Upload (Supabase Edge Function "strava")
+// 0.60.2: Trennen erneuert vorher ein abgelaufenes Token (sonst blieb der Sportler bei Strava verbunden und belegte einen der 10 Plätze),
+//         Admin kann Verbindungen anderer Konten aufheben (admin_strava, admin_disconnect), Verbinden nur mit freigegebenem Konto.
 //
 // Einrichten (Supabase-Dashboard): Edge Functions › Deploy a new function › Via Editor, Name "strava",
 // diesen Text einfügen, Deploy. Danach in den Einstellungen der Funktion "Verify JWT" AUS
@@ -89,6 +91,24 @@ async function accessToken(uid: string): Promise<string> {
   await rest("PATCH", "strava_links?user_id=eq." + uid, { access_token: j.access_token, refresh_token: j.refresh_token || L.refresh_token, expires_at: j.expires_at, updated_at: new Date().toISOString() });
   return j.access_token;
 }
+// Verbindung bei Strava aufheben (gibt den Sportler-Platz frei) und Tokens löschen
+async function deauth(uid: string): Promise<boolean> {
+  const L = await link(uid);
+  if (!L) return false;
+  let tok = L.access_token;
+  try { tok = await accessToken(uid); } catch (_) { /* widerrufen: dann ist der Platz schon frei */ }
+  try { await fetch(STRAVA + "/oauth/deauthorize", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ access_token: tok }) }); } catch (_) { /* egal */ }
+  await rest("DELETE", "strava_links?user_id=eq." + uid);
+  return true;
+}
+async function isAdmin(uid: string): Promise<boolean> {
+  try { const r = await rest("GET", "app_admins?select=user_id&user_id=eq." + uid); return !!(r && r.length); } catch (_) { return false; }
+}
+// Freigegeben? (supabase/freigabe.sql). Fehlt die Tabelle, gilt jedes Konto als frei.
+async function approved(uid: string): Promise<boolean> {
+  if (await isAdmin(uid)) return true;
+  try { const r = await rest("GET", "app_users?select=status&user_id=eq." + uid); return !!(r && r[0] && r[0].status === "frei"); } catch (_) { return true; }
+}
 async function sapi(tok: string, method: string, path: string, body?: BodyInit) {
   const r = await fetch(STRAVA + "/api/v3" + path, { method, headers: { Authorization: "Bearer " + tok }, body });
   const j = await r.json().catch(() => ({}));
@@ -144,6 +164,7 @@ async function handle(req: Request, b: any) {
     return out({ linked: !!L, name: L && L.athlete_name || null, athlete: L && L.athlete_id || null });
   }
   if (a === "start") {
+    if (!(await approved(u.id))) throw new Fehler("wartet", "Dein Konto ist noch nicht freigegeben.", 403);
     const { id } = cfg();
     const cb = String(b.cb || ""), ret = String(b.ret || "");
     if (!CB_OK.test(cb)) throw new Fehler("cb", "Ungültige Rücksprung-Adresse.");
@@ -155,12 +176,18 @@ async function handle(req: Request, b: any) {
     return out({ url: STRAVA + "/oauth/authorize?" + q });
   }
   if (a === "disconnect") {
-    const L = await link(u.id);
-    if (L) {
-      try { await fetch(STRAVA + "/oauth/deauthorize", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ access_token: L.access_token }) }); } catch (_) { /* egal */ }
-      await rest("DELETE", "strava_links?user_id=eq." + u.id);
-    }
+    await deauth(u.id);
     return out({ ok: true });
+  }
+  if (a === "admin_strava" || a === "admin_disconnect") {
+    if (!(await isAdmin(u.id))) throw new Fehler("admin", "Keine Admin-Rechte.", 403);
+    if (a === "admin_strava") {
+      const rows = await rest("GET", "strava_links?select=user_id,athlete_name");
+      return out({ links: (rows || []).map((r: any) => ({ user_id: r.user_id, name: r.athlete_name || null })) });
+    }
+    const uid = String(b.uid || "");
+    if (!/^[0-9a-f-]{36}$/i.test(uid)) throw new Fehler("uid", "Ungültiges Konto.");
+    return out({ ok: true, removed: await deauth(uid) });
   }
   if (a === "upload" || a === "check") {
     const ride = String(b.ride || "");

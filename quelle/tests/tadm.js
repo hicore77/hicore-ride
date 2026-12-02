@@ -44,7 +44,7 @@ function wa(j){ const o=JSON.parse(j);
  ok('Besucher: Standardwerte (komprimiert an, Versuch alt, Poly Haven, Bloom an, nicht alles freigeschaltet)', u.kz===true && u.ktx==='aus' && u.tex===true && u.post===true && u.ua===false && u.bl==='1', u);
  ok('Besucher: FPS-Anzeige standardmäßig aus', u.fps==='0', u.fps);
  ok('Besucher: gespeicherte Werte unangetastet', u.lsKz==='0' && u.lsBl==='0' && u.lsUa==='true', u);
- ok('Besucher: Kopfzeile ohne Technik', /Version 0\.60\.1 Beta$/.test(u.prog), u.prog);
+ ok('Besucher: Kopfzeile ohne Technik', /Version 0\.60\.2 Beta$/.test(u.prog), u.prog);
  const fpsTxt=await p1.evaluate(()=>{ $('fpsShow').value='1'; S.running=true; return new Promise(r=>setTimeout(()=>r($('fps').title+'|'+typeof LTEST),300)); });
  ok('Besucher: FPS ohne Leistungstest-Hinweis', fpsTxt.startsWith('|'), fpsTxt);
  await p1.evaluate(()=>{ S.running=false; });
