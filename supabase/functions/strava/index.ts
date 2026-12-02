@@ -213,7 +213,7 @@ async function handle(req: Request, b: any) {
       fd.append("name", "Hicore Ride" + (R.world_name ? ": " + R.world_name : ""));
       fd.append("description", "Indoor gefahren in Hicore Ride" + (R.km ? " · " + (+R.km).toFixed(1).replace(".", ",") + " km" : "") + (R.elev_m ? " · " + R.elev_m + " hm" : ""));
       fd.append("sport_type", "VirtualRide");
-      fd.append("trainer", "1");
+      /* 0.64.0: kein trainer=1 mehr. Strava blendet bei Trainer-Fahrten die Karte in der Detailansicht aus; VirtualRide ohne das Kennzeichen zeigt sie wie bei Zwift und zählt trotzdem als virtuelle Fahrt. */
       fd.append("external_id", "hicore-ride-" + ride);
       const { r, j } = await sapi(tok, "POST", "/uploads", fd);
       if (r.status === 401) { throw new Fehler("relink", "Strava lehnt den Zugriff ab. Bitte neu verbinden (Haken „Aktivitäten hochladen“ setzen).", 400); }
