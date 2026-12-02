@@ -15841,7 +15841,7 @@ function worldStats(def){
 }
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.63.2 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.63.3 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();
@@ -16584,7 +16584,7 @@ const POST={ on:true, ok:null, w:0, h:0,
     this.a=new THREE.WebGLRenderTarget(h2[0],h2[1],o); this.b=new THREE.WebGLRenderTarget(q4[0],q4[1],o); this.c=new THREE.WebGLRenderTarget(q4[0],q4[1],o); this.d=new THREE.WebGLRenderTarget(e8[0],e8[1],o); this.e=new THREE.WebGLRenderTarget(e8[0],e8[1],o);
     this.h1=new THREE.WebGLRenderTarget(q4[0],q4[1],o); this.h2=new THREE.WebGLRenderTarget(q4[0],q4[1],o); this.g1=new THREE.WebGLRenderTarget(e8[0],e8[1],o); this.g2=new THREE.WebGLRenderTarget(e8[0],e8[1],o); },
   pass(m,target){ this.quad.material=m; renderer.setRenderTarget(target); renderer.render(this.scn,this.cam); },
-  gpuRender(){ if (!GPU_READY) return;
+  gpuRender(){ if (!GPU_READY) return; if (!window.OLD_RTFIX && renderer.getRenderTarget()){ renderer.setRenderTarget(null); renderer.setMRT(null); }   /* 0.63.3: Hauptbild immer auf die Leinwand (siehe gpuCompile0) */
     /* 0.63.1 Versuch: ohne Bloom über ein Zwischenbild statt direkt auf die Leinwand. Half am Mac nicht, seit 0.63.2 nur noch mit window.POST0 (bzw. &post0=1) */
     if (!this.on && window.POST0 && !LITE){ this.mkPipe0(); if (this.pipe0){ try{ this.pipe0.render(); return; }catch(e){ console.warn('Ausgabe (WebGPU) direkt',e); this.pipe0=null; } } renderer.render(scene,camera); return; }
     if (!this.on || window.NOBLOOM || LITE){ renderer.render(scene,camera); return; }
@@ -16882,7 +16882,10 @@ let _gcQ=Promise.resolve();
 function gpuCompile(obj, tgt){ const run=()=>gpuCompile0(obj,tgt); const p=_gcQ.then(run,run); _gcQ=Promise.race([p.catch(()=>{}), new Promise(r=>setTimeout(r,20000))]); return p; }   /* hängt eine fest, geht es nach 20 s weiter */
 function gpuCompile0(obj, tgt){ const sp=window.OLD_WARMPASS?null:POST.passTarget(); if (!sp) return renderer.compileAsync(obj,camera,tgt||null);
   try{ const o=sp.options||{}; sp.renderTarget.samples=o.samples===undefined?renderer.samples:o.samples; renderer.getDrawingBufferSize(_warmV2); sp.setSize(_warmV2.x,_warmV2.y); }catch(e){}   /* wie PassNode.compileAsync */
-  const t0=renderer.getRenderTarget(), m0=renderer.getMRT(); let pr; try{ renderer.setRenderTarget(sp.renderTarget); renderer.setMRT(sp._mrt||null); pr=renderer.compileAsync(obj,camera,tgt||null); } finally{ renderer.setRenderTarget(t0); renderer.setMRT(m0); } return pr; }
+  const t0=renderer.getRenderTarget(), m0=renderer.getMRT(); let pr; try{ renderer.setRenderTarget(sp.renderTarget); renderer.setMRT(sp._mrt||null); pr=renderer.compileAsync(obj,camera,tgt||null); } finally{ renderer.setRenderTarget(t0); renderer.setMRT(m0); }
+  /* 0.63.3: compileAsync stellt nach dem await das Ziel von seinem Aufruf wieder her (= Zwischenbild) und ließ es stehen. Danach zeichnete das Bild in das Zwischenbild statt auf die Leinwand;
+     Chrome/Dawn verwarf das (Texture "output" zugleich Ziel und Quelle) = nur Himmel und Grün auf dem Mac und in der Cloud. Safari/Bluefy prüft das nicht. */
+  return Promise.resolve(pr).finally(()=>{ if (renderer.getRenderTarget()===sp.renderTarget){ renderer.setRenderTarget(t0); renderer.setMRT(m0); } }); }
 const WARMK=new Set(), LW={q:[], qf:[], on:false, n:0, busy:0, pend:new Map(), far:[], fi:0, ok:0, to:0, err:0};
 function warmKey(o){ const mats=Array.isArray(o.material)?o.material:[o.material], gg=o.geometry; const kind=o.isInstancedMesh?'I'+(o.instanceColor?'c':''):o.isMesh?'M':o.isLineSegments?'S':o.isLine?'L':'P';
   return mats.map(m=>m.uuid).join('|')+kind+Object.keys(gg.attributes).sort().join(',')+(gg.index?'x':'')+(gg.groups.length>1?'g':'')+(o.receiveShadow?'r':'')+(o.castShadow?'c':''); }
