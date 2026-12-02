@@ -4900,7 +4900,7 @@ const WA={ DEF:['insel'], busy:false,
   async check(){ let acc=null; try{ acc=ACC; }catch(e){} if (!acc || !acc.user || !acc.sb){ if (this.admin && !this.uid()){ this.admin=false; this.lsSet('wadm',null); this.changed(); } return; }
     const uid=ACC.user.id; try{ const {data,error}=await ACC.sb.rpc('is_admin');
       if (error){ if (/PGRST202|42883|Could not find the function/i.test(String(error.code)+' '+String(error.message))){ this.lsSet('wadm',null); if (this.admin){ this.admin=false; this.changed(); } } return; }
-      if (!ACC.user || ACC.user.id!==uid) return; const a=data===true; this.lsSet('wadm', a?uid:null); if (a!==this.admin){ this.admin=a; this.changed(); } else this.ui(); }catch(e){} },
+      if (!ACC.user || ACC.user.id!==uid) return; const a=data===true; this.lsSet('wadm', a?uid:null); if (a!==this.admin){ this.admin=a; this.changed(); } else this.ui(); try{ if (a && ACC.syncedFor!==uid) ACC.sync(); }catch(e){} }catch(e){} },
   /* Admin-Bereich im Konto-Fenster */
   ui(){ const box=document.getElementById('accAdm'); if (!box || this.busy) return; let u=null; try{ u=ACC.user; }catch(e){} const on=!!(u && this.admin && this.setup); box.style.display=on?'block':'none'; if (!on) return;
     const L=document.getElementById('accAdmL'); L.innerHTML='';
@@ -4950,7 +4950,9 @@ const GATE={ st:'', pend:[], busy:false,
     try{ const {data,error}=await sb.rpc('my_status'); if (!this.user() || this.user().id!==uid) return;
       if (error){ if (/PGRST202|42883|Could not find the function/i.test(String(error.code)+' '+String(error.message))){ this.st='nosql'; WA.lsSet('appr',{uid, st:'nosql'}); } this.ui(); return; }
       const st=String(data||'wartet'); const was=this.st; this.st=st; WA.lsSet('appr',{uid, st});
-      if (was && was!==st && (st==='frei')){ try{ toast('Dein Konto ist freigegeben. Viel Spaß!'); }catch(e){} try{ ACC.sync(); }catch(e){} }
+      if (was && was!==st && (st==='frei')){ try{ toast('Dein Konto ist freigegeben. Viel Spaß!'); }catch(e){} }
+      /* 0.61.1: Abgleich, sobald Speichern erlaubt ist (vorher lief sync beim Anmelden ins Leere, weil der Status noch geprüft wurde) */
+      try{ if (this.can() && ACC.syncedFor!==uid) ACC.sync(); }catch(e){}
       if (st==='admin' || WA.admin) this.loadPend(); this.ui(); }
     catch(e){ this.ui(); } },
   /* Admin: Konten laden und freigeben */
@@ -15760,7 +15762,7 @@ function worldStats(def){
 }
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.61.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.61.1 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();
@@ -15981,7 +15983,7 @@ const ACC={ sb:null, user:null, prof:null, applying:false, syncing:false, pushT:
         if ((+p.total_km||0)>totalKm+0.01){ totalKm=+p.total_km; this.applying=true; store.set('totalKm',totalKm); this.applying=false; try{ renderWorlds(); }catch(e){} }
         if (lt>rt || totalKm>(+p.total_km||0)+0.01) await this.pushProf(); }
       await this.syncBests(); try{ await STV.refresh(); }catch(e){} await this.flushQ(); this.ui();
-      this.st('Abgeglichen '+new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}),'on');
+      this.syncedFor=uid; this.st('Abgeglichen '+new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}),'on');
       if ($('accModal').style.display==='flex') this.loadRides(); }
     catch(e){ this.st('Abgleich fehlgeschlagen: '+this.em(e),'err'); console.warn('ACC sync',e); }
     this.syncing=false; },
