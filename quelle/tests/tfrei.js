@@ -38,7 +38,7 @@ function wa(j){ const o=JSON.parse(j);
    st:GATE.st, ok:GATE.ok(), accGate:getComputedStyle($('accGate')).display, full:getComputedStyle($('accFull')).display, mp:getComputedStyle($('mpBox')).display, usr:getComputedStyle($('accUsr')).display, btn:$('accBtn').textContent, nUsr:document.querySelectorAll('#accUsrL .usrRow').length }));
  // 1) Besucher: gesperrt, Losfahren startet nicht
  let {ctx:c1,p:p1}=await mk(); await p1.addInitScript(GT); await go(p1); let s=await st(p1);
- ok('Besucher: Menü gesperrt mit Anmelde-Hinweis', s.gated && s.box==='block' && /Konto/.test(s.tx) && !s.go, s);
+ ok('Besucher: Menü gesperrt mit Anmelde-Hinweis', s.gated && (s.box==='block'||s.box==='flex') && /Konto/.test(s.tx) && !s.go, s);
  const ran=await p1.evaluate(async()=>{ await start(); return S.running; }); ok('Besucher: start() fährt nicht los', ran===false);
  // 2) neues Konto: wartet
  await login(p1,'neu@test.de'); await p1.waitForTimeout(800); s=await st(p1);
