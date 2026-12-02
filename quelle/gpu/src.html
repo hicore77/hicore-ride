@@ -11408,7 +11408,7 @@ function worldStats(def){
 }
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.63.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.63.1 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();
@@ -12151,12 +12151,17 @@ const POST={ on:true, ok:null, w:0, h:0,
     this.a=new THREE.WebGLRenderTarget(h2[0],h2[1],o); this.b=new THREE.WebGLRenderTarget(q4[0],q4[1],o); this.c=new THREE.WebGLRenderTarget(q4[0],q4[1],o); this.d=new THREE.WebGLRenderTarget(e8[0],e8[1],o); this.e=new THREE.WebGLRenderTarget(e8[0],e8[1],o);
     this.h1=new THREE.WebGLRenderTarget(q4[0],q4[1],o); this.h2=new THREE.WebGLRenderTarget(q4[0],q4[1],o); this.g1=new THREE.WebGLRenderTarget(e8[0],e8[1],o); this.g2=new THREE.WebGLRenderTarget(e8[0],e8[1],o); },
   pass(m,target){ this.quad.material=m; renderer.setRenderTarget(target); renderer.render(this.scn,this.cam); },
-  gpuRender(){ if (!GPU_READY) return; if (!this.on || window.NOBLOOM || LITE){ renderer.render(scene,camera); return; }
+  gpuRender(){ if (!GPU_READY) return;
+    /* 0.63.1 (Heiko 02.12. MacBook M1 Chrome: ohne Bloom nur Himmel und Grün): ohne Bloom nicht mehr direkt auf die Leinwand, sondern wie mit Bloom über ein Zwischenbild (pass + Ausgabe), nur ohne Leuchten. Alt: window.OLD_POST0 */
+    if (!this.on && !window.OLD_POST0 && !LITE){ this.mkPipe0(); if (this.pipe0){ try{ this.pipe0.render(); return; }catch(e){ console.warn('Ausgabe (WebGPU) direkt',e); this.pipe0=null; } } renderer.render(scene,camera); return; }
+    if (!this.on || window.NOBLOOM || LITE){ renderer.render(scene,camera); return; }
     this.mkPipe();
     if (this.pipe){ try{ this.pipe.render(); return; }catch(e){ console.warn('Nachbearbeitung (WebGPU) aus',e); this.pipe=null; } }
     renderer.render(scene,camera); },
   /* 0.36.1: Ziel der Szene (Zwischenbild der Nachbearbeitung) für das Vorab-Kompilieren; Pipelines hängen am Bildformat */
-  passTarget(){ if (!window.GPU_MODE || !this.on || window.NOBLOOM || LITE) return null; this.mkPipe(); return this.sp||null; },
+  passTarget(){ if (!window.GPU_MODE || LITE) return null; if (!this.on){ if (window.OLD_POST0) return null; this.mkPipe0(); return this.sp0||null; } if (window.NOBLOOM) return null; this.mkPipe(); return this.sp||null; },
+  mkPipe0(){ if (this.pipe0!==undefined) return; try{ const T=TSL; const P=new THREE.RenderPipeline(renderer); const sp=T.pass(scene,camera); this.sp0=sp; P.outputNode=sp.getTextureNode('output'); P.outputColorTransform=true; this.pipe0=P; }
+    catch(e){ console.warn('Ausgabe (WebGPU) direkt',e); this.pipe0=null; this.sp0=null; } },
   mkPipe(){
     if (this.pipe===undefined){ try{ const T=TSL; const P=new THREE.RenderPipeline(renderer); const sp=T.pass(scene,camera); this.sp=sp; const col=sp.getTextureNode('output');
         const bl=T.bloom(T.min(col,T.vec4(1.2)), 0.2, 0.25, 0.92); bl.smoothWidth.value=0.35; const q=T.screenUV.sub(0.5); const vig=T.float(1.0).sub(T.dot(q,q).mul(0.35));
@@ -12234,7 +12239,7 @@ async function gfxRestart(why){ if (GFXR.busy || !window.GPU_MODE || !renderer) 
   const old=renderer, oc=old.domElement;
   const keep={pr:old.getPixelRatio(), sh:old.shadowMap.enabled, sht:old.shadowMap.type, tm:old.toneMapping, te:old.toneMappingExposure, cs:old.outputColorSpace, ac:old.autoClear, cc:old.getClearColor(new THREE.Color()), ca:old.getClearAlpha(), so:old.sortObjects};
   GPU_READY=false; old._gfxOld=true;
-  try{ if (POST.pipe && POST.pipe.dispose) POST.pipe.dispose(); }catch(e){} POST.pipe=undefined;
+  try{ if (POST.pipe && POST.pipe.dispose) POST.pipe.dispose(); }catch(e){} POST.pipe=undefined; try{ if (POST.pipe0 && POST.pipe0.dispose) POST.pipe0.dispose(); }catch(e){} POST.pipe0=undefined;
   /* altes Gerät freigeben: beim Neustart von Hand sonst doppelter Grafikspeicher */
   let oldLost=null; try{ const bk=old.backend; if (bk && bk.device){ oldLost=bk.device.lost; bk.device.destroy(); } else if (bk && bk.gl && !bk.gl.isContextLost()){ const x=bk.gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); } }catch(e){ console.warn('gfx alt',e); }
   /* 0.34.2: erst warten, bis das alte Gerät wirklich weg ist und der Speicher frei wird, dann das neue anlegen (sonst beide gleichzeitig im Speicher) */
