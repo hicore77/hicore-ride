@@ -5080,7 +5080,7 @@ function gpuLostMark(m){ if (window.OLD_DIAGBAR){ STG('GPU verloren: '+m); retur
    In der Cloud nicht nachstellbar (tests/tstack.js: Zeichnen und Shader-Übersetzen brauchen weniger als ein Zehntel des Stapels, auch nach Weltwechsel). Deshalb wird beim
    ersten Zeichenfehler einer Serie der Aufrufstapel gekürzt gemerkt (Name@Zeile:Spalte der index.html dieser Version, sich wiederholendes Muster nur einmal) samt Lage
    (Welt, km, Sekunden seit Fahrtbeginn, Zeichenziel, laufende Übersetzungen). Steht im Leistungstest unter „Letzter GPU-Verlust“ und in localStorage hicoreRide.gfxErr. */
-const HR_VER='0.65.0'; try{ if (!(Error.stackTraceLimit>=60)) Error.stackTraceLimit=60; }catch(e){}   /* Chrome merkt sonst nur 10 Zeilen */
+const HR_VER='0.65.1'; try{ if (!(Error.stackTraceLimit>=60)) Error.stackTraceLimit=60; }catch(e){}   /* Chrome merkt sonst nur 10 Zeilen */
 function gfxStackTxt(e){ const L=String(e&&e.stack||'').split('\n').map(l=>l.trim()).filter(l=>l && /:\d+:\d+\)?$|\[native code\]/.test(l)).map(l=>{ const m=l.match(/([^\/\s()@]*):(\d+):(\d+)\)?$/);
     const nm=(/^at /.test(l)?((l.match(/^at (?:async )?(?:new )?(.*?) \(/)||[])[1]||''):(l.indexOf('@')>=0?l.split('@')[0]:'')).slice(0,22); if (!m) return (nm||'?')+'@nativ';
     const f=m[1].split('?')[0]; return (nm||'?')+'@'+(/^index\.html$|^$/.test(f)?'':f.slice(0,10)+':')+m[2]+':'+m[3]; });
@@ -5091,6 +5091,7 @@ function gfxErrNote(e, wo){ const st=gfxStackTxt(e); let ctx={}; try{ ctx={w:(ty
 function gfxErrInfo(){ let o=null; try{ o=JSON.parse(localStorage.getItem('hicoreRide.gfxErr')||'null'); }catch(e){} if (!o) return ''; const c=o.ctx||{};
   return 'Zeichenfehler '+o.z+' · '+o.v+' · '+o.wo+' · '+(c.w||'?')+' km '+c.km+' · '+c.t+' s · Neustarts '+c.neu+' · Übersetzen '+c.lw+' · Ziel '+c.ziel+' · Bloom '+c.bloom+' · Grafik '+c.gfx+'\n  '+o.msg+'\n  Stapel'+(o.per?' (Schleife aus '+o.per+', '+o.n+' Zeilen)':' ('+o.n+' Zeilen)')+': '+(o.top||[]).join(' < ')+(o.end&&o.end.length?'\n  Ende: '+o.end.join(' < '):''); }
 function diagInfo(){ const L=[]; if (PREV_STAGE) L.push('Letzter Startabbruch: '+PREV_STAGE+(PREV_GPU?' ('+PREV_GPU+')':'')); try{ const g=localStorage.getItem('hicoreRide.gpuLost'); if (g) L.push('Letzter GPU-Verlust: '+g); }catch(e){}
+  try{ const P=window.PREROLL; if (P) L.push('Startvorlauf: '+P.ms+' ms · '+P.n+' Bilder · längster Abstand '+P.mx+' ms · Kacheln '+P.tk+' ms'+(P.voll?' · Zeitgrenze erreicht':'')); }catch(e){}
   if (!window.OLD_GFXERR){ try{ const t=gfxErrInfo(); if (t) L.push(t); }catch(e){} try{ const a=JSON.parse(localStorage.getItem('hicoreRide.gfxLog')||'[]').slice(-4); if (a.length) L.push('Grafik-Protokoll: '+a.join(' | ')); }catch(e){} } return L.join('\n'); }
 if (PREV_STAGE && /^GPU verloren/.test(PREV_STAGE) && !window.OLD_DIAGBAR){ try{ localStorage.setItem('hicoreRide.gpuLost', PREV_STAGE.replace(/^GPU verloren:\s*/,'')); }catch(e){} PREV_STAGE=null; }   /* alter Merker aus 0.39 und früher */
 if (!window.OLD_DIAGBAR){ if (PREV_STAGE==='Menü bereit') PREV_STAGE=null;   /* im Menü neu geladen oder von iPadOS beendet: kein Startabbruch (Heiko 30.11. 21:33, Fehlalarm) */
@@ -15871,7 +15872,7 @@ function worldStats(def){
 }
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.65.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.65.1 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();
@@ -16253,6 +16254,15 @@ addEventListener('keydown',e=>{
 // Live-Werte im Geräte-Tab
 setInterval(()=>{ if($('menu').style.display==='none') return; $('lvW').textContent=trainer.type?Math.round(S.power):'–'; $('lvC').textContent=trainer.type?Math.round(S.cadence):'–'; $('lvH').textContent=realHr()||'–'; },500);
 
+/* 0.65.1 Startvorlauf (Heiko 03.12., iPad Dolomiten: erstes Bild der Fahrt 789 ms, danach 291/353 ms bei km 0,01–0,02 mit „Kachel fertig“/„Gelände“, CPU nur 7–10 ms).
+   Der Ladebildschirm ging zu, bevor die Kamera am gewählten Startpunkt stand: das erste Bild lud dort alles zum ersten Mal auf den Grafikchip, und die Kacheln um den
+   Startpunkt (Dolomiten: Cortina statt Streckenanfang) wurden erst während der Fahrt gebaut. Jetzt bleibt der Ladebildschirm, bis die Kacheln um den Start gebaut sind und
+   die Bildschleife dahinter ruhig läuft (8 Bilder ohne Kachelarbeit, ohne laufende Shader-Übersetzung, Abstand unter 70 ms), höchstens PREROLL_MS (6 s). Alt: window.OLD_PREROLL */
+async function startPreroll(def){ const lb=$('loadbox'), t0=performance.now(), MAX=+(window.PREROLL_MS||6000); $('loadname').textContent=def.name; $('loadstep').textContent='Start wird vorbereitet …'; lb.style.display='flex'; $('menu').style.display='none';
+  let n=0, ok=0, mx=0, tk=0; try{ snapCam=true; if (GT.on){ const tA=performance.now(); try{ gtStream(posAt(S.dist||0), 999); }catch(e){ console.warn('vorlauf kacheln',e); } tk=performance.now()-tA; }
+    let lt=performance.now(); while (performance.now()-t0<MAX){ await new Promise(r=>requestAnimationFrame(r)); const now=performance.now(), gap=now-lt; lt=now; n++; if (n>1 && gap>mx) mx=gap;
+      const quiet=!GT.wk && !LW.busy && !LW.q.length && gap<70; ok=quiet?ok+1:0; if (n>=8 && ok>=8) break; } }
+  finally{ lb.style.display='none'; window.PREROLL={ms:Math.round(performance.now()-t0), n, mx:Math.round(mx), tk:Math.round(tk), voll:ok<8?1:0}; } }
 function resetRide(){
   Object.assign(S,{dist:0,odo:0,dir:1,time:0,climb:0,lap:1,energy:0,speed:0,grade:0}); meP.v=0; meP.dir=1; lastLapDist=0; prevY=null; try{ SEG.reset(); }catch(e){} camPos.set(0,0,0); snapCam=true; track=[]; trackAcc=0; rideStart=null;
 }
@@ -16276,6 +16286,7 @@ async function start(){
     resetRide(); if (def.id==='dolo'){ try{ zgApplyStart(DL_PICK||{x:5877.5, z:-5542.8, n:'Cortina'}); }catch(e){ console.warn('start',e); } } if (def.id==='zittau'){ try{ if (START_PICK) zgApplyStart(START_PICK); else if (NET && NET.base && NET.main!==NET.base) zgApplyStart({x:NET.base.pts[0].x,z:NET.base.pts[0].z}); }catch(e){ console.warn('start',e); } } setupBots(+$('bots').value);
     if (window.__resume){ const r=window.__resume; window.__resume=null; try{ Object.assign(S,r.S); track=r.track||[]; rideStart=r.rs||null; lastLapDist=r.ll||0; if (S.dist>=L) S.dist=0; snapCam=true; toast('Fahrt fortgesetzt: '+((S.odo||S.dist)/1000).toFixed(2)+' km'); }catch(e){ console.warn('resume',e); } }
   }
+  if (!midRide && !window.OLD_PREROLL){ try{ await startPreroll(def); }catch(e){ console.warn('vorlauf',e); } }
   $('menu').style.display='none'; $('simbox').style.display=S.sim?'flex':'none';
   try{ TRAFFIC.reset(); TRAFFIC.prebuild(); ZSB.kill(); ZSB.dbKill(); ZSB.nextT=60+Math.random()*60; ZSB.cd=0; ZSB.dbCd=0; }catch(e){}
   S.running=true; S.paused=false; $('bPause').classList.remove('on'); $('bGo').textContent='Losfahren';
