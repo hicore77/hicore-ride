@@ -10,6 +10,6 @@ const {chromium}=require('playwright');
   out.push(await p.evaluate(()=>{ let big=null; worldGroup.traverse(m=>{ if (m.isMesh && m.geometry && m.geometry.attributes.luk && (!big || m.geometry.attributes.position.count>big.geometry.attributes.position.count)) big=m; });
     const a=big.geometry.attributes.position.array; let h1=0, h2=0; const u=new Uint32Array(a.buffer,a.byteOffset,a.length); for (let i=0;i<u.length;i++){ h1=(h1+u[i])|0; h2=(Math.imul(h2,31)+u[i])|0; }
     let tris=0, meshes=0; worldGroup.traverse(m=>{ if (m.isMesh && m.geometry){ meshes++; const g=m.geometry; tris+=(g.index?g.index.count:g.attributes.position.count)/3; } });
-    return {bauen:Math.round(LOADT.b), gemerkt:LOADT.hc, punkte:a.length/3, h1, h2, meshes, tris:Math.round(tris), vorlauf:window.PREROLL}; })); await p.close(); }
+    return {bauen:Math.round(LOADT.b), gemerkt:LOADT.hc, info:diagInfo().slice(0,90), punkte:a.length/3, h1, h2, meshes, tris:Math.round(tris), vorlauf:window.PREROLL}; })); await p.close(); }
  console.log(JSON.stringify(out,null,1)); const ok=out[0].h1===out[1].h1 && out[0].h2===out[1].h2 && out[1].h1===out[2].h1 && out[1].h2===out[2].h2 && out[1].gemerkt===1 && !out[0].gemerkt && !out[2].gemerkt;
  console.log(ok?'GLEICH: gerechnet, gemerkt und alt (OLD_HULLC+OLD_GNNEAR) liefern dasselbe Grobgelände':'ABWEICHUNG'); console.log(errs.length?errs.slice(0,5).join('\n'):'Fehler: none'); await b.close(); process.exit(ok?0:1); })();
