@@ -654,7 +654,7 @@ function gpuLostMark(m){ if (window.OLD_DIAGBAR){ STG('GPU verloren: '+m); retur
    In der Cloud nicht nachstellbar (tests/tstack.js: Zeichnen und Shader-Übersetzen brauchen weniger als ein Zehntel des Stapels, auch nach Weltwechsel). Deshalb wird beim
    ersten Zeichenfehler einer Serie der Aufrufstapel gekürzt gemerkt (Name@Zeile:Spalte der index.html dieser Version, sich wiederholendes Muster nur einmal) samt Lage
    (Welt, km, Sekunden seit Fahrtbeginn, Zeichenziel, laufende Übersetzungen). Steht im Leistungstest unter „Letzter GPU-Verlust“ und in localStorage hicoreRide.gfxErr. */
-const HR_VER='0.64.1'; try{ if (!(Error.stackTraceLimit>=60)) Error.stackTraceLimit=60; }catch(e){}   /* Chrome merkt sonst nur 10 Zeilen */
+const HR_VER='0.65.0'; try{ if (!(Error.stackTraceLimit>=60)) Error.stackTraceLimit=60; }catch(e){}   /* Chrome merkt sonst nur 10 Zeilen */
 function gfxStackTxt(e){ const L=String(e&&e.stack||'').split('\n').map(l=>l.trim()).filter(l=>l && /:\d+:\d+\)?$|\[native code\]/.test(l)).map(l=>{ const m=l.match(/([^\/\s()@]*):(\d+):(\d+)\)?$/);
     const nm=(/^at /.test(l)?((l.match(/^at (?:async )?(?:new )?(.*?) \(/)||[])[1]||''):(l.indexOf('@')>=0?l.split('@')[0]:'')).slice(0,22); if (!m) return (nm||'?')+'@nativ';
     const f=m[1].split('?')[0]; return (nm||'?')+'@'+(/^index\.html$|^$/.test(f)?'':f.slice(0,10)+':')+m[2]+':'+m[3]; });
@@ -11445,7 +11445,7 @@ function worldStats(def){
 }
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.64.1 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.65.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();
@@ -12096,6 +12096,10 @@ function wayFeelFx(dt){ if (!scene || !camera || !me || !me.g || !(dt>0)) return
 // Grafikstufen: Auflösung, Schatten, Sichtweite detaillierter Bäume
 function gfxQ(){ try{ return +($('gfx').value)||0.7; }catch(e){ return 0.7; } }
 function applyGfx(q){ LITE=q<0.4; const dpr=Math.min(devicePixelRatio,2); renderer.setPixelRatio(LITE?(MINI?Math.min(0.7,dpr*0.35):Math.min(0.9,dpr*0.45)):dpr*Math.min(1,q)); renderer.shadowMap.enabled=q>0.5; if (window.RIDER_BLOBS) RIDER_BLOBS.forEach(b=>b.visible=!renderer.shadowMap.enabled);
+  /* 0.65.0 (Heiko 03.12., iPad Dolomiten Mittel: ohne Schatten 54 statt 36 FPS; Schatten sollen sichtbar bleiben, aber günstiger): bis Stufe Mittel liest jeder Bildpunkt die
+     Schattenkarte nur noch einmal (der Grafikchip mischt dabei vier Nachbarwerte) statt fünfmal mit Zufallsdrehung. Kanten bleiben weich über einen Kartenpunkt (ca. 8 cm).
+     Ab Hoch unverändert fünf Abtastungen. Gilt für alles, was danach übersetzt wird (Weltstart). Alt: window.OLD_SHFILT */
+  try{ if (window.GPU_MODE && !window.OLD_SHFILT){ const want=q<=0.9; if (want && !window._shF1) window._shF1=TSL.Fn(({depthTexture,shadowCoord})=>TSL.texture(depthTexture,shadowCoord.xy).compare(shadowCoord.z)); sun.shadow.filterNode=want?window._shF1:null; window.SHF1=want; } }catch(e){ console.warn('schattenfilter',e); }
   const sm=q>1.1?4096:q>0.9?2048:1024; if (sun.shadow.mapSize.x!==sm){ sun.shadow.mapSize.set(sm,sm); if (sun.shadow.map){ sun.shadow.map.dispose(); sun.shadow.map=null; } }
   const ext=q>1.1?70:q>0.9?55:40; window.TREE_SHR=ext+40; sc.left=-ext; sc.right=ext; sc.top=ext; sc.bottom=-ext; sc.updateProjectionMatrix();
   GFX_TREE_R=q>1.1?480:q>0.9?320:q>0.6?200:LITE?(MINI?35:50):120; GFX_BUILD_R=LITE?50:Math.max(200,GFX_TREE_R); if (TREE_LOD){ TREE_LOD.R=GFX_TREE_R; updateTreeLOD(camera.position,true); } PBR.std=!PBR_SAFE && q>=1; hemi.intensity=PBR.std?0.45:0.75; try{ ATMO.apply(); }catch(e){} pbrApply(scene); renderer.setSize(innerWidth, innerHeight); DRES.base=renderer.getPixelRatio(); DRES.set(DRES.k); }
@@ -12248,7 +12252,8 @@ const LTEST={on:false,
       if (GTX.on){ gtxShow(false); await meas('Gelände: altes Netz'); gtxShow(true); if (GTX.fein){ GTX.feinU.value=0; GURtouch(); await meas('GPU ohne Feinstruktur'); GTX.feinU.value=1; GURtouch(); } }   /* 0.37.0 Versuch Sonneninsel */
       if (GT.mat && GT.mat.userData.feinT && window.FEINU){ FEINU.value=0; GURtouch(); await meas('Boden ohne Feinstruktur'); FEINU.value=1; GURtouch(); }   /* 0.64.0 */
       POST.on=false; await meas('ohne Bloom'); POST.on=keep.bloom;
-      if (keep.sh){ renderer.shadowMap.enabled=false; await meas('ohne Schatten'); renderer.shadowMap.enabled=true; }
+      if (keep.sh){ renderer.shadowMap.enabled=false; await meas('ohne Schatten'); renderer.shadowMap.enabled=true;
+        if (window.GPU_MODE && !window.OLD_SHFILT){ let k=0; const iv=setInterval(()=>{ sun.shadow.needsUpdate=true; },1000/8); sun.shadow.autoUpdate=false; try{ await meas('Schattenkarte nur 8×/s'); } finally{ clearInterval(iv); sun.shadow.autoUpdate=true; } } }   /* 0.65.0: Anteil des Schattendurchlaufs (Rest = Abtasten im Bild) */
       DRES.MIN0=DRES.MIN; DRES.MIN=0.5; DRES.set(0.7); await meas('Auflösung 70 %'); DRES.set(0.5); await meas('Auflösung 50 %'); DRES.MIN=DRES.MIN0; DRES.set(1);
       hide(alpha); await meas('ohne Laub/Gras (Alpha)'); unhide();
       hide(isTree); await meas('ohne Bäume/Wald'); unhide();
