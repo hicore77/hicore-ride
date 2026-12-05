@@ -1,0 +1,24 @@
+// 0.73.0 Bahnunterführungen: Zahlen (ZGUF), Prüfungen (lichte Höhe, Steigung, Knotenhöhen, Pfeiler auf Wegen) und Bilder.
+// Aufruf: [OUT=/pfad/ordner] [AT='[3941,-5778]'] [VIEWS='[["name",x,y,z,tx,ty,tz],...]'] [ALL=1 (Draufsicht jeder Unterführung)] [PRE='window.OLD_UF=1'] [GFX=0.7] node tunter.js
+const {chromium}=require('playwright'); const serve=require('./serve');
+(async()=>{ const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']});
+ const ctx=await b.newContext({viewport:{width:1180,height:682},userAgent:'Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1', hasTouch:true}); await serve(ctx); const p=await ctx.newPage(); const errs=[];
+ p.on('pageerror',e=>errs.push('PE '+(e.stack||e.message).slice(0,400))); p.on('console',m=>{ const t=m.text(); if ((m.type()==='error' && !/404|ERR_TUNNEL/.test(t)) || /unterführung|viadukt|gleishöhe|zwillingsgleis/i.test(t)) errs.push(m.type()+' '+t.slice(0,300)); });
+ const GFX=process.env.GFX||'0.7'; await p.addInitScript(g=>{ try{ localStorage.setItem('hicoreRide.gfx',g); localStorage.setItem('hicoreRide.gfxUser','1'); }catch(e){} },GFX); if (process.env.PRE) await p.addInitScript(process.env.PRE);
+ const AT=JSON.parse(process.env.AT||'[3941,-5778]'), out=process.env.OUT; if (out) require('fs').mkdirSync(out,{recursive:true});
+ await p.goto('http://127.0.0.1:8765/index.html?gl=1'+(process.env.QS||'')); await p.waitForFunction(()=>window.glbRiderReady,null,{timeout:800000});
+ await p.evaluate(([x,z])=>{ START_PICK={x,z,n:'Unterführung'}; selWorld='zittau'; $('bots').value='0'; BIKE='road'; $('bSim').click(); },AT); await p.waitForFunction(()=>S.running,null,{timeout:1500000,polling:300});
+ console.log('STAT', JSON.stringify(await p.evaluate(()=>({uf:window.ZGUF||null, an:UF.on, rahmen:UF.frames?UF.frames.length:0, viadukte:ZSB.lines.reduce((a,l)=>a+((l.via||[]).length),0)}))));
+ if (!(await p.evaluate(()=>UF.on))){ console.log('Unterführungen aus'); }
+ else console.log('CHECK', JSON.stringify(await p.evaluate(()=>{ const R=gnRG(), o={zuNiedrig:[], steil:[], knoten:[], pfeilerAufWeg:0, rahmenZuTief:[]}; let gmax=0, cmin=9;
+   UF.zones.filter(z=>z.t==='abgesenkt').forEach(z=>{ const P=R.edges[z.ei].P; let bd=1e9, by=0; for (let i=0;i<P.length-1;i++){ const a=P[i], b=P[i+1], dx=b.x-a.x, dz=b.z-a.z, t=clamp(((z.x-a.x)*dx+(z.z-a.z)*dz)/((dx*dx+dz*dz)||1),0,1), d=Math.hypot(z.x-a.x-dx*t,z.z-a.z-dz*t); if (d<bd){ bd=d; by=a.y+(b.y-a.y)*t; } }
+     const l=ZSB.lines[z.li]; let ry=z.ry, rd=1e9; l.P.forEach(q=>{ const d=Math.hypot(q.x-z.x,q.z-z.z); if (d<rd){ rd=d; ry=q.y; } }); const c=Math.min(z.ry,ry+0.1)-1.3-by; cmin=Math.min(cmin,c); if (c<(z.kind==='s'?3.55:2.3) || bd>1) o.zuNiedrig.push([Math.round(z.x),Math.round(z.z),z.kind,+c.toFixed(2)]); });
+   UF.ed.forEach(e=>{ const P=e.E.P; for (let i=0;i<P.length-1;i++){ const l=Math.hypot(P[i+1].x-P[i].x,P[i+1].z-P[i].z); if (l<1) continue; const g=Math.abs(P[i+1].y-P[i].y)/l; gmax=Math.max(gmax,g); if (g>0.2 && o.steil.length<10) o.steil.push([e.E.kind,Math.round(P[i].x),Math.round(P[i].z),+g.toFixed(2)]); } });
+   UF.nodes.forEach((nd,k)=>{ R.edges.forEach(E=>{ if (E.kind==='r' || (E.a!==k && E.b!==k)) return; const P=E.P, y=E.a===k?P[0].y:P[P.length-1].y; if (Math.abs(y-R.nodes[k].y)>0.05 && o.knoten.length<10) o.knoten.push([k,+y.toFixed(2),+R.nodes[k].y.toFixed(2)]); }); });
+   (UF.frames||[]).forEach(f=>{ if (f.yU-f.road<(f.kind==="s"?3.55:2.3)) o.rahmenZuTief.push([Math.round(f.x),Math.round(f.z),+(f.yU-f.road).toFixed(2)]); });
+   const via=[]; ZSB.lines.forEach(l=>(l.via||[]).forEach(v=>via.push({x:Math.round(v.x), z:Math.round(v.z), L:v.L, zweigleisig:v.zwei, pfeiler:v.pfeiler, boegen:v.bays.length, lichteMax:Math.max(...v.bays.map(q=>q.lichte))})));
+   return Object.assign(o,{lichteMin:+cmin.toFixed(2), steigungMax:+gmax.toFixed(3), viadukte:via, verzicht:UF.zones.filter(z=>z.t!=='frei'&&z.t!=='abgesenkt').map(z=>[Math.round(z.x),Math.round(z.z),z.t])}); })));
+ let views=JSON.parse(process.env.VIEWS||'[]'); if (process.env.ALL) views=views.concat(await p.evaluate(()=>(UF.frames||[]).map((f,i)=>['rahmen'+i+'_'+f.kind, f.x+22, f.yTop+38, f.z+22, f.x, f.road, f.z])));
+ for (const v of views){ if (!out) break; await p.evaluate(c=>{ TRAFFIC.nextT=1e9; $('simW').value=0; meP.v=0; document.querySelectorAll('body>div').forEach(e=>{if(!e.querySelector('canvas'))e.style.visibility='hidden'}); window._camFix=c; window.__F0=FRC; },v.slice(1));
+   await p.waitForFunction(()=>FRC>=window.__F0+(window.__NF||45) && !ZF.q.length,null,{timeout:1600000,polling:500}); await p.screenshot({path:out+'/'+v[0]+'.jpg',quality:88,type:'jpeg'}); console.log('BILD', v[0]); }
+ console.log(errs.length?errs.slice(0,20).join('\n'):'Fehler: none'); await b.close(); })();

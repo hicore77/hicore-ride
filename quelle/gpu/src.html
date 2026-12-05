@@ -870,7 +870,7 @@ function zwWayD(x,z){ const WS=ZW.ws; if (!WS || !WS.size) return 1e9; const cx=
   return best; }
 /* 0.30.1 (Heiko 29.11.: Bäume und Sträucher stehen im Wasser): liegt (x,z) sichtbar im Wasser (Gelände unter dem Spiegel)? m = Rand in m (prüft zusätzlich 4 Punkte im Abstand m).
    Gilt für alle Gewässer des Zittauer Gebirges; genutzt beim Setzen von Bäumen, Sträuchern, Gras und über inPond() für Felsen, Zäune und Deko. Alt: window.OLD_ZWWET */
-function zwWet(x,z,m){ if (GN.bed && GN.bed.zf && !window.OLD_ZWWET){ const q=dlBedQ(x,z); if (q && q.e<(m||0)+0.3) return true; }   /* 0.71.0: auch im Fluss-/Bachlauf */ if (window.OLD_ZWWET || !ZW.on || !WORLD || WORLD.id!=='zittau') return false; const one=(x,z)=>{ const q=zwAt(x,z); if (!q || q.wf<0.02) return false; return Math.min(terrainH(x,z), GT.on?terrMeshY(x,z):1e9)<q.L+0.3; };   /* sichtbares 10-m-Netz kann am Ufer tiefer liegen als der Punkt */
+function zwWet(x,z,m){ if (UF.on && ufFloor(x,z,undefined,(m||0)+1.2)!==null) return true;   /* 0.73.0: nichts in den Einschnitt einer Unterführung pflanzen/stellen */ if (GN.bed && GN.bed.zf && !window.OLD_ZWWET){ const q=dlBedQ(x,z); if (q && q.e<(m||0)+0.3) return true; }   /* 0.71.0: auch im Fluss-/Bachlauf */ if (window.OLD_ZWWET || !ZW.on || !WORLD || WORLD.id!=='zittau') return false; const one=(x,z)=>{ const q=zwAt(x,z); if (!q || q.wf<0.02) return false; return Math.min(terrainH(x,z), GT.on?terrMeshY(x,z):1e9)<q.L+0.3; };   /* sichtbares 10-m-Netz kann am Ufer tiefer liegen als der Punkt */
   if (one(x,z)) return true; if (!m) return false; return one(x+m,z)||one(x-m,z)||one(x,z+m)||one(x,z-m); }
 /* Wasseranteil, Spiegel und Tiefe an (x,z), bilinear über die 4 nächsten Zellmitten; null = kein Wasser in der Nähe */
 function zwAt(x,z){ const gx=(x-ZW.x0)/ZW.c-0.5, gz=(z-ZW.z0)/ZW.c-0.5, ix=Math.floor(gx), iz=Math.floor(gz); if (ix<0||iz<0||ix>=ZW.W-1||iz>=ZW.H-1) return null; const fx=gx-ix, fz=gz-iz, W=ZW.W, k=iz*W+ix;
@@ -3678,7 +3678,8 @@ const GT={on:false, tiles:new Map(), S:500, NS:50};
 /* 0.23.1: Höhe des tatsächlich gezeichneten Geländes (10-m-Raster der Kachel, gleiche Dreiecksteilung wie PlaneGeometry). terrainH ist feiner;
    auf Kuppen lagen Wege deshalb bis 1,4 m über dem sichtbaren Boden, in Mulden darunter (Test twend). Wege/Wurzeln/Fahrlinie auf Wegen nutzen jetzt diese Höhe. Alt: window.OLD_WAYMESHY */
 const TMY={C:10, m:new Map()};
-function terrMeshY(x,z){ if (window.OLD_WAYMESHY || !GT.on) return terrainH(x,z); const C=GT.S/GT.NS, M=TMY.m; if (M.size>400000) M.clear();
+function terrMeshY(x,z){ if (UF.on){ const f=ufFloor(x,z); if (f!==null) return f; } return terrMeshY0(x,z); }   /* 0.73.0: im Einschnitt einer Bahnunterführung die Sohle */
+function terrMeshY0(x,z,f){ if (window.OLD_WAYMESHY || (!GT.on && !f)) return terrainH(x,z); const C=GT.S/GT.NS, M=TMY.m; if (M.size>400000) M.clear();
   const gx=Math.floor(x/C), gz=Math.floor(z/C), u=x/C-gx, v=z/C-gz, g=(a,b)=>{ const k=a*65536+b; let h=M.get(k); if (h===undefined){ h=terrainH(a*C,b*C); M.set(k,h); } return h; };
   const ha=g(gx,gz), hb=g(gx,gz+1), hc=g(gx+1,gz+1), hd=g(gx+1,gz);
   return (u+v<=1) ? ha+(hd-ha)*u+(hb-ha)*v : hc+(hb-hc)*(1-u)+(hd-hc)*(1-v); }
@@ -3962,7 +3963,7 @@ function* gtFenceGen(i,j,grp,bs){ const L=GT.fn&&GT.fn.get(i+','+j); if (!L || !
     const yb=k=>ya[k===0||k===3?0:1]; const P=(k,top)=>[c[k][0], yb(k)+(top?y1:y0), c[k][1]];
     for (let s=0;s<4;s++){ const k0=s, k1=(s+1)%4; arr.push(...P(k0,0),...P(k1,0),...P(k1,1), ...P(k0,0),...P(k1,1),...P(k0,1)); } arr.push(...P(0,1),...P(1,1),...P(2,1), ...P(0,1),...P(2,1),...P(3,1)); };
   const quad=(arr,ax,az,bx,bz,y0,y1)=>{ const ha=terrainH(ax,az), hb=terrainH(bx,bz); arr.push(ax,ha+y0,az, bx,hb+y0,bz, bx,hb+y1,bz, ax,ha+y0,az, bx,hb+y1,bz, ax,ha+y1,az); };
-  for (const {ty,P} of L){ if (++fc%3===0) yield 0; for (let k=0;k+3<P.length;k+=2){ const ax=P[k], az=P[k+1], bx=P[k+2], bz=P[k+3], sl=Math.hypot(bx-ax,bz-az); if (sl<0.3) continue; const n=Math.max(1,Math.round(sl/(ty===0?2.6:2.2)));
+  for (const {ty,P} of L){ if (++fc%3===0) yield 0; for (let k=0;k+3<P.length;k+=2){ const ax=P[k], az=P[k+1], bx=P[k+2], bz=P[k+3], sl=Math.hypot(bx-ax,bz-az); if (sl<0.3) continue; if (UF.on && (ufFloor(ax,az,undefined,1.6)!==null || ufFloor(bx,bz,undefined,1.6)!==null || ufFloor((ax+bx)/2,(az+bz)/2,undefined,1.6)!==null)) continue;   /* 0.73.0: kein Zaun quer durch den Einschnitt */ const n=Math.max(1,Math.round(sl/(ty===0?2.6:2.2)));
       for (let s=0;s<n;s++){ const x0=ax+(bx-ax)*s/n, z0=az+(bz-az)*s/n, x1=ax+(bx-ax)*(s+1)/n, z1=az+(bz-az)*(s+1)/n, mx=(x0+x1)/2, mz=(z0+z1)/2; { let hit=false; for (let q=0;q<=4 && !hit;q++){ const px=x0+(x1-x0)*q/4, pz=z0+(z1-z0)*q/4, g=gnNear(px,pz,30); if ((g.k>=0 && g.d<g.w/2+(ty===4?0.25:1.2)) || waysNear(px,pz,ty===4?0.3:0.9)) hit=true; } if (hit || fenceHit(x0,z0,x1,z1,1.0)) continue; } fenceLog('osm'+ty,x0,z0,x1,z1);   /* 0.19.0 (Hicore, Treppe Oybin): Zaunfeld an 5 Punkten prüfen, kein Zaun quer über Weg/Treppe */
         if (ty===0){ box(V.post,x0,z0,x0+0.06*(x1-x0)/sl*n,z0+0.06*(z1-z0)/sl*n,-0.2,2.05,0.06); quad(V.mesh,x0,z0,x1,z1,0.05,2.0); }
         else if (ty===1){ box(V.wood,x0,z0,x0+0.1*(x1-x0)/sl*n,z0+0.1*(z1-z0)/sl*n,-0.2,1.1,0.1); box(V.wood,x0,z0,x1,z1,0.42,0.5,0.04); box(V.wood,x0,z0,x1,z1,0.85,0.93,0.04); }
@@ -5836,7 +5837,7 @@ function zfCell(lay, key){ const L=ZF.lay[lay].get(key)||[], HO=ZF.ho, MT=zfMats
   if (wat.idx.length){ const me=new THREE.Mesh(zfGeo(wat,[['uv',2],['sl',1],['yd',1]]),MT.wm); me.renderOrder=2; me.name='fluss'; cell.ms.push(me); }
   if (sto.pos.length){ const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(sto.pos,3)); g.setAttribute('normal',new THREE.Float32BufferAttribute(sto.nor,3)); g.setAttribute('color',new THREE.Float32BufferAttribute(sto.col,3)); g.computeBoundingSphere(); const me=new THREE.Mesh(g,MT.sm); me.castShadow=!LITE; me.receiveShadow=true; me.name='flussbau'; cell.ms.push(me); }
   cell.ms.forEach(me=>ZF.grp.add(me)); ZF.built.set(lay+key,cell); ZF.nb=(ZF.nb||0)+1; return cell; }
-function zfSegs(){ let n=0; ZF.built.forEach(c=>{ if (c.hs) n+=c.hs.length; }); const A=new Float32Array(n); let o=0; ZF.built.forEach(c=>{ if (c.hs){ A.set(c.hs,o); o+=c.hs.length; } }); if (ZF.ho){ DLH.segs=A; DLH.cx=DLH.cz=1e9; } }
+function zfSegs(){ let n=0; ZF.built.forEach(c=>{ if (c.hs) n+=c.hs.length; }); const u=UF.on&&UF.hs?UF.hs:null; if (u) n+=u.length; const A=new Float32Array(n); let o=0; ZF.built.forEach(c=>{ if (c.hs){ A.set(c.hs,o); o+=c.hs.length; } }); if (u) A.set(u,o);   /* 0.73.0: Einschnitte der Bahnunterführungen in derselben Maske */ if (ZF.ho){ DLH.segs=A; DLH.cx=DLH.cz=1e9; } }
 /* Welche Zellen fehlen, welche sind zu weit weg? (alle 12 Bilder bzw. nach 20 m Fahrt) */
 function zfPlan(cam){ ZF.q=[]; let ch=false;
   for (const [lay,R] of [['r',ZF.Rr],['s',ZF.Rs]]){ const M=ZF.lay[lay], CS=ZF.CS[lay]; for (let i=Math.floor((cam.x-R)/CS); i<=Math.floor((cam.x+R)/CS); i++) for (let j=Math.floor((cam.z-R)/CS); j<=Math.floor((cam.z+R)/CS); j++){ const key=i+','+j; if (!M.has(key) || ZF.built.has(lay+key)) continue; const d=Math.hypot((i+0.5)*CS-cam.x,(j+0.5)*CS-cam.z); if (d<R+CS*0.3) ZF.q.push([lay,key,d-(lay==='s'?0:350)]); } }
@@ -6211,6 +6212,7 @@ function buildWorld(def){ try{ BLITZ.on=false; AMP.n=0; AMP.lamps=null; AMP.keys
   N=(def.id==='dolo' && !window.OLD_RTN)?9000:3000; cum=new Float64Array(N+1);   /* 0.26.1 (Heiko: Kehren eckig): 62 km Runde mit vielen Kehren brauchen mehr Fahrlinienpunkte. Alt: OLD_RTN */
   WORLD=def; rnd=12345; GN.bed=undefined; DLH.segs=null; DLH.cx=DLH.cz=1e9; GT.mh=undefined; if (def.id==='dolo') try{ gnData(); if (GN.dem) dlBedIndex(); else console.warn('bachbett: Höhenmodell fehlt'); }catch(e){ console.warn('bachbett',e); GN.bed=null; }
   try{ zfInit(def); }catch(e){ console.warn('flüsse',e); ZF.on=false; if (GN.bed && GN.bed.zf) GN.bed=null; }   /* 0.71.0 Zittau: Flüsse und Bäche */
+  try{ ufInit(def); }catch(e){ console.warn('unterführung',e); UF.on=false; }   /* 0.73.0 Bahnunterführungen */
   if (def.id==='dolo' && !window.DLWAND){ try{ [['DLWAND','dolowand'],['DLFELS','dolofels'],['DLGRAS','almgras']].forEach(([n,k])=>{ const t=photoTex(k,MINI?512:1024); if (t){ t.wrapS=t.wrapT=THREE.RepeatWrapping; t.anisotropy=MINI?2:8; t.needsUpdate=true; window[n]=t; } }); }catch(e){ console.warn('fels2',e); } }
   if (def.id==='dolo' && window.DLDETI && !window.DLDETT && !window.NO_DLDET){ try{ const I=window.DLDETI; let src=I.im; if (LITE){ const c=document.createElement('canvas'); c.width=c.height=Math.round(I.n/2); c.getContext('2d').drawImage(I.im,0,0,c.width,c.height); src=c; }
       const t=new THREE.Texture(src); t.flipY=false; t.colorSpace=THREE.NoColorSpace; t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping; t.anisotropy=4; t.needsUpdate=true; window.DLDETT=t; window.DLDETQ={x0:I.x0-I.c*0.5, z0:I.z0-I.c*0.5, sz:I.c*I.n}; }catch(e){ console.warn('detailkarte',e); } }
@@ -6293,6 +6295,7 @@ function buildWorld(def){ try{ BLITZ.on=false; AMP.n=0; AMP.lamps=null; AMP.keys
     if (def.id==='dolo' && !window.NO_SHRINES) try{ buildDoloShrines(worldGroup); }catch(e){ console.warn('wegkreuze',e); }
     if (def.id==='dolo' && !window.NO_DLWATER) try{ buildDoloWater(worldGroup); }catch(e){ console.warn('bergbach',e); } if (def.id==='dolo') try{ buildDoloBlocks(worldGroup); }catch(e){ console.warn('blockfeld',e); }
     if (ZF.on) try{ zfBuild(worldGroup, posAt(0)); }catch(e){ console.warn('flüsse bauen',e); }
+    if (UF.on) try{ ufBuild(worldGroup); }catch(e){ console.warn('unterführung bauen',e); }
     if (def.real){ const fill=new THREE.Mesh(geo, new THREE.MeshLambertMaterial({vertexColors:true, map:gt})); fill.position.y=-0.3; fill.receiveShadow=true; worldGroup.add(fill); }   // Unterboden: füllt Lücken in engen Kurven
     if (def.water){ let ep=null; for (let d=0; d<L && !ep; d+=60) for (let o=40; o<500 && !ep; o+=20) for (const sd of [1,-1]){ const pp=posAt(d), hd=headingAt(d), x=pp.x+Math.cos(hd)*o*sd, z=pp.z-Math.sin(hd)*o*sd; if (terrainH(x,z)<waterY-0.6){ ep=new THREE.Vector3(x,waterY+2.5,z); break; } }
       const w = new THREE.Mesh(new THREE.PlaneGeometry(12000,12000), waterMaterial(def.terrain==='sandstone'?0x1f5a86:0x0f3550, def.terrain==='sandstone'?260:600, ep));
@@ -8189,7 +8192,7 @@ let RAILSEG=null;
 function railNear(x,z,m){ if (!(WORLD&&WORLD.id==='zittau')) return false; if (!RAILSEG){ try{ if (!ZSB.init()) return false; }catch(e){ return false; } const H=new Map(); ZSB.lines.forEach(l=>{ const hw=l.g==='s'?2.1:1.6; for (let i=0;i+1<l.P.length;i++){ const a=l.P[i], b=l.P[i+1], x0=Math.floor((Math.min(a.x,b.x)-8)/20), x1=Math.floor((Math.max(a.x,b.x)+8)/20), z0=Math.floor((Math.min(a.z,b.z)-8)/20), z1=Math.floor((Math.max(a.z,b.z)+8)/20); for (let gx=x0;gx<=x1;gx++) for (let gz=z0;gz<=z1;gz++){ const k=gx+','+gz; let L=H.get(k); if (!L) H.set(k,L=[]); L.push(a.x,a.z,b.x,b.z,hw); } } }); RAILSEG=H; }
   const L=RAILSEG.get(Math.floor(x/20)+','+Math.floor(z/20)); if (!L) return false; for (let i=0;i<L.length;i+=5){ const ax=L[i], az=L[i+1], dx=L[i+2]-ax, dz=L[i+3]-az, ll=dx*dx+dz*dz||1, t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/ll)); if (Math.hypot(x-ax-dx*t,z-az-dz*t)<L[i+4]+m) return true; } return false; }
 function fenceHit(ax,az,bx,bz,m){ if (window.OLD_FENCECHK || !(WORLD&&WORLD.graph)) return false; const l=Math.hypot(bx-ax,bz-az), n=Math.max(1,Math.ceil(l/0.5));
-  try{ for (let q=0;q<=n;q++){ const x=ax+(bx-ax)*q/n, z=az+(bz-az)*q/n, g=gnNear(x,z,30); if (g.k>=0 && g.d<g.w/2+m) return true; if (waysNear(x,z,Math.min(m,1.2)) || railNear(x,z,Math.min(m,1.5))) return true; } }catch(e){} return false; }
+  try{ for (let q=0;q<=n;q++){ const x=ax+(bx-ax)*q/n, z=az+(bz-az)*q/n, g=gnNear(x,z,30); if (g.k>=0 && g.d<g.w/2+m) return true; if (UF.on && ufFloor(x,z,undefined,1.6)!==null) return true; if (waysNear(x,z,Math.min(m,1.2)) || railNear(x,z,Math.min(m,1.5))) return true; } }catch(e){} return false; }
 function fenceLog(t,ax,az,bx,bz){ if (window.FENCE_LOG) window.FENCE_LOG.push([t,ax,az,bx,bz]); }
 function propOnWay(x,z,m){ if (window.OLD_PROPWAY || !(WORLD&&WORLD.id==='zittau')) return false; try{ const g=gnNear(x,z,30); if (g.k>=0 && g.d<g.w/2+m) return true; return waysNear(x,z,m); }catch(e){ return false; } }
 function roadside(d, side, off, scale, faceRoad, yaw){
@@ -10685,6 +10688,125 @@ const TRAFFIC={ rRight(W0){ return W0<3.4 ? -Math.max(0, Math.min(0.3, W0/2-0.6)
     if (!this.snd.g) return; if (this._smp){ this.snd.g.gain.setTargetAtTime(0,c.currentTime,0.1); return; } const t=c.currentTime, v=Math.min(0.55, vol*0.9); this.snd.g.gain.setTargetAtTime(v, t, 0.12); this.snd.f.frequency.setTargetAtTime(500+vol*2600, t, 0.15);
     const dop=343/(343-clamp(vr,-40,40)); this.snd.o.frequency.setTargetAtTime(62*dop+vol*25, t, 0.15); } };
 
+/* ===== 0.73.0 Bahnunterführungen (Heiko 05.12.: Eisenbahnstraße → Bergstraße in Zittau und „Zum Feierabendheim“ in Mittelherwigsdorf: „man fährt fast durchs Gleisbett“) =====
+   Ursache: Nebenstraßen und Wege (side2.bin/ways.bin) liegen auf dem Gelände, das Normalspurgleis ebenfalls. Wo OSM eine Bahnbrücke kennt, fuhr man deshalb auf Gleishöhe über den Damm.
+   1) ZSB.dbEnv: An Bahnbrücken bleibt das Gleis waagerecht (höchstens 1,5 % Gefälle) statt dem Talboden zu folgen (Höhenmodell kennt keine Brücken und kaum Dämme) → Viadukt/Damm.
+   2) UF: Reicht die lichte Höhe trotzdem nicht (Straße 3,7 m, Weg 2,5 m unter der Brückenunterkante), wird die Straße abgesenkt: Rampen 7 % (Wege 10 %) über das Wegenetz,
+      auch in einmündende Straßen hinein; Hauptstraßen bleiben unverändert (dann steilere Rampe bis 13 %, sonst geringere Höhe oder Verzicht).
+      Das 10-m-Geländenetz bleibt unverändert und wird im Einschnitt über die Flussmaske (DLH) ausgeblendet; Sohle, geneigte Beton-Stützwände mit Geländer und der Brückenrahmen sind eigene Netze.
+      terrMeshY() liefert im Einschnitt die Sohle (Fahrbahnbänder, Fahrlinie, Verkehr folgen automatisch). Ohne Geländemaske (Smartphone-Stufe, OLD_ZGFLUSS) bleibt alles wie bisher.
+   Alt: window.OLD_UF (Absenken), window.OLD_UFENV (Gleishöhe), window.OLD_UFVIA (Bogenviadukt). Test tests/tunter.js */
+const UF={on:false, H:new Map(), ed:[], nodes:new Map(), zones:[], hs:null, grp:null, stat:null};
+function ufOn(def){ return !!(def && def.id==='zittau') && !window.OLD_UF && ZF.on && ZF.ho; }
+/* Sohle (Geländehöhe unter der Fahrbahn) im Einschnitt oder null. ex: diese Kante auslassen, m: Zuschlag zur halben Breite, nc: ohne runde Enden */
+function ufFloor(x,z,ex,m,nc){ const l=UF.H.get(Math.floor(x/24)*100003+Math.floor(z/24)); if (!l) return null; let by=null, bq=1e9; m=m||0;
+  for (let k=0;k<l.length;k++){ const s=l[k]; if (ex!==undefined && s.ek===ex) continue; const dx=s.bx-s.ax, dz=s.bz-s.az, t0=((x-s.ax)*dx+(z-s.az)*dz)/s.l2; if (nc && (t0<0 || t0>1)) continue; const t=t0<0?0:t0>1?1:t0, d=Math.hypot(x-s.ax-dx*t,z-s.az-dz*t), q=d/(s.hw+m); if (q<=1 && q<bq){ bq=q; by=s.ay+(s.by-s.ay)*t; } } return by; }
+function ufInit(def){ UF.on=false; UF.H=new Map(); UF.ed=[]; UF.nodes=new Map(); UF.zones=[]; UF.hs=null; UF.grp=null; UF.stat=null;
+  if (!ufOn(def)) return; const t0=performance.now(), R=gnRG(), t1=performance.now(); if (!R || !ZSB.init()) return; ZSB.heights(); const t2=performance.now();
+  const CC=50, bc=new Map(); ZSB.lines.forEach((l,li)=>{ if (l.g!=='s') return; const P=l.P; for (let i=0;i+1<P.length;i++){ if (!(P[i].br||P[i+1].br)) continue; const p=P[i], q=P[i+1]; for (let a=-1;a<=1;a++) for (let b=-1;b<=1;b++){ const k=(Math.floor((p.x+q.x)/2/CC)+a)*100003+Math.floor((p.z+q.z)/2/CC)+b; let L=bc.get(k); if (!L) bc.set(k,L=[]); L.push(li,i); } } });
+  if (!bc.size) return;
+  const ES=new Map(), es=ei=>{ let e=ES.get(ei); if (e) return e; const E=R.edges[ei], xz=E.xz, Q=[]; for (let i=0;i<xz.length/2;i++){ const x=xz[2*i], z=xz[2*i+1]; if (i){ const px=xz[2*i-2], pz=xz[2*i-1], l=Math.hypot(x-px,z-pz), m=Math.ceil(l/6); for (let k=1;k<m;k++) Q.push([px+(x-px)*k/m, pz+(z-pz)*k/m]); } Q.push([x,z]); }
+    const n=Q.length, X=new Float32Array(n), Z=new Float32Array(n), S=new Float32Array(n), Y0=new Float32Array(n); for (let i=0;i<n;i++){ X[i]=Q[i][0]; Z[i]=Q[i][1]; if (i) S[i]=S[i-1]+Math.hypot(X[i]-X[i-1],Z[i]-Z[i-1]); Y0[i]=terrMeshY0(X[i],Z[i],1)+0.08; }
+    const na=R.nodes[E.a], nb=R.nodes[E.b]; if (na.road) Y0[0]=na.y; if (nb.road) Y0[n-1]=nb.y;
+    e={ei, E, n, X, Z, S, Y0, YN:Float32Array.from(Y0), L:S[n-1], hw:E.kind==='s'?Math.max((E.w||4)/2+1.2,3.1):Math.max(1.5,(E.w||2)/2+0.7)}; ES.set(ei,e); return e; };
+  const yAt=(e,s,A)=>{ let i=0; while (i<e.n-2 && e.S[i+1]<s) i++; const t=clamp((s-e.S[i])/((e.S[i+1]-e.S[i])||1),0,1); return A[i]+(A[i+1]-A[i])*t; };
+  const usable=E=>E && E.kind!=='r' && E.xz && E.xz.length>=4 && !E.br && !E.st;
+  /* Kreuzungen Bahnbrücke × Nebenstraße/Weg */
+  const src=[], seen=new Set(), SOFT=0.35; let nFree=0, nMain=0;   /* SOFT: wo weniger als 35 cm abzusenken wären, bleibt die Straße wie sie ist (keine Zwergmauern) */
+  R.edges.forEach((E,ei)=>{ if (!usable(E)) return; const xz=E.xz; let acc=0; for (let j=0;j+3<xz.length;j+=2){ const ax=xz[j], az=xz[j+1], bx=xz[j+2], bz=xz[j+3], sl=Math.hypot(bx-ax,bz-az); const m=Math.max(1,Math.ceil(sl/25));
+      for (let q=0;q<=m;q++){ const L=bc.get(Math.floor((ax+(bx-ax)*q/m)/CC)*100003+Math.floor((az+(bz-az)*q/m)/CC)); if (!L) continue;
+        for (let k=0;k<L.length;k+=2){ const key=ei+':'+j+':'+L[k]+':'+L[k+1]; if (seen.has(key)) continue; seen.add(key); const l=ZSB.lines[L[k]], p=l.P[L[k+1]], p2=l.P[L[k+1]+1], d1x=p2.x-p.x, d1z=p2.z-p.z, d2x=bx-ax, d2z=bz-az, den=d1x*d2z-d1z*d2x; if (Math.abs(den)<1e-9) continue;
+          const t=((ax-p.x)*d2z-(az-p.z)*d2x)/den, u=((ax-p.x)*d1z-(az-p.z)*d1x)/den; if (t<0||t>1||u<0||u>1) continue; const x=p.x+d1x*t, z=p.z+d1z*t, g=gnNear(x,z,20); if (g.k>=0 && g.d<g.w/2+2){ nMain++; continue; }
+          src.push({ei, s:acc+u*sl, x, z, ry:p.y+(p2.y-p.y)*t, li:L[k], sa:Math.max(0.35,Math.abs(d1x*d2z-d1z*d2x)/((Math.hypot(d1x,d1z)*sl)||1))}); } }
+      acc+=sl; } });
+  const adj=new Map(), ad=n=>{ if (!adj.size) R.edges.forEach((E,ei)=>{ if (!E) return; [E.a,E.b].forEach(n=>{ let l=adj.get(n); if (!l) adj.set(n,l=[]); l.push(ei); }); }); return adj.get(n)||[]; };
+  const st={kreuzungen:src.length, abgesenkt:0, frei:0, verzicht:0, hauptstrasse:nMain, maxTiefe:0};
+  src.forEach(c=>{ const e=es(c.ei), E=e.E, isS=E.kind==='s', need=isS?3.7:2.5, flat=isS?7:6.5, D1=isS?100:40, y0=yAt(e,c.s,e.Y0), deckU=c.ry-1.3; let yT=deckU-need, g=isS?0.10:0.12; c.y0=y0; c.need=need;
+    const capF=d=>{ const u=Math.max(0,d-flat); return yT+g*Math.min(u,D1)+Math.max(g,isS?0.16:0.20)*Math.max(0,u-D1); };   /* Rampe: 10 % (Wege 12 %), nach 100 m (40 m) steiler, damit der Einschnitt am Hang ein Ende findet */
+    if (y0<=yT+0.05){ c.clear=deckU-y0; st.frei++; UF.zones.push({x:c.x,z:c.z,t:'frei',kind:E.kind,clear:+(deckU-y0).toFixed(2)}); return; }
+    if (y0-yT>7.5){ st.verzicht++; UF.zones.push({x:c.x,z:c.z,t:'zu tief',kind:E.kind,tiefe:+(y0-yT).toFixed(2)}); return; }
+    let ok=false, eW=null, nW=null;
+    for (let it=0; it<4 && !ok; it++){ eW=new Map(); nW=new Map(); const conf=[];
+      const visit=(ei,sS,d0,from)=>{ const e2=es(ei), n=e2.n; let w=eW.get(ei); if (!w){ w=new Float32Array(n).fill(1e9); eW.set(ei,w); } for (let i=0;i<n;i++){ const cap=capF(d0+Math.abs(e2.S[i]-sS)); if (cap<w[i]) w[i]=cap; }
+        [[e2.E.a,0],[e2.E.b,e2.L]].forEach(([nd,sN])=>{ if (nd===from && Math.abs(sN-sS)<0.01) return; const dN=d0+Math.abs(sN-sS), cap=capF(dN), N=R.nodes[nd], yN=N.road?N.y:(sN===0?e2.Y0[0]:e2.Y0[n-1]);
+          if (cap>=yN-0.05) return; if (N.road){ conf.push([dN,N.y]); return; } if (nW.has(nd) && nW.get(nd)<=cap+0.01) return; nW.set(nd,cap);
+          ad(nd).forEach(e3=>{ if (e3===ei) return; const E3=R.edges[e3]; if (E3.kind==='r'){ conf.push([dN,N.y!=null?N.y:yN]); return; } if (!usable(E3)){ if (E3.br||E3.st) conf.push([dN,yN]); return; }   /* Brücke/Treppe bleibt, wo sie ist: wie eine Hauptstraße als Festpunkt */ visit(e3, E3.a===nd?0:es(e3).L, dN, nd); }); }); };
+      visit(c.ei,c.s,0,-1);
+      if (!conf.length){ ok=true; break; }
+      conf.forEach(([d,yr])=>{ if (d<=flat+4){ yT=Math.max(yT,yr-0.1); return; } const gg=(yr-0.1-yT)/(d-flat); if (gg>g) g=gg; if (g>0.13){ g=0.13; yT=Math.max(yT,yr-0.1-0.13*(d-flat)); } }); g+=0.002;
+      if (deckU-yT<need-0.9 || y0<=yT+0.05) break; }
+    if (!ok){ st.verzicht++; UF.zones.push({x:c.x,z:c.z,t:'hauptstraße zu nah',kind:E.kind}); return; }
+    eW.forEach((w,ei)=>{ const e2=es(ei); for (let i=0;i<e2.n;i++){ if (e2.Y0[i]-w[i]>=SOFT && w[i]<e2.YN[i]) e2.YN[i]=w[i]; } }); nW.forEach((y,nd)=>{ const o=UF.nodes.get(nd); if (!o || y<o.y) UF.nodes.set(nd,{y,r:0}); });
+    c.g=g; c.clear=deckU-yT; st.abgesenkt++; st.maxTiefe=Math.max(st.maxTiefe,y0-yT); UF.zones.push({x:c.x,z:c.z,t:'abgesenkt',kind:E.kind,tiefe:+(y0-yT).toFixed(2),clear:+(deckU-yT).toFixed(2),g:+g.toFixed(3),ei:c.ei,s:c.s,ry:c.ry,sa:c.sa,li:c.li}); });
+  /* Sohlenstücke und Suchraster */
+  const add=s=>{ const m=s.hw+3.5; for (let a=Math.floor((Math.min(s.ax,s.bx)-m)/24); a<=Math.floor((Math.max(s.ax,s.bx)+m)/24); a++) for (let b=Math.floor((Math.min(s.az,s.bz)-m)/24); b<=Math.floor((Math.max(s.az,s.bz)+m)/24); b++){ const k=a*100003+b; let l=UF.H.get(k); if (!l) UF.H.set(k,l=[]); l.push(s); } };
+  let nSeg=0, len=0; ES.forEach(e=>{ const dep=i=>e.Y0[i]-e.YN[i]; let any=false; e.act=new Uint8Array(e.n); for (let i=0;i<e.n-1;i++){ if (dep(i)<=0.12 && dep(i+1)<=0.12) continue; const l2=(e.X[i+1]-e.X[i])**2+(e.Z[i+1]-e.Z[i])**2; if (l2<1e-4) continue; e.act[i]=1; any=true; nSeg++; len+=Math.sqrt(l2); add({ax:e.X[i],az:e.Z[i],ay:e.YN[i]-0.08,bx:e.X[i+1],bz:e.Z[i+1],by:e.YN[i+1]-0.08,hw:e.hw,ek:e.ei,l2}); }
+    if (any) UF.ed.push(e); });
+  if (!UF.ed.length){ UF.stat=Object.assign(st,{ms:Math.round(performance.now()-t0)}); window.ZGUF=UF.stat; return; }
+  UF.on=true;
+  /* Knoten und Kanten neu berechnen lassen (Höhen kommen jetzt aus terrMeshY → Sohle) */
+  UF.ed.forEach(e=>{ [e.E.a,e.E.b].forEach((nd,q)=>{ const N=R.nodes[nd]; if (N.road) return; const i=q?e.n-1:0; if (e.Y0[i]-e.YN[i]>0.12){ const o=UF.nodes.get(nd)||{y:e.YN[i],r:0}; o.y=Math.min(o.y,e.YN[i]); o.r=Math.max(o.r,e.hw); UF.nodes.set(nd,o); } }); });
+  UF.nodes.forEach((o,nd)=>{ const N=R.nodes[nd]; if (!o.r){ UF.nodes.delete(nd); return; } N.y=o.y; o.x=N.x; o.z=N.z; ad(nd).forEach(ei=>{ const E=R.edges[ei]; if (E.kind!=='r') try{ E.P=null; }catch(e){} }); });
+  UF.ed.forEach(e=>{ try{ e.E.P=null; }catch(er){} });
+  try{ TMY.m.clear(); }catch(e){}
+  UF.stat=Object.assign(st,{maxTiefe:+st.maxTiefe.toFixed(1), kanten:UF.ed.length, stuecke:nSeg, laengeM:Math.round(len), knoten:UF.nodes.size, ms:Math.round(performance.now()-t0), msNetz:Math.round(t1-t0), msBahn:Math.round(t2-t1)}); window.ZGUF=UF.stat; }
+function ufTex(kind){ const c=document.createElement('canvas'), g=c.getContext('2d'), Rn=(()=>{ let s=kind==='beton'?77:91; return ()=>((s=(s*16807)%2147483647)/2147483647); })();
+  if (kind==='beton'){ c.width=256; c.height=256; g.fillStyle='#b3aea4'; g.fillRect(0,0,256,256); for (let i=0;i<1400;i++){ const v=150+Rn()*60|0; g.fillStyle=`rgba(${v},${v-3},${v-10},.22)`; g.fillRect(Rn()*256,Rn()*256,2+Rn()*14,1+Rn()*5); }
+    for (let i=0;i<9;i++){ const x=Rn()*256, w=6+Rn()*26, h=60+Rn()*190, gr=g.createLinearGradient(0,0,0,h); gr.addColorStop(0,'rgba(70,66,58,.30)'); gr.addColorStop(1,'rgba(70,66,58,0)'); g.fillStyle=gr; g.fillRect(x,0,w,h); }   /* Wasserfahnen von oben */
+    for (let i=0;i<5;i++){ g.fillStyle=`rgba(215,212,204,${0.10+Rn()*0.12})`; g.beginPath(); g.ellipse(Rn()*256,Rn()*256,20+Rn()*40,14+Rn()*30,Rn()*3,0,7); g.fill(); }
+    g.fillStyle='rgba(60,56,50,.55)'; g.fillRect(0,0,3,256); g.fillStyle='rgba(235,232,225,.25)'; g.fillRect(3,0,2,256);   /* Fuge */
+    g.fillStyle='rgba(80,90,55,.12)'; g.fillRect(0,246,256,10); }
+  else { c.width=64; c.height=256; g.fillStyle='#f4f2ec'; g.fillRect(0,0,64,256); g.fillStyle='#c8201c'; for (let y=-64;y<256;y+=64){ g.beginPath(); g.moveTo(0,y+32); g.lineTo(64,y); g.lineTo(64,y+32); g.lineTo(0,y+64); g.closePath(); g.fill(); } }
+  const t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.anisotropy=4; try{ t.colorSpace=THREE.SRGBColorSpace; }catch(e){} return t; }
+function ufSignTex(txt){ const c=document.createElement('canvas'); c.width=c.height=128; const g=c.getContext('2d'); g.clearRect(0,0,128,128); g.fillStyle='#fff'; g.beginPath(); g.arc(64,64,62,0,7); g.fill(); g.strokeStyle='#c8201c'; g.lineWidth=15; g.beginPath(); g.arc(64,64,53,0,7); g.stroke();
+  g.fillStyle='#111'; g.font='bold 40px system-ui,sans-serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillText(txt,64,66); g.beginPath(); g.moveTo(64,14); g.lineTo(54,30); g.lineTo(74,30); g.closePath(); g.fill(); g.beginPath(); g.moveTo(64,114); g.lineTo(54,98); g.lineTo(74,98); g.closePath(); g.fill();
+  const t=new THREE.CanvasTexture(c); try{ t.colorSpace=THREE.SRGBColorSpace; }catch(e){} return t; }
+function ufBuild(grp){ if (!UF.on) return; const t0=performance.now(), g=new THREE.Group(); g.name='unterfuehrung'; UF.grp=g; grp.add(g);
+  const F=[], W=[], WU=[], Rl=[], HS=[], Wn=[], WnU=[], Kr=[];
+  const tri=(o,a,b,c)=>{ o.push(a[0],a[1],a[2],b[0],b[1],b[2],c[0],c[1],c[2]); }, quad=(o,a,b,c,d)=>{ tri(o,a,b,c); tri(o,a,c,d); };
+  const sideAt=(x,z,nx,nz,hw,fy)=>{ const h0=terrMeshY0(x+nx*(hw+0.3),z+nz*(hw+0.3),1)-fy; if (h0>0.15){ const o1=hw+0.1*h0+0.2, ty=Math.max(terrMeshY0(x+nx*o1,z+nz*o1,1)+0.2, fy+0.3), off=hw+0.1*(ty-fy); const o2=off+1.1; return {f:[x+nx*hw,fy-0.05,z+nz*hw], t:[x+nx*off,ty,z+nz*off], k:[x+nx*o2,terrMeshY0(x+nx*o2,z+nz*o2,1)-0.06,z+nz*o2], h:ty-fy, m:[x+nx*(off+0.3),z+nz*(off+0.3)]}; }
+    const o3=hw+1.0; return {f:[x+nx*hw,fy-0.02,z+nz*hw], t:[x+nx*o3,Math.min(fy-0.1,terrMeshY0(x+nx*o3,z+nz*o3,1)-0.08),z+nz*o3], h:h0, m:[x+nx*(hw+0.15),z+nz*(hw+0.15)]}; };
+  const dn=p=>[p[0],p[1]-0.15,p[2]], onWay=(a,b)=>{ const x=(a[0]+b[0])/2, z=(a[2]+b[2])/2, g=gnNear(x,z,20); return (g.k>=0 && g.d<g.w/2+0.4) || jpIn(x,z) || jpIn(a[0],a[2]) || jpIn(b[0],b[2]) || waysNear(x,z,0.3) || waysNear(a[0],a[2],0.3) || waysNear(b[0],b[2],0.3); };   /* Rasenstreifen hinter der Mauer nicht auf Nachbarstraßen legen */
+  const wallQ=(A,B,u0,u1,fy0,fy1)=>{ if (!A.k || !B.k){ if (onWay(A.t,B.t)) quad(Kr,A.f,B.f,dn(B.t),dn(A.t)); else quad(Kr,A.f,B.f,B.t,A.t); return; }   /* talseits: Grasböschung statt Wand */ if (onWay(A.k,B.k)) quad(Kr,dn(A.t),dn(B.t),dn(B.k),dn(A.k)); else quad(Kr,A.t,B.t,B.k,A.k);   /* auf Nachbarstraßen 15 cm tiefer: deren Belag deckt ihn zu, daneben schließt er das Loch der Maske */ quad(W,A.f,B.f,B.t,A.t); WU.push(u0,0,u1,0,u1,(B.t[1]-fy1)/8,u0,0,u1,(B.t[1]-fy1)/8,u0,(A.t[1]-fy0)/8);
+    if (A.h>1.3 && B.h>1.3){ const dx=B.t[0]-A.t[0], dz=B.t[2]-A.t[2], l=Math.hypot(dx,dz)||1; [0.55,1.05].forEach(h=>quad(Rl,[A.t[0],A.t[1]+h-0.03,A.t[2]],[B.t[0],B.t[1]+h-0.03,B.t[2]],[B.t[0],B.t[1]+h+0.03,B.t[2]],[A.t[0],A.t[1]+h+0.03,A.t[2]]));
+      const np=Math.max(1,Math.round(l/2)); for (let k=0;k<np;k++){ const f=k/np, x=A.t[0]+dx*f, y=A.t[1]+(B.t[1]-A.t[1])*f, z=A.t[2]+dz*f, ex=dx/l*0.03, ez=dz/l*0.03; quad(Rl,[x-ex,y,z-ez],[x+ex,y,z+ez],[x+ex,y+1.08,z+ez],[x-ex,y+1.08,z-ez]); } } };
+  const inDisc=(x,z)=>{ for (const o of ND) if ((x-o.x)*(x-o.x)+(z-o.z)*(z-o.z)<(o.r-0.03)*(o.r-0.03)) return true; return false; }, ND=[...UF.nodes.values()];
+  UF.ed.forEach(e=>{ const n=e.n, hw=e.hw, Lf=new Array(n), Rt=new Array(n);
+    for (let i=0;i<n;i++){ if (!(e.act[i] || (i>0 && e.act[i-1]))) continue; const a=Math.max(0,i-1), b=Math.min(n-1,i+1); let tx=e.X[b]-e.X[a], tz=e.Z[b]-e.Z[a]; const tl=Math.hypot(tx,tz)||1; tx/=tl; tz/=tl; const nx=-tz, nz=tx, fy=e.YN[i]-0.08; Lf[i]=sideAt(e.X[i],e.Z[i],nx,nz,hw,fy); Rt[i]=sideAt(e.X[i],e.Z[i],-nx,-nz,hw,fy); }
+    for (let i=0;i<n-1;i++){ if (!e.act[i]) continue; const A=Lf[i], B=Lf[i+1], C=Rt[i+1], D=Rt[i], fy0=e.YN[i]-0.08, fy1=e.YN[i+1]-0.08;
+      quad(F,[A.f[0],fy0-0.02,A.f[2]],[B.f[0],fy1-0.02,B.f[2]],[C.f[0],fy1-0.02,C.f[2]],[D.f[0],fy0-0.02,D.f[2]]);
+      HS.push(A.m[0],A.m[1],B.m[0],B.m[1],C.m[0],C.m[1],D.m[0],D.m[1]);
+      const u0=e.S[i]/4, u1=e.S[i+1]/4;
+      if (ufFloor((A.f[0]+B.f[0])/2,(A.f[2]+B.f[2])/2,e.ei,-0.03,1)===null && !inDisc((A.f[0]+B.f[0])/2,(A.f[2]+B.f[2])/2)) wallQ(A,B,u0,u1,fy0,fy1);
+      if (ufFloor((C.f[0]+D.f[0])/2,(C.f[2]+D.f[2])/2,e.ei,-0.03,1)===null && !inDisc((C.f[0]+D.f[0])/2,(C.f[2]+D.f[2])/2)) wallQ(D,C,u0,u1,fy0,fy1); } });
+  UF.nodes.forEach(o=>{ const fy=o.y-0.08, NV=12, V=[]; for (let k=0;k<NV;k++){ const a=k/NV*Math.PI*2; V.push(sideAt(o.x,o.z,Math.cos(a),Math.sin(a),o.r,fy)); }
+    for (let k=0;k<NV;k++){ const A=V[k], B=V[(k+1)%NV]; tri(F,[o.x,fy-0.02,o.z],[A.f[0],fy-0.02,A.f[2]],[B.f[0],fy-0.02,B.f[2]]); HS.push(o.x,o.z,A.m[0],A.m[1],B.m[0],B.m[1],B.m[0],B.m[1]);
+      if (ufFloor((A.f[0]+B.f[0])/2,(A.f[2]+B.f[2])/2,undefined,-0.03,1)===null) wallQ(A,B,k*o.r*0.52/4,(k+1)*o.r*0.52/4,fy,fy); } });
+  /* Brückenrahmen je Unterführung: Platte, Stirnbalken mit Geländer, rot-weiße Warntafeln, Höhenschild */
+  const CB=[], BX=new THREE.BoxGeometry(1,1,1), M4=new THREE.Matrix4(), Q4=new THREE.Quaternion(), E4=new THREE.Euler(), V4=new THREE.Vector3(), put=(w,h,d,x,y,z,ry)=>{ E4.set(0,ry,0); Q4.setFromEuler(E4); M4.compose(V4.set(x,y,z),Q4,new THREE.Vector3(w,h,d)); CB.push([BX,M4.clone()]); };
+  const zs=UF.zones.filter(q=>q.t==='abgesenkt'), used=new Set(), SG=[]; UF.frames=[];
+  zs.forEach((q,qi)=>{ if (used.has(qi)) return; const grpZ=[q]; used.add(qi); zs.forEach((p,pi)=>{ if (!used.has(pi) && p.ei===q.ei && Math.abs(p.s-q.s)<28){ grpZ.push(p); used.add(pi); } });
+    const e=UF.ed.find(e2=>e2.ei===q.ei); if (!e) return; let sMin=1e9, sMax=-1e9, ry=1e9; grpZ.forEach(p=>{ const h=Math.min(6,2.5/p.sa); sMin=Math.min(sMin,p.s-h); sMax=Math.max(sMax,p.s+h); ry=Math.min(ry,p.ry); }); sMin=Math.max(0.5,sMin); sMax=Math.min(e.L-0.5,sMax); if (sMax-sMin<2) return;
+    const at=s=>{ let i=0; while (i<e.n-2 && e.S[i+1]<s) i++; const t=clamp((s-e.S[i])/((e.S[i+1]-e.S[i])||1),0,1); return {x:e.X[i]+(e.X[i+1]-e.X[i])*t, z:e.Z[i]+(e.Z[i+1]-e.Z[i])*t, y:e.YN[i]+(e.YN[i+1]-e.YN[i])*t, tx:e.X[i+1]-e.X[i], tz:e.Z[i+1]-e.Z[i]}; };
+    const A=at(sMin), B=at(sMax), M=at((sMin+sMax)/2); let tx=B.x-A.x, tz=B.z-A.z; const tl=Math.hypot(tx,tz)||1; tx/=tl; tz/=tl; const nx=-tz, nz=tx, ryw=Math.atan2(tx,tz), yU=ry-1.3, yTop=ry-0.2, hW=yU-(M.y-0.08), HWd=e.hw+0.1*hW+0.7, cx=(A.x+B.x)/2, cz=(A.z+B.z)/2;
+    put(HWd*2, yTop-yU, tl, cx, (yTop+yU)/2, cz, ryw);
+    [[A,-1],[B,1]].forEach(([P,sg])=>{ const fx=P.x+tx*sg*0.2, fz=P.z+tz*sg*0.2; put(HWd*2+0.6, yTop-yU+0.75, 0.45, fx, (yTop+0.75+yU)/2-0.02, fz, ryw);
+      const ox=P.x+tx*sg*0.46, oz=P.z+tz*sg*0.46, yR=yTop+0.75; [0.5,1.0].forEach(h=>quad(Rl,[ox-nx*(HWd+0.3),yR+h-0.03,oz-nz*(HWd+0.3)],[ox+nx*(HWd+0.3),yR+h-0.03,oz+nz*(HWd+0.3)],[ox+nx*(HWd+0.3),yR+h+0.03,oz+nz*(HWd+0.3)],[ox-nx*(HWd+0.3),yR+h+0.03,oz-nz*(HWd+0.3)]));
+      for (let k=-HWd-0.3;k<=HWd+0.31;k+=(2*HWd+0.6)/Math.round((2*HWd+0.6)/1.8)) quad(Rl,[ox+nx*(k-0.03),yR,oz+nz*(k-0.03)],[ox+nx*(k+0.03),yR,oz+nz*(k+0.03)],[ox+nx*(k+0.03),yR+1.03,oz+nz*(k+0.03)],[ox+nx*(k-0.03),yR+1.03,oz+nz*(k-0.03)]);
+      const px=P.x+tx*sg*0.44, pz=P.z+tz*sg*0.44; [-1,1].forEach(sd=>{ const l0=sd*(e.hw+0.12), l1=sd*(e.hw+0.57); quad(Wn,[px+nx*l0,yU-2.1,pz+nz*l0],[px+nx*l1,yU-2.1,pz+nz*l1],[px+nx*l1,yU+0.1,pz+nz*l1],[px+nx*l0,yU+0.1,pz+nz*l0]); WnU.push(0,0,1,0,1,2.2,0,0,1,2.2,0,2.2); });
+      if (e.E.kind==='s') SG.push({x:P.x+tx*sg*0.45, y:yU+(yTop-yU+0.75)*0.55, z:P.z+tz*sg*0.45, ry:Math.atan2(tx*sg,tz*sg), txt:(Math.floor((yU-(P.y))*10-2)/10).toFixed(1).replace('.',',')+' m'}); });
+    UF.frames.push({x:cx, z:cz, yU, yTop, len:tl, hw:HWd, road:M.y, kind:e.E.kind, lines:grpZ.length}); });
+  const mk=(arr,mat,uv,name,cast)=>{ if (!arr.length) return null; const ge=new THREE.BufferGeometry(); ge.setAttribute('position',new THREE.Float32BufferAttribute(arr,3)); if (uv) ge.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); ge.computeVertexNormals(); const m=new THREE.Mesh(ge,mat); m.name=name; m.receiveShadow=true; m.castShadow=!!cast; g.add(m); return m; };
+  const bt=ufTex('beton');
+  mk(F,new THREE.MeshLambertMaterial({color:0x8f8d88, side:THREE.DoubleSide}),null,'uf_sohle',false);
+  mk(W,new THREE.MeshLambertMaterial({map:bt, color:0xffffff, side:THREE.DoubleSide}),WU,'uf_wand',true);
+  mk(Rl,new THREE.MeshLambertMaterial({color:0x4b5258, side:THREE.DoubleSide}),null,'uf_gelaender',false);
+  mk(Kr,new THREE.MeshLambertMaterial({color:0x789a55, side:THREE.DoubleSide}),null,'uf_krone',false);
+  mk(Wn,new THREE.MeshLambertMaterial({map:ufTex('warn'), side:THREE.DoubleSide}),WnU,'uf_warn',false);
+  if (CB.length){ const m=new THREE.Mesh(mergeGeo(CB),new THREE.MeshLambertMaterial({color:0xb0aca2})); m.name='uf_rahmen'; m.castShadow=true; m.receiveShadow=true; g.add(m); }
+  const sgT=new Map(); SG.forEach(s=>{ let mt=sgT.get(s.txt); if (!mt){ mt=new THREE.MeshLambertMaterial({map:ufSignTex(s.txt), transparent:true, alphaTest:0.5, side:THREE.DoubleSide}); sgT.set(s.txt,mt); } const m=new THREE.Mesh(new THREE.PlaneGeometry(0.8,0.8),mt); m.position.set(s.x,s.y,s.z); m.rotation.y=s.ry; m.name='uf_schild'; g.add(m); });
+  UF.hs=new Float32Array(HS); try{ zfSegs(); }catch(e){}
+  UF.stat.rahmen=UF.frames.length; UF.stat.dreiecke=Math.round((F.length+W.length+Rl.length+Wn.length+Kr.length)/9)+CB.length*12; UF.stat.msBau=Math.round(performance.now()-t0); }
 /* ===== 0.10.2 Zittauer Schmalspurbahn (Hicore): Gleisnetz aus OSM, Andreaskreuze, seltener Dampfzug ===== */
 const ZSB={ lines:null, grid:null, C:25, grp:null, chunks:[], train:null, nextT:60, cd:0, hold:0, lcs:[],
   /* 0.10.4 aus OSM: Straße überquert das Gleis (bridge=yes an der Straße, Gleis im Einschnitt) und Gleis auf Brücke über Straße */
@@ -10741,10 +10863,26 @@ const ZSB={ lines:null, grid:null, C:25, grp:null, chunks:[], train:null, nextT:
   /* Höhe: Gelände geglättet, an Bahnübergängen Straßenhöhe */
   heights(){ this.lines.forEach(l=>{ const P=l.P, n=P.length, h=new Float32Array(n); for (let i=0;i<n;i++) h[i]=terrainH(P[i].x,P[i].z);
       const s=new Float32Array(n); for (let i=0;i<n;i++){ let a=0,c=0; for (let o=-8;o<=8;o++){ const j=i+o; if (j<0||j>=n) continue; a+=h[j]; c++; } s[i]=a/c; }
-      for (let i=0;i<n;i++){ P[i].road=false; let y=Math.max(s[i], h[i]-0.6); if (!P[i].br) try{ const nr=gnNear(P[i].x,P[i].z,20); if (nr.k>=0 && nr.d<nr.w/2+1.5){ const r=zgRoadAt(P[i].x,P[i].z); if (r){ y=r.y-0.09-0.25; P[i].road=true; } } }catch(e){} P[i].y=y+0.25; }
+      for (let i=0;i<n;i++){ P[i].road=false; P[i].emb=0; let y=Math.max(s[i], h[i]-0.6); if (!P[i].br) try{ const nr=gnNear(P[i].x,P[i].z,20); if (nr.k>=0 && nr.d<nr.w/2+1.5){ const r=zgRoadAt(P[i].x,P[i].z); if (r){ y=r.y-0.09-0.25; P[i].road=true; } } }catch(e){} P[i].y=y+0.25; }
+      if (l.g==='s' && !window.OLD_UFENV) try{ this.dbEnv(l); }catch(e){ console.warn('gleishöhe',e); }
       if (l.g==='s') this.dbBridgeY(l);
+      if (l.g==='s' && !window.OLD_UFENV) try{ this.dbTwin(l); }catch(e){ console.warn('zwillingsgleis',e); }
       /* 0.10.4: Unterführungen (Straße als Brücke über dem Gleis) und Bahnbrücken über Straßen */ this.zoneY(l);
       /* Übergang Straße/Gleisbett weich */ const Y=P.map(p=>p.y); for (let i=0;i<n;i++){ let near=false; for (let o=-4;o<=4;o++){ const j=i+o; if (j>=0&&j<n&&P[j].road) near=true; } if (near && !P[i].road){ let a=0,c=0; for (let o=-3;o<=3;o++){ const j=i+o; if (j<0||j>=n) continue; a+=Y[j]; c++; } P[i].y=a/c; } } }); },
+  /* 0.73.0: Gleis an Brücken waagerecht halten. Das Höhenmodell kennt keine Brücken und kaum Dämme, das Gleis folgte deshalb dem Talboden (Mandau-Viadukt Mittelherwigsdorf: 11 m zu tief, 6 % Gefälle).
+     Im Umkreis von 260 m um jede Brücke: Hüllkurve mit höchstens 1,5 % Gefälle über den höchsten Punkten; Anhebung läuft zum Rand aus und endet vor Bahnübergängen (2,5 %). Alt: window.OLD_UFENV */
+  dbEnv(l){ const P=l.P, n=P.length, cum=l.cum, g=0.015, W=260, Lf=new Float32Array(n); let i=0, any=false; const lc=k=>P[k].road || (!P[k].br && waysNear(P[k].x,P[k].z,0.6));
+    while (i<n){ if (!P[i].br){ i++; continue; } let j=i; while (j+1<n && P[j+1].br) j++; let a=i, b=j; while (a>0 && cum[i]-cum[a-1]<=W) a--; while (b<n-1 && cum[b+1]-cum[j]<=W) b++;
+      const m=b-a+1, env=new Float32Array(m); let run=-1e9; for (let k=a;k<=b;k++){ if (k>a) run-=g*(cum[k]-cum[k-1]); run=Math.max(run,P[k].y); env[k-a]=run; } run=-1e9; for (let k=b;k>=a;k--){ if (k<b) run-=g*(cum[k+1]-cum[k]); run=Math.max(run,P[k].y); env[k-a]=Math.max(env[k-a],run); }
+      let mx=0; for (let k=i;k<=j;k++) mx=Math.max(mx,env[k-a]-P[k].y);
+      if (mx>=0.8){ const rd=new Float32Array(m).fill(1e9); let d=1e9; for (let k=a;k<=b;k++){ if (lc(k)) d=0; else if (k>a) d+=cum[k]-cum[k-1]; rd[k-a]=d; } d=1e9; for (let k=b;k>=a;k--){ if (lc(k)) d=0; else if (k<b) d+=cum[k+1]-cum[k]; rd[k-a]=Math.min(rd[k-a],d); }
+        for (let k=a;k<=b;k++){ const ds=k<i?cum[i]-cum[k]:k>j?cum[k]-cum[j]:0, fade=clamp((W-ds)/(W-110),0,1); let lf=Math.max(0,env[k-a]-P[k].y)*fade; lf=Math.min(lf, Math.max(0,rd[k-a]-15)*0.025); if (lf>Lf[k]){ Lf[k]=lf; any=true; } } }
+      i=j+1; }
+    if (any) for (let k=0;k<n;k++) if (Lf[k]>0.02){ P[k].y+=Lf[k]; if (!P[k].br && Lf[k]>0.3){ P[k].emb=Lf[k]; P[k].zt='ov'; P[k].zw=1; } } },
+  /* 0.73.0: Nachbargleis (zweigleisige Strecke, Abstand unter 9 m): seitlicher Abstand und Höhe des nächsten Punkts einer anderen Normalspurlinie. lo: nur Linien mit kleinerer Nummer */
+  twinAt(l,x,z,tx,tz,lo){ const C=this.C, cx=Math.floor(x/C), cz=Math.floor(z/C), me=this.lines.indexOf(l); let best=null; for (let a=-1;a<=1;a++) for (let b=-1;b<=1;b++){ const L=this.grid.get((cx+a)+','+(cz+b)); if (!L) continue; for (let k=0;k<L.length;k+=2){ const li=L[k]; if (li===me || (lo && li>me)) continue; const l2=this.lines[li]; if (l2.g!=='s') continue; const p=l2.P[L[k+1]], d=Math.hypot(p.x-x,p.z-z); if (d<9 && (!best || d<best.d)) best={d, li, p, lat:(p.x-x)*(-tz)+(p.z-z)*tx, al:(p.x-x)*tx+(p.z-z)*tz, i:L[k+1]}; } }
+    if (best){ const P2=this.lines[best.li].P, q=P2[Math.max(0,Math.min(P2.length-1,best.i+(best.al>0?-1:1)))], dl=Math.hypot(q.x-best.p.x,q.z-best.p.z)||1, t=clamp(Math.abs(best.al)/dl,0,1); best.y=best.p.y+(q.y-best.p.y)*t; best.br=best.p.br; best.emb=best.p.emb||0; } return best; },
+  dbTwin(l){ const P=l.P, n=P.length; for (let k=0;k<n;k++){ const p=P[k]; if (p.road) continue; const a=P[Math.max(0,k-1)], b=P[Math.min(n-1,k+1)]; let tx=b.x-a.x, tz=b.z-a.z; const tl=Math.hypot(tx,tz)||1; const t=this.twinAt(l,p.x,p.z,tx/tl,tz/tl,true); if (!t || t.p.road) continue; const w=smooth01((9-t.d)/4); if (Math.abs(t.y-p.y)<0.02) continue; p.y+=(t.y-p.y)*w; if (!p.br && t.emb>0.3 && w>0.5){ p.emb=Math.max(p.emb||0,t.emb); p.zt='ov'; p.zw=1; } } },
   /* 0.11.3 Normalspur-Brücken (OSM bridge=yes): Gleis zwischen den Widerlagern gerade, über Straßen mindestens 5,6 m lichte Höhe, Rampen weich */
   dbBridgeY(l){ const P=l.P, n=P.length, cum=l.cum; l.brs=[]; let i=0;
     while (i<n){ if (!P[i].br){ i++; continue; } let j=i; while (j+1<n && P[j+1].br) j++; const a=Math.max(0,i-1), b=Math.min(n-1,j+1), ya=P[a].y, yb=P[b].y, sa=cum[a], sb=cum[b];
@@ -10755,19 +10893,49 @@ const ZSB={ lines:null, grid:null, C:25, grp:null, chunks:[], train:null, nextT:
       i=j+1; } },
   dbBridges(g){ const con=new THREE.MeshLambertMaterial({color:0xa6a196}), steel=new THREE.MeshLambertMaterial({color:0x44564a}), M=new THREE.Matrix4(), Q=new THREE.Quaternion(), E=new THREE.Euler(0,0,0,'YXZ'), V=new THREE.Vector3(), S1=new THREE.Vector3(1,1,1), BX=new THREE.BoxGeometry(1,1,1);
     const put=(L,w,h,d,x,y,z,ry,rx)=>{ E.set(rx||0,ry,0); Q.setFromEuler(E); M.compose(V.set(x,y,z),Q,new THREE.Vector3(w,h,d)); L.push([BX,M.clone()]); };
-    this.lines.forEach(l=>{ if (l.g!=='s' || !l.brs) return; const P=l.P;
+    const VV={v:[],uv:[]}, DM=[];
+    this.lines.forEach(l=>{ if (l.g!=='s' || !l.brs) return; const P=l.P; l.via=[];
       l.brs.forEach(B=>{ const C=[], St=[]; let lastPier=-1e9;
+        let via=false; if (!window.OLD_UFVIA && !window.OLD_UFENV){ let hm=0; for (let k=B.a;k<=B.b;k++) hm=Math.max(hm,P[k].y-1.25-terrainH(P[k].x,P[k].z)); via=l.cum[B.b]-l.cum[B.a]>=38 && hm>=5.5; if (via) try{ this.viadukt(l,B,VV); }catch(e){ console.warn('viadukt',e); via=false; } }   /* 0.73.0 */
         for (let k=B.a;k<B.b;k++){ const p=P[k], q=P[k+1], dx=q.x-p.x, dz=q.z-p.z, sl=Math.hypot(dx,dz)||1, ry=Math.atan2(dx,dz), rx=-Math.atan2(q.y-p.y,sl), mx=(p.x+q.x)/2, mz=(p.z+q.z)/2, my=(p.y+q.y)/2, nx=dz/sl, nz=-dx/sl;
           put(C,4.4,1.0,sl+0.15,mx,my-0.75,mz,ry,rx);   /* Überbau */
-          [-1,1].forEach(sd=>{ put(C,0.3,0.55,sl+0.15,mx+nx*2.15*sd,my+0.0,mz+nz*2.15*sd,ry,rx); put(St,0.06,1.0,sl+0.1,mx+nx*2.1*sd,my+0.75,mz+nz*2.1*sd,ry,rx); put(St,0.05,0.05,sl+0.1,mx+nx*2.1*sd,my+1.25,mz+nz*2.1*sd,ry,rx); });
+          if (!via) [-1,1].forEach(sd=>{ put(C,0.3,0.55,sl+0.15,mx+nx*2.15*sd,my+0.0,mz+nz*2.15*sd,ry,rx); put(St,0.06,1.0,sl+0.1,mx+nx*2.1*sd,my+0.75,mz+nz*2.1*sd,ry,rx); put(St,0.05,0.05,sl+0.1,mx+nx*2.1*sd,my+1.25,mz+nz*2.1*sd,ry,rx); });   /* Viadukt: Brüstung aus Stein statt Stahlgeländer */
           /* Pfeiler etwa alle 20 m, wo das Gelände tiefer liegt (nicht auf der Straße) */
-          const cum=l.cum[k]; if (cum-lastPier>=20 && k>B.a && k<B.b-1){ const gy=terrainH(p.x,p.z), hh=p.y-1.25-gy; const rr=gnNear(p.x,p.z,20); const fq=(GN.bed && GN.bed.zf)?dlBedQ(p.x,p.z):null; if (hh>1.2 && !(rr.k>=0 && rr.d<rr.w/2+2.5) && !(fq && fq.e<1.2)){ put(C,3.2,hh+0.6,1.4,p.x,gy+hh/2-0.3,p.z,ry,0); lastPier=cum; } } }   /* 0.71.0: kein Pfeiler im Flusslauf */
+          const cum=l.cum[k]; if (!via && cum-lastPier>=20 && k>B.a && k<B.b-1){ const gy=terrainH(p.x,p.z), hh=p.y-1.25-gy; const rr=gnNear(p.x,p.z,20); const fq=(GN.bed && GN.bed.zf)?dlBedQ(p.x,p.z):null; if (hh>1.2 && !(rr.k>=0 && rr.d<rr.w/2+2.5) && !(fq && fq.e<1.2) && !(UF.on && ufFloor(p.x,p.z,undefined,2.5)!==null) && !(!window.OLD_UFENV && waysNear(p.x,p.z,2.4))){ put(C,3.2,hh+0.6,1.4,p.x,gy+hh/2-0.3,p.z,ry,0); lastPier=cum; } } }   /* 0.71.0: kein Pfeiler im Flusslauf */
         /* Widerlager an beiden Enden */
-        [B.a,B.b].forEach(k=>{ const p=P[k], o=P[k===B.a?Math.min(P.length-1,k+1):Math.max(0,k-1)], ry=Math.atan2(o.x-p.x,o.z-p.z), gy=Math.min(terrainH(p.x,p.z),p.y-1.2); put(C,5.0,p.y-0.25-gy+1.5,1.8,p.x,(p.y-0.25+gy-1.5)/2,p.z,ry,0); });
+        if (!via) [B.a,B.b].forEach(k=>{ const p=P[k]; if (UF.on && ufFloor(p.x,p.z,undefined,1.5)!==null) return; const o=P[k===B.a?Math.min(P.length-1,k+1):Math.max(0,k-1)], ry=Math.atan2(o.x-p.x,o.z-p.z), gy=Math.min(terrainH(p.x,p.z),p.y-1.2); put(C,5.0,p.y-0.25-gy+1.5,1.8,p.x,(p.y-0.25+gy-1.5)/2,p.z,ry,0); });
         /* an Straßen: Widerlager links und rechts der Fahrbahn */
         for (let k=B.a;k<=B.b;k++){ const p=P[k], rr=gnNear(p.x,p.z,15); if (!(rr.k>=0 && rr.d<1.5)) continue; const r=zgRoadAt(p.x,p.z); if (!r) break; const ryR=Math.atan2(r.tx,r.tz);
           [-1,1].forEach(sd=>{ const ox=-r.tz*sd*(r.w/2+1.6), oz=r.tx*sd*(r.w/2+1.6), hh=p.y-1.25-r.y+0.5; put(C,1.0,hh,6.0,p.x+ox,r.y-0.5+hh/2,p.z+oz,ryR,0); }); break; }
-        const gc=mergeGeo(C), mc=new THREE.Mesh(gc,con); mc.castShadow=true; mc.receiveShadow=true; g.add(mc); if (St.length){ const ms=new THREE.Mesh(mergeGeo(St),steel); ms.castShadow=true; g.add(ms); } }); }); },
+        const gc=mergeGeo(C), mc=new THREE.Mesh(gc,con); mc.castShadow=true; mc.receiveShadow=true; g.add(mc); if (St.length){ const ms=new THREE.Mesh(mergeGeo(St),steel); ms.castShadow=true; g.add(ms); } });
+      /* 0.73.0 Bahndamm, wo das Gleis an einer Brücke über das Gelände gehoben wurde: Grasböschung 1:1,6 */
+      if (!window.OLD_UFENV) for (let k=0;k<P.length-1;k++){ const p=P[k], q=P[k+1]; if (!(p.emb>0.5 && q.emb>0.5) || p.deck || q.deck) continue; const sec=i=>{ const a=P[i], b0=P[Math.max(0,i-1)], b1=P[Math.min(P.length-1,i+1)]; let tx=b1.x-b0.x, tz=b1.z-b0.z; const tl=Math.hypot(tx,tz)||1, nx=-tz/tl, nz=tx/tl, yt=a.y-0.45, r=[]; [-1,1].forEach(sd=>{ const h=Math.max(0.3,yt-terrainH(a.x+nx*sd*5,a.z+nz*sd*5)), w=3.0+1.6*h+0.6, x=a.x+nx*sd*w, z=a.z+nz*sd*w; r.push([a.x+nx*sd*3.0,yt,a.z+nz*sd*3.0],[x,Math.min(yt-0.3,terrainH(x,z)-0.35),z]); }); return r; };
+        const A=sec(k), Bq=sec(k+1); [[A[1],A[0],Bq[0],Bq[1]],[A[2],A[3],Bq[3],Bq[2]],[A[0],A[2],Bq[2],Bq[0]]].forEach(([a,b,c,d])=>{ DM.push(a[0],a[1],a[2],b[0],b[1],b[2],c[0],c[1],c[2], a[0],a[1],a[2],c[0],c[1],c[2],d[0],d[1],d[2]); }); } });
+    if (VV.v.length){ const ge=new THREE.BufferGeometry(); ge.setAttribute('position',new THREE.Float32BufferAttribute(VV.v,3)); ge.setAttribute('uv',new THREE.Float32BufferAttribute(VV.uv,2)); ge.computeVertexNormals(); let st=null; try{ st=photoTex('bruchstein',512); if (st){ st.wrapS=st.wrapT=THREE.RepeatWrapping; st.anisotropy=4; } }catch(e){}
+      const m=new THREE.Mesh(ge,new THREE.MeshLambertMaterial({map:st||null, color:st?0xd8d2c6:0x8a8478, side:THREE.DoubleSide})); m.name='viadukt'; m.castShadow=true; m.receiveShadow=true; g.add(m); }
+    if (DM.length){ const ge=new THREE.BufferGeometry(); ge.setAttribute('position',new THREE.Float32BufferAttribute(DM,3)); ge.computeVertexNormals(); const m=new THREE.Mesh(ge,new THREE.MeshLambertMaterial({color:0x74a052, side:THREE.DoubleSide})); m.name='bahndamm'; m.receiveShadow=true; g.add(m); } },
+  /* 0.73.0 Bogenviadukt aus Bruchstein für lange, hohe Bahnbrücken (Heiko 05.12.: „Zum Feierabendheim“, mehrere Bögen, einer über die Straße, daneben die Mandau).
+     Pfeiler etwa alle 13 m, nie auf Straße, Weg oder im Fluss (bis 5 m verschoben, sonst entfällt der Pfeiler und der Bogen wird weiter). Halbkreisbögen, bei wenig Höhe Segmentbögen. */
+  viadukt(l,B,o){ const P=l.P, cum=l.cum, s0=cum[B.a], s1=cum[B.b], L=s1-s0, tp=1.8, UVS=3.2, me=this.lines.indexOf(l);
+    const tw=f=>{ const t=this.twinAt(l,f.x,f.z,f.tx,f.tz); return t && t.br ? t : null; }, tm=tw(this.at(l,(s0+s1)/2)); if (tm && tm.li<me) return;   /* zweigleisig: ein gemeinsames Bauwerk, gebaut von der Linie mit der kleineren Nummer */
+    const ctr=s=>{ const f=this.at(l,s), t=tm?this.twinAt(l,f.x,f.z,f.tx,f.tz):null, d=t&&t.li===tm.li?t.lat:0; return {x:f.x-f.tz*d/2, z:f.z+f.tx*d/2, y:f.y, tx:f.tx, tz:f.tz, hw:2.35+Math.abs(d)/2}; };
+    const blocked=s=>{ for (const d of [-tp/2-0.4,0,tp/2+0.4]){ const f=ctr(s+d); for (const o2 of [-f.hw,0,f.hw]){ const x=f.x-f.tz*o2, z=f.z+f.tx*o2, rr=gnNear(x,z,20); if (rr.k>=0 && rr.d<rr.w/2+1.0) return true; if (waysNear(x,z,1.2)) return true; if (UF.on && ufFloor(x,z,undefined,0.6)!==null) return true; const fq=(GN.bed&&GN.bed.zf)?dlBedQ(x,z):null; if (fq && fq.e<0.8) return true; } } return false; };
+    const n=Math.max(2,Math.round(L/13)), piers=[s0]; for (let k=1;k<n;k++){ const sb=s0+L*k/n; let ok=null; for (const d of [0,1,-1,2,-2,3,-3,4,-4,5,-5]){ const s=sb+d; if (s-piers[piers.length-1]<6.5 || s1-s<6.5) continue; if (!blocked(s)){ ok=s; break; } } if (ok!==null) piers.push(ok); } piers.push(s1);
+    const quad=(a,b,c,d,ua,ub,uc,ud)=>{ o.v.push(a[0],a[1],a[2],b[0],b[1],b[2],c[0],c[1],c[2], a[0],a[1],a[2],c[0],c[1],c[2],d[0],d[1],d[2]); o.uv.push(ua[0],ua[1],ub[0],ub[1],uc[0],uc[1], ua[0],ua[1],uc[0],uc[1],ud[0],ud[1]); };
+    const gy=s=>{ const f=ctr(s); let h=terrainH(f.x,f.z); const fq=(GN.bed&&GN.bed.zf)?dlBedQ(f.x,f.z):null; if (fq && fq.e<1.5 && fq.t<1e3) h=Math.min(h,fq.t); return h; };
+    const spr=[]; l.via=(l.via||[]); const info={x:this.at(l,(s0+s1)/2).x, z:this.at(l,(s0+s1)/2).z, L:Math.round(L), zwei:!!tm, bays:[]}; l.via.push(info);
+    for (let b=0;b<piers.length-1;b++){ const A=ctr(piers[b]), Bp=ctr(piers[b+1]); let ux=Bp.x-A.x, uz=Bp.z-A.z; const len=Math.hypot(ux,uz)||1; ux/=len; uz/=len; const nx=-uz, nz=ux, c=len-tp, yA=A.y-0.35, yB=Bp.y-0.35, crown=Math.min(yA,yB)-1.15;
+      let f=Math.min(c/2, crown-(Math.max(gy(piers[b]),gy(piers[b+1]))+0.8)); f=Math.max(f,c*0.2); const spring=crown-f, semi=f>=c/2-1e-3, Rr=(c*c/4+f*f)/(2*f);
+      const cols=[[0,spring],[tp/2,spring]]; const NA=14; for (let k=1;k<NA;k++){ const u=c*k/NA; cols.push([tp/2+u, spring-(Rr-f)+Math.sqrt(Math.max(0,Rr*Rr-(u-c/2)*(u-c/2)))]); } cols.push([len-tp/2,spring],[len,spring]);
+      const top=u=>yA+(yB-yA)*u/len, HW=Math.max(A.hw,Bp.hw), pt=(u,y,sd)=>{ const h=A.hw+(Bp.hw-A.hw)*u/len; return [A.x+ux*u+nx*h*sd, y, A.z+uz*u+nz*h*sd]; }, S0=piers[b];
+      for (let k=0;k<cols.length-1;k++){ const [u0,b0]=cols[k], [u1,b1]=cols[k+1]; [-1,1].forEach(sd=>quad(pt(u0,top(u0)+1.25,sd),pt(u1,top(u1)+1.25,sd),pt(u1,b1,sd),pt(u0,b0,sd), [(S0+u0)/UVS,(top(u0)+1.25)/UVS],[(S0+u1)/UVS,(top(u1)+1.25)/UVS],[(S0+u1)/UVS,b1/UVS],[(S0+u0)/UVS,b0/UVS]));
+        if (k>=1 && k<cols.length-2){ const al0=k*0.9, al1=(k+1)*0.9; quad(pt(u0,b0,-1),pt(u1,b1,-1),pt(u1,b1,1),pt(u0,b0,1), [0,al0/UVS*3],[0,al1/UVS*3],[2*HW/UVS,al1/UVS*3],[2*HW/UVS,al0/UVS*3]); } }
+      spr.push(spring); info.bays.push({w:+c.toFixed(1), lichte:+(crown-Math.min(gy(piers[b]+len/2),terrainH(A.x+ux*len/2,A.z+uz*len/2))).toFixed(1), x:Math.round(A.x+ux*len/2), z:Math.round(A.z+uz*len/2)}); }
+    /* Pfeiler */
+    piers.forEach((s,k)=>{ const f=ctr(s), HW=f.hw, ux=f.tx, uz=f.tz, nx=-uz, nz=ux, top=Math.max(k>0?spr[k-1]:-1e9, k<spr.length?spr[k]:-1e9)+0.02, bot=Math.min(gy(s),terrainH(f.x+nx*(HW+0.3),f.z+nz*(HW+0.3)),terrainH(f.x-nx*(HW+0.3),f.z-nz*(HW+0.3)))-2.5, hw=HW+0.18, ht=tp/2+0.06;
+      const c=(a,b,y)=>[f.x+ux*a*ht+nx*b*hw, y, f.z+uz*a*ht+nz*b*hw]; [[-1,-1,1,-1],[1,-1,1,1],[1,1,-1,1],[-1,1,-1,-1]].forEach(([a0,b0,a1,b1],q)=>{ const w=(q%2?2*hw:2*ht)/UVS; quad(c(a0,b0,top),c(a1,b1,top),c(a1,b1,bot),c(a0,b0,bot), [0,top/UVS],[w,top/UVS],[w,bot/UVS],[0,bot/UVS]); });
+      quad(c(-1,-1,top),c(1,-1,top),c(1,1,top),c(-1,1,top),[0,0],[0.5,0],[0.5,1],[0,1]); });
+    info.pfeiler=piers.length; },
   build(){ const g=new THREE.Group(); g.name='zsb'; this.grp=g; this.chunks=[]; if (!this.init()) return g; this.heights();
     const mB=new THREE.MeshLambertMaterial({color:0x8d8578}), mR=new THREE.MeshLambertMaterial({color:0x5b4a3e}), mS=new THREE.MeshLambertMaterial({color:0x4a3a2c});
     const sg=new THREE.BoxGeometry(1.5,0.12,0.22), CH=180, sgS=new THREE.BoxGeometry(2.6,0.16,0.26), mSS=new THREE.MeshLambertMaterial({color:0x8e8b84}), mRS=new THREE.MeshLambertMaterial({color:0x5e544c}), mBS=new THREE.MeshLambertMaterial({color:0x8a8379});
@@ -11896,7 +12064,7 @@ function worldStats(def){
 }
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.72.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.73.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();
