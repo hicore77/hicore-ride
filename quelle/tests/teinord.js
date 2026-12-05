@@ -1,0 +1,37 @@
+// 0.69.0: Einordnen auf mehrspurigen Einbahnstraßen. Fährt (ohne Zeichnen) auf Kreuzungen des Zittauer Rings zu und misst die Spur des Fahrers:
+// links abbiegen -> linke Spur, Gabelung -> passender Ast, rechts/geradeaus -> rechts; nach dem Abbiegen schnell auf der rechten Seite der neuen Straße.
+// Dazu Netzautos: aus welcher Spur biegen sie ab. PRE='window.OLD_EINORD=1' = alt.
+const {chromium}=require('playwright');
+(async()=>{ const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']});
+ const ctx=await b.newContext({viewport:{width:640,height:360}}); await require("./serve")(ctx); const p=await ctx.newPage(); p.on('pageerror',e=>console.log('PE',e.message));
+ if (process.env.PRE) await p.addInitScript(process.env.PRE);
+ await p.goto('http://127.0.0.1:8765/index.html?gl=1'); await p.waitForFunction(()=>window.glbRiderReady,null,{timeout:800000});
+ await p.evaluate(()=>{ selWorld='zittau'; buildWorld(WORLDS.find(w=>w.id==='zittau')); builtWorld='zittau'; $('bSim').click(); });
+ await p.waitForFunction(()=>S.running,null,{timeout:300000}).catch(()=>{});
+ if (process.env.CARS || process.env.ON) await p.waitForFunction(()=>{ try{ TRAFFIC.nvReset(); TRAFFIC.reset(); TRAFFIC.prebuild(true); return TRAFFIC.pool.length===21 && TRAFFIC.pool.every(q=>q._mk); }catch(e){ return false; } },null,{timeout:300000,polling:2000}).catch(()=>console.log('modelle fehlen'));
+ const r=await p.evaluate(([CARS,ON])=>{ const cam=()=>{ placeRider(me,S.dist,TRAFFIC.rLane,false); const mp=me.g.position, h=headingAt(S.dist); camera.position.set(mp.x-Math.sin(h)*6, mp.y+2.5, mp.z-Math.cos(h)*6); camera.lookAt(mp.x, mp.y+1, mp.z); camera.updateMatrixWorld(); }; window.requestAnimationFrame=()=>0; const D=GN.rg, A=gAdj(D), out={cases:[], cars:null};
+   const two=E=>TRAFFIC.lnTwo(E), endN=E=>E.ow>0?E.b:E.a, startN=E=>E.ow>0?E.a:E.b, dirOf=(e,from)=>D.edges[e].a===from?0:1;
+   const mkRoute=(arr,ex)=>{ const path=[]; let k=arr, len=0; const back=[]; for (let g=0;g<12 && len<170;g++){ const E=D.edges[k], sn=startN(E); const pv=(A[sn]||[]).find(e=>e!==k && two(D.edges[e]) && endN(D.edges[e])===sn && !back.includes(e)); if (pv==null) break; back.unshift(pv); len+=D.edges[pv].len; k=pv; }
+     back.forEach(e=>path.push({e, dir:dirOf(e,startN(D.edges[e]))})); path.push({e:arr, dir:dirOf(arr,startN(D.edges[arr]))});
+     let node=endN(D.edges[arr]), e=ex, prev=arr; for (let g=0;g<5;g++){ path.push({e, dir:dirOf(e,node)}); const far=D.edges[e].a===node?D.edges[e].b:D.edges[e].a; const nx=(A[far]||[]).filter(q=>q!==e && (!D.canGo||D.canGo(q,far)) && D.edges[q].kind==='r').sort((x,y)=>Math.abs(gTurnInfo(e,far,x).a)-Math.abs(gTurnInfo(e,far,y).a))[0]; if (nx==null) break; prev=e; node=far; e=nx; }
+     return gRoute(path,'t'+arr+'_'+ex); };
+   const run=(arr,ex,name,usePick,alt)=>{ const R=mkRoute(arr, usePick?alt:ex); NET.main=R; NET.rc={'':R}; NET.revMain=null; NET.appl.clear(); NET.pend=null; NET.pick=null; NET.hyp=null; setRoute(R); TRAFFIC.nvReset(); TRAFFIC.on=!!ON; if (ON){ TRAFFIC.reset(); TRAFFIC.prebuild(true); }
+     const node=endN(D.edges[arr]), nd=D.nodes[node], ia=R.ents.findIndex(x=>x.e===arr); let rd=R.ents[ia].r1; S.dist=Math.max(1, rd-150); S.dir=1; S.running=true; meP.v=7; S.speed=7; TRAFFIC.rLane=TRAFFIC.rLaneT=-3; TRAFFIC._mpL=null; TRAFFIC._ln=null; TRAFFIC._lnT=0; TRAFFIC._lnW=0; TRAFFIC._lnGo=0; TRAFFIC._lnF=0;
+     const o={name, arr, ex, kind:TRAFFIC.lnKind(arr,node,ex), W:roadWAt(S.dist), tr:[], maxL:-9, after:null, look:0}; let picked=false, passed=null, t=0;
+     for (let i=0;i<900;i++){ const dt=1/30; t+=dt; meP.v=7; S.speed=7; S.dist+=7*dt; try{ gNetStep(); }catch(e){ o.err=String(e); }
+       if (usePick && !picked && NET.pend && NET.pend.node===node){ NET.pick=ex; picked=true; o.pickAh=Math.round(NET.pend.ah); }
+       cam(); TRAFFIC.step(dt,true); if (TRAFFIC._lnLook>0) o.look=1; if (ON) for (const c of TRAFFIC.nv.cars){ const q=c.o.position, d=Math.hypot(q.x-me.g.position.x,q.z-me.g.position.z); o.minCar=Math.min(o.minCar==null?99:o.minCar, +d.toFixed(1)); }
+       const q=posAt(S.dist), dn=Math.hypot(q.x-nd.x,q.z-nd.z); if (passed==null){ const en=NET.cur.ents.find(x=>x.n1===node && x.r1>S.dist-30); const ah=en?en.r1-S.dist:-1; if (i%15===0) o.tr.push([Math.round(ah), +TRAFFIC.rLane.toFixed(2)]); if (ah>4) o.maxL=Math.max(o.maxL,TRAFFIC.rLane); if (ah<=0){ passed=0; o.atNode=+TRAFFIC.rLane.toFixed(2); } }
+       else { passed+=7*dt; if (!o.a5 && passed>=5) o.a5=+TRAFFIC.rLane.toFixed(2); if (!o.a12 && passed>=12){ o.a12=+TRAFFIC.rLane.toFixed(2); o.Wn=+roadWAt(S.dist).toFixed(1); o.onEx=(gEdgeAt(S.dist)||{}).k===ex; } if (passed>30){ o.a30=+TRAFFIC.rLane.toFixed(2); break; } } }
+     o.maxL=+o.maxL.toFixed(2); out.cases.push(o); };
+   const C=[[327,709,'Theaterring links in Klosterstraße (Route)'],[327,317,'Theaterring geradeaus an Klosterstraße vorbei'],[271,133,'Theaterring rechts in Goethestraße'],[383,264,'Gabelung Töpferberg: linker Ast Töpferberg'],[383,193,'Gabelung Töpferberg: rechter Ast Dresdner Straße'],[707,75,'Gabelung K.-L.-Ring links'],[707,361,'Gabelung K.-L.-Ring rechts Hammerschmiedtstraße'],[126,225,'K.-L.-Ring (3 Spuren) links in Ludwigstraße'],[1917,1918,'Dresdner Straße geradeaus (Zufahrt links)']];
+   if (!CARS){ for (const c of C) try{ run(c[0],c[1],c[2]); }catch(e){ out.cases.push({name:c[2], err:String(e&&e.stack||e).slice(0,300)}); }
+     try{ run(327,709,'Theaterring: unterwegs Links gewählt (Pfeil), Strecke ging geradeaus',true,317); }catch(e){ out.cases.push({name:'pick', err:String(e&&e.stack||e).slice(0,300)}); } }
+   else { /* Netzautos: 150 s Verkehr rund um den Ring, Fahrer steht am Theaterring */
+     const R=mkRoute(327,317); NET.main=R; NET.rc={'':R}; setRoute(R); S.dist=R.ents[0].r1; meP.v=0; S.speed=0; TRAFFIC.on=true; TRAFFIC.nvReset(); TRAFFIC.reset(); TRAFFIC.prebuild(true); const st={L:[0,0], R:[0,0], n:0, chg:0, ms:0, col:0, carsSum:0}; const last=new Map();
+     for (let i=0;i<4500;i++){ cam(); const t0=performance.now(); TRAFFIC.step(1/30,true); st.ms+=performance.now()-t0; st.carsSum+=TRAFFIC.nv.cars.length; for (const c of TRAFFIC.nv.cars) for (const d2 of TRAFFIC.nv.cars){ if (d2!==c && Math.hypot(c.o.position.x-d2.o.position.x,c.o.position.z-d2.o.position.z)<2.2) st.col+=0.5; } for (const c of TRAFFIC.nv.cars){ const sg=TRAFFIC.nvSegAt(c.B,c.s), pv=last.get(c); if (pv && pv.sg!==sg && TRAFFIC.lnTwo(pv.sg.E) && TRAFFIC.nvDeg(sg.from)>=3){ const k=TRAFFIC.lnKind(pv.sg.k, sg.from, sg.k); if (k>0) st.L[pv.lane?1:0]++; else if (k<0) st.R[pv.lane?1:0]++; st.n++; } if (pv && pv.lane!==c.lane && pv.sg===sg) st.chg++; last.set(c,{sg, lane:c.lane}); } }
+     st.ms=+(st.ms/4500).toFixed(3); st.cars=TRAFFIC.nv.cars.length; st.err=TRAFFIC._nveMsg||null; out.cars=st; }
+   return out; }, [!!process.env.CARS, !!process.env.ON]);
+ if (r.cars) console.log('Autos: Linksabbieger aus [rechter, linker] Spur', JSON.stringify(r.cars.L), ' Rechtsabbieger', JSON.stringify(r.cars.R), JSON.stringify(r.cars));
+ for (const o of r.cases){ console.log('\n'+o.name, o.err?('FEHLER '+o.err):''); console.log('  Art', o.kind, 'Breite', o.W, 'max. Spur vor Kreuzung', o.maxL, 'am Knoten', o.atNode, '5 m danach', o.a5, '12 m', o.a12, '(neue Breite', o.Wn, 'auf Ziel', o.onEx, ') 30 m', o.a30, 'Blick', o.look, 'nächstes Auto', o.minCar, o.pickAh!=null?'gewählt bei '+o.pickAh+' m':''); console.log('  Verlauf [m bis Kreuzung, Spur]', JSON.stringify(o.tr)); }
+ await b.close(); })();
