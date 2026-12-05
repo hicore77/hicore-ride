@@ -6253,13 +6253,13 @@ function buildWorld(def){ try{ BLITZ.on=false; AMP.n=0; AMP.lamps=null; AMP.keys
     // Wolken: weiche Billboards, je weiter weg desto blasser und dunstiger (bewegen sich mit der Kamera wie der Himmel)
     const puffs=[puffTexture(),puffTexture(),puffTexture(),puffTexture()];
     cloudLayer=new THREE.Group(); const hz=new THREE.Color(def.fog);
-    const CU={}; ['L','R','F','B'].forEach(l=>{ CU[l]=[0,1,2].map(k=>cumulusTexture(k+1+l.charCodeAt(0),l)); }); const sa=Math.atan2(SUN_DIR.z,SUN_DIR.x);
+    const CU={}; const CLM=!window.OLD_CLDMOVE;   /* 0.70.0 Wolken ziehen (CLD): je Form dieselbe Wolke in allen vier Lichtrichtungen, damit sie beim Weiterziehen weich umblenden kann */ ['L','R','F','B'].forEach(l=>{ CU[l]=[0,1,2].map(k=>cumulusTexture(CLM?k+71:k+1+l.charCodeAt(0),l)); }); const sa=Math.atan2(SUN_DIR.z,SUN_DIR.x);
     const DLS=def.id==='dolo'&&!window.OLD_DLSKY;   /* 0.25.6 Dolomiten: Wolken weit weg und hoch über den Gipfeln (vorher hingen sie als Watte vor den Hängen), kein Dunstring in 2,6 km */
     /* 0.25.7 Dolomiten: echter Himmel als Foto (Poly Haven sunflowers_puresky, CC0) statt gemalter Wolken; alt: OLD_DLSKY2 */
     let DLS2=null; if (DLS && !window.OLD_DLSKY2 && !MINI){ try{ const im=photo('dolosky'); if (im){ const cw=LITE?2048:4096, c=document.createElement('canvas'); c.width=cw; c.height=cw/4; const g=c.getContext('2d'); g.drawImage(im,0,0,cw,cw/4);
         const gr=g.createLinearGradient(0,cw/4*0.8,0,cw/4), fc=new THREE.Color(0xb4cbe6); gr.addColorStop(0,'rgba(180,203,230,0)'); gr.addColorStop(0.7,'rgba(180,203,230,0.7)'); gr.addColorStop(1,'rgba(180,203,230,0.92)'); g.fillStyle=gr; g.fillRect(0,cw/4*0.8,cw,cw/4*0.2);
         DLS2=new THREE.CanvasTexture(c); DLS2.colorSpace=THREE.SRGBColorSpace; DLS2.wrapS=THREE.RepeatWrapping; DLS2.wrapT=THREE.ClampToEdgeWrapping; DLS2.anisotropy=4; DLS2.needsUpdate=true; } }catch(e){ console.warn('himmel',e); DLS2=null; } }
-    for (let c=0;c<(DLS2?0:DLS?(LITE?9:22):LITE?18:64);c++){ const a=rand()*Math.PI*2, rr=DLS?7000+rand()*15000:600+rand()*1900, cx=Math.cos(a)*rr, cz=Math.sin(a)*rr, cy=DLS?2500+rand()*900:330+rand()*240, big=DLS?1300+rand()*1700:150+rand()*170;
+    for (let c=0;c<(DLS2?0:DLS?(LITE?9:22):LITE?18:64);c++){ if (CLM){ for (let q=0;q<8;q++) rand(); continue; }   /* gleiche Zufallsfolge wie bisher, die Welt dahinter bleibt unverändert */ const a=rand()*Math.PI*2, rr=DLS?7000+rand()*15000:600+rand()*1900, cx=Math.cos(a)*rr, cz=Math.sin(a)*rr, cy=DLS?2500+rand()*900:330+rand()*240, big=DLS?1300+rand()*1700:150+rand()*170;
       const far=DLS?clamp((rr-7000)/15000,0,1):clamp((rr-600)/1900,0,1); const op=0.97-far*0.45; const col=new THREE.Color(0xffffff).lerp(hz,far*0.5);
       let d=a-sa; d=Math.atan2(Math.sin(d),Math.cos(d)); const lt=Math.abs(d)<0.6?'B':Math.abs(d)>2.4?'F':(Math.sin(sa-a)>0?'R':'L');
       for (let j=0;j<2;j++){ const sm=new THREE.SpriteMaterial({map:CU[lt][(c+j)%3], color:col, transparent:true, opacity:op*(j?0.85:1), depthWrite:false, fog:false});
@@ -6269,7 +6269,7 @@ function buildWorld(def){ try{ BLITZ.on=false; AMP.n=0; AMP.lamps=null; AMP.keys
       gr.addColorStop(0,'rgba(255,255,255,0)'); gr.addColorStop(0.55,fc+'88'); gr.addColorStop(0.8,fc+'ee'); gr.addColorStop(1,fc+'00'); hg.fillStyle=gr; hg.fillRect(0,0,4,128);
       const haze=new THREE.Mesh(new THREE.CylinderGeometry(2600,2600,500,48,1,true), new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(hc), transparent:true, side:THREE.BackSide, depthWrite:false, fog:false}));
       haze.position.y=120; cloudLayer.add(haze); }
-    worldGroup.add(cloudLayer);
+    worldGroup.add(cloudLayer); CLD.on=false; if (CLM){ try{ CLD.build(CU,DLS,DLS2,hz); }catch(e){ console.warn('wolken',e); CLD.on=false; } }
     // Himmelskuppel mit Farbverlauf
     const skyG=new THREE.SphereGeometry(2800,DLS2?48:24,DLS2?24:12); const sc0=new THREE.Color(def.sky), top=sc0.clone().multiplyScalar(0.72), hor=new THREE.Color(def.fog); const cols=[];
     const sp=skyG.attributes.position; for (let i=0;i<sp.count;i++){ const t=clamp(sp.getY(i)/2800,0,1); const c=hor.clone().lerp(sc0,Math.min(1,t*3)).lerp(top,Math.max(0,t-0.3)); cols.push(c.r,c.g,c.b); }
@@ -7327,6 +7327,57 @@ function attachGLB(r, done){ if (!THREE.GLTFLoader || !(window.RIDER_GLB_B64 || 
 function freeGLB(r){ if (!r || !r.glb) return; const keep=new Set(Object.values(JERSEY_TEX)); r.glb.holder.traverse(o=>{ if (o.geometry) o.geometry.dispose(); const m=o.material; if (m) (Array.isArray(m)?m:[m]).forEach(mm=>{ ['map','normalMap','roughnessMap','metalnessMap'].forEach(k=>{ if (mm[k] && !keep.has(mm[k])) mm[k].dispose(); }); if (mm.userData.map0 && !keep.has(mm.userData.map0)) mm.userData.map0.dispose(); mm.dispose(); }); }); }
 // ---------- Tageszeit und Wetter: Sonne, Himmel, Nebel, Wolken, Regen, Gewitter, Sterne, Fahrradlicht ----------
 const _ls=(k,d)=>{ try{ const v=localStorage.getItem('hicoreRide.'+k); return v===null?d:JSON.parse(v); }catch(e){ return d; } };
+/* 0.70.0 (Hicore): Wolken ziehen mit dem Wind über den Himmel, neue Formationen kommen nach (mal dichtere Felder, mal Lücken), einzelne Wolken lösen sich auf und bilden sich neu,
+   und ab und zu schiebt sich eine vor die Sonne (ATMO.update dimmt dann Sonne und Schatten). Kosten: gleiche Sprites wie bisher, je Bild nur ein paar Rechnungen je Wolke. Alt: OLD_CLDMOVE.
+   Jede Wolke läuft auf einer Geraden in Windrichtung durch eine Scheibe um die Kamera (u längs, v quer) und beginnt am Rand neu. Ob sie sichtbar ist, entscheidet die Bewölkung zum Zeitpunkt
+   ihres Starts (cov): so wandern Wolkenfelder und Lücken mit dem Wind. Sprites behalten ihre Textur für immer (kein Texturwechsel zur Laufzeit); ändert sich die Lichtrichtung, blendet ein
+   Sprite derselben Form mit anderer Beleuchtung über. Dolomiten: Wolken aus dem Himmelsfoto ausgeschnitten (cut), damit sie zum Foto passen. Test: window.CLD_SPD (Zeitraffer), CLD_OCC (0..1 fest). */
+const CLD={ on:false, L:[], spare:{}, t:0, occ:0, R:2500, spd:12, wx:0.9104, wz:0.4138, cN:new THREE.Color(1,1,1), cF:new THREE.Color(1,1,1), p1:0, p2:0, ci:0, nl:4, ns:3, dolo:false, vis:0,
+  ly(y){ return !this.on?0:this.dolo?y-300:Math.max(0,y-80); },   /* Wolken bleiben über der Kamera, auch auf Lausche und Hochwald */
+  cov(t){ const W=ATMO.W(), m=W.cov!=null?W.cov:(W.gray||0)>0.5?0.96:0.56, a=m>0.85?0.05:Math.min(0.36,m*0.7); return m+a*(0.62*Math.sin(t/97+this.p1)+0.38*Math.sin(t/41+this.p2)); },
+  lt(x,z){ if (this.nl<2) return 0; const sa=Math.atan2(SUN_DIR.z,SUN_DIR.x), a=Math.atan2(z,x); let d=a-sa; d=Math.atan2(Math.sin(d),Math.cos(d)); return Math.abs(d)<0.6?3:Math.abs(d)>2.4?2:(Math.sin(sa-a)>0?1:0); },
+  mk(k,l){ const key=k*4+l, q=this.spare[key]; if (q&&q.length) return q.pop(); const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:this.tex[k][l], color:0xffffff, transparent:true, opacity:0, depthWrite:false, fog:false, toneMapped:!this.foto})); sp.userData.key=key; sp.visible=false; cloudLayer.add(sp); return sp; },
+  free(sp){ sp.visible=false; (this.spare[sp.userData.key]||(this.spare[sp.userData.key]=[])).push(sp); },
+  build(CU,DLS,DLS2,hz){ this.on=false; this.L=[]; this.spare={}; this.dolo=!!DLS; this.R=DLS?(MINI?8500:14000):2500; this.spd=DLS?55:12; this.y0=DLS?2300:330; this.yr=DLS?900:240; this.b0=DLS?1300:150; this.br=DLS?1700:170;
+    this.t=(Date.now()/1000)%4000; this.p1=Math.random()*6.283; this.p2=Math.random()*6.283; this.occ=0; this.hz=hz.clone(); this.ci=0;
+    let cut=null; if (DLS2){ try{ cut=this.cut(); }catch(e){ console.warn('wolkenfoto',e); cut=null; } }
+    this.foto=!!cut; this.tex=cut?cut.map(c=>[c]):[0,1,2].map(k=>['L','R','F','B'].map(l=>CU[l][k])); this.asp=cut?cut.map(c=>c.userData.asp):null; this.nl=cut?1:4; this.ns=this.tex.length;
+    const n=DLS2?(LITE?10:18):DLS?(LITE?9:22):LITE?18:64;   /* Dolomiten: das Foto bringt schon Wolken mit, davor ziehen nur wenige */
+    for (let i=0;i<n;i++){ const c={sl:[{k:i%this.ns},{k:(i+1+(i/this.ns|0))%this.ns}], thr:(((i*5)%n)+0.5)/n, ph:Math.random()*6.283}; this.spawn(c,true); this.L.push(c); }
+    this.on=true; try{ this.tint(); }catch(e){} },
+  spawn(c,init){ const R=this.R, r=Math.random; c.v=(r()*2-1)*R*0.97; c.ch=Math.sqrt(R*R-c.v*c.v); c.u=init?(r()*2-1)*c.ch:-c.ch; c.tb=this.t-(c.u+c.ch)/this.spd; c.y=this.y0+r()*this.yr;
+    const big=this.b0+r()*this.br; c.w=[big*(0.85+r()*0.3), big*0.65*(0.85+r()*0.3)]; c.o=[(r()-0.5)*big*1.1, -big*0.08, (r()-0.5)*big*0.5];
+    const l=this.lt(c.u*this.wx-c.v*this.wz, c.u*this.wz+c.v*this.wx);
+    for (const s of c.sl){ if (s.nx){ this.free(s.nx); s.nx=null; } if (!s.sp || s.l!==l){ if (s.sp) this.free(s.sp); s.sp=this.mk(s.k,l); s.l=l; } } },
+  tint(){ if (!this.on) return; const W=ATMO.W(), T=ATMO.T(), w=new THREE.Color(1,1,1); this.cN.copy(ATMO.tint(w,T.sky)).multiplyScalar(W.cl); this.cF.copy(ATMO.tint(w.clone().lerp(this.hz,0.5),T.sky)).multiplyScalar(W.cl); },
+  put(sp,x,y,z,w,asp,a,far){ if (a<0.012){ sp.visible=false; return; } sp.visible=true; sp.position.set(x,y,z); sp.scale.set(w*1.12*asp,w*1.12,1); const m=sp.material; m.opacity=a; m.color.copy(this.cN).lerp(this.cF,far); },
+  step(dt){ if (!this.on||!cloudLayer||!camera) return; dt*=(window.CLD_SPD||1); this.t+=dt; const wf=ATMO.wx==='echt'?(RWX.windF||1):1;
+    const du=this.spd*wf*dt, R=this.R, t=this.t, cy=camera.position.y-cloudLayer.position.y, sx=SUN_DIR.x, sy=SUN_DIR.y, sz=SUN_DIR.z, L=this.L; let clear=1, nv=0;
+    const ck=L[this.ci=(this.ci+1)%L.length];
+    for (const c of L){ c.u+=du; if (c.u>c.ch) this.spawn(c,false);
+      const x=c.u*this.wx-c.v*this.wz, z=c.u*this.wz+c.v*this.wx, d=Math.hypot(x,z), far=clamp((d-0.28*R)/(0.72*R),0,1);
+      let e=clamp((R-d)/(0.14*R),0,1); e=e*e*(3-2*e); let lf=clamp((this.cov(c.tb)+0.12*Math.sin(t/53+c.ph)-c.thr+0.1)/0.2,0,1); lf=lf*lf*(3-2*lf);
+      const vis=e*lf, a=(0.97-far*0.45)*vis, br=1+0.07*Math.sin(t*0.05+c.ph*3); if (vis>0.5) nv++;
+      if (c===ck && this.nl>1 && vis>0){ const l=this.lt(x,z); for (const s of c.sl) if (!s.nx && s.l!==l){ s.nx=this.mk(s.k,l); s.nl=l; s.kf=0; } }
+      for (let j=0;j<2;j++){ const s=c.sl[j], w=c.w[j]*(j?2-br:br), asp=this.asp?this.asp[s.k]:1.34, aj=a*(j?0.85:1);
+        const px=j?x+c.o[0]*(1+0.25*Math.sin(t*0.031+c.ph)):x, py=j?c.y+c.o[1]:c.y, pz=j?z+c.o[2]*(1+0.25*Math.cos(t*0.027+c.ph)):z;
+        let k1=1; if (s.nx){ s.kf+=dt/6; if (s.kf>=1){ this.free(s.sp); s.sp=s.nx; s.l=s.nl; s.nx=null; } else { k1=Math.min(1,2-2*s.kf); this.put(s.nx,px,py,pz,w,asp,aj*Math.min(1,2*s.kf),far); } }
+        this.put(s.sp,px,py,pz,w,asp,aj*k1,far);
+        if (vis>0.02 && sy>0.02){ const dy=py-cy, dd=Math.sqrt(px*px+dy*dy+pz*pz), cs=(px*sx+dy*sy+pz*sz)/dd;   /* steht die Wolke von der Kamera aus vor der Sonne? */
+          if (cs>0.5){ const ang=Math.acos(Math.min(1,cs)), rho=Math.atan(0.45*w/dd); let o=clamp((rho*1.15-ang)/(rho*0.65),0,1); o=o*o*(3-2*o); clear*=1-0.92*vis*(j?0.85:1)*o; } } } }
+    this.vis=nv; this.occ+=((1-clear)-this.occ)*Math.min(1,dt/1.1); },
+  /* Dolomiten: fünf einzelne Wolken aus dem Himmelsfoto freistellen (Himmelsblau über die Sättigung erkannt, weicher runder Rand, Blau aus dem Saum herausgerechnet) */
+  cut(){ const im=photo('dolosky'); if (!im) return null; const iw=im.naturalWidth||im.width, ih=im.naturalHeight||im.height; if (!iw) return null; const fx=iw/4096, fy=ih/1024, W=192, H=144, n=W*H, out=[];
+    for (const [x0,y0,x1,y1] of [[850,470,1190,740],[1190,715,1420,875],[480,545,680,725],[3640,655,3850,790],[3420,715,3770,870]]){ const c=document.createElement('canvas'); c.width=W; c.height=H; const g=c.getContext('2d',{willReadFrequently:true});
+      g.drawImage(im,x0*fx,y0*fy,(x1-x0)*fx,(y1-y0)*fy,0,0,W,H); const id=g.getImageData(0,0,W,H), p=id.data, sat=new Float32Array(n);
+      for (let i=0;i<n;i++){ const b=p[i*4+2]; sat[i]=(b-p[i*4])/Math.max(b,1); }
+      const s1=Float32Array.from(sat).sort()[Math.floor(n*0.9)]; if (!(s1>0.1)) continue; let sr=0, sg=0, sb=0, sn=0; for (let i=0;i<n;i++) if (sat[i]>=s1){ sr+=p[i*4]; sg+=p[i*4+1]; sb+=p[i*4+2]; sn++; } sr/=sn; sg/=sn; sb/=sn;
+      const mr=[0,0,0]; { let m=0; for (let i=0;i<n;i++) if (sat[i]<0.4*s1){ mr[0]+=p[i*4]; mr[1]+=p[i*4+1]; mr[2]+=p[i*4+2]; m++; } for (let k=0;k<3;k++) mr[k]=m?mr[k]/m:235; }
+      let al=new Float32Array(n); for (let y=0;y<H;y++) for (let x=0;x<W;x++){ const i=y*W+x; let a=clamp((0.72*s1-sat[i])/(0.34*s1),0,1); a=a*a*(3-2*a); let m=clamp((1-Math.hypot((x-(W-1)/2)/(W/2),(y-(H-1)/2)/(H/2)))/0.28,0,1); m=m*m*(3-2*m); al[i]=a*m; }
+      for (let q=0;q<2;q++){ const b=new Float32Array(n); for (let y=0;y<H;y++) for (let x=0;x<W;x++){ let s=0; for (let yy=-1;yy<=1;yy++) for (let xx=-1;xx<=1;xx++) s+=al[clamp(y+yy,0,H-1)*W+clamp(x+xx,0,W-1)]; b[y*W+x]=s/9; } al=b; }
+      for (let i=0;i<n;i++){ const a=al[i], q=Math.max(a,0.4), f=clamp((a-0.15)/0.45,0,1); for (let k=0;k<3;k++){ const v=clamp((p[i*4+k]-(1-a)*(k?k>1?sb:sg:sr))/q,0,255); p[i*4+k]=mr[k]+(v-mr[k])*f; }   /* dünner Saum: Wolkenmittel statt verrauschter Restfarbe */ p[i*4+3]=Math.round(a*255); }
+      g.putImageData(id,0,0); const tx=new THREE.CanvasTexture(c); tx.colorSpace=THREE.SRGBColorSpace; tx.userData.asp=(x1-x0)/(y1-y0)*Math.cos((1-(y0+y1)/2/1024)*Math.PI/2); out.push(tx); }
+    return out.length>=3?out:null; } };
 const ATMO={ tod:_ls('tod','nachm'), wx:_ls('wx','sonne'), sn:_ls('snow','keine'), snRd:_ls('snowRd','geraeumt'), snowAmt:0, base:null, rain:null, stars:null, lamp:null, flashT:0, nextBolt:15, hi:0.75, ex:1.05, rainAmt:0,
   TOD:{ morgen:{el:11,az:-0.7,sc:0xffcf9e,si:0.85,hc:0xcfdcf5,hg:0x5c6a3a,hi:0.82,sky:[1.0,0.9,0.83],fog:[1.0,0.9,0.85],ex:1.0,ss:900},
         mittag:{el:58,az:0.3,sc:0xfff6e6,si:1.1,hc:0xe2f2ff,hg:0x5c7a3a,hi:1.05,sky:[0.95,1.0,1.05],fog:[0.97,1.0,1.03],ex:1.04,ss:700},
@@ -7353,7 +7404,7 @@ const ATMO={ tod:_ls('tod','nachm'), wx:_ls('wx','sonne'), sn:_ls('snow','keine'
     if (W.gray){ const b=(T.sky[0]+T.sky[1]+T.sky[2])/3, l=(c0.r+c0.g+c0.b)/3; c.lerp(new THREE.Color(W.g[0]*b*l*1.6,W.g[1]*b*l*1.6,W.g[2]*b*l*1.6), W.gray); } return c; },
   apply(){ const T=this.T(), W=this.W();
     if (T.dir) SUN_DIR.copy(T.dir); else { const el=T.el*Math.PI/180, az=AZ0+T.az; SUN_DIR.set(Math.cos(el)*Math.cos(az), Math.sin(el), Math.cos(el)*Math.sin(az)); }
-    sun.color.set(T.sc).convertSRGBToLinear(); sun.intensity=T.si*W.si;
+    sun.color.set(T.sc).convertSRGBToLinear(); sun.intensity=this.sunI=T.si*W.si; try{ CLD.tint(); }catch(e){}
     hemi.color.set(T.hc).convertSRGBToLinear(); hemi.groundColor.set(T.hg).convertSRGBToLinear(); this.hi=(PBR.std?0.45:0.75)*T.hi*W.hi*(this.night()&&LITE?1.3:1); hemi.intensity=this.hi;
     this.ex=T.ex; renderer.toneMappingExposure=this.ex;
     if (skyDome && skyDome.userData.su!=null) skyDome.rotation.y=skyDome.userData.su-Math.atan2(SUN_DIR.z,SUN_DIR.x);   /* 0.25.7 Fotohimmel: helle Stelle in Sonnenrichtung drehen */
@@ -7432,6 +7483,9 @@ const ATMO={ tod:_ls('tod','nachm'), wx:_ls('wx','sonne'), sn:_ls('snow','keine'
     if (this.rain && this.rain.visible){ this.rain.position.copy(camera.position); const a=this.rain.geometry.attributes.position, p=a.array, sp=(16+6*this.rainAmt)*dt, sx=0.06*16*dt;
       const n=Math.round(this.rainN*Math.min(1,0.55+0.45*this.rainAmt)); for (let i=0;i<n;i++){ const o=i*6; p[o+1]-=sp; p[o+4]-=sp; p[o]+=sx; p[o+3]+=sx; if (p[o+1]<-6){ const x=(Math.random()-0.5)*44, z=(Math.random()-0.5)*44, y=18+Math.random()*4; p.set([x,y,z,x+0.06,y+0.75,z+0.03],o); } }
       a.needsUpdate=true; this.rain.geometry.setDrawRange(0,n*2); }
+    /* 0.70.0 Wolken ziehen: schiebt sich eine vor die Sonne, wird das Sonnenlicht schwächer (Schatten verblassen), der Sonnenhof dunkler; Regen schwillt an und ab */
+    if (CLD.on){ try{ CLD.step(dt); const o=window.CLD_OCC!=null?+window.CLD_OCC:CLD.occ; const og=o*(1-0.55*(W.gray||0)); sun.intensity=(this.sunI||0)*(1-0.85*og); if (!(this.flashT>0)) hemi.intensity=this.hi*(1-0.2*og); if (SUN_SPR) SUN_SPR.material.opacity=1-0.85*o;
+        if (W.rain){ const t=CLD.t; this.rainAmt=W.rain*(0.72+0.38*(0.5+0.3*Math.sin(t/37+1.3)+0.2*Math.sin(t/13+0.4))); } }catch(e){ if (!window._cldErr){ window._cldErr=1; console.warn('wolken',e); } } }
     if (W.bolt){ this.nextBolt-=dt; if (this.nextBolt<=0) this.strike(); }
     else if (this.boltG && this.boltG.visible) this.boltG.visible=false;
     /* Blitz: mehrere Entladungen mit Pausen; Helligkeit nach Entfernung */
@@ -7499,6 +7553,7 @@ const RWX={ W:null, T:null, night:false, last:0, ll:null, cat:'', info:'', windF
       if (sd>=0.005){ N={a:sd<0.015?0.45:sd<0.04?0.75:sd<0.1?0.95:1.05, d:clamp(sd/0.06,0.15,1), m:tc>1.5?clamp((tc-0.5)/5,0.3,1):0}; }
       else if (sf>=0.05 && tc<2) N={a:0.6, d:0.12, m:0};
       this.SN=N; this.snowCm=sd>=0.005?Math.round(sd*100):0; }
+    W.cov=clamp(0.12+cc/100*0.86,0.12,0.98);   /* 0.70.0: echte Bewölkung steuert, wie viele Wolken ziehen */
     this.windF=clamp(0.45+(j.wind_speed_10m||0)/22,0.45,2.2); this.W=W; this.cat=cat;
     const t=j.temperature_2m!=null?Math.round(j.temperature_2m)+' °C, ':'';
     this.info=(this.place||(this.here()?'Am Ort':'Zittau'))+': '+t+(this.shower?'Schauer mit Sonne':this.NAME[cat])+(this.wetInfo?', Straße noch nass':'')+(this.snowCm?', Schnee '+this.snowCm+' cm'+(this.SN&&this.SN.m>0.5?' (taut)':''):'')+', Wind '+Math.round(j.wind_speed_10m||0)+' km/h'; },
@@ -11654,7 +11709,7 @@ function worldStats(def){
 }
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.69.1 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.70.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();
@@ -12668,7 +12723,7 @@ function frame(now, wd){
   }
   camera.lookAt(camLook);
   if (skyDome) skyDome.position.copy(camera.position);
-  if (cloudLayer) cloudLayer.position.set(camera.position.x, 0, camera.position.z);
+  if (cloudLayer) cloudLayer.position.set(camera.position.x, CLD.ly(camera.position.y), camera.position.z);
   rk0=performance.now(); for (const fn of animated) fn(dt);
   animateCritters(dt); RK.c.Tiere=performance.now()-rk0; rk0=performance.now(); try{ zoStep(dt); }catch(err){ if (!window._zoSErr){ window._zoSErr=1; console.warn('zgobj',err); } } try{ eggStep(dt); }catch(err){ if (!window._eggErr){ window._eggErr=1; console.warn('egg',err); } } try{ hikeStep(Math.min(dt,0.1)); }catch(err){ if (!window._hikeErr){ window._hikeErr=1; console.warn('wanderer',err); } } RK.c.Objekte=performance.now()-rk0;
   if (window.camAbs){ const o=window.camAbs; camera.position.set(o[0],o[1],o[2]); camera.lookAt(o[3],o[4],o[5]); } else
@@ -12677,7 +12732,7 @@ function frame(now, wd){
   { camera.getWorldDirection(tmp); tmp.y=0; tmp.normalize(); const ex=sc.right*0.55; const cx=p.x+tmp.x*ex, cz=p.z+tmp.z*ex;   // Schattenbereich vor die Kamera legen
     sun.position.set(cx+SUN_DIR.x*140, p.y+SUN_DIR.y*140, cz+SUN_DIR.z*140); sun.target.position.set(cx,p.y,cz); SUNU.value.copy(SUN_DIR);
     if (SUN_SPR){ SUN_SPR.position.copy(camera.position).addScaledVector(SUN_DIR,2700); } }
-  if (skyDome) skyDome.position.copy(camera.position); if (cloudLayer) cloudLayer.position.set(camera.position.x, 0, camera.position.z); try{ ATMO.update(dt); }catch(e){}   // Himmel immer um die endgültige Kameraposition   // tiefere Sonne: längere Schatten, mehr Tiefe
+  if (skyDome) skyDome.position.copy(camera.position); if (cloudLayer) cloudLayer.position.set(camera.position.x, CLD.ly(camera.position.y), camera.position.z); try{ ATMO.update(dt); }catch(e){}   // Himmel immer um die endgültige Kameraposition   // tiefere Sonne: längere Schatten, mehr Tiefe
 
   // HUD
   if (window.OLD_HUD || now-HUDT.t>=100){ HUDT.t=now; try{ hudStack(); }catch(e){}   /* 0.20.0: HUD 10x pro Sekunde und nur geänderte Texte schreiben (jede Zuweisung löst sonst Stil/Layout aus). Alt: window.OLD_HUD */
