@@ -1,0 +1,26 @@
+// 0.70.0 Wolken ziehen: Statistik ohne Zeichnen (wie oft und wie lange steht eine Wolke vor der Sonne, wie viele Wolken sind sichtbar) und Bilder im Zeitraffer.
+// Aufruf: W=zittau|insel|dolo|elbe [TOD=nachm] [WX=sonne] [OUT=/pfad/bild.jpg] [SHOTS=4] [GAP=45 (Sekunden Wolkenzeit zwischen den Bildern)] [PRE='window.OLD_CLDMOVE=1'] node tcld.js
+const {chromium}=require('playwright');
+(async()=>{ const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']});
+ const ctx=await b.newContext({viewport:{width:1180,height:682},userAgent:'Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1', hasTouch:true}); await require('./serve')(ctx); const p=await ctx.newPage(); const errs=[]; p.on('pageerror',e=>errs.push(e.message)); p.on('console',m=>{ if (/wolken/i.test(m.text())) errs.push('console: '+m.text()); });
+ await p.addInitScript(()=>{ try{ localStorage.setItem('hicoreRide.gfx','0.7'); localStorage.setItem('hicoreRide.gfxUser','1'); }catch(e){} }); if (process.env.PRE) await p.addInitScript(process.env.PRE);
+ const W=process.env.W||'zittau', TOD=process.env.TOD||'nachm', WX=process.env.WX||'sonne';
+ await p.goto('http://127.0.0.1:8765/index.html?gl=1'+(process.env.QS||'')); await p.waitForFunction(()=>window.glbRiderReady,null,{timeout:800000});
+ await p.evaluate(([w,tod,wx])=>{ selWorld=w; $('bots').value='0'; ATMO.tod=tod; ATMO.wx=wx; $('bSim').click(); },[W,TOD,WX]); await p.waitForFunction(()=>S.running,null,{timeout:1500000,polling:200});
+ await p.evaluate(()=>{ TRAFFIC.nextT=1e9; $('simW').value=0; meP.v=0; ATMO.apply(); });
+ console.log('Welt',W,TOD,WX, JSON.stringify(await p.evaluate(()=>({on:CLD.on, n:CLD.L.length, foto:!!CLD.foto, R:CLD.R, sprites:cloudLayer.children.filter(o=>o.isSprite).length, sunEl:Math.round(Math.asin(SUN_DIR.y)*180/Math.PI), camY:Math.round(camera.position.y), ly:Math.round(cloudLayer.position.y), sunI:+ATMO.sunI.toFixed(2)}))));
+ if (await p.evaluate(()=>CLD.on) && !process.env.NOSTAT){
+  const r=await p.evaluate(()=>{ const t0=performance.now(), dt=0.25, N=4*3600*2; let cov=0, ev=0, on=false, vmin=1e9, vmax=0, vs=0, omax=0, dur=0, sw=0; const sp0=cloudLayer.children.length;
+    for (let i=0;i<N;i++){ CLD.step(dt); const o=CLD.occ; omax=Math.max(omax,o); if (o>0.5){ cov++; if (!on){ on=true; ev++; } } else if (o<0.3) on=false; vmin=Math.min(vmin,CLD.vis); vmax=Math.max(vmax,CLD.vis); vs+=CLD.vis; }
+    return {stunden:N*dt/3600, ms_je_Schritt:+((performance.now()-t0)/N).toFixed(4), Sonne_verdeckt_Anteil:+(cov/N).toFixed(3), Ereignisse_je_Stunde:+(ev/(N*dt/3600)).toFixed(1), mittlere_Dauer_s:ev?Math.round(cov*dt/ev):0, occ_max:+omax.toFixed(2), sichtbar_min:vmin, sichtbar_mittel:Math.round(vs/N), sichtbar_max:vmax, sprites_vorher:sp0, sprites_nachher:cloudLayer.children.length, wartend:Object.values(CLD.spare).reduce((a,q)=>a+q.length,0)}; });
+  console.log('Statistik', JSON.stringify(r)); }
+ if (process.env.WXS){ for (const [tod,wx] of JSON.parse(process.env.WXS)){ const r=await p.evaluate(([tod,wx])=>{ ATMO.tod=tod; ATMO.wx=wx; ATMO.apply(); let cov=0, mn=9, mx=0; for (let i=0;i<8000;i++){ CLD.step(0.25); ATMO.update(0.016); if (CLD.occ>0.5) cov++; mn=Math.min(mn,sun.intensity); mx=Math.max(mx,sun.intensity); } window.__F0=FRC; return {tod,wx,verdeckt:+(cov/8000).toFixed(3), sichtbar:CLD.vis, sonne_min:+mn.toFixed(2), sonne_max:+mx.toFixed(2), regen:+ATMO.rainAmt.toFixed(2), sunEl:Math.round(Math.asin(SUN_DIR.y)*180/Math.PI), err:window._cldErr||0}; },[tod,wx]);
+   await p.waitForFunction(()=>FRC>=window.__F0+6,null,{timeout:1600000,polling:500}); console.log('Wetter', JSON.stringify(r)); } await p.evaluate(([tod,wx])=>{ ATMO.tod=tod; ATMO.wx=wx; ATMO.apply(); },[TOD,WX]); }
+ if (process.env.OUT){ const n=+(process.env.SHOTS||4), gap=+(process.env.GAP||45);
+  await p.evaluate(()=>{ document.querySelectorAll('body>div').forEach(e=>{if(!e.querySelector('canvas'))e.style.visibility='hidden'}); const a=posAt(S.dist), y=terrainH(a.x,a.z)+(window.CH||2.2), az=window.LAZ!=null?window.LAZ:Math.atan2(SUN_DIR.z,SUN_DIR.x)+(window.DAZ||0), el=window.LEL!=null?window.LEL:0.2; window._camFix=[a.x,y,a.z,a.x+Math.cos(az)*1000,y+Math.tan(el)*1000,a.z+Math.sin(az)*1000]; window.__F0=FRC; });
+  await p.waitForFunction(()=>FRC>=window.__F0+30,null,{timeout:1600000,polling:500});
+  for (let i=0;i<n;i++){ if (i) await p.evaluate(g=>{ for (let k=0;k<g*4;k++) CLD.step(0.25); },gap);
+   await p.evaluate(()=>{ window.__F0=FRC; }); await p.waitForFunction(()=>FRC>=window.__F0+12,null,{timeout:1600000,polling:500});
+   console.log('Bild',i, JSON.stringify(await p.evaluate(()=>({occ:+CLD.occ.toFixed(2), sun:+sun.intensity.toFixed(2), hemi:+hemi.intensity.toFixed(2), sichtbar:CLD.vis})))); await p.screenshot({path:process.env.OUT.replace(/\.(jpg|png)$/,'_'+i+'.jpg'),quality:85,type:'jpeg'}); }
+  if (process.env.OCC){ for (const o of [0,1]){ await p.evaluate(o=>{ window.CLD_OCC=o; window.__F0=FRC; },o); await p.waitForFunction(()=>FRC>=window.__F0+12,null,{timeout:1600000,polling:500}); await p.screenshot({path:process.env.OUT.replace(/\.(jpg|png)$/,'_occ'+o+'.jpg'),quality:85,type:'jpeg'}); } } }
+ console.log(errs.length?errs.slice(0,8).join('\n'):'Fehler: none'); await b.close(); })();
