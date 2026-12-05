@@ -6604,6 +6604,7 @@ function buildDirtBike(T, bike, M, g, opt, seatUp){ const G=BIKE_GEO[T], C=M.C, 
     const m=p=>gravelMap(p,true), TH=Math.atan(GRAVEL_BAR.hood);
     [-0.21,0.21].forEach(x=>{ const s=Math.sign(x);
       { const cap=new THREE.Mesh(sphG(0.0132,10,8),M.black); cap.position.copy(gravelMap(V(s*0.223,0.736,0.53),false)); bike.add(cap); }
+      if (!window.OLD_BIKEDET){ bikeSTI(bike, M, x, m, p=>gravelMap(p,false), 'gravel', M.carbon); return; }
       const hb0=m(V(x,0.872,0.592)), hb1=m(V(x,0.902,0.668)); const body=tube(bike,M.black,0.0185,hb0,hb1,0.0155); body.scale.x=0.82;
       const horn=new THREE.Mesh(sphG(0.017,12,10),M.black); horn.scale.set(0.8,1.25,1.0); horn.position.copy(m(V(x,0.912,0.672))); horn.rotation.z=s*TH; bike.add(horn);
       const cl=new THREE.Mesh(sphG(0.02,12,10),M.black); cl.scale.set(0.85,1.1,1.2); cl.position.copy(m(V(x,0.866,0.598))); cl.rotation.z=s*TH*0.5; bike.add(cl);
@@ -6640,13 +6641,40 @@ function buildDirtBike(T, bike, M, g, opt, seatUp){ const G=BIKE_GEO[T], C=M.C, 
     post=tube(bike,new THREE.MeshStandardMaterial({color:0x2b2d31, roughness:0.25, metalness:0.8}),0.0155,mid,SPu); }
   else post=tube(bike,M.carbon,0.0148,STt,SPu);
   const clampS=new THREE.Mesh(cylG(0.024,0.024,14),M.black); stretch(clampS,STt.clone().addScaledVector(sdir,-0.012),STt.clone().addScaledVector(sdir,0.006)); bike.add(clampS);
-  const sGeo=new THREE.SphereGeometry(0.1,18,10); sGeo.scale(mtb?0.74:0.7,0.2,1.4); const saddle=new THREE.Mesh(sGeo,M.saddle); saddle.position.set(0,0.945+dy+seatUp,-0.27); bike.add(saddle);
-  const nose=new THREE.Mesh(sphG(0.035,10,8),M.saddle); nose.scale.set(1,0.6,2.2); nose.position.set(0,0.94+dy+seatUp,-0.14); bike.add(nose);
-  [-0.02,0.02].forEach(x=>tube(bike,M.black,0.003,V(x,0.927+dy+seatUp,-0.33),V(x,0.929+dy+seatUp,-0.2)));
-  { const cl=new THREE.Mesh(new THREE.BoxGeometry(0.05,0.016,0.03),M.black); cl.position.set(0,0.925+dy+seatUp,-0.275); bike.add(cl); }
+  let saddle, nose;
+  if (window.OLD_BIKEDET){ const sGeo=new THREE.SphereGeometry(0.1,18,10); sGeo.scale(mtb?0.74:0.7,0.2,1.4); saddle=new THREE.Mesh(sGeo,M.saddle); saddle.position.set(0,0.945+dy+seatUp,-0.27); bike.add(saddle);
+    nose=new THREE.Mesh(sphG(0.035,10,8),M.saddle); nose.scale.set(1,0.6,2.2); nose.position.set(0,0.94+dy+seatUp,-0.14); bike.add(nose);
+    [-0.02,0.02].forEach(x=>tube(bike,M.black,0.003,V(x,0.927+dy+seatUp,-0.33),V(x,0.929+dy+seatUp,-0.2)));
+    { const cl=new THREE.Mesh(new THREE.BoxGeometry(0.05,0.016,0.03),M.black); cl.position.set(0,0.925+dy+seatUp,-0.275); bike.add(cl); } }
+  else { saddle=new THREE.Mesh(bikeSaddleGeo(T),M.saddle); saddle.position.set(0,0.949+dy+seatUp,-0.27); bike.add(saddle);
+    nose=new THREE.Mesh(new THREE.BoxGeometry(0.034,0.016,0.044),M.black); nose.position.set(0,0.932+dy+seatUp,-0.282); bike.add(nose); }   /* nose = Klemmung auf der Stütze (wandert mit dem Sattel) */
   [saddle,nose,post].forEach(o=>keep.add(o));
   mergeBikeStatic(bike, keep);
   return {wF, wR, crank:D.crank, pedals:D.pedals, chainUpd:D.updateChain, BB, fork, seat:{saddle, nose, post, ST:mtb?STt.clone().addScaledVector(sdir,0.11):STt, SP}}; }
+/* 0.69.1 Rad-Details (Heiko 05.12.: Sattel sah aus wie ein ovales Etwas, darunter zwei komische Streben, Brems-/Schalthebel dreigeteilt und geknickt, Kette und Kettenblatt zu grob).
+   Sattel: geformte Schale aus Querschnitten (hinten breit mit leicht hochgezogenem Heck, Flanken fallen ab, schmale Nase), je Rad eigene Maße; die frei sichtbaren Gestellstäbe entfallen,
+   es bleibt die Klemmung auf der Stütze. Hebel und Griffkörper: ein durchgehend geschwungenes, sich verjüngendes Teil statt drei gerader Stücke. Alt: window.OLD_BIKEDET */
+function bikeSaddleGeo(T){ const key='saddle_'+T; if (_geoCache[key]) return _geoCache[key];
+  const Q={road:[0.265,0.134,0.040], gravel:[0.265,0.144,0.044], mtb:[0.262,0.150,0.050]}[T]||[0.265,0.134,0.040], Ls=Q[0], wM=Q[1], wN=Q[2], n=26, K=18, pos=[], idx=[], ss=(a,b,x)=>{ const t=clamp((x-a)/(b-a),0,1); return t*t*(3-2*t); };
+  for (let i=0;i<=n;i++){ const t=i/n, f=t<0.2?0.84+0.16*Math.sin(Math.PI/2*t/0.2):1-ss(0.2,0.66,t); let hw=(wN+(wM-wN)*f)/2;
+    if (t<0.07) hw*=0.62+0.38*Math.sqrt(1-(1-t/0.07)*(1-t/0.07)); if (t>0.9) hw*=Math.max(0.12,Math.sqrt(Math.max(0,1-((t-0.9)/0.1)*((t-0.9)/0.1))));
+    const yc=0.010*(1-ss(0,0.32,t))-0.005*ss(0.72,1,t), th=(0.009+0.007*f)*(t>0.9?Math.max(0.35,Math.sqrt(Math.max(0,1-((t-0.9)/0.1)*((t-0.9)/0.1)))):1)*(t<0.07?0.6+0.4*t/0.07:1), bd=0.0125*(t>0.9?0.6:1), z=-Ls/2+t*Ls;
+    for (let k=0;k<K;k++){ const a=k/K*Math.PI*2, cx=Math.cos(a), sy=Math.sin(a), x=hw*cx; pos.push(x, yc+(sy>0?th*Math.pow(sy,0.8):bd*sy)-0.007*f*cx*cx, z); } }
+  for (let i=0;i<n;i++) for (let k=0;k<K;k++){ const a=i*K+k, b=i*K+(k+1)%K, c=a+K, d=b+K; idx.push(a,c,b, b,c,d); }
+  [[0,-1],[n,1]].forEach(([i,sg])=>{ const ci=pos.length/3; let y=0; for (let k=0;k<K;k++) y+=pos[(i*K+k)*3+1]; pos.push(0, y/K, -Ls/2+(i/n)*Ls+sg*0.002); for (let k=0;k<K;k++){ const a=i*K+k, b=i*K+(k+1)%K; sg<0?idx.push(ci,a,b):idx.push(ci,b,a); } });
+  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(pos.length/3*2),2)); g.setIndex(idx); g.computeVertexNormals(); return (_geoCache[key]=g); }
+/* Rohr entlang einer Kurve mit Radius je Stützpunkt (R) und Verbreiterung quer (wide, in x): Hebel, Griffkörper. Enden mit flacher Kuppe geschlossen. */
+function bikeBlobGeo(P, R, wide, n){ n=n||20; const RS=10, cv=new THREE.CatmullRomCurve3(P,false,'centripetal'), tg=new THREE.TubeGeometry(cv,n,1,RS,false), pa=tg.attributes.position, c=new THREE.Vector3(), pos=[], uv=[], idx=Array.from(tg.index.array);
+  const rAt=u=>{ const x=u*(R.length-1), i=Math.min(R.length-2,Math.floor(x)); return R[i]+(R[i+1]-R[i])*(x-i); };
+  for (let i=0;i<=n;i++){ cv.getPointAt(i/n,c); const r=rAt(i/n); for (let j=0;j<=RS;j++){ const k=i*(RS+1)+j; pos.push(c.x+(pa.getX(k)-c.x)*r*(wide||1), c.y+(pa.getY(k)-c.y)*r, c.z+(pa.getZ(k)-c.z)*r); uv.push(j/RS,i/n); } }
+  [0,n].forEach(i=>{ const ci=pos.length/3, t=cv.getTangentAt(i/n), sg=i?1:-1, r=rAt(i/n)*0.45; cv.getPointAt(i/n,c); pos.push(c.x+t.x*sg*r, c.y+t.y*sg*r, c.z+t.z*sg*r); uv.push(0.5,i?1:0); for (let j=0;j<RS;j++){ const a=i*(RS+1)+j, b=a+1; idx.push(ci,a,b, ci,b,a); } });
+  tg.dispose(); const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); g.setIndex(idx); g.computeVertexNormals(); return g; }
+/* Brems-Schalt-Griff am Rennlenker: mp bildet Rennrad-Koordinaten ab (Gravel: ausgestellter Lenker), hi = oberer Teil (Griffkörper), lo = unterer Teil des Hebels */
+function bikeSTI(bike, M, x, hi, lo, key, levM){ const k='sti_'+key+(x>0?'R':'L'); let G=_geoCache[k];
+  if (!G){ const hood=bikeBlobGeo([[0.860,0.588],[0.868,0.602],[0.880,0.628],[0.894,0.655],[0.906,0.674],[0.921,0.683],[0.931,0.681]].map(a=>hi(V(x,a[0],a[1]))), [0.0125,0.0185,0.0172,0.0165,0.0172,0.0158,0.0095], 0.84, 26);
+    const LP=[[0.899,0.6875,0],[0.876,0.6935,0],[0.845,0.6955,0],[0.812,0.6915,0],[0.783,0.6805,1],[0.757,0.664,1],[0.737,0.6455,1]].map(a=>(a[2]?lo:hi)(V(x,a[0],a[1])));
+    const lev=bikeBlobGeo(LP, [0.0068,0.0066,0.0062,0.0057,0.0051,0.0045,0.0040], 1.5, 26); G=_geoCache[k]={hood, lev}; }
+  bike.add(new THREE.Mesh(G.hood,M.black)); bike.add(new THREE.Mesh(G.lev,levM)); }
 function bikeRotorGeos(){
   const rotorG=_geoCache.rotor||(_geoCache.rotor=(()=>{ const sh=new THREE.Shape(); sh.absarc(0,0,0.08,0,Math.PI*2,false); const h=new THREE.Path(); h.absarc(0,0,0.062,0,Math.PI*2,true); sh.holes.push(h);
       for (let k=0;k<18;k++){ const a=k/18*Math.PI*2, hh=new THREE.Path(); hh.absarc(Math.cos(a)*0.071,Math.sin(a)*0.071,0.0035,0,Math.PI*2,true); sh.holes.push(hh); }
@@ -6656,19 +6684,20 @@ function bikeRotorGeos(){
   return {rotorG, spiderG}; }
 /* 0.16.0: Antrieb als eigener Baustein (Rennrad 2-fach wie bisher, Gravel/MTB 1-fach mit großer Kassette). D: one=Zähne 1-fach, ringR/cogR Kettenradius, cogs, up/lo Schaltröllchen */
 function bikeDrive(bike, M, RA, BB, D){ D=D||{}; const std=(c,r,m)=>new THREE.MeshStandardMaterial({color:c, roughness:r===undefined?0.6:r, metalness:m||0});
+  const FINE=!window.OLD_BIKEDET, fk=FINE?'f':'';   /* 0.69.1: Zähne spitzer, Blätter dünner, Kette so schmal wie eine echte 11-fach-Kette (ca. 6 statt 11 mm) */
   // Antrieb (detailliert): Kettenblätter mit Zähnen, Spider, geformte Kurbelarme, 11-fach-Kassette, Schaltwerk, animierte Kette
   const plateG=(key, mk, depth, bevel)=>{ if (_geoCache[key]) return _geoCache[key]; const g=new THREE.ExtrudeGeometry(mk(),{depth, bevelEnabled:!!bevel, bevelThickness:bevel||0, bevelSize:bevel||0, bevelSegments:2, curveSegments:14}); g.translate(0,0,-depth/2); g.rotateY(-Math.PI/2); g.computeVertexNormals(); return (_geoCache[key]=g); };
   const toothShape=(rOut, T, rIn, dt)=>()=>{ const s=new THREE.Shape(), st=Math.PI*2/T, rr=rOut-(dt||0.0045);
-    for (let i=0;i<T;i++){ const a=i*st; [[0,rr],[0.28,rOut],[0.5,rOut],[0.78,rr]].forEach(([f,r],j)=>{ const x=Math.cos(a+f*st)*r, y=Math.sin(a+f*st)*r; (i===0&&j===0)?s.moveTo(x,y):s.lineTo(x,y); }); }
+    for (let i=0;i<T;i++){ const a=i*st; (FINE?[[0,rr],[0.1,rr],[0.4,rOut],[0.52,rOut],[0.82,rr]]:[[0,rr],[0.28,rOut],[0.5,rOut],[0.78,rr]]).forEach(([f,r],j)=>{ const x=Math.cos(a+f*st)*r, y=Math.sin(a+f*st)*r; (i===0&&j===0)?s.moveTo(x,y):s.lineTo(x,y); }); }
     s.closePath(); const h=new THREE.Path(); h.absarc(0,0,rIn,0,Math.PI*2,true); s.holes.push(h); return s; };
   const crank=new THREE.Group(); crank.position.copy(BB); bike.add(crank);
   const RING_X=0.072, RING_R=D.ringR||0.101, COG_R=D.cogR||0.0345;
-  if (!D.one){ const big=new THREE.Mesh(plateG('ring50',toothShape(0.1045,50,0.083),0.0035),M.alu); big.position.x=RING_X; crank.add(big);
-  const small=new THREE.Mesh(plateG('ring34',toothShape(0.0715,34,0.056),0.0035),M.carbon); small.position.x=RING_X-0.008; crank.add(small); }
-  else { const rT=RING_R+0.0035, one=new THREE.Mesh(plateG('ring1_'+D.one,toothShape(rT,D.one,rT-0.016,0.004),0.0035),M.black); one.position.x=RING_X-0.004; crank.add(one); }
+  if (!D.one){ const big=new THREE.Mesh(plateG('ring50'+fk,toothShape(0.1045,50,FINE?0.087:0.083,FINE?0.0052:0),FINE?0.0024:0.0035),FINE?(M.ring||(M.ring=std(0x3b3e44,0.3,0.8))):M.alu); big.position.x=RING_X; crank.add(big);
+  const small=new THREE.Mesh(plateG('ring34'+fk,toothShape(0.0715,34,FINE?0.059:0.056,FINE?0.0052:0),FINE?0.0024:0.0035),M.carbon); small.position.x=RING_X-0.008; crank.add(small); }
+  else { const rT=RING_R+0.0035, one=new THREE.Mesh(plateG('ring1_'+D.one+fk,toothShape(rT,D.one,rT-0.016,FINE?0.0052:0.004),FINE?0.0026:0.0035),M.black); one.position.x=RING_X-0.004; crank.add(one); }
   const hub=new THREE.Mesh(new THREE.CylinderGeometry(0.026,0.026,0.012,20),M.black); hub.rotation.z=Math.PI/2; hub.position.x=RING_X+0.004; crank.add(hub);
   if (!D.one) for (let k=0;k<4;k++){ const piv=new THREE.Group(); piv.rotation.x=k*Math.PI/2+Math.PI/4; piv.position.x=RING_X+0.005; crank.add(piv);
-    const arm=new THREE.Mesh(new THREE.BoxGeometry(0.007,0.064,0.016),M.black); arm.position.y=0.052; piv.add(arm);
+    const arm=new THREE.Mesh(new THREE.BoxGeometry(FINE?0.0055:0.007,0.064,FINE?0.012:0.016),M.black); arm.position.y=0.052; piv.add(arm);
     const bolt=new THREE.Mesh(new THREE.CylinderGeometry(0.0045,0.0045,0.016,10),M.alu); bolt.rotation.z=Math.PI/2; bolt.position.set(-0.004,0.0855,0); piv.add(bolt); }
   const armShape=()=>{ const s=new THREE.Shape(); s.moveTo(-0.021,0); s.absarc(0,0,0.021,Math.PI,0,true); s.bezierCurveTo(0.02,-0.06,0.012,-0.12,0.0125,-0.172); s.absarc(0,-0.172,0.0125,0,Math.PI,true); s.bezierCurveTo(-0.012,-0.12,-0.02,-0.06,-0.021,0); return s; };
   const armG=plateG('crankArm',armShape,0.011,0.0035);
@@ -6678,7 +6707,7 @@ function bikeDrive(bike, M, RA, BB, D){ D=D||{}; const std=(c,r,m)=>new THREE.Me
   const axle=new THREE.Mesh(new THREE.CylinderGeometry(0.012,0.012,0.18,14),M.alu); axle.rotation.z=Math.PI/2; crank.add(axle);
   // Kassette 11-fach (30–11), Freilaufkörper
   const cogT=D.cogs||[30,27,24,21,19,17,15,14,13,12,11], COG_X0=0.043, COG_DX=0.0039;
-  cogT.forEach((T,i)=>{ const r=0.00202*T+0.0028; const c=new THREE.Mesh(plateG('cog'+T,toothShape(r,T,Math.max(0.015,r-0.012),0.0035),0.0018),i%2?M.alu:std(0x9da2aa,0.3,0.9)); c.position.set(COG_X0+i*COG_DX,RA.y,RA.z); bike.add(c); });
+  cogT.forEach((T,i)=>{ const r=0.00202*T+0.0028; const c=new THREE.Mesh(plateG('cog'+T+fk,toothShape(r,T,Math.max(0.015,r-0.012),0.0035),FINE?0.0014:0.0018),i%2?M.alu:std(0x9da2aa,0.3,0.9)); c.position.set(COG_X0+i*COG_DX,RA.y,RA.z); bike.add(c); });
   { const fw=new THREE.Mesh(new THREE.CylinderGeometry(0.017,0.017,0.046,16),M.black); fw.rotation.z=Math.PI/2; fw.position.set(COG_X0+0.02,RA.y,RA.z); bike.add(fw);
     const lock=new THREE.Mesh(new THREE.CylinderGeometry(0.016,0.016,0.004,12),M.alu); lock.rotation.z=Math.PI/2; lock.position.set(COG_X0+10*COG_DX+0.003,RA.y,RA.z); bike.add(lock); }
   const COG_X=COG_X0+5*COG_DX;                                   // Kette liegt auf dem 17er
@@ -6706,8 +6735,8 @@ function bikeDrive(bike, M, RA, BB, D){ D=D||{}; const std=(c,r,m)=>new THREE.Me
     const cum=[0]; for(let i=1;i<pts.length;i++) cum.push(cum[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));
     const total=cum[cum.length-1]; let N=Math.round(total/0.0127); if (N%2) N++;
     return {pts,cum,total,N,pitch:total/N}; })();
-  const CHN=chainPath.N, outerM=std(0xc9cdd4,0.22,0.95), innerM=std(0x55585e,0.35,0.8);
-  const plG=new THREE.BoxGeometry(0.0012,0.0085,0.0127*1.25), rolG=new THREE.CylinderGeometry(0.0034,0.0034,0.0085,8); rolG.rotateZ(Math.PI/2);
+  const CHN=chainPath.N, outerM=std(FINE?0xa9aeb6:0xc9cdd4,FINE?0.28:0.22,0.95), innerM=std(FINE?0x858a92:0x55585e,0.35,0.8);
+  const plG=new THREE.BoxGeometry(FINE?0.0009:0.0012,FINE?0.0072:0.0085,0.0127*(FINE?1.12:1.25)), rolG=new THREE.CylinderGeometry(FINE?0.0031:0.0034,FINE?0.0031:0.0034,FINE?0.0042:0.0085,8); rolG.rotateZ(Math.PI/2);
   const chainIM=[mkIM(plG,outerM,CHN),mkIM(plG,innerM,CHN),mkIM(rolG,innerM,CHN)]; chainIM.forEach(im=>{ im.count=CHN; bike.add(im); });
   const chainAt=(s,out)=>{ const P=chainPath, c=P.cum; s=((s%P.total)+P.total)%P.total; let lo=0, hi=c.length-1; while(hi-lo>1){ const m=(lo+hi)>>1; if (c[m]<=s) lo=m; else hi=m; }
     const f=(s-c[lo])/((c[hi]-c[lo])||1), a=P.pts[lo], b=P.pts[hi]; out.z=a[0]+(b[0]-a[0])*f; out.y=a[1]+(b[1]-a[1])*f;
@@ -6715,7 +6744,7 @@ function bikeDrive(bike, M, RA, BB, D){ D=D||{}; const std=(c,r,m)=>new THREE.Me
   const _c0=V(0,0,0), _c1=V(0,0,0), _cm=new THREE.Matrix4(), _cq=new THREE.Quaternion(), _cs=V(1,1,1), _ce=new THREE.Euler();
   const updateChain=(ang)=>{ const P=chainPath, off=-ang*RING_R;
     for (let i=0;i<CHN;i++){ chainAt(i*P.pitch+off,_c0); chainAt((i+1)*P.pitch+off,_c1); const dz=_c1.z-_c0.z, dy=_c1.y-_c0.y; _ce.set(-Math.atan2(dy,dz),0,0); _cq.setFromEuler(_ce);
-      const mz=(_c0.z+_c1.z)/2, my=(_c0.y+_c1.y)/2, mx=(_c0.x+_c1.x)/2, w=i%2?0.0034:0.0047;
+      const mz=(_c0.z+_c1.z)/2, my=(_c0.y+_c1.y)/2, mx=(_c0.x+_c1.x)/2, w=FINE?(i%2?0.0021:0.003):(i%2?0.0034:0.0047);
       _cm.compose(_c0.set(mx-w,my,mz),_cq,_cs); chainIM[i%2].setMatrixAt(i,_cm);
       _cm.compose(_c1.set(mx+w,my,mz),_cq,_cs); chainIM[i%2].setMatrixAt(CHN-1-i,_cm);
       chainAt(i*P.pitch+off,_c0); _cm.compose(_c0,_cq,_cs); chainIM[2].setMatrixAt(i,_cm); }
@@ -6755,8 +6784,11 @@ function buildRoadBike(T, bike, M, g, opt, seatUp){ const std=(c,r,m)=>new THREE
   bikeFrameAttach(bike, fc, M.frame);
   // Sattelstütze + Sattel (geformt)
   const SP=V(0,0.93,-0.285); const post=tube(bike,M.carbon,0.015,ST,SP);
-  const sGeo=new THREE.SphereGeometry(0.1,18,10); sGeo.scale(0.7,0.2,1.4); const saddle=new THREE.Mesh(sGeo,M.saddle); saddle.position.set(0,0.945,-0.27); bike.add(saddle);
-  const nose=new THREE.Mesh(sphG(0.035,10,8),M.saddle); nose.scale.set(1,0.6,2.2); nose.position.set(0,0.94,-0.14); bike.add(nose);
+  let saddle, nose;
+  if (window.OLD_BIKEDET){ const sGeo=new THREE.SphereGeometry(0.1,18,10); sGeo.scale(0.7,0.2,1.4); saddle=new THREE.Mesh(sGeo,M.saddle); saddle.position.set(0,0.945,-0.27); bike.add(saddle);
+    nose=new THREE.Mesh(sphG(0.035,10,8),M.saddle); nose.scale.set(1,0.6,2.2); nose.position.set(0,0.94,-0.14); bike.add(nose); }
+  else { saddle=new THREE.Mesh(bikeSaddleGeo('road'),M.saddle); saddle.position.set(0,0.949,-0.27); bike.add(saddle);
+    nose=new THREE.Mesh(new THREE.BoxGeometry(0.034,0.016,0.044),M.black); nose.position.set(0,0.932,-0.282); bike.add(nose); }   /* 0.69.1: nose = Klemmung auf der Stütze */
   // Vorbau, Lenker, Schalt-/Bremsgriffe, Lenkerband
   tube(bike,M.black,0.017,HT,V(0,0.865,0.37)); tube(bike,M.black,0.016,V(0,0.865,0.37),V(0,0.86,0.52));
   /* 0.4.9: Lenker als durchgehend geschwungene Kurve (runde Ecke Oberlenker->Rampe, weiter runder Drop, leicht ausgestellte Enden) */
@@ -6766,10 +6798,11 @@ function buildRoadBike(T, bike, M, g, opt, seatUp){ const std=(c,r,m)=>new THREE
   [-0.21,0.21].forEach(x=>{
     { const cap=new THREE.Mesh(sphG(0.0128,10,8),M.black); cap.position.set(Math.sign(x)*0.223,0.736,0.53); bike.add(cap); }
     // Bremsschalthebel (Hoods): langer Griffkörper auf der Lenkerkurve, Horn vorn, Hebel folgt dem Unterlenker
+    if (!window.OLD_BIKEDET) bikeSTI(bike, M, x, p=>p, p=>p, 'road', M.sti||(M.sti=std(0x34373c,0.32,0.75))); else {
     const hb0=V(x,0.872,0.592), hb1=V(x,0.902,0.668); const body=tube(bike,M.black,0.0185,hb0,hb1,0.0155); body.scale.x=0.82;
     const horn=new THREE.Mesh(sphG(0.017,12,10),M.black); horn.scale.set(0.8,1.25,1.0); horn.position.set(x,0.912,0.672); bike.add(horn);
     const clamp=new THREE.Mesh(sphG(0.02,12,10),M.black); clamp.scale.set(0.85,1.1,1.2); clamp.position.set(x,0.866,0.598); bike.add(clamp);
-    tube(bike,M.alu,0.0065,V(x,0.888,0.683),V(x,0.83,0.69),0.006); tube(bike,M.alu,0.006,V(x,0.83,0.69),V(x,0.77,0.672),0.0045); tube(bike,M.alu,0.0045,V(x,0.77,0.672),V(x,0.735,0.645),0.0035);
+    tube(bike,M.alu,0.0065,V(x,0.888,0.683),V(x,0.83,0.69),0.006); tube(bike,M.alu,0.006,V(x,0.83,0.69),V(x,0.77,0.672),0.0045); tube(bike,M.alu,0.0045,V(x,0.77,0.672),V(x,0.735,0.645),0.0035); }
   });
   // Scheibenbremsen (links): Rotor 160 mm mit Aussparungen, Flat-Mount-Sattel
   const {rotorG, spiderG}=bikeRotorGeos();
@@ -6822,8 +6855,8 @@ function buildRoadBike(T, bike, M, g, opt, seatUp){ const std=(c,r,m)=>new THREE
   // Umwerfer vorn
   { const fd=new THREE.Mesh(new THREE.BoxGeometry(0.014,0.03,0.07),M.alu); fd.position.set(0.075,BB.y+0.13,BB.z-0.045); fd.rotation.x=-0.3; bike.add(fd); }
   // Sattelstreben
-  [-0.02,0.02].forEach(x=>tube(bike,M.black,0.003,V(x,0.927,-0.33),V(x,0.929,-0.2)));   // Sattelgestell kurz unter der Schale
-  { const cl=new THREE.Mesh(new THREE.BoxGeometry(0.05,0.016,0.03),M.black); cl.position.set(0,0.925,-0.275); bike.add(cl); }
+  if (window.OLD_BIKEDET){ [-0.02,0.02].forEach(x=>tube(bike,M.black,0.003,V(x,0.927,-0.33),V(x,0.929,-0.2)));   // Sattelgestell kurz unter der Schale
+  { const cl=new THREE.Mesh(new THREE.BoxGeometry(0.05,0.016,0.03),M.black); cl.position.set(0,0.925,-0.275); bike.add(cl); } }
   // Ventile und Schnellspanner
   [RA,FA].forEach(P=>{ const qr=new THREE.Mesh(cylG(0.006,0.006,8),M.alu); stretch(qr,V(-0.07,P.y,P.z),V(0.07,P.y,P.z)); bike.add(qr);
     const lev=new THREE.Mesh(new THREE.BoxGeometry(0.006,0.012,0.05),M.alu); lev.position.set(-0.072,P.y,P.z-0.02); bike.add(lev); });
@@ -11621,7 +11654,7 @@ function worldStats(def){
 }
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.69.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.69.1 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();
