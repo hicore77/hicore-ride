@@ -839,7 +839,7 @@ function zwInit(){ const R=window.LCD; if (ZW.wd===WORLD && ZW.lcd===R && ZW.gd=
     while (st.length){ const k=st.pop(); cells.push(k); const x=k%W, z=(k/W)|0; for (const [dx,dz] of N4){ const X=x+dx, Z=z+dz; if (X<0||Z<0||X>=W||Z>=H) continue; const q=Z*W+X; if (b[q]===5 && lab[q]<0){ lab[q]=id; st.push(q); } } }
     regs.push(cells); }
   let nL=0, nR=0; const ex={};
-  regs.forEach((cells,id)=>{ if (cells.length<6){ cells.forEach(k=>{ lab[k]=-2; }); return; }
+  regs.forEach((cells,id)=>{ if (cells.length<((R.osm && cells.some(k=>R.osm[k]))?1:6)){   /* 0.71.0: Teiche aus OSM auch klein */ cells.forEach(k=>{ lab[k]=-2; }); return; }
     /* Ufer: Landzellen neben dem Wasser, Höhe ohne Seemulde (baseH) */
     const sh=[], seen=new Set(); let mx=0, mz=0; cells.forEach(k=>{ mx+=cx(k); mz+=cz(k); const x=k%W, z=(k/W)|0; for (const [dx,dz] of N4){ const X=x+dx, Z=z+dz; if (X<0||Z<0||X>=W||Z>=H) continue; const q=Z*W+X; if (b[q]!==5 && !seen.has(q)){ seen.add(q); sh.push([cx(q),cz(q),baseH(cx(q),cz(q))]); } } });
     if (!sh.length) return; mx/=cells.length; mz/=cells.length; let rm=0; cells.forEach(k=>{ rm=Math.max(rm,Math.hypot(cx(k)-mx,cz(k)-mz)); });
@@ -870,7 +870,7 @@ function zwWayD(x,z){ const WS=ZW.ws; if (!WS || !WS.size) return 1e9; const cx=
   return best; }
 /* 0.30.1 (Heiko 29.11.: Bäume und Sträucher stehen im Wasser): liegt (x,z) sichtbar im Wasser (Gelände unter dem Spiegel)? m = Rand in m (prüft zusätzlich 4 Punkte im Abstand m).
    Gilt für alle Gewässer des Zittauer Gebirges; genutzt beim Setzen von Bäumen, Sträuchern, Gras und über inPond() für Felsen, Zäune und Deko. Alt: window.OLD_ZWWET */
-function zwWet(x,z,m){ if (window.OLD_ZWWET || !ZW.on || !WORLD || WORLD.id!=='zittau') return false; const one=(x,z)=>{ const q=zwAt(x,z); if (!q || q.wf<0.02) return false; return Math.min(terrainH(x,z), GT.on?terrMeshY(x,z):1e9)<q.L+0.3; };   /* sichtbares 10-m-Netz kann am Ufer tiefer liegen als der Punkt */
+function zwWet(x,z,m){ if (GN.bed && GN.bed.zf && !window.OLD_ZWWET){ const q=dlBedQ(x,z); if (q && q.e<(m||0)+0.3) return true; }   /* 0.71.0: auch im Fluss-/Bachlauf */ if (window.OLD_ZWWET || !ZW.on || !WORLD || WORLD.id!=='zittau') return false; const one=(x,z)=>{ const q=zwAt(x,z); if (!q || q.wf<0.02) return false; return Math.min(terrainH(x,z), GT.on?terrMeshY(x,z):1e9)<q.L+0.3; };   /* sichtbares 10-m-Netz kann am Ufer tiefer liegen als der Punkt */
   if (one(x,z)) return true; if (!m) return false; return one(x+m,z)||one(x-m,z)||one(x,z+m)||one(x,z-m); }
 /* Wasseranteil, Spiegel und Tiefe an (x,z), bilinear über die 4 nächsten Zellmitten; null = kein Wasser in der Nähe */
 function zwAt(x,z){ const gx=(x-ZW.x0)/ZW.c-0.5, gz=(z-ZW.z0)/ZW.c-0.5, ix=Math.floor(gx), iz=Math.floor(gz); if (ix<0||iz<0||ix>=ZW.W-1||iz>=ZW.H-1) return null; const fx=gx-ix, fz=gz-iz, W=ZW.W, k=iz*W+ix;
@@ -1284,7 +1284,7 @@ function zanStep(dt, bath){ if (ZAN.st!==2) return; const bm=ZAN.bm, wk=ZAN.wake
       if ((p.st==='swim'||p.st==='swim2') && nw<ZAN.max){ const s=1+0.12*Math.sin(p.u*6.283); _zaq.setFromAxisAngle(UPV,p.yaw); m.compose(_zav.set(p.x,p.L+0.03,p.z),_zaq,_zas.set(2.3*s,1,4.2)); m.multiply(_zam.makeTranslation(0,0,-0.33)); _zas.set(1,1,1); wk.setMatrixAt(nw++,m); } } });
   else if (!on){ ZO.cells.forEach(c=>{ if (c.anim){ c.rebuild=true; } }); }
   for (let i=n;i<ZAN.used;i++) bm.setVisibleAt(ZAN.slots[i],false); ZAN.used=n; bm.visible=n>0; wk.count=nw; wk.visible=nw>0; if (nw) wk.instanceMatrix.needsUpdate=true; }
-function inPond(x,z,m){ for (const p of ponds){ const dx=x-p.x, dz=z-p.z; if (dx*dx+dz*dz<(p.r+(m||2))*(p.r+(m||2))) return true; } if (ZW.on && zwWet(x,z,Math.max(0,m||0))) return true;   /* 0.30.1: auch Seen/Flüsse im Zittauer Gebirge */
+function inPond(x,z,m){ for (const p of ponds){ const dx=x-p.x, dz=z-p.z; if (dx*dx+dz*dz<(p.r+(m||2))*(p.r+(m||2))) return true; } if ((ZW.on || ZF.on) && zwWet(x,z,Math.max(0,m||0))) return true;   /* 0.30.1: auch Seen/Flüsse im Zittauer Gebirge */
   return (SANDR.length>0 && sandHit(x,z,m||2)) || (BASTEI!==null && basteiHit(x,z,m||2)); }
 /* ---------- Elbsandstein: Elbe und Sandsteinfelsen ---------- */
 let riverD=null, RIVER=null, SANDR=[], SANDT=[];
@@ -1637,7 +1637,7 @@ function buildCorridor(def, grp, W){
             c.setHSL(def.grass[0]-0.05*t+0.02*n-0.01*wet, def.grass[1]*(1-0.12*n), (0.30+0.12*t)*(1-0.2*wet)*(1-0.07*kk+0.1*n)); if (j===0) c.lerp(new THREE.Color(0x857a66),0.35); if (LU){ const lb=1+0.42*clamp((o-S-0.6)/3,0,1); c.r*=lb*1.06; c.g*=lb; c.b*=lb*0.88; } if (def.id==='dolo' && !window.OLD_CORRSAT && j>0){ try{ const c2=new THREE.Color(); lcCol(c2, gnForest(x,z)?1:gnLC(x,z), x,z,t,def); { const l2=(c2.r*0.3+c2.g*0.59+c2.b*0.11), k2=Math.min(2.0, 0.34/Math.max(l2,0.02));   /* 0.25.8: helle Flächen (Parkplatz, Schotter) nicht mehr grell aufhellen */ c2.r=(c2.r*0.72+l2*0.28)*k2; c2.g=(c2.g*0.72+l2*0.28)*k2; c2.b=(c2.b*0.72+l2*0.28)*k2; }   /* Randstreifen-Textur ist dunkler und satter als die Kachel */ c.lerp(c2, clamp((o-S-0.3)/2.2,0.3,1)); }catch(e){} }   /* 0.25.7: Randstreifen nimmt nach außen die Satellitenfarbe der Wiese an (vorher hellgrüner Streifen mit harter Kante) */ col.push(c.r,c.g,c.b); } }   /* Flurplan-Welten: Bankett heller, nahtlos zur Wiese */
         if (i<N){ const a=i*C; for (let j=0;j<C-1;j++){ const q=a+j; idx.push(q,q+C,q+1, q+1,q+C,q+C+1); } } }
       const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.Float32BufferAttribute(v,3)); geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3)); geo.setIndex(idx); geo.computeVertexNormals();
-      let cm=new THREE.MeshLambertMaterial({map:gravel?st:TERR_MAP, vertexColors:true, side:THREE.DoubleSide, polygonOffset:true, polygonOffsetFactor:gravel?-1:0, polygonOffsetUnits:gravel?-2:0}); if (def.id==='dolo' && !gravel) cm.userData.alm=true; if (def.real) cm=maskMaterial(cm,(g,S)=>streamMaskDraw(g,S,2.3),'streamHole');
+      let cm=new THREE.MeshLambertMaterial({map:gravel?st:TERR_MAP, vertexColors:true, side:THREE.DoubleSide, polygonOffset:true, polygonOffsetFactor:gravel?-1:0, polygonOffsetUnits:gravel?-2:0}); if (def.id==='dolo' && !gravel) cm.userData.alm=true; if (def.real) cm=maskMaterial(cm,(g,S)=>streamMaskDraw(g,S,2.3),'streamHole'); if (ZF.on && ZF.ho && !gravel){ dlHoleInit(); cm.userData.fx=Object.assign(cm.userData.fx||{},{dynh:DLH}); }
       const m=new THREE.Mesh(geo,cm); m.receiveShadow=true; grp.add(m); };
     build(gOff,true); build(rOff,false); });
   if (def.graph){ const OB=orBuilder(); for (let i=0;i<=N;i++){ const ii=i%N, p=pts[ii], [lx,lz]=lateralAt(ii), Wi=ROADW?ROADW[ii]:W, jw=JUNC?JUNC[ii]:0;
@@ -1772,7 +1772,7 @@ function gpuWater(nm, m){ const T=TSL, nt=m.normalMap; if (!nt) return; const {v
   nm.emissiveNode=sky.mul(F.mul(0.8)).add(vec3(1.0,0.92,0.75).mul(glint)); }
 function gpuFx(nm, m){ const T=TSL, u=m.userData||{}, fx=u.fx||{}; if (u.posNode) try{ nm.positionNode=u.posNode(); }catch(e){ console.warn('posNode',e); } if (u.isWater){ gpuWater(nm,m); return; } const lin=!!u.lin, prep=!!u.pbrPrep, gam=prep && !lin && !(fx.terrain), ao=!!u.worldAO && !(fx.terrain);   /* Gelände: im alten Spiel griffen Gamma und AO nie (Anker im Shader ersetzt) -> hier auch nicht */
   const {vec2,vec3,vec4,float,texture,positionWorld,positionGeometry,positionLocal,cameraPosition,smoothstep,mix,clamp,length,normalize,dot,max,pow,Discard,If,screenCoordinate,modelWorldMatrixInverse}=T;
-  const isRoad=!!(m.map&&m.map.userData&&m.map.userData.road), sk=snowKind(m); const need=gam||ao||fx.mask||fx.terrain||fx.ways||fx.wind||fx.dith||fx.imp||isRoad||sk; if (!need) return;
+  const isRoad=!!(m.map&&m.map.userData&&m.map.userData.road), sk=snowKind(m); const need=gam||ao||fx.mask||fx.dynh||fx.terrain||fx.ways||fx.wind||fx.dith||fx.imp||isRoad||sk; if (!need) return;
   const H=gpuHelpers();
   const P=positionWorld.xz;
   /* Grundfarbe: Material-Farbe * Textur (wie im Spiel als sRGB gemeint) */
@@ -1828,8 +1828,8 @@ function gpuFx(nm, m){ const T=TSL, u=m.userData||{}, fx=u.fx||{}; if (u.posNode
       const k=pm.mul(0.9).add(mud.mul(0.1)); nm.emissiveNode=sky.mul(F).mul(k).add(vec3(1.0,0.95,0.85).mul(gl).mul(pm.mul(0.8).add(mud.mul(0.06)))); }
     col=vec4(c,1.0); }
   /* Gelände: Masken-Ausschnitt + Kachel-Mischung + Felder (wie GLSL in terrainHoleMaterial) */
-  if (fx.terrain && !col){ const GXF=u.gter&&GTX.on?gtxFrag(H):null; const t=fx.terrain, LT=u.lu||{}, mk=t.dyn?texture(t.dyn.tex, positionWorld.xz.sub(t.dyn.o).div(t.dyn.N*t.dyn.cs)):texture(t.t, P.sub(vec2(t.oe.x)).div(t.oe.y));   /* 0.26.1: Dolomiten-Kacheln: Gelände entlang der Bachrinne ausblenden (DLH) */
-    nm.maskNode=mk.r.lessThan(0.5);
+  if (fx.terrain && !col){ const GXF=u.gter&&GTX.on?gtxFrag(H):null; const t=fx.terrain, LT=u.lu||{}, mk=t.dyn?texture(t.dyn.tex, positionWorld.xz.sub(t.dyn.o).div(t.dyn.N*t.dyn.cs)):texture(t.t, P.sub(vec2(t.oe.x)).div(t.oe.y)), zft=!!(t.dyn && t.dyn.tor);   /* 0.26.1: Dolomiten-Kacheln: Gelände entlang der Bachrinne ausblenden (DLH) */
+    nm.maskNode=zft?zfMask(t.dyn):mk.r.lessThan(0.5);
     const tileS=float(m.map?m.map.repeat.x/EXT:0.15), wq=P.mul(tileS);
     m.map.updateMatrix(); const tA=texture(m.map, T.uniform(m.map.matrix).mul(vec3(GXF?GXF.uvPlane:T.uv(),1.0)).xy), rot=T.mat2(0.8,-0.6,0.6,0.8), tB=texture(m.map, rot.mul(wq).mul(0.71).add(vec2(0.31,0.17)));
     const nA=H.vnz(P.mul(0.05)).mul(0.65).add(H.vnz(P.mul(0.17)).mul(0.35));
@@ -2013,6 +2013,7 @@ function gpuFx(nm, m){ const T=TSL, u=m.userData||{}, fx=u.fx||{}; if (u.posNode
     nm.emissiveNode=rem; }
   if (snowE) nm.emissiveNode=nm.emissiveNode?nm.emissiveNode.add(snowE):snowE;
   if (fx.mask){ const t=fx.mask; nm.maskNode=texture(t.t, P.sub(vec2(t.oe.x)).div(t.oe.y)).r.lessThan(0.5); }
+  if (fx.dynh){ const d=fx.dynh, k=zfMask(d); nm.maskNode=nm.maskNode?nm.maskNode.and(k):k; }   /* 0.71.0 Randstreifen der Straße über Fluss/Bach ausblenden (gleiche Maske wie das Gelände) */
   /* Wind: Wehen + Fahrtwind (Gras weicht dem Fahrer aus) */
   if (fx.wind){ const {amp,hRef}=fx.wind, wT=WIND.t, wRP=WIND.rp, wRV=WIND.rv, wRS=WIND.rs;
     const wp=T.modelWorldMatrix.mul(vec4(positionLocal,1.0)).xyz;
@@ -3447,7 +3448,7 @@ function gnPave(x,z,m,g){ if (window.OLD_GRASSPAVE || !(WORLD&&WORLD.graph)) ret
 /* Landbedeckung ESA WorldCover 2021 (Sentinel-Satellit, 10 m, CC BY 4.0): 1 Baum, 2 Wiese, 3 Acker, 4 Siedlung, 5 Wasser */
 window.LC_READY=window.ZGLC?new Promise(res=>{ const im=new Image(); im.onload=()=>{ try{ const c=document.createElement('canvas'); c.width=im.width; c.height=im.height; const g=c.getContext('2d'); g.drawImage(im,0,0); const d=g.getImageData(0,0,c.width,c.height).data, n=c.width*c.height, u=new Uint8Array(n), R0=[0,20,120,230,200,40];
   for (let i=0;i<n;i++){ const r=d[i*4], gg=d[i*4+1]; let k=0; if (r>215) k=3; else if (r>160) k=4; else if (r>80) k=2; else if (gg>100 && r>10) k=1; else if (r>30) k=5; u[i]=k; }
-  window.LCD={x0:(window.ZGLCO||[-9000,-13400])[0],z0:(window.ZGLCO||[-9000,-13400])[1],c:10,w:c.width,h:c.height,b:u}; }catch(e){ console.warn('LC',e); } res(); }; im.onerror=()=>res(); im.src='data:image/png;base64,'+window.ZGLC; }):Promise.resolve();
+  window.LCD={x0:(window.ZGLCO||[-9000,-13400])[0],z0:(window.ZGLCO||[-9000,-13400])[1],c:10,w:c.width,h:c.height,b:u}; try{ zfPonds(); }catch(e){ console.warn('teiche',e); } }catch(e){ console.warn('LC',e); } res(); }; im.onerror=()=>res(); im.src='data:image/png;base64,'+window.ZGLC; }):Promise.resolve();
 /* Bodenfarbe nach Landbedeckung; Äcker je Schlag leicht verschieden (Stoppel, Wintersaat, umgepflügt) */
 const DLC=[0,0,0];
 function lcCol(c,k,x,z,t,def){ if (window.DLSAT && def && def.id==='dolo' && !window.NO_DLSAT){ const q=dlSat(x,z,DLC); if (q){ const g=k===1?1.0:1.12; let r=q[0]*g, gg=q[1]*g, b=q[2]*g; const l=r*0.3+gg*0.59+b*0.11, ch=Math.max(r,gg,b)-Math.min(r,gg,b);
@@ -3682,7 +3683,7 @@ function terrMeshY(x,z){ if (window.OLD_WAYMESHY || !GT.on) return terrainH(x,z)
   const ha=g(gx,gz), hb=g(gx,gz+1), hc=g(gx+1,gz+1), hd=g(gx+1,gz);
   return (u+v<=1) ? ha+(hd-ha)*u+(hb-ha)*v : hc+(hb-hc)*(1-u)+(hd-hc)*(1-v); }
 function gtInit(def, coarse, gt){ GT.on=true; TMY.m.clear(); GT.pp=null; GT.dv=null; GT.tiles=new Map(); GT.job=null; GT.fk=null; GT.flast=null; GT.w=null; GT.imp=null; GT.imi=null; GT.mu=null; GT.hm=null; GT.hj=null; GT.def=def; GT.R=LITE?(MINI?700:1100):1750;
-  const m2=new THREE.MeshLambertMaterial({vertexColors:true, map:gt}); m2.userData.lu=coarse.material.userData.lu; terrainHoleMaterial(m2, def.roadW||7, {S:4}); if (def.id==='dolo' && dlHoleOn()){ dlHoleInit(); m2.userData.fx.terrain=Object.assign({},m2.userData.fx.terrain,{dyn:DLH}); } m2.userData.worldAO=true; m2.userData.pbr={n:1.2, r:0.95, e:0.7}; if (feinOn(def)) m2.userData.feinT=true; GT.mat=m2;
+  const m2=new THREE.MeshLambertMaterial({vertexColors:true, map:gt}); m2.userData.lu=coarse.material.userData.lu; terrainHoleMaterial(m2, def.roadW||7, {S:4}); if ((def.id==='dolo' && dlHoleOn()) || (ZF.on && ZF.ho)){ dlHoleInit(); m2.userData.fx.terrain=Object.assign({},m2.userData.fx.terrain,{dyn:DLH}); } m2.userData.worldAO=true; m2.userData.pbr={n:1.2, r:0.95, e:0.7}; if (feinOn(def)) m2.userData.feinT=true; GT.mat=m2;
   GT.cv=coarse.material.userData.holeCv; GT.m8=coarse.material.userData.hole8||null; GT.tex=coarse.material.userData.holeTex; GT.grp=new THREE.Group(); worldGroup.add(GT.grp);
   const st=gnSigns(); GT.sig=new Map(); st.forEach(o=>{ const k=Math.floor(o.x/GT.S)+','+Math.floor(o.z/GT.S); let l=GT.sig.get(k); if (!l) GT.sig.set(k,l=[]); l.push(o); });
   try{ fvInit(); }catch(e){ console.warn('fernsicht',e); FV.on=false; }
@@ -4510,7 +4511,7 @@ function gtStream(cam, budget){ if (!GT.on) return; const S=GT.S, R=GT.R, ci=Mat
   if (KP.length){ /* 0.36.0: aufgehobene Kacheln begrenzen (Speicher): höchstens 12 und zusammen höchstens ca. 24 MB Häuser, älteste zuerst weg */ let hb=0; KP.sort((a,b)=>(b.lw||0)-(a.lw||0)); KP.forEach((t,n)=>{ if (t.hb===undefined && t.hs!==undefined){ let b=0; if (t.hs) t.hs.traverse(m=>{ const g=m.geometry; if (g) for (const a in g.attributes) b+=g.attributes[a].array.byteLength; }); t.hb=b; } hb+=t.hb||0; if (n>=12 || hb>24e6) t.lw=-1e9; }); }
   GT.tiles.forEach(t=>{ if (t.sp){ const dx=Math.max(0,Math.abs(cam.x-(t.i+0.5)*S)-S/2), dz=Math.max(0,Math.abs(cam.z-(t.j+0.5)*S)-S/2); t.sp.visible=Math.hypot(dx,dz)<(MINI?300:LITE?450:650); } });   /* 0.14.0: schmale Pfade nur in der Nähe */
   if (changed){ gtMask(); GT.flast=null; } if (budget>1){ while (gtHouseStep(cam)); while (gtForestRange(cam)); } else if (!GT.job){ GT.wk='Häuser'; if (!gtHouseStepPending(cam)){ GT.wk=GT.fj?'Wald':''; gtForestRange(cam, MINI?2:3); if (GT.fj) GT.wk='Wald'; } } const fl=GT.flast; gtForestLOD(cam); if (fl!==GT.flast) GT.wk=(GT.wk?GT.wk+'+':'')+'Waldstufen'; }
-function gdemH(x,z){ const h=gdemH0(x,z); return GN.bed?dlBedH(x,z,h):h; }
+function gdemH(x,z){ const h=gdemH0(x,z); return GN.bed?(GN.bed.zf?zfBedH(x,z,h):dlBedH(x,z,h)):h; }
 function gdemH0(x,z){ const d=GN.dem; if (!d) return 0; const gx=clamp((x-d.x0)/d.cell,0,d.nx-1.001), gz=clamp((z-d.z0)/d.cell,0,d.nz-1.001); const ix=gx|0, iz=gz|0, fx=gx-ix, fz=gz-iz, n=d.nx, H=d.H;
   const h=(H[iz*n+ix]*(1-fx)+H[iz*n+ix+1]*fx)*(1-fz)+(H[(iz+1)*n+ix]*(1-fx)+H[(iz+1)*n+ix+1]*fx)*fz;
   const F=window.DEM2; if (!F) return h; const ux=(x-F.x0)/F.c, uz=(z-F.z0)/F.c, e=Math.min(ux,uz,F.nx-1-ux,F.nz-1-uz); if (e<=0.01) return h;   /* 0.25.6: innen 10-m-Modell, 150 m Übergang */
@@ -5591,8 +5592,8 @@ function dlHoleInit(){ if (DLH.tex) return DLH; const N=DLH.N; DLH.data=new Uint
   t.magFilter=t.minFilter=THREE.LinearFilter; t.generateMipmaps=false; t.colorSpace=THREE.NoColorSpace; t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping; t.needsUpdate=true; DLH.tex=t;
   DLH.o=GUR(new THREE.Vector2(-1e6,-1e6)); DLH.c=GUR(new THREE.Vector2(-1e6,-1e6)); return DLH; }
 /* Maske neu zeichnen, wenn sich die Kamera mehr als 90 m vom Mittelpunkt entfernt hat (je ca. 3 ms, 1 MB) */
-function dlHoleStep(cam){ const S=DLH.segs; if (!S || !DLH.tex) return; if (Math.abs(cam.x-DLH.cx)<90 && Math.abs(cam.z-DLH.cz)<90) return;
-  const N=DLH.N, cs=DLH.cs, half=N*cs/2, cx=Math.round(cam.x/8)*8, cz=Math.round(cam.z/8)*8, x0=cx-half, z0=cz-half, D=DLH.data, lim=DLH.lim; D.fill(0);
+function dlHoleStep(cam){ const S=DLH.segs; if (!S || !DLH.tex) return; if (window._camFix) cam={x:window._camFix[0], z:window._camFix[2]};   /* Prüfbilder mit fester Kamera */ const hy=DLH.hy||90; if (Math.abs(cam.x-DLH.cx)<hy && Math.abs(cam.z-DLH.cz)<hy) return;
+  const N=DLH.N, cs=DLH.cs, half=N*cs/2, cx=Math.round(cam.x/8)*8, cz=Math.round(cam.z/8)*8, x0=cx-half, z0=cz-half, D=DLH.data, lim=DLH.lim, tor=!!DLH.tor, AX=Math.round(x0/cs), AZ=Math.round(z0/cs); D.fill(0);
   const p0=Math.max(1,Math.floor((half-lim)/cs)), p1=Math.min(N-2,Math.ceil((half+lim)/cs));
   for (let i=0;i<S.length;i+=8){ const ax=S[i], az=S[i+1], bx=S[i+2], bz=S[i+3], cx2=S[i+4], cz2=S[i+5], dx2=S[i+6], dz2=S[i+7];   /* Viereck: a,b links (Reihe i, i+1), d,c rechts */
     const mnx=Math.min(ax,bx,cx2,dx2), mxx=Math.max(ax,bx,cx2,dx2), mnz=Math.min(az,bz,cz2,dz2), mxz=Math.max(az,bz,cz2,dz2);
@@ -5601,7 +5602,7 @@ function dlHoleStep(cam){ const S=DLH.segs; if (!S || !DLH.tex) return; if (Math
     const V=[ax,az,bx,bz,cx2,cz2,dx2,dz2];
     for (let pz=qz0; pz<=qz1; pz++){ const z=z0+(pz+0.5)*cs; for (let px=qx0; px<=qx1; px++){ const x=x0+(px+0.5)*cs; let pos=0, neg=0;
       for (let k=0;k<4;k++){ const ux=V[k*2], uz=V[k*2+1], vx=V[((k+1)%4)*2], vz=V[((k+1)%4)*2+1], cr=(vx-ux)*(z-uz)-(vz-uz)*(x-ux); if (cr>0) pos++; else if (cr<0) neg++; }
-      if (!pos || !neg) D[pz*N+px]=255; } } }
+      if (!pos || !neg) D[tor?((((AZ+pz)%N)+N)%N)*N+(((AX+px)%N)+N)%N:pz*N+px]=255; } } }
   DLH.cx=cx; DLH.cz=cz; DLH.tex.needsUpdate=true; DLH.o.value.set(x0,z0); DLH.c.value.set(cx,cz); GURtouch(); }
 /* Mäander und Breite: seitlicher Versatz bis ca. 1,5–4,5 m (Wellenlänge 30–60 m plus kleinere Schlenker), an Straßen und Bachenden ausgeblendet */
 function dlMeander(o,si){ const P=o.P, n=P.length, w=o.w, s=[0]; for (let i=1;i<n;i++) s.push(s[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1])); const SL=s[n-1];
@@ -5683,19 +5684,174 @@ function buildDoloWater3(grp){ const SP=dlStreams(), B=dlBedIndex(), HO=dlHoleOn
   window.DLCULV=CV.length/4;
   return pts; }
 /* Durchlass: Stirnmauer aus Beton quer zum Bach mit dunklem Rohr, in das das Wasser läuft (je Straßenquerung auf beiden Seiten) */
-function dlCulverts(grp, CV, HO){ if (!CV.length) return; const pos=[], nor=[], col=[], m4=new THREE.Matrix4(), q=new THREE.Quaternion(), v=new THREE.Vector3(), s=new THREE.Vector3(), nm=new THREE.Matrix3(), up=new THREE.Vector3(0,1,0);
+function dlCulverts(grp, CV, HO, out){ if (!CV.length) return; const pos=[], nor=[], col=[], m4=new THREE.Matrix4(), q=new THREE.Quaternion(), v=new THREE.Vector3(), s=new THREE.Vector3(), nm=new THREE.Matrix3(), up=new THREE.Vector3(0,1,0);
   const add=(geo,mat,r,g,b)=>{ const G=geo.index?geo.toNonIndexed():geo; G.applyMatrix4(mat); const p=G.attributes.position, nn=G.attributes.normal; for (let i=0;i<p.count;i++){ pos.push(p.getX(i),p.getY(i),p.getZ(i)); nor.push(nn.getX(i),nn.getY(i),nn.getZ(i)); col.push(r,g,b); } };
-  for (let i=0;i<CV.length;i+=4){ const r=CV[i], ang=CV[i+1], dep=CV[i+2], w=CV[i+3], Wb=r.hL+r.hR+1.8, rr=Math.min(1.1,0.38+0.11*w), base=HO?r.Wy-dep-0.15:gtMeshH(r.x,r.z)-0.2;
-    const top=Math.max(base+rr*2+0.55, HO?gtMeshH(r.x,r.z)+0.25:base+1.2), hgt=top-base, ox=Math.sin(ang), oz=Math.cos(ang), cx=r.x+ox*0.2, cz=r.z+oz*0.2;
+  for (let i=0;i<CV.length;i+=4){ const r=CV[i], ang=CV[i+1], dep=CV[i+2], w=CV[i+3], Wb=r.hL+r.hR+(out?1.1:1.8), rr=out?Math.min(0.9,0.2+0.1*w):Math.min(1.1,0.38+0.11*w), base=HO?r.Wy-dep-0.15:gtMeshH(r.x,r.z)-0.2;
+    const top=out?Math.max(base+rr*2+0.28, HO?gtMeshH(r.x,r.z)+0.08:base+0.9):Math.max(base+rr*2+0.55, HO?gtMeshH(r.x,r.z)+0.25:base+1.2),   /* 0.71.0 Zittau: kleine Bäche = kleines Rohr, Stirnmauer endet auf Geländehöhe */
+ hgt=top-base, ox=Math.sin(ang), oz=Math.cos(ang), cx=r.x+ox*0.2, cz=r.z+oz*0.2;
     q.setFromAxisAngle(up, ang); const sh=0.9+0.1*dlVN(r.x,r.z);
     m4.compose(v.set(cx,base+hgt/2,cz), q, s.set(Wb,hgt,0.38)); add(new THREE.BoxGeometry(1,1,1), m4, 0.62*sh,0.61*sh,0.58*sh);   /* Stirnmauer */
     m4.compose(v.set(cx,top+0.06,cz), q, s.set(Wb+0.2,0.12,0.5)); add(new THREE.BoxGeometry(1,1,1), m4, 0.68*sh,0.67*sh,0.64*sh);   /* Abdeckung */
     const cy=base+0.15+rr*0.85, cyl=new THREE.CylinderGeometry(rr,rr,0.5,14,1,true); cyl.rotateX(Math.PI/2);
     m4.compose(v.set(cx-ox*0.22,cy,cz-oz*0.22), q, s.set(1,1,1)); add(cyl, m4, 0.55,0.54,0.52);   /* Rohrrand, ragt aus der Mauer */
     const disc=new THREE.CircleGeometry(rr*0.94,14); m4.compose(v.set(cx-ox*0.21,cy,cz-oz*0.21), q, s.set(1,1,1)); add(disc, m4, 0.03,0.035,0.035);   /* Rohr innen dunkel */ }
+  if (out){ for (let i=0;i<pos.length;i++){ out.pos.push(pos[i]); out.nor.push(nor[i]); out.col.push(col[i]); } return; }   /* 0.71.0: Zittau sammelt die Durchlässe je Zelle in ein gemeinsames Netz */
   const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3)); g.setAttribute('color',new THREE.Float32BufferAttribute(col,3)); g.computeBoundingSphere();
   const mt=new THREE.MeshLambertMaterial({vertexColors:true, side:THREE.DoubleSide}); mt.userData.noSnow=false;
   const me=new THREE.Mesh(g,mt); me.receiveShadow=true; me.castShadow=false; me.name='durchlass'; grp.add(me); }
+/* 0.71.0 Zittauer Gebirge: Flüsse und Bäche aus OpenStreetMap (Heiko 05.12.: „ich vermisse überall Landwasser und Mandau“). Bisher gab es nur, was die 10-m-Landbedeckung als Wasser kennt (Seen, breite Flussstücke).
+   Daten: quelle/zg2/wasser.json (werkzeuge/osm_wasser.py; waterway=river/stream ohne verrohrte Stücke, zusammengehängt, Breite der Flüsse aus den OSM-Flussflächen) → window.ZGWAS.
+   Technik wie die Dolomiten-Bäche (Gelände entlang der Rinne absenken, im Umkreis des Fahrers per Maske DLH ausblenden, eigene feine Rinne mit Ufer, Sohle und fließendem Wasser),
+   aber nicht in einem Stück: Zellen (Flüsse 500 m, Bäche 250 m) werden erst gebaut, wenn der Fahrer näher kommt (Flüsse 1000 m, Bäche 420 m), und danach wieder freigegeben. Je Bild höchstens eine Zelle.
+   Flüsse laufen unter Hauptstraßen durch und bekommen eine Brücke (Platte, Kappen, Geländer, Widerlager); Bäche enden an Straßen und Wegen in einem Durchlass.
+   Alt: window.OLD_ZGFLUSS. Ohne Ausblenden (Rinne liegt flach auf dem Gelände): window.NO_DLHOLE */
+const ZF={on:false, S:[], lay:{r:new Map(), s:new Map()}, brC:new Map(), built:new Map(), q:[], CS:{r:500, s:250}, Rr:1000, Rs:420, grp:null, ho:false, tick:0, px:1e9, pz:1e9, pts:[], lbl:[], stat:{}};
+/* 0.71.0 Teiche, Seen und Becken aus OSM (natural=water ab 150 m², ZGWAS.t) in die Landbedeckung eintragen (Klasse 5 = Wasser): die 10-m-Landbedeckung kannte nur 81 größere Wasserflächen.
+   Danach behandelt sie das Seen-System (zwInit: Spiegel, Mulde, Ufer, Wasserfläche, Karte) wie alle anderen. Alt: window.OLD_ZGTEICH */
+function zfPonds(){ const R=window.LCD, D=window.ZGWAS; if (!R || !D || !D.t || R.osm || window.OLD_ZGFLUSS || window.OLD_ZGTEICH) return; const W=R.w, H=R.h, c=R.c, osm=R.osm=new Uint8Array(W*H); let n=0, nc=0, neu=0;
+  for (const a of D.t){ const P=[]; let x=0, z=0, x0=1e9, x1=-1e9, z0=1e9, z1=-1e9, sx=0, sz=0; for (let i=0;i<a.length;i+=2){ x+=a[i]; z+=a[i+1]; P.push(x,z); x0=Math.min(x0,x); x1=Math.max(x1,x); z0=Math.min(z0,z); z1=Math.max(z1,z); sx+=x; sz+=z; }
+    const m=P.length/2; let hit=0; const set=(i,j)=>{ if (i<0||j<0||i>=W||j>=H) return; const k=j*W+i; if (R.b[k]!==5){ R.b[k]=5; neu++; } osm[k]=1; hit++; nc++; };
+    for (let j=Math.floor((z0-R.z0)/c); j<=Math.floor((z1-R.z0)/c); j++){ const pz=R.z0+(j+0.5)*c; for (let i=Math.floor((x0-R.x0)/c); i<=Math.floor((x1-R.x0)/c); i++){ const px=R.x0+(i+0.5)*c; let ins=false;
+        for (let q=0, r=m-1; q<m; r=q++){ const ax=P[q*2], az=P[q*2+1], bx=P[r*2], bz=P[r*2+1]; if ((az>pz)!==(bz>pz) && px<(bx-ax)*(pz-az)/(bz-az)+ax) ins=!ins; } if (ins) set(i,j); } }
+    if (!hit) set(Math.floor((sx/m-R.x0)/c), Math.floor((sz/m-R.z0)/c)); if (hit) n++; }
+  window.ZGTEICHE={teiche:n, zellen:nc, neueZellen:neu}; }
+function zfOn(def){ def=def||WORLD; return !!(def && def.id==='zittau' && window.ZGWAS && !window.OLD_ZGFLUSS && !window.NO_DLWATER); }
+/* Maske für Zittau ohne Ursprungs-Uniform: Die Textur wird umlaufend adressiert (Weltposition modulo 512 m, RepeatWrapping), gültig nur im Umkreis der Kamera (cameraPosition).
+   Grund (Cloud-Messung 05.12.2026): nach dem Verschieben des Maskenfensters blieb der Ursprung DLH.o im Shader alt, die Löcher lagen dann bis 50 m neben dem Fluss. Alt: window.OLD_ZFTOR */
+function zfHoleWrap(){ if (!DLH.tex && !DLH.tor) return; dlHoleInit(); const w=DLH.tor?THREE.RepeatWrapping:THREE.ClampToEdgeWrapping; if (DLH.tex.wrapS!==w){ DLH.tex.wrapS=DLH.tex.wrapT=w; DLH.tex.needsUpdate=true; } DLH.cx=DLH.cz=1e9; }
+function zfFar(pg){ const T=TSL; return DLH.tor ? T.smoothstep(158.0, 176.0, T.max(T.abs(pg.x.sub(T.cameraPosition.x)), T.abs(pg.z.sub(T.cameraPosition.z)))) : T.smoothstep(DLH.lim, DLH.lim+18.0, T.max(T.abs(pg.x.sub(DLH.c.x)), T.abs(pg.z.sub(DLH.c.y)))); }
+function zfMask(d){ const T=TSL, P=T.positionWorld.xz; if (!d.tor) return T.texture(d.tex, P.sub(d.o).div(d.N*d.cs)).r.lessThan(0.5);
+  const near=T.max(T.abs(P.x.sub(T.cameraPosition.x)), T.abs(P.y.sub(T.cameraPosition.z))).lessThan(196.0); return T.texture(d.tex, P.div(d.N*d.cs)).r.lessThan(0.5).or(near.not()); }
+function zfInit(def){ ZF.on=false; if (DLH.tor){ DLH.tor=false; DLH.hy=90; zfHoleWrap(); } ZF.S=[]; ZF.lay={r:new Map(), s:new Map()}; ZF.brC=new Map(); ZF.built=new Map(); ZF.q=[]; ZF.grp=null; ZF.pts=[]; ZF.lbl=[]; ZF.stat={}; ZF.px=ZF.pz=1e9; try{ MAPL.key=null; }catch(e){}
+  if (!zfOn(def)) return; gnData(); if (!GN.dem || !GN.d) return; const t0=performance.now(), D=window.ZGWAS; try{ gtSideIdx(); }catch(e){}
+  const resamp=(P,W,step)=>{ for (let it=0;it<2;it++){ const Q=[P[0]], V=W?[W[0]]:null; for (let i=0;i<P.length-1;i++){ const a=P[i], b=P[i+1]; Q.push([a[0]*0.75+b[0]*0.25,a[1]*0.75+b[1]*0.25],[a[0]*0.25+b[0]*0.75,a[1]*0.25+b[1]*0.75]); if (V) V.push(W[i]*0.75+W[i+1]*0.25, W[i]*0.25+W[i+1]*0.75); } Q.push(P[P.length-1]); if (V) V.push(W[W.length-1]); P=Q; W=V; }
+    const R=[P[0]], RW=W?[W[0]]:null; let need=step; for (let i=0;i<P.length-1;i++){ const a=P[i], b=P[i+1], l=Math.hypot(b[0]-a[0],b[1]-a[1]); let t=0; while (l-t>=need){ t+=need; const f=t/l; R.push([a[0]+(b[0]-a[0])*f, a[1]+(b[1]-a[1])*f]); if (RW) RW.push(W[i]+(W[i+1]-W[i])*f); need=step; } need-=l-t; }
+    const e=P[P.length-1], la=R[R.length-1]; if (R.length<2 || Math.hypot(e[0]-la[0],e[1]-la[1])>step*0.35){ R.push(e); if (RW) RW.push(W[W.length-1]); } else R[R.length-1]=e; return [R,RW]; };
+  const bedP=[], M=new Map(), C=24, st={km:{r:0,s:0}, br:0, cut:0, cov:0}; let best={};
+  D.s.forEach((ent,di)=>{ const a=Array.isArray(ent[0])?ent[0]:ent, ws=Array.isArray(ent[0])?ent[1]:null, fl=a[0], riv=!!(fl&1), nm=D.n[a[1]]||'', w0=a[2]/10; let P0=[], x=0, z=0; for (let i=3;i+1<a.length;i+=2){ x+=a[i]; z+=a[i+1]; P0.push([x/4,z/4]); } if (P0.length<2) return;
+    const rs=resamp(P0, ws?ws.map(v=>v/2):null, 4), P=rs[0], W=rs[1], n=P.length; if (n<3) return;
+    const X=new Float32Array(n), Z=new Float32Array(n), HW=new Float32Array(n), WY=new Float32Array(n), FL=new Uint8Array(n), SS=new Float32Array(n), RY=new Float32Array(n), RD=new Float32Array(n), sd=di*7.31+0.5;
+    for (let i=0;i<n;i++){ X[i]=P[i][0]; Z[i]=P[i][1]; if (i) SS[i]=SS[i-1]+Math.hypot(X[i]-X[i-1],Z[i]-Z[i-1]); }
+    for (let i=0;i<n;i++){ HW[i]=riv?Math.max(2,W[i]/2)*(0.94+0.12*dlVN(SS[i]/23,sd)):w0/2*(0.75+0.5*dlVN(SS[i]/(7+w0),sd+11.7));
+      const g=gnNear(X[i],Z[i],40), e=g.k>=0?g.d-g.w/2:99; RD[i]=g.k>=0?g.d:99; RY[i]=g.y;
+      if (riv){ if (e<1.2) FL[i]|=8; } else if (e<HW[i]+2.6 || waysNear(X[i],Z[i],HW[i]+1.6)) FL[i]|=4; }
+    /* Fluss läuft lange unter/auf einer Straße (verrohrt, aber offen kartiert): kein Brückenbauwerk, Stück auslassen */
+    const BR=[]; if (riv) for (let i=0;i<n;i++){ if (!(FL[i]&8)) continue; let j=i; while (j+1<n && (FL[j+1]&8)) j++; if (j-i>14){ for (let k=i;k<=j;k++) FL[k]=(FL[k]&~8)|4; st.cov++; } else { let ic=i; for (let k=i;k<=j;k++) if (RD[k]<RD[ic]) ic=k; BR.push([i,j,ic]); } i=j; }
+    /* Wasserspiegel: geglättetes Höhenmodell minus Tiefe, flussabwärts nie steigend, unter Brücken mindestens 2,5 m unter der Fahrbahn */
+    const gy=new Float32Array(n); for (let i=0;i<n;i++) gy[i]=gdemH0(X[i],Z[i]); let sm=gy; for (let it=0;it<2;it++){ const b=sm; sm=new Float32Array(n); for (let i=0;i<n;i++){ let s=0, c=0; for (let o=-5;o<=5;o++){ const j=i+o; if (j<0||j>=n) continue; s+=b[j]; c++; } sm[i]=s/c; } }
+    const Dp=riv?1.5:Math.min(0.6,0.3+0.1*w0), dep=riv?0.55:0.2+0.06*w0, tg=new Float32Array(n); for (let i=0;i<n;i++){ tg[i]=sm[i]-Dp; if (FL[i]&8) tg[i]=Math.min(tg[i],RY[i]-2.5); }
+    const fwd=sm[0]>=sm[n-1], ord=i=>fwd?i:n-1-i; let pv=1e9; for (let q=0;q<n;q++){ const i=ord(q); let v=Math.min(tg[i],pv); if (v<tg[i]-1.5) v=tg[i]-1.5; WY[i]=v; pv=v; }
+    for (let it=0;it<2;it++){ const b=WY.slice(); for (let i=1;i<n-1;i++) WY[i]=Math.min((b[i-1]+2*b[i]+b[i+1])/4, tg[i]); }
+    if (fl&2 && !riv && !(FL[0]&4)) FL[0]|=16; if (fl&4 && !riv && !(FL[n-1]&4)) FL[n-1]|=32;
+    const si=ZF.S.length, s={riv, nm, w:w0, n, X, Z, HW, WY, FL, SS, dep, dir:fwd?1:-1}; ZF.S.push(s); st.km[riv?'r':'s']+=SS[n-1]/1000;
+    /* Sohle für die Geländeabsenkung (GN.bed wie in den Dolomiten) */
+    for (let i=0;i<n;i++){ const k=bedP.length/5; bedP.push(X[i],Z[i],((FL[i]&4)||!riv)?1e4:WY[i]-dep,HW[i]*1.08,i<n-1?1:0); if (i>=n-1) continue; const R=HW[i]+8;
+      for (let a2=Math.floor((X[i]-R)/C); a2<=Math.floor((X[i]+R)/C); a2++) for (let b2=Math.floor((Z[i]-R)/C); b2<=Math.floor((Z[i]+R)/C); b2++){ const key=a2*100003+b2; let l=M.get(key); if (!l) M.set(key,l=[]); l.push(k); } }
+    /* Zellen: Stück i..i+1 gehört zur Zelle von Punkt i */
+    const CS=ZF.CS[riv?'r':'s'], L=ZF.lay[riv?'r':'s'], ck=i=>Math.floor(X[i]/CS)+','+Math.floor(Z[i]/CS); let i0=0, k0=ck(0); for (let i=1;i<n;i++){ const k=ck(i); if (k!==k0 || i===n-1){ let l=L.get(k0); if (!l) L.set(k0,l=[]); l.push([si,i0,i]); i0=i; k0=k; } }
+    BR.forEach(b=>{ const k=ck(b[2]); let l=ZF.brC.get(k); if (!l) ZF.brC.set(k,l=[]); l.push([si,b[0],b[1],b[2]]); st.br++; });
+    for (let i=0;i<n;i++) if (FL[i]&4) st.cut++;
+    if (riv){ for (let i=0;i<n;i+=4) if (!(FL[i]&4)) ZF.pts.push(X[i],Z[i]); if (nm && (!best[nm] || n>best[nm].n)) best[nm]={n, x:X[n>>1], z:Z[n>>1]}; } });
+  for (const nm in best) ZF.lbl.push({t:nm.split(' / ')[0], x:best[nm].x, z:best[nm].z});
+  if (!ZF.S.length) return; GN.bed={p:new Float32Array(bedP), M, C, zf:true}; ZF.on=true; ZF.ho=!MINI && !!window.GPU_MODE && !window.NO_DLHOLE; if (ZF.ho && !window.OLD_ZFTOR){ DLH.tor=true; DLH.hy=40; zfHoleWrap(); } GT.mh=undefined; try{ TMY.m.clear(); }catch(e){}
+  ZF.stat={flussKm:+st.km.r.toFixed(1), bachKm:+st.km.s.toFixed(1), linien:ZF.S.length, bruecken:st.br, verdeckt:st.cov, zellenFluss:ZF.lay.r.size, zellenBach:ZF.lay.s.size, ms:Math.round(performance.now()-t0)}; window.ZGFLUSS=ZF.stat; }
+/* Geländeabsenkung am Wasserlauf: Sohle, dann Böschung (höher = breiter) */
+function zfBedH(x,z,h){ if (ZF.ho) return h;   /* mit Geländemaske bleibt das 10-m-Netz unverändert (sonst ausgefranste Ufer); die Rinne zeichnet das feine Netz. Nur ohne Maske (Smartphone-Stufe) wird das Gelände am Fluss abgesenkt */ const q=dlBedQ(x,z); if (!q || q.t>=h) return h; const bw=1.5+1.1*Math.min(4,h-q.t); if (q.e>=bw) return h; const u=q.e/bw, f=q.e<=0?1:1-u*u*(3-2*u); return h+(q.t-h)*f; }
+function zfWaterMat(HO){ const T=TSL, H=gpuHelpers(), m=new THREE.MeshLambertNodeMaterial({transparent:true, side:THREE.DoubleSide, depthWrite:false}); m.polygonOffset=true; m.polygonOffsetFactor=-2; m.polygonOffsetUnits=-2;
+  if (!DLWT.t) DLWT.t=GUR(0); const t=DLWT.t, uv=T.uv(), u=uv.x, v=uv.y, sl=T.attribute('sl','float'), sp=sl.mul(1.6).add(0.45);
+  const pg=T.positionGeometry; let y=pg.y; if (HO) y=T.mix(pg.y, T.attribute('yd','float'), zfFar(pg));
+  m.positionNode=T.vec3(pg.x, y, pg.z);
+  /* ruhiges Flachlandwasser: langsame Strömung, kleine Wellen, kaum Schaum; grünbraun mit Himmelsspiegelung bei flachem Blick */
+  const Pw=T.positionWorld.xz, gu=H.vnz(Pw.mul(0.05).add(T.vec2(t.mul(0.03),t.mul(-0.02)))), wp=H.vnz(T.vec2(u.mul(1.1).add(t.mul(0.05)), v.mul(0.2).sub(t.mul(0.1)))).sub(0.5), ud=u.add(wp.mul(0.6)), vd=v.add(wp.mul(1.6));
+  const hf=(a,b)=>H.vnz(T.vec2(a.mul(2.6), b.mul(1.3).sub(t.mul(1.2).mul(sp)))).mul(0.65).add(H.vnz(T.vec2(a.mul(6.5).add(3.7), b.mul(3.2).sub(t.mul(1.9).mul(sp)).add(gu))).mul(0.35));
+  const e=T.float(0.06), h0=hf(ud,vd), hU=hf(ud.add(e),vd), hV=hf(ud,vd.add(e)), N=T.normalize(T.vec3(h0.sub(hU).mul(sl.mul(4.0).add(0.7)), 1.0, h0.sub(hV).mul(sl.mul(4.0).add(0.7))));
+  const V=T.normalize(T.cameraPosition.sub(T.positionWorld)), R=T.reflect(V.negate(), N), spec=T.pow(T.max(T.dot(R, SUNU), 0.0), 90.0).mul(0.9), fr=T.pow(T.float(1.0).sub(T.clamp(T.dot(V,N),0.0,1.0)),4.0);
+  const edge=T.abs(u), st=H.vnz(T.vec2(ud.mul(9.0), vd.mul(1.0).sub(t.mul(1.7).mul(sp)))), fo=h0.mul(0.5).add(st.mul(0.3)).add(sl.mul(0.55)).add(gu.sub(0.5).mul(0.2)), foam=T.smoothstep(0.78,0.95,fo).mul(0.7);
+  const deep=T.vec3(0.075,0.115,0.085), shal=T.vec3(0.20,0.235,0.16), sky=T.vec3(0.56,0.68,0.80), dp=T.float(1.0).sub(edge.mul(edge));
+  const body=T.mix(shal,deep,dp.mul(0.8).add(h0.sub(0.5).mul(0.3))).mul(st.mul(0.16).add(0.92)), col=T.mix(T.mix(body,sky,fr.mul(0.55)), T.vec3(0.9,0.93,0.94), foam).add(T.vec3(spec));
+  const al=T.mix(T.mix(T.float(0.55),T.float(0.9),dp), T.float(1.0), T.max(foam,fr.mul(0.7))).mul(T.float(1.0).sub(T.smoothstep(0.92,1.0,edge).mul(0.5)));
+  const farF=T.smoothstep(110.0,210.0,T.length(T.cameraPosition.xz.sub(T.positionWorld.xz)));   /* in der Ferne deckend (liegt dort flach auf dem Gelände, sonst scheint die Wiese durch) */
+  m.colorNode=T.vec4(col, T.clamp(T.mix(al.add(spec.mul(0.3)), T.float(1.0), farF),0.0,1.0)); m.userData.noSnow=true; return m; }
+function zfMats(){ if (ZF.mt && ZF.mt.ho===ZF.ho) return ZF.mt; const HO=ZF.ho; let st=null; try{ st=photoTex('bachbett',MINI?256:512)||photoTex('schotter',512); if (st){ st.wrapS=st.wrapT=THREE.RepeatWrapping; st.anisotropy=4; } }catch(e){}
+  const bm=new THREE.MeshLambertMaterial({vertexColors:true, map:st||null, polygonOffset:true, polygonOffsetFactor:-1, polygonOffsetUnits:-1}); if (st) bm.color.setRGB(1.45,1.45,1.45); bm.userData.noSnow=true;
+  if (HO) bm.userData.posNode=()=>{ const T=TSL, pg=T.positionGeometry; return T.vec3(pg.x, T.mix(pg.y, T.attribute('yd','float'), zfFar(pg)), pg.z); };
+  let wm=null; try{ if (window.GPU_MODE) wm=zfWaterMat(HO); }catch(e){ console.warn('flusswasser',e); } if (!wm){ wm=flowWaterMaterial(); wm.color.set(0x3d4a34); wm.opacity=0.8; }
+  const sm=new THREE.MeshLambertMaterial({vertexColors:true, side:THREE.DoubleSide});
+  return (ZF.mt={ho:HO, bm, wm, sm, tex:!!st}); }
+function zfGeo(o,attrs){ const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(o.v,3)); for (const [k,s] of attrs) g.setAttribute(k,new THREE.Float32BufferAttribute(o[k],s)); g.setIndex(o.idx); g.computeVertexNormals();
+  { const na=g.attributes.normal; let sy=0; for (let q=0;q<na.count;q+=3) sy+=na.getY(q); if (sy<0){ const ix=o.idx; for (let q=0;q<ix.length;q+=3){ const t=ix[q+1]; ix[q+1]=ix[q+2]; ix[q+2]=t; } g.setIndex(ix); g.computeVertexNormals(); } }
+  g.computeBoundingSphere(); if (g.boundingSphere) g.boundingSphere.radius+=6; return g; }
+/* Brücke einer Hauptstraße über einen Fluss: folgt dem Straßenverlauf (Gefälle, Kurve). Platte unter der Fahrbahn, Kappen mit Geländer, Widerlager entlang der Ufer, Flügelwände. */
+function zfBridge(o, s, i0, i1, ic){ const R=zgRoadAt(s.X[ic],s.Z[ic]); if (!R) return 0; const E=R.E, P=E.P; let c=E._zc; if (!c){ c=E._zc=new Float32Array(P.length); for (let i=1;i<P.length;i++) c[i]=c[i-1]+Math.hypot(P[i].x-P[i-1].x,P[i].z-P[i-1].z); }
+  const ia=Math.max(0,ic-1), ib=Math.min(s.n-1,ic+1); let dx=s.X[ib]-s.X[ia], dz=s.Z[ib]-s.Z[ia]; const dl=Math.hypot(dx,dz)||1; dx/=dl; dz/=dl;
+  let hb=0, wy=1e9; for (let i=i0;i<=i1;i++){ hb=Math.max(hb,s.HW[i]); wy=Math.min(wy,s.WY[i]); } hb+=0.35;
+  const sn=R.tx*dz-R.tz*dx, sA=Math.max(0.4,Math.abs(sn)), half=hb/sA, Lh=half+2.4, s0=c[R.i]+Math.hypot(R.x-P[R.i].x,R.z-P[R.i].z), tot=c[P.length-1], hw=(R.w||6)/2, kw=0.9;
+  const at=sv=>{ sv=clamp(sv,0,tot); let i=Math.min(P.length-2,R.i); while (i>0 && c[i]>sv) i--; while (i<P.length-2 && c[i+1]<sv) i++; const p=P[i], q=P[i+1], l=(c[i+1]-c[i])||1, t=(sv-c[i])/l; return {x:p.x+(q.x-p.x)*t, y:p.y+(q.y-p.y)*t, z:p.z+(q.z-p.z)*t, tx:(q.x-p.x)/l, tz:(q.z-p.z)/l}; };
+  const tri=(a,b,cc,col)=>{ const ux=b[0]-a[0], uy=b[1]-a[1], uz=b[2]-a[2], vx=cc[0]-a[0], vy=cc[1]-a[1], vz=cc[2]-a[2]; let nx=uy*vz-uz*vy, ny=uz*vx-ux*vz, nz=ux*vy-uy*vx; const l=Math.hypot(nx,ny,nz)||1; nx/=l; ny/=l; nz/=l;
+    o.pos.push(a[0],a[1],a[2],b[0],b[1],b[2],cc[0],cc[1],cc[2]); for (let k=0;k<3;k++){ o.nor.push(nx,ny,nz); o.col.push(col[0],col[1],col[2]); } }, quad=(a,b,cc,d,col)=>{ tri(a,b,cc,col); tri(a,cc,d,col); };
+  const CON=[0.66,0.65,0.62], CON2=[0.56,0.55,0.52], ABU=[0.60,0.58,0.54], RAIL=[0.19,0.23,0.21];
+  const m=Math.max(2,Math.ceil(2*Lh/3)), Q=[]; for (let k=0;k<=m;k++) Q.push(at(s0-Lh+2*Lh*k/m)); let acc=0;
+  for (let k=0;k<m;k++){ const p=Q[k], q=Q[k+1], l=Math.hypot(q.x-p.x,q.z-p.z)||1, ex=(q.x-p.x)/l, ez=(q.z-p.z)/l, nx=-ez, nz=ex, O=(pt,off,dy)=>[pt.x+nx*off, pt.y+dy, pt.z+nz*off];
+    quad(O(p,-(hw+kw),-0.85),O(p,hw+kw,-0.85),O(q,hw+kw,-0.85),O(q,-(hw+kw),-0.85),CON2);   /* Unterseite der Platte */
+    for (const sg of [-1,1]){ const a=sg*hw, b=sg*(hw+kw), r=sg*(hw+kw-0.18);
+      quad(O(p,a,0.14),O(p,b,0.14),O(q,b,0.14),O(q,a,0.14),CON); quad(O(p,a,-0.05),O(p,a,0.14),O(q,a,0.14),O(q,a,-0.05),CON); quad(O(p,b,0.14),O(p,b,-0.85),O(q,b,-0.85),O(q,b,0.14),CON);   /* Kappe, Bordkante, Stirnfläche */
+      quad(O(p,r,1.12),O(p,r,1.2),O(q,r,1.2),O(q,r,1.12),RAIL); quad(O(p,r,0.62),O(p,r,0.68),O(q,r,0.68),O(q,r,0.62),RAIL);
+      for (let s2=(1.6-acc%1.6)%1.6; s2<=l; s2+=1.6){ const f=s2/l, bx=p.x+(q.x-p.x)*f+nx*r, bz=p.z+(q.z-p.z)*f+nz*r, by=p.y+(q.y-p.y)*f; quad([bx-ex*0.04,by+0.14,bz-ez*0.04],[bx-ex*0.04,by+1.2,bz-ez*0.04],[bx+ex*0.04,by+1.2,bz+ez*0.04],[bx+ex*0.04,by+0.14,bz+ez*0.04],RAIL); } }
+    acc+=l; }
+  /* Widerlager: Wand entlang jedes Ufers unter der Platte, dazu Flügelwände, die neben der Brücke zum Ufer hin auslaufen */
+  const bot=wy-s.dep-0.35; for (const sd of [-1,1]){ const p=at(s0+sd*half), nx=-p.tz, nz=p.tx, nd0=nx*dx+nz*dz, nd=Math.abs(nd0)<0.4?(nd0<0?-0.4:0.4):nd0, u1=(hw+kw)/nd, top=p.y-0.85;
+    const A=[p.x+dx*u1,top,p.z+dz*u1], B=[p.x-dx*u1,top,p.z-dz*u1]; quad([A[0],bot,A[2]],A,B,[B[0],bot,B[2]],ABU);
+    for (const [E0,dr] of [[A,Math.sign(u1)||1],[B,-(Math.sign(u1)||1)]]){ const C2=[E0[0]+dx*dr*3.2, bot, E0[2]+dz*dr*3.2]; tri([E0[0],top+0.99,E0[2]],[E0[0],bot,E0[2]],C2,ABU); } }
+  return 1; }
+/* Eine 250-m-Zelle bauen: Sohle+Ufer, Wasser, Bauwerke (Brücken, Durchlässe) und die Vierecke für die Geländemaske */
+function zfCell(lay, key){ const L=ZF.lay[lay].get(key)||[], HO=ZF.ho, MT=zfMats(), c=new THREE.Color();
+  const bed={v:[],yd:[],uv:[],col:[],idx:[]}, wat={v:[],yd:[],uv:[],sl:[],idx:[]}, sto={pos:[],nor:[],col:[]}, HS=[], CV=[];
+  for (const [si,i0,i1] of L){ const s=ZF.S[si], n=s.n, X=s.X, Z=s.Z, riv=s.riv, dep=s.dep, a0=Math.max(0,i0-8), a1=Math.min(n-1,i1+8), m=a1-a0+1;
+    const NX=new Float32Array(m), NZ=new Float32Array(m), HL=new Float32Array(m), HR=new Float32Array(m), BL=new Float32Array(m), BR=new Float32Array(m), OK=new Uint8Array(m), bmax=riv?6:4.5;
+    for (let i=a0;i<=a1;i++){ const q=i-a0, ia=Math.max(0,i-1), ib=Math.min(n-1,i+1), dx=X[ib]-X[ia], dz=Z[ib]-Z[ia], l=Math.hypot(dx,dz)||1, nx=-dz/l, nz=dx/l, hw=s.HW[i], vr=riv?0.06:0.18;
+      NX[q]=nx; NZ[q]=nz; HL[q]=hw*(1-vr+2*vr*dlVN(X[i]/6+1.3,Z[i]/6)); HR[q]=hw*(1-vr+2*vr*dlVN(X[i]/6-4.1,Z[i]/6+2.2));
+      if (s.FL[i]&4) continue; if (ZW.on){ const w=zwAt(X[i],Z[i]); if (w && w.wf>0.4) continue; }   /* im See/Teich kein eigener Lauf */
+      OK[q]=1; const bw=o=>clamp(0.7+Math.max(0,terrMeshY(X[i]+nx*o,Z[i]+nz*o)-s.WY[i]-0.12)*0.8,0.7,bmax); BL[q]=bw(-(HL[q]+1)); BR[q]=bw(HR[q]+1); }
+    for (let it=0;it<3;it++){ const L0=BL.slice(), R0=BR.slice(); for (let q=0;q<m;q++){ if (!OK[q]) continue; let sl=0, sr=0, cn=0; for (let k=Math.max(0,q-2);k<=Math.min(m-1,q+2);k++){ if (!OK[k]) continue; sl+=L0[k]; sr+=R0[k]; cn++; } BL[q]=Math.max(L0[q]*0.6,sl/cn); BR[q]=Math.max(R0[q]*0.6,sr/cn); } }
+    for (let i=a0;i<=a1;i++) if (s.FL[i]&8){ BL[i-a0]=0.35; BR[i-a0]=0.35; }   /* unter der Brücke senkrechte Ufer (Widerlager) */
+    let pb=-1, pw=-1, pq=-1;
+    for (let i=i0;i<=i1;i++){ const q=i-a0; if (!OK[q]){ pb=-1; continue; } const x=X[i], z=Z[i], nx=NX[q], nz=NZ[q], hL=HL[q], hR=HR[q], bL=BL[q], bR=BR[q], Wy=s.WY[i], brz=!!(s.FL[i]&8);
+      const ia=Math.max(0,i-1), ib=Math.min(n-1,i+1), sl=clamp(Math.abs(s.WY[ia]-s.WY[ib])/Math.max(1,s.SS[ib]-s.SS[ia])*4,0,1), b0=bed.v.length/3, w0=wat.v.length/3;
+      const O=[-(hL+bL+0.8),-(hL+bL),-hL,-0.5*hL,0,0.5*hR,hR,hR+bR,hR+bR+0.8];
+      for (let k=0;k<9;k++){ const px=x+nx*O[k], pz=z+nz*O[k], tm=terrMeshY(px,pz), d=tm+0.07; let yy;
+        if (k===0||k===8) yy=tm+0.03; else if (k===1||k===7) yy=Math.max(tm,Wy+0.12); else if (k===2||k===6) yy=Wy+0.03; else if (k===4) yy=Wy-dep; else yy=Wy-dep*0.75;
+        if (!HO) yy=d; bed.v.push(px,yy,pz); bed.yd.push(d); bed.uv.push(px*0.22,pz*0.22);
+        const sh=0.88+0.24*dlVN(px/3,pz/3); if (brz && (k<=1||k>=7)) c.setRGB(0.80*sh,0.79*sh,0.76*sh); else if (k<=1||k>=7) c.setRGB(0.56*sh,0.86*sh,0.46*sh); else if (k===2||k===6) c.setRGB(0.62*sh,0.58*sh,0.46*sh); else c.setRGB(0.52*sh,0.50*sh,0.43*sh); bed.col.push(c.r,c.g,c.b); }
+      const WO=[-(hL+0.08),-0.5*hL,0,0.5*hR,hR+0.08]; for (let k=0;k<5;k++){ const px=x+nx*WO[k], pz=z+nz*WO[k], d=Math.max(Wy,terrMeshY(px,pz)+0.16); wat.v.push(px,HO?Wy:d,pz); wat.yd.push(d); wat.uv.push(k/2-1, s.dir*s.SS[i]/3.2); wat.sl.push(sl); }
+      if (pb>=0){ for (let k=0;k<8;k++) bed.idx.push(pb+k,pb+k+1,b0+k, pb+k+1,b0+k+1,b0+k); for (let k=0;k<4;k++) wat.idx.push(pw+k,pw+k+1,w0+k, pw+k+1,w0+k+1,w0+k);
+        if (HO){ const p=pq, qx=X[i-1], qz=Z[i-1], eL0=BL[p]-0.15, eR0=BR[p]-0.15, eL=bL-0.15, eR=bR-0.15; HS.push(qx-NX[p]*(HL[p]+eL0),qz-NZ[p]*(HL[p]+eL0), x-nx*(hL+eL),z-nz*(hL+eL), x+nx*(hR+eR),z+nz*(hR+eR), qx+NX[p]*(HR[p]+eR0),qz+NZ[p]*(HR[p]+eR0)); } }
+      pb=b0; pw=w0; pq=q;
+      /* Durchlass am Übergang zu einer Straße/einem Weg oder am Ende eines verrohrten Stücks (nur in der Zelle, der die Reihe gehört) */
+      if (!riv && (i<i1 || i===n-1)){ const r={x,z,hL,hR,Wy}, gA=i+1<n && (s.FL[i+1]&4), gB=i>0 && (s.FL[i-1]&4);
+        if (gA || (s.FL[i]&32)) CV.push(r, Math.atan2(X[ib]-X[ia],Z[ib]-Z[ia]), dep, s.w); if (gB || (s.FL[i]&16)) CV.push(r, Math.atan2(X[ia]-X[ib],Z[ia]-Z[ib]), dep, s.w); } } }
+  if (lay==='r') for (const b of (ZF.brC.get(key)||[])) try{ zfBridge(sto, ZF.S[b[0]], b[1], b[2], b[3]); }catch(e){ console.warn('flussbrücke',e); }
+  if (CV.length) try{ dlCulverts(null, CV, HO, sto); }catch(e){ console.warn('durchlass',e); }
+  const cell={lay, key, ms:[], hs:HS.length?new Float32Array(HS):null, cx:0, cz:0}, ij=key.split(','); cell.cx=(+ij[0]+0.5)*ZF.CS[lay]; cell.cz=(+ij[1]+0.5)*ZF.CS[lay];
+  if (bed.idx.length){ const me=new THREE.Mesh(zfGeo(Object.assign(bed,{color:bed.col}),[['uv',2],['color',3],['yd',1]]),MT.bm); me.receiveShadow=true; me.name='flussbett'; cell.ms.push(me); }
+  if (wat.idx.length){ const me=new THREE.Mesh(zfGeo(wat,[['uv',2],['sl',1],['yd',1]]),MT.wm); me.renderOrder=2; me.name='fluss'; cell.ms.push(me); }
+  if (sto.pos.length){ const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(sto.pos,3)); g.setAttribute('normal',new THREE.Float32BufferAttribute(sto.nor,3)); g.setAttribute('color',new THREE.Float32BufferAttribute(sto.col,3)); g.computeBoundingSphere(); const me=new THREE.Mesh(g,MT.sm); me.castShadow=!LITE; me.receiveShadow=true; me.name='flussbau'; cell.ms.push(me); }
+  cell.ms.forEach(me=>ZF.grp.add(me)); ZF.built.set(lay+key,cell); ZF.nb=(ZF.nb||0)+1; return cell; }
+function zfSegs(){ let n=0; ZF.built.forEach(c=>{ if (c.hs) n+=c.hs.length; }); const A=new Float32Array(n); let o=0; ZF.built.forEach(c=>{ if (c.hs){ A.set(c.hs,o); o+=c.hs.length; } }); if (ZF.ho){ DLH.segs=A; DLH.cx=DLH.cz=1e9; } }
+/* Welche Zellen fehlen, welche sind zu weit weg? (alle 12 Bilder bzw. nach 20 m Fahrt) */
+function zfPlan(cam){ ZF.q=[]; let ch=false;
+  for (const [lay,R] of [['r',ZF.Rr],['s',ZF.Rs]]){ const M=ZF.lay[lay], CS=ZF.CS[lay]; for (let i=Math.floor((cam.x-R)/CS); i<=Math.floor((cam.x+R)/CS); i++) for (let j=Math.floor((cam.z-R)/CS); j<=Math.floor((cam.z+R)/CS); j++){ const key=i+','+j; if (!M.has(key) || ZF.built.has(lay+key)) continue; const d=Math.hypot((i+0.5)*CS-cam.x,(j+0.5)*CS-cam.z); if (d<R+CS*0.3) ZF.q.push([lay,key,d-(lay==='s'?0:350)]); } }
+  ZF.q.sort((a,b)=>a[2]-b[2]);
+  ZF.built.forEach((c,k)=>{ const lim=(c.lay==='r'?ZF.Rr+500:ZF.Rs+300); if (Math.hypot(c.cx-cam.x,c.cz-cam.z)<lim) return; c.ms.forEach(me=>{ ZF.grp.remove(me); try{ me.geometry.dispose(); }catch(e){} }); ZF.built.delete(k); if (c.hs) ch=true; });
+  if (ch) zfSegs(); }
+function zfStep(cam){ if (!ZF.on || !ZF.grp) return; ZF.tick++; if (window._camFix) cam={x:window._camFix[0], z:window._camFix[2]};
+  if (ZF.q.length){ const t0=performance.now(), e=ZF.q.shift(); if (!ZF.built.has(e[0]+e[1])) try{ const c=zfCell(e[0],e[1]); if (c.hs) zfSegs(); }catch(er){ console.warn('fluss zelle',er); ZF.built.set(e[0]+e[1],{lay:e[0],key:e[1],ms:[],hs:null,cx:1e9,cz:1e9}); } const ms=performance.now()-t0; ZF.msMax=Math.max(ZF.msMax||0,ms); ZF.msSum=(ZF.msSum||0)+ms; return; }
+  if (ZF.tick%12 && Math.abs(cam.x-ZF.px)<60 && Math.abs(cam.z-ZF.pz)<60) return; if (Math.abs(cam.x-ZF.px)<20 && Math.abs(cam.z-ZF.pz)<20) return; ZF.px=cam.x; ZF.pz=cam.z; zfPlan(cam); }
+function zfBuild(grp, p){ if (!ZF.on) return; ZF.grp=new THREE.Group(); ZF.grp.name='fluesse'; grp.add(ZF.grp); ZF.built=new Map(); ZF.q=[]; const MT=zfMats(); if (ZF.ho){ dlHoleInit(); DLH.segs=new Float32Array(0); DLH.cx=DLH.cz=1e9; }
+  /* je Material ein winziges Dreieck tief unter dem Start: so werden die Shader schon beim Laden übersetzt, nicht erst an der ersten Zelle */
+  const y=-900, v=[p.x,y,p.z, p.x+0.1,y,p.z, p.x,y,p.z+0.1], f=(a,s)=>new THREE.Float32BufferAttribute(a,s), mk=(mat,at)=>{ const g=new THREE.BufferGeometry(); g.setAttribute('position',f(v,3)); for (const [k,a,s] of at) g.setAttribute(k,f(a,s)); g.setIndex([0,1,2]); g.computeVertexNormals(); const me=new THREE.Mesh(g,mat); me.frustumCulled=false; me.name='flusswarm'; ZF.grp.add(me); return me; };
+  mk(MT.bm,[['uv',[0,0,0,0,0,0],2],['color',[0,0,0,0,0,0,0,0,0],3],['yd',[y,y,y],1]]).receiveShadow=true; mk(MT.wm,[['uv',[0,0,0,0,0,0],2],['sl',[0,0,0],1],['yd',[y,y,y],1]]).renderOrder=2; { const me=mk(MT.sm,[['color',[0,0,0,0,0,0,0,0,0],3]]); me.castShadow=!LITE; me.receiveShadow=true; }
+  /* Zellen am Start sofort */
+  zfPlan(p); let k=0; while (ZF.q.length && k<10 && ZF.q[0][2]<300){ const e=ZF.q.shift(); try{ zfCell(e[0],e[1]); }catch(er){ console.warn('fluss zelle',er); } k++; } zfSegs(); ZF.px=ZF.pz=1e9; }
 /* 0.25.8 Blockfelder: Felsbrocken am Fuß der Wände (Lage aus werkzeuge/dolo_terrassen.py, meta.blk), eine Instanz-Gruppe. Aus: NO_DLBLK */
 function buildDoloBlocks(grp){ const M=window.DLMETA; if (!M || !M.blk || window.NO_DLBLK || MINI) return; const bin=atob(M.blk), n=bin.length/6, A=new Int16Array(n*3); { const u=new Uint8Array(A.buffer); for (let i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i); }
   const g0=new THREE.IcosahedronGeometry(1,LITE?0:1), pa=g0.attributes.position; for (let i=0;i<pa.count;i++){ const x=pa.getX(i), y=pa.getY(i), z=pa.getZ(i), f=0.62+0.5*dlVN(x*1.3+3,z*1.3+y*1.9)+0.3*dlVN(x*3.1-5,z*3.1+y*2.7); pa.setXYZ(i,x*f,Math.max(-0.35,y*f*0.74),z*f); } g0.computeVertexNormals();   /* kantiger Block mit flacher Unterseite */
@@ -6054,6 +6210,7 @@ const HULLC={ rec:null, hit:0, st:'', err:'', saved:0, /* 0.66.1: Zustand fürs 
 function buildWorld(def){ try{ BLITZ.on=false; AMP.n=0; AMP.lamps=null; AMP.keys=[]; AMP.sl=[]; AMP.inst=[]; AMP.grid=null; }catch(e){} try{ $('world').style.visibility='visible'; }catch(e){} STG('Weltaufbau '+def.id+(window._bw?' (2.)':'')); window._bw=1; BUILT_R=GFX_BUILD_R; window._alleys=[]; window._alleyN=0;
   N=(def.id==='dolo' && !window.OLD_RTN)?9000:3000; cum=new Float64Array(N+1);   /* 0.26.1 (Heiko: Kehren eckig): 62 km Runde mit vielen Kehren brauchen mehr Fahrlinienpunkte. Alt: OLD_RTN */
   WORLD=def; rnd=12345; GN.bed=undefined; DLH.segs=null; DLH.cx=DLH.cz=1e9; GT.mh=undefined; if (def.id==='dolo') try{ gnData(); if (GN.dem) dlBedIndex(); else console.warn('bachbett: Höhenmodell fehlt'); }catch(e){ console.warn('bachbett',e); GN.bed=null; }
+  try{ zfInit(def); }catch(e){ console.warn('flüsse',e); ZF.on=false; if (GN.bed && GN.bed.zf) GN.bed=null; }   /* 0.71.0 Zittau: Flüsse und Bäche */
   if (def.id==='dolo' && !window.DLWAND){ try{ [['DLWAND','dolowand'],['DLFELS','dolofels'],['DLGRAS','almgras']].forEach(([n,k])=>{ const t=photoTex(k,MINI?512:1024); if (t){ t.wrapS=t.wrapT=THREE.RepeatWrapping; t.anisotropy=MINI?2:8; t.needsUpdate=true; window[n]=t; } }); }catch(e){ console.warn('fels2',e); } }
   if (def.id==='dolo' && window.DLDETI && !window.DLDETT && !window.NO_DLDET){ try{ const I=window.DLDETI; let src=I.im; if (LITE){ const c=document.createElement('canvas'); c.width=c.height=Math.round(I.n/2); c.getContext('2d').drawImage(I.im,0,0,c.width,c.height); src=c; }
       const t=new THREE.Texture(src); t.flipY=false; t.colorSpace=THREE.NoColorSpace; t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping; t.anisotropy=4; t.needsUpdate=true; window.DLDETT=t; window.DLDETQ={x0:I.x0-I.c*0.5, z0:I.z0-I.c*0.5, sz:I.c*I.n}; }catch(e){ console.warn('detailkarte',e); } }
@@ -6135,6 +6292,7 @@ function buildWorld(def){ try{ BLITZ.on=false; AMP.n=0; AMP.lamps=null; AMP.keys
     if (def.id==='dolo') try{ buildDoloPano(worldGroup); }catch(e){ console.warn('panorama',e); }
     if (def.id==='dolo' && !window.NO_SHRINES) try{ buildDoloShrines(worldGroup); }catch(e){ console.warn('wegkreuze',e); }
     if (def.id==='dolo' && !window.NO_DLWATER) try{ buildDoloWater(worldGroup); }catch(e){ console.warn('bergbach',e); } if (def.id==='dolo') try{ buildDoloBlocks(worldGroup); }catch(e){ console.warn('blockfeld',e); }
+    if (ZF.on) try{ zfBuild(worldGroup, posAt(0)); }catch(e){ console.warn('flüsse bauen',e); }
     if (def.real){ const fill=new THREE.Mesh(geo, new THREE.MeshLambertMaterial({vertexColors:true, map:gt})); fill.position.y=-0.3; fill.receiveShadow=true; worldGroup.add(fill); }   // Unterboden: füllt Lücken in engen Kurven
     if (def.water){ let ep=null; for (let d=0; d<L && !ep; d+=60) for (let o=40; o<500 && !ep; o+=20) for (const sd of [1,-1]){ const pp=posAt(d), hd=headingAt(d), x=pp.x+Math.cos(hd)*o*sd, z=pp.z-Math.sin(hd)*o*sd; if (terrainH(x,z)<waterY-0.6){ ep=new THREE.Vector3(x,waterY+2.5,z); break; } }
       const w = new THREE.Mesh(new THREE.PlaneGeometry(12000,12000), waterMaterial(def.terrain==='sandstone'?0x1f5a86:0x0f3550, def.terrain==='sandstone'?260:600, ep));
@@ -10577,7 +10735,7 @@ const ZSB={ lines:null, grid:null, C:25, grp:null, chunks:[], train:null, nextT:
           put(C,4.4,1.0,sl+0.15,mx,my-0.75,mz,ry,rx);   /* Überbau */
           [-1,1].forEach(sd=>{ put(C,0.3,0.55,sl+0.15,mx+nx*2.15*sd,my+0.0,mz+nz*2.15*sd,ry,rx); put(St,0.06,1.0,sl+0.1,mx+nx*2.1*sd,my+0.75,mz+nz*2.1*sd,ry,rx); put(St,0.05,0.05,sl+0.1,mx+nx*2.1*sd,my+1.25,mz+nz*2.1*sd,ry,rx); });
           /* Pfeiler etwa alle 20 m, wo das Gelände tiefer liegt (nicht auf der Straße) */
-          const cum=l.cum[k]; if (cum-lastPier>=20 && k>B.a && k<B.b-1){ const gy=terrainH(p.x,p.z), hh=p.y-1.25-gy; const rr=gnNear(p.x,p.z,20); if (hh>1.2 && !(rr.k>=0 && rr.d<rr.w/2+2.5)){ put(C,3.2,hh+0.6,1.4,p.x,gy+hh/2-0.3,p.z,ry,0); lastPier=cum; } } }
+          const cum=l.cum[k]; if (cum-lastPier>=20 && k>B.a && k<B.b-1){ const gy=terrainH(p.x,p.z), hh=p.y-1.25-gy; const rr=gnNear(p.x,p.z,20); const fq=(GN.bed && GN.bed.zf)?dlBedQ(p.x,p.z):null; if (hh>1.2 && !(rr.k>=0 && rr.d<rr.w/2+2.5) && !(fq && fq.e<1.2)){ put(C,3.2,hh+0.6,1.4,p.x,gy+hh/2-0.3,p.z,ry,0); lastPier=cum; } } }   /* 0.71.0: kein Pfeiler im Flusslauf */
         /* Widerlager an beiden Enden */
         [B.a,B.b].forEach(k=>{ const p=P[k], o=P[k===B.a?Math.min(P.length-1,k+1):Math.max(0,k-1)], ry=Math.atan2(o.x-p.x,o.z-p.z), gy=Math.min(terrainH(p.x,p.z),p.y-1.2); put(C,5.0,p.y-0.25-gy+1.5,1.8,p.x,(p.y-0.25+gy-1.5)/2,p.z,ry,0); });
         /* an Straßen: Widerlager links und rechts der Fahrbahn */
@@ -11201,6 +11359,7 @@ const AMB={ ctx:null, on:true, vol:{}, preview:0, t:0, nextBird:2, clickAcc:0, g
     let hs=1; const hr=()=>((hs=(hs*16807)%2147483647)/2147483647); const addH=(x,z)=>{ const r=hr(); this.houses.push({x,z,dog:r<0.28,ppl:hr()<0.4,hen:r>0.78,horse:hr()<0.1,goat:hr()<0.1,kids:hr()<0.18,cd:5+hr()*20}); };
     if (!def.real && window.HOUSE_PTS) HOUSE_PTS.forEach(([x,z])=>addH(x,z));
     if (world==='dolo' && window.DLWPTS){ const w=window.DLWPTS; for (let i=0;i<w.length;i++) this.spts.push(w[i]); }
+    if (world==='zittau' && ZF.on){ const w=ZF.pts; for (let i=0;i<w.length;i++) this.spts.push(w[i]); }   /* 0.71.0: Flüsse rauschen leise */
     if (def.real){ try{ const D=realData(); if (D){ (D.water||[]).forEach(poly=>poly.forEach(([x,z],i)=>{ if (i%2===0) this.wpts.push(x,z); })); streamPaths().forEach(P=>P.forEach(([x,z],i)=>{ if (i%2===0) this.spts.push(x,z); })); (D.b||[]).forEach(bd=>{ if (bd.p&&bd.p.length>2){ let x=0,z=0; bd.p.forEach(q=>{x+=q[0];z+=q[1];}); addH(x/bd.p.length,z/bd.p.length); } }); } }catch(e){} } },
   scan(world, P){ const E=this.env||(this.env={trees:0, sea:1e9, church:1e9, cows:1e9}); E.t=(E.t||0)-0.1; if (E.t>0) return E; E.t=1;
     let n=0; try{ if (TREE_LOD) for (const ty of TREE_LOD.types){ const p=ty.pos, m=ty.st.c; for (let i=0;i<m;i++){ const dx=p[i*2]-P.x, dz=p[i*2+1]-P.z; if (dx*dx+dz*dz<3600) n++; } } }catch(e){} E.trees=n; let hd=1e9; for (const h of this.houses||[]){ const d=Math.hypot(h.x-P.x,h.z-P.z); if (d<hd) hd=d; } if (hd<45) E.trees=Math.max(E.trees,8);
@@ -11393,7 +11552,7 @@ function zgApplyStart0(sp){ if (!sp || !NET || !NET.graph) return false; const D
    Strände, Parkplätze, Campingplätze aus den OSM-Objekten. Minikarte: Hintergrund (Straßen, Wege, Wasser) liegt in einem eigenen Bild (3,6 km) und wird nur neu gezeichnet,
    wenn man sich 700 m vom Bildmittelpunkt entfernt; vorher wurde das ganze Straßennetz alle 250 ms neu gezeichnet. Große Karte: Grund wird nur bei Verschieben/Zoomen neu gezeichnet. Alt: window.OLD_MAPWAYS */
 const MAPL={key:null};
-function mapLayers(){ if (window.OLD_MAPWAYS || !WORLD || WORLD.id!=='zittau') return null; const key=WORLD.id+'|'+(ZW.on?1:0)+'|'+(DATA.cur||''); if (MAPL.key===key) return MAPL.L; MAPL.key=key; MAPL.L=null;
+function mapLayers(){ if (window.OLD_MAPWAYS || !WORLD || WORLD.id!=='zittau') return null; const key=WORLD.id+'|'+(ZW.on?1:0)+'|'+(ZF.on?ZF.S.length:0)+'|'+(DATA.cur||''); if (MAPL.key===key) return MAPL.L; MAPL.key=key; MAPL.L=null;
   const C=1000, cells=new Map(), cell=(x,z)=>{ const k=Math.floor(x/C)+','+Math.floor(z/C); let o=cells.get(k); if (!o) cells.set(k,o={trk:new Path2D(), pth:new Path2D(), sid:new Path2D(), n:0}); return o; };
   const add=(P,kind)=>{ if (P.length<4) return; const o=cell(P[0],P[1]); o[kind].moveTo(P[0],P[1]); for (let j=2;j<P.length;j+=2) o[kind].lineTo(P[j],P[j+1]); o.n++; };
   try{ const WY=waysData(); if (WY) WY.forEach(W=>{ if (W.fl&16) return; add(W.P, W.c===10||W.c===13?'trk':'pth'); }); }catch(e){ console.warn('karte wege',e); }
@@ -11402,9 +11561,11 @@ function mapLayers(){ if (window.OLD_MAPWAYS || !WORLD || WORLD.id!=='zittau') r
       if (fl&16) continue; if (window.ZGWAYS && WAYS_ON && (c===8||c===9)) continue; add(P,'sid'); } } }catch(e){ console.warn('karte nebenstr',e); }
   let wat=null; if (ZW.on){ wat=new Path2D(); const W=ZW.W, H=ZW.H, c=ZW.c; for (let j=0;j<H;j++){ let i=0; while (i<W){ if (ZW.lab[j*W+i]<0){ i++; continue; } let e=i; while (e<W && ZW.lab[j*W+e]>=0) e++; wat.rect(ZW.x0+i*c, ZW.z0+j*c, (e-i)*c, c); i=e; } } }
   const ar={sand:new Path2D(), park:new Path2D(), camp:new Path2D()}; let na=0; try{ const D=window.ZGOBJ; if (D) D.a.forEach(a=>{ const k=a[0], t=k==='strand'?'sand':k==='parking'?'park':k==='camp'?'camp':null; if (!t) return; const P=zoPoly(a[1]); if (P.length<3) return; ar[t].moveTo(P[0][0],P[0][1]); for (let i=1;i<P.length;i++) ar[t].lineTo(P[i][0],P[i][1]); ar[t].closePath(); na++; }); }catch(e){}
-  MAPL.L={C, cells, wat, ar, na, lbl:[{t:'Olbersdorfer See', x:2786, z:-4300}]}; return MAPL.L; }
+  let riv=null, str=null; if (ZF.on){ riv=new Path2D(); str=new Path2D(); ZF.S.forEach(s=>{ const P=s.riv?riv:str; let pen=false; for (let i=0;i<s.n;i+=(s.riv?2:3)){ if (s.FL[i]&4){ pen=false; continue; } if (pen) P.lineTo(s.X[i],s.Z[i]); else { P.moveTo(s.X[i],s.Z[i]); pen=true; } } if (pen) P.lineTo(s.X[s.n-1],s.Z[s.n-1]); }); }   /* 0.71.0 Flüsse und Bäche */
+  MAPL.L={C, cells, wat, riv, str, ar, na, lbl:[{t:'Olbersdorfer See', x:2786, z:-4300}].concat(ZF.on?ZF.lbl:[])}; return MAPL.L; }
 /* Ebenen in ein Canvas zeichnen; g hat bereits die Welt→Pixel-Abbildung (sc = Pixel je m), bb = sichtbarer Ausschnitt [x0,x1,z0,z1] */
 function mapPaint(g, L, sc, bb, mini){ if (!L) return; if (L.wat){ g.fillStyle=mini?'rgba(70,140,200,.85)':'rgba(64,132,196,.9)'; g.fill(L.wat); }
+  if (L.riv){ g.setLineDash([]); g.lineJoin='round'; g.strokeStyle=mini?'rgba(70,140,200,.9)':'rgba(64,132,196,.95)'; g.lineWidth=Math.max(9,(mini?2.2:2.4)/sc); g.stroke(L.riv); if (sc>(mini?0.12:0.05)){ g.lineWidth=Math.max(1.5,(mini?1:1.2)/sc); g.stroke(L.str); } }
   if (!mini && sc>0.04){ g.fillStyle='rgba(222,200,140,.85)'; g.fill(L.ar.sand); g.fillStyle='rgba(150,155,162,.55)'; g.fill(L.ar.park); g.fillStyle='rgba(120,170,110,.45)'; g.fill(L.ar.camp); }
   const C=L.C, list=[]; for (let i=Math.floor(bb[0]/C); i<=Math.floor(bb[1]/C); i++) for (let j=Math.floor(bb[2]/C); j<=Math.floor(bb[3]/C); j++){ const o=L.cells.get(i+','+j); if (o) list.push(o); }
   const px=v=>v/sc; g.setLineDash([]);
@@ -11709,7 +11870,7 @@ function worldStats(def){
 }
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.70.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.71.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();
@@ -12748,7 +12909,7 @@ function frame(now, wd){
   }
   drawProfile();
   if (ENV_Q.length || ENV_JOB) captureWaterEnv();
-  rk0=performance.now(); updateTreeLOD(camera.position); RK.c.Baumstufen=performance.now()-rk0; if (GT.on){ rk0=performance.now(); try{ kcTick(camera.position); }catch(e){ console.warn('kacheln',e); } GT.wk=''; gtStream(camera.position); RK.c[GT.wk||'Kacheln']=performance.now()-rk0; rk0=performance.now(); if (DLH.segs) try{ dlHoleStep(camera.position); }catch(e){ console.warn('bachloch',e); DLH.segs=null; } RK.c.Bach=performance.now()-rk0; rk0=performance.now(); if (FV.on) try{ fvStep(camera.position); }catch(e){ console.warn('fernsicht',e); FV.on=false; } RK.c.Fernsicht=performance.now()-rk0; }
+  rk0=performance.now(); updateTreeLOD(camera.position); RK.c.Baumstufen=performance.now()-rk0; if (GT.on){ rk0=performance.now(); try{ kcTick(camera.position); }catch(e){ console.warn('kacheln',e); } GT.wk=''; gtStream(camera.position); RK.c[GT.wk||'Kacheln']=performance.now()-rk0; rk0=performance.now(); if (DLH.segs) try{ dlHoleStep(camera.position); }catch(e){ console.warn('bachloch',e); DLH.segs=null; } if (ZF.on) try{ zfStep(camera.position); }catch(e){ console.warn('flüsse',e); ZF.on=false; } RK.c.Bach=performance.now()-rk0; rk0=performance.now(); if (FV.on) try{ fvStep(camera.position); }catch(e){ console.warn('fernsicht',e); FV.on=false; } RK.c.Fernsicht=performance.now()-rk0; }
   if (GTX.on) try{ gtxUpdate(); }catch(e){ console.warn('gpu-gelaende',e); gtxShow(false); GTX.on=false; }
   if (!wd && !GFXR.busy){ rk0=performance.now(); try{ lateWarm(); }catch(e){ console.warn('nachkompilieren',e); } RK.c.Vorkompilieren=performance.now()-rk0; rkMem(0); rk0=performance.now(); try{ POST.render(); GFXR.rerr=0; }catch(e){ if (++GFXR.rerr===1){ console.warn('Zeichnen',e); try{ gfxErrNote(e,'Bild'); }catch(_){} } if (GFXR.rerr===60) gfxLost('Fehler beim Zeichnen: '+(e&&e.message)); } }
   if (!wd && !GFXR.busy){ RK.c.Zeichnen=performance.now()-rk0; rkMem(1); } try{ rkEnd(performance.now()-fcpu0); }catch(e){}
