@@ -1345,3 +1345,11 @@ Merkposten daraus: Dolomiten-Werkzeugkette `dolo_bau.py` → `dolo_terrassen.py`
 - **Menü** hält die Fahrt nicht mehr an (`OLD_MENUPAUSE`), „Weiterfahren“ setzt nichts zurück. **Abfrage** vor „Beenden“ und „⟳ Grafik“ (`askBox`, `OLD_NOASK`).
 - **Testfahrten** (nur Schieberegler): zählen nicht zu den Gesamtkilometern, nicht ins Konto, nicht zu Strava. `S.real` merkt, dass die Fahrt mit echtem Trainer/Leistungsmesser lief; fällt er später aus (auch 0 W bergab), bleibt sie echt. Alt: `window.OLD_SIMKM`.
 - Prüfung mit echter Bildschleife: `tests/tfahrt68.js` (9 Punkte, alle ok). Heikos iPad-Urteil offen.
+
+## Aus UEBERGABE.md verschoben am 05.12.2026 (0.72.0)
+
+**0.69.1 Rad-Details** (Heiko 05.12.: Sattel „ovales Etwas“, zwei komische Streben darunter, Hebel dreigeteilt/geknickt, Kette und Kettenblatt zu grob). Alles alt per `window.OLD_BIKEDET`.
+- Sattel: `bikeSaddleGeo(T)` (Schale aus 27 Querschnitten, Maße je Rad: Rennrad 134 mm, Gravel 144, MTB 150 breit), die frei sichtbaren Gestellstäbe entfallen; `seat.nose` ist jetzt die Klemmung auf der Stütze (wandert mit `SEAT_UP`).
+- Brems-/Schalthebel Rennrad und Gravel: `bikeSTI` (Griffkörper und Hebel je ein `bikeBlobGeo`: Rohr entlang einer Kurve mit Radius je Stützpunkt, quer verbreitert), Hebel dunkel statt silber. MTB-Hebel unverändert.
+- Antrieb (`bikeDrive`, `FINE`): Kette ca. 6 statt 11 mm breit, Laschen flacher, innen/außen fast gleich hell (wirkte gestrichelt), Zähne spitzer, Blätter dünner, großes Blatt dunkel.
+- Prüfbilder: `NORIDER=1 VIEWS=sattel,sattelS,sattelT,antrieb,hebel,hebelS node tbike.js`. Bild `vorschau/426_rad_details.jpg`. **Heikos iPad-Urteil offen** (Sitzposition unverändert; Griffhaltung an den neuen Griffkörpern nur im Studio-Bild geprüft).
