@@ -1,0 +1,24 @@
+// 0.76.0 Innenstadt-Grün und befestigtes Mandau-Ufer: Zahlen (befestigter Boden in der Altstadt, Bäume im Straßenraum, Ufermauer-km, Geländer auf Wegen) und Bilder.
+// Aufruf: [OUT=/pfad/ordner] [AT='[4680,-5150]'] [VIEWS='[["name",x,y,z,tx,ty,tz],...]'] [UFER=n (n Bilder entlang befestigter Ufer nahe AT)] [PRE='window.OLD_ZGPAVE=1'] [GFX=0.7] node tgruen.js
+const {chromium}=require('playwright'); const serve=require('./serve');
+(async()=>{ const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']});
+ const ctx=await b.newContext({viewport:{width:1180,height:682},userAgent:'Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1', hasTouch:true}); await serve(ctx); const p=await ctx.newPage(); const errs=[];
+ p.on('pageerror',e=>errs.push('PE '+(e.stack||e.message).slice(0,400))); p.on('console',m=>{ const t=m.text(); if ((m.type()==='error' && !/404|ERR_TUNNEL/.test(t)) || /ufermauer|flusswasser|teiche/i.test(t)) errs.push(m.type()+' '+t.slice(0,300)); });
+ const GFX=process.env.GFX||'0.7'; await p.addInitScript(g=>{ try{ localStorage.setItem('hicoreRide.gfx',g); localStorage.setItem('hicoreRide.gfxUser','1'); }catch(e){} },GFX); if (process.env.PRE) await p.addInitScript(process.env.PRE);
+ const AT=JSON.parse(process.env.AT||'[4680,-5150]'), out=process.env.OUT; if (out) require('fs').mkdirSync(out,{recursive:true});
+ await p.goto('http://127.0.0.1:8765/index.html?gl=1'+(process.env.QS||'')); await p.waitForFunction(()=>window.glbRiderReady,null,{timeout:800000});
+ await p.evaluate(([x,z])=>{ START_PICK={x,z,n:'Grün'}; selWorld='zittau'; $('bots').value='0'; BIKE='road'; $('bSim').click(); },AT); await p.waitForFunction(()=>S.running,null,{timeout:1500000,polling:300});
+ console.log('STAT', JSON.stringify(await p.evaluate(()=>{ const o={fluss:window.ZGFLUSS||null, uferPflasterZellen:ZF.pav?ZF.pav.size:0};
+   /* Altstadt innerhalb des Rings (900 × 700 m): Bodenarten im 10-m-Raster */
+   let n=0, bef=0, park=0, gras=0; for (let x=4250;x<5150;x+=10) for (let z=-5500;z<-4800;z+=10){ n++; if (typeof zgPaved==='function' && zgPaved(x,z)) bef++; else if (gnPark(x,z)) park++; else if (gnLC(x,z)===2) gras++; } o.altstadt={punkte:n, befestigt:bef, park, gras};
+   /* Luftbild-Bäume und Sträucher der Kernstadt: wie viele stehen im Straßenraum (bis 6,5 m bzw. 5 m neben der Fahrbahn) */
+   const OT=gtOsmTrees(), KP=zgKern(); let all=0, cut=0, nadel=0, cutOld=0; if (OT) OT.forEach(L=>{ for (let k=0;k<L.length;k+=3){ const x=L[k], z=L[k+1], t=L[k+2], bush=t===6||t===7||t===8, dop=t>=16; if (!(dop||bush)) continue; if (!(x>2343&&x<8349&&z>-7735&&z<-1570) || !inPoly(x,z,KP) || !gnInner(x,z)) continue; all++; if (t>=136) nadel++; if (gnPark(x,z)) continue; const g=gnNear(x,z,30); if (g.d<g.w/2+(bush?5:6.5)) cut++; if (g.d<g.w/2+(bush?2.0:2.2)) cutOld++; } });
+   o.kernstadtBaeume={luftbildUndStraeucher:all, imStrassenraumNeuWeg:cut, davonSchonVorherWeg:cutOld, alsNadelbaumErkannt:nadel};
+   /* Geländer/Mauer quer über Straße oder Weg? */
+   let hp=0, bad=[]; ZF.S.forEach(s=>{ if (!s.riv || !s.HD) return; for (let i=1;i<s.n-1;i++) for (let sd=0;sd<2;sd++){ if (!(s.HD[i]&(1<<sd))) continue; hp++; const dx=s.X[i+1]-s.X[i-1], dz=s.Z[i+1]-s.Z[i-1], l=Math.hypot(dx,dz)||1, sg=sd?1:-1, o2=s.HW[i]+0.6, x=s.X[i]-dz/l*sg*o2, z=s.Z[i]+dx/l*sg*o2, g=gnNear(x,z,20); if (!(s.FL[i]&8) && ((g.k>=0 && g.d<g.w/2-0.3) || waysNear(x,z,-0.3))){ if (bad.length<12) bad.push([s.nm,Math.round(x),Math.round(z)]); else bad.n=(bad.n||12)+1; } } });
+   o.ufer={hartePunkte:hp, gelaenderAufFahrbahn:bad, mehr:bad.n||0}; return o; })));
+ let views=JSON.parse(process.env.VIEWS||'[]'); const NU=+(process.env.UFER||0);
+ if (NU) views=views.concat(await p.evaluate(N=>{ const q=me.g.position, C=[]; ZF.S.forEach(s=>{ if (!s.riv || !s.HD) return; for (let i=3;i<s.n-3;i+=10){ if (!s.HD[i]) continue; C.push([Math.hypot(s.X[i]-q.x,s.Z[i]-q.z),s,i]); } }); C.sort((a,b)=>a[0]-b[0]); const R=[]; for (let k=0;k<C.length && R.length<N;k+=4){ const s=C[k][1], i=C[k][2], dx=s.X[i+3]-s.X[i-3], dz=s.Z[i+3]-s.Z[i-3], l=Math.hypot(dx,dz)||1, ex=dx/l, ez=dz/l, y=s.WY[i]; R.push(['ufer'+R.length, s.X[i]-ex*14, y+5.5, s.Z[i]-ez*14, s.X[i]+ex*25, y+0.5, s.Z[i]+ez*25]); } return R; },NU));
+ for (const v of views){ if (!out) break; await p.evaluate(c=>{ TRAFFIC.nextT=1e9; $('simW').value=0; meP.v=0; document.querySelectorAll('body>div').forEach(e=>{if(!e.querySelector('canvas'))e.style.visibility='hidden'}); window._camFix=c; window.__F0=FRC; },v.slice(1));
+   await p.waitForFunction(()=>FRC>=window.__F0+(window.__NF||45) && !ZF.q.length,null,{timeout:1600000,polling:500}); await p.screenshot({path:out+'/'+v[0]+'.jpg',quality:88,type:'jpeg'}); console.log('BILD', v[0], JSON.stringify(v.slice(1).map(Math.round))); }
+ console.log(errs.length?errs.slice(0,20).join('\n'):'Fehler: none'); await b.close(); })();
