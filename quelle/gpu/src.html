@@ -3268,9 +3268,12 @@ function gnRG(){ const D=gnData(); if (!D) return null; if (GN.rg && GN.rg.D===D
   const paved=E=>[0,3,13].indexOf(E.sf)>=0, okS0=E=>E.kind==='r' || (E.kind==='s' && (paved(E)||E.sf===2)) || (E.kind==='w' && (E.c===10||E.c===13) && paved(E));
   const okS1=E=>{ if (E.kind==='r') return true; if (E.kind==='s'){ if (E.sf!==0 && E.sf!==1) return false; if (E.c!==27) return true; const xz=E.xz, m=(xz.length/4|0)*2; return gnInner(xz[m],xz[m+1]); }
     if (E.kind!=='w' || E.inf || E.c===15) return false; if (E.c===13) return E.sf===0||E.sf===2||E.sf===3||E.sf===13; if (E.c===10) return E.sf===0; return false; };
-  const okS=window.OLD_ROADADJ?okS0:okS1;
+  /* 0.75.0 (Heiko 06.12.: „Mit dem Rennrad soll man überall fahren können, wo Asphalt ist, also nicht nur die Hauptstraßen“): zusätzlich Pfade (OSM path, meist Geh-/Radwege) mit angegebenem Asphalt
+     und Wirtschaftswege mit angegebenem „befestigt“. Weiter nie: geschätzte Beläge, Betonplatten-Feldwege, Schotter, Treppen, Zufahrten außerorts. E.pv = fester Belag (für gOfferable). Alt: window.OLD_ASPHALL */
+  const okS2=E=>{ if (okS1(E)) return true; if (E.kind!=='w' || E.inf) return false; if (E.c===11) return E.sf===0||E.sf===13; if (E.c===10) return E.sf===13; return false; };
+  const okS=window.OLD_ROADADJ?okS0:window.OLD_ASPHALL?okS1:okS2;
   R.adjR=R.nodes.map(()=>[]); R.adjS=R.nodes.map(()=>[]); R.adjW=R.nodes.map(()=>[]);
-  R.edges.forEach(e=>{ if (e.dup!=null) return; const L=[R.adjW]; if (e.kind==='r') L.push(R.adjR); if (okS(e)) L.push(R.adjS); L.forEach(A=>{ A[e.a].push(e.k); if (e.b!==e.a) A[e.b].push(e.k); }); });
+  R.edges.forEach(e=>{ if (e.dup!=null) return; const L=[R.adjW]; if (e.kind==='r') L.push(R.adjR); if (okS(e)){ L.push(R.adjS); e.pv=1; } L.forEach(A=>{ A[e.a].push(e.k); if (e.b!==e.a) A[e.b].push(e.k); }); });
   Object.defineProperty(R,'adj',{get(){ return gAdj(R); }});
   R.canGo=(k,from)=>{ const E=R.edges[k]; if (!E || !E.ow) return true; return E.ow>0 ? E.a===from : E.b===from; };
   R.town=D.town; R.ownAt=D.ownAt; const dc=new Map();
@@ -4607,10 +4610,10 @@ function gReverse(){ const C=NET, R=C.cur, old=posAt(S.dist), f=S.dist/L; const 
   if (!window.OLD_OWTURN) try{ const f=gOwFix(NET.cur, S.dist); if (f && f!==NET.cur){ const old=posAt(S.dist); setRoute(f); S.dist=gSnapDist(old,S.dist); } }catch(e){ console.warn('einbahn wenden',e); }   /* 0.45.0: Rückweg nie gegen eine Einbahnstraße */
   C.appl.clear(); C.pend=null; junUI(null); }
 function gRouteOfKey(key){ let cur=NET.main; for (const t of key.split(',')){ if (!t || t==='main') continue; if (t==='rev'){ cur=cur===NET.main?gRevMain():gRevOf(cur); continue; } const [rd,e]=t.split(':').map(Number); const i=cur.ents.findIndex(en=>Math.abs(en.r1-rd)<2); if (i<0 || isNaN(e)) break; cur=gTurn(cur,{i,node:cur.ents[i].n1,rd},e); } return cur; }
-/* 0.8.0 (Hicore): Sackgassen bleiben als Straße sichtbar, bekommen aber keinen Abbiegehinweis. Ausnahme: echte Anstiege (ab 800 m und 60 Hm, z. B. Lausche, Hochwald) */
+/* 0.8.0 (Hicore): Sackgassen bleiben als Straße sichtbar, bekommen aber keinen Abbiegehinweis. Ausnahme: echte Anstiege (ab 800 m und 60 Hm, z. B. Lausche, Hochwald); seit 0.75.0 auch asphaltierte Nebenstraßen/Wege ab 100 m */
 function gOfferable(D,e,node){ const C=D._off||(D._off=new Map()), A=D===GN.rg?gAdj(D):D.adj, k=e+'|'+node+'|'+(D===GN.rg?gAdjKey():''); if (C.has(k)) return C.get(k); const E=D.edges[e], far=E.a===node?E.b:E.a, seen=new Set([far]), st=[far], used=new Set([e]); let len=E.len, top=-1e9, loop=false;
   while (st.length && !loop){ const n=st.pop(); for (const k2 of (A[n]||[])){ if (used.has(k2)) continue; used.add(k2); const E2=D.edges[k2]; len+=E2.len; if (!E2.xz||E2._P) E2.P.forEach(q=>{ if (q.y>top) top=q.y; }); const o=E2.a===n?E2.b:E2.a; if (o===node){ loop=true; break; } if (!seen.has(o)){ seen.add(o); st.push(o); } if (seen.size>400){ loop=true; break; } } }
-  if (!E.xz||E._P) E.P.forEach(q=>{ if (q.y>top) top=q.y; }); const y0=D.nodes[node].y!=null?D.nodes[node].y:(E.a===node?E.P[0].y:E.P[E.P.length-1].y), ok=loop || (len>=800 && top-y0>=60) || (E.c<=1 && len>=1500);   /* 0.9.8: lange Staatsstraße bis zur Grenze (Lückendorf -> Petrovice) wird angeboten, am Ende Wende */ C.set(k,ok); return ok; }
+  if (!E.xz||E._P) E.P.forEach(q=>{ if (q.y>top) top=q.y; }); const y0=D.nodes[node].y!=null?D.nodes[node].y:(E.a===node?E.P[0].y:E.P[E.P.length-1].y), ok=loop || (len>=800 && top-y0>=60) || (E.c<=1 && len>=1500) || (!window.OLD_ASPHALL && E.kind && E.kind!=='r' && E.pv && E.c!==27 && len>=100);   /* 0.75.0: asphaltierte Nebenstraßen und Wege, die nach mindestens 100 m enden (Sackgasse oder Belag wechselt), werden angeboten; am Ende Wendeschleife */   /* 0.9.8: lange Staatsstraße bis zur Grenze (Lückendorf -> Petrovice) wird angeboten, am Ende Wende */ C.set(k,ok); return ok; }
 /* 0.8.0: kurzes Anschlussstück (z. B. 32 m Grenzstraße) zeigt auch die weiterführende Straße (Hochwaldweg) */
 function gStreetVia(D,e,node){ const E=D.edges[e]; if (E.kind && E.kind!=='r') return gWayName(E); const n0=gStreet(E); if (E.len>90) return n0; const far=E.a===node?E.b:E.a, nx=((D===GN.rg?gAdj(D):D.adj)[far]||[]).filter(k=>k!==e && (!D.edges[k].kind || D.edges[k].kind==='r')).map(k=>D.edges[k]).sort((a,b)=>b.len-a.len)[0]; const n1=nx?gStreet(nx):''; return n1&&n1!==n0?(n0?n0+' → ':'')+n1:n0; }
 function gStreet(E){ const r=/^\d+$/.test(E.ref||'')?'':E.ref; return E.street&&r?r+' '+E.street:(E.street||r||''); }
@@ -4635,7 +4638,9 @@ function gTurnInfo(arrE, node, e){ const D=gnRG(), A=D.edges[arrE], E=D.edges[e]
    nicht angeboten werden Fußwege (OSM footway/pedestrian), Treppen und Zittauer Gehwege, mit dem Rennrad zusätzlich Zufahrten, verkehrsberuhigte Bereiche und Wirtschaftswege,
    und an Kreiseln (25 m) mit jedem Rad nur noch Straßen des Hauptnetzes (dort hingen viele kurze OSM-Arme als „Nebenstraße“). Feld-, Wald-, Schotterwege und Pfade bleiben für Gravel/MTB. Befahrbar bleibt alles wie bisher. Alt: window.OLD_OPTHIDE */
 function gHideOpt(E,rb){ if (!E || window.OLD_OPTHIDE || E.kind==='r' || !E.kind) return false; if (E.kind==='w' && (E.c===12 || E.c===15)) return true; if (E.kind==='s' && E.c===29) return true; if (rb) return true;
-  if (BIKE==='road'){ if (E.kind==='w') return true; if (E.kind==='s' && E.c>=25) return true; } return false; }
+  /* 0.75.0 (Heiko 06.12.): mit dem Rennrad wird jetzt alles Asphaltierte angeboten (das Netz adjS enthält nur festen Belag): Wirtschafts- und Radwege, verkehrsberuhigte Straßen,
+     Zufahrten nur als Verbindung ab 80 m (keine Hofeinfahrten). Fußgängerzonen bleiben ausgeblendet. Alt: window.OLD_ASPHALL */
+  if (BIKE==='road'){ if (window.OLD_ASPHALL){ if (E.kind==='w') return true; if (E.kind==='s' && E.c>=25) return true; } else { if (E.kind==='s' && E.c===26) return true; if (E.kind==='s' && E.c===27 && E.len<80) return true; } } return false; }
 /* 0.16.3: Kreuzungshinweis (Optionen, Plan, natürliche Weiterfahrt) für Eintrag best der Strecke R, null ohne echte Wahl */
 function gMakePend(R,best){ const C=NET, D=gnRG(), A=gAdj(D), arr=R.ents[best.i].e, nx=R.ents[best.i+1]||(best.node===R.ents[0].n0?(R.rev?gRevMain():C.main).ents[0]:null), planned=nx?nx.e:null;
     const nd0=D.nodes[best.node], rb0=!window.OLD_OPTHIDE && !!gnRBAt(nd0.x,nd0.z,25);
@@ -10078,7 +10083,9 @@ const TRAFFIC={ rRight(W0){ return W0<3.4 ? -Math.max(0, Math.min(0.3, W0/2-0.6)
           {m:'veh_kombi', wr:[0.32,0.32], len:4.75, w:1.82, h:1.50, wt:5, paint:1},
           {m:'veh_suv', wr:[0.37,0.37],   len:4.60, w:1.88, h:1.70, wt:5, paint:1},
           {m:'veh_van', wr:[0.36,0.36],   len:5.95, w:2.05, h:2.55, wt:(window.OLD_CARMIX?3:0.9), paint:(window.OLD_CARMIX?0.5:1), vf:0.9},
-          {m:'veh_traktor', wr:[0.50,0.80],len:4.40, w:2.30, h:2.95, wt:1.4, paint:0, slow:1},
+          /* 0.75.0 (Heiko 06.12.: „Beim Traktor bewegen sich die Räder nicht“): die Reifen des Modells sind größer als bisher angenommen (0,70/0,91 m statt 0,50/0,80 m). Herausgeschnitten und gedreht wurde nur die Felge,
+             der Stollenreifen blieb als Teil der Karosserie stehen. Jetzt echte Maße (wr, Achsmitte wz) und das ganze Modellrad dreht sich (mw). Alt: window.OLD_TRWHEEL */
+          (window.OLD_TRWHEEL?{m:'veh_traktor', wr:[0.50,0.80],len:4.40, w:2.30, h:2.95, wt:1.4, paint:0, slow:1}:{m:'veh_traktor', wr:[0.695,0.913], wz:[1.325,-1.287], mw:1, len:4.40, w:2.30, h:2.95, wt:1.4, paint:0, slow:1}),
           {m:'polizeiauto', wr:[0.33,0.33],len:4.45, w:1.85, h:1.75, wt:0, paint:0, police:1, rot:Math.PI},
           /* 0.68.0: fünf weitere Autotypen (hinter dem Polizeiauto, dessen Platz 5 fest ist) */
           {m:'veh_limo', wr:[0.33,0.33],   len:4.75, w:1.83, h:1.45, wt:5, paint:1, neu:1},
@@ -10131,7 +10138,7 @@ const TRAFFIC={ rRight(W0){ return W0<3.4 ? -Math.max(0, Math.min(0.3, W0/2-0.6)
       geos.forEach(({g})=>{ const P=g.attributes.position; for (let i=0;i<P.count;i++){ const y=P.getY(i); if (y<y0+0.06 && Math.abs(P.getX(i)-xc)>hw*0.45){ const z=P.getZ(i); lo[z>zc?0:1].push(z); } } });
       const med=a=>{ a.sort((p,q)=>p-q); return a[a.length>>1]; }; if (lo[0].length<6 || lo[1].length<6) return out;
       /* Index 0 = vordere Achse (+z), 1 = hintere; beim Polizeiauto ist vorn -z */
-      const zs=[med(lo[0]), med(lo[1])], wr=T.rot?[T.wr[1],T.wr[0]]:T.wr, xin=hw-(T.slow?0.75:0.45);
+      const zs=T.wz?T.wz.slice():[med(lo[0]), med(lo[1])], wr=T.rot?[T.wr[1],T.wr[0]]:T.wr, xin=hw-(T.slow?0.75:0.45);
       const axles=zs.map((z,ai)=>({z, r:wr[ai], y:y0+wr[ai], parts:[], xi:xin})), body=[];
       /* 0.23.2 (Hicore: Räder wirkten aufgesetzt): Außenkante des Kotflügels über jeder Achse messen (A.ax, Abstand zur Mitte). Das Rad wird danach
          ganz herausgeschnitten (auch innere Reifen- und Felgenreste, die sonst neben dem neuen Rad hervorschauten) und in den Radkasten eingerückt. */
@@ -10281,10 +10288,10 @@ const TRAFFIC={ rRight(W0){ return W0<3.4 ? -Math.max(0, Math.min(0.3, W0/2-0.6)
   make0(c){ const P=this.model(c.ti,c.col); if (!P) return null; const g=new THREE.Group(); P.parts.forEach(({geo,mat})=>{ const m=new THREE.Mesh(geo,mat); m.castShadow=true; m.receiveShadow=true; if (P.T.rot) m.rotation.y=P.T.rot; g.add(m); });
     /* 0.10.4: Vorderräder einzeln, damit sie einlenken können (Achse 0 = vorn, beim gedrehten Modell Achse 1) */
     const rot=P.T.rot||0, cs=Math.cos(rot), sn=Math.sin(rot), fi=P.axles.length===2?(rot?1:0):-1; c.wh=[]; c.wb=P.axles.length===2?Math.abs(P.axles[0].z-P.axles[1].z):(P.T.moto?1.45:2.6);
-    const SP=this.split(P.T), NW=!window.OLD_WHEELS && SP.hw>0.3;
+    const SP=this.split(P.T), NW=!window.OLD_WHEELS && SP.hw>0.3 && !P.T.mw;
     if (NW) P.axles.forEach((A,ai)=>{ const front=ai===fi, tw=P.T.slow?(ai===(rot?0:1)?0.46:0.3):(P.T.m==='veh_van'?0.23:0.21), xo=A.ax?Math.min(this.axleX(A,SP)-tw/2-0.01, A.ax-0.035-tw/2):this.axleX(A,SP)-tw/2-0.01;
         [-1,1].forEach(sd=>{ const x=SP.xc+sd*xo, pv=new THREE.Group(); pv.position.set(A.z*sn+x*cs, A.y, A.z*cs-x*sn); pv.rotation.y=rot; pv.rotation.order='YXZ'; const m=new THREE.Mesh(this.wheelGeo(A.r,tw,!!P.T.slow), this.wheelMat(!!P.T.slow,0)); m.castShadow=true; pv.add(m); g.add(pv); c.wh.push({pv, m, r:A.r, a:Math.random()*6, s:rot?-1:1, steer:front, ry0:rot, slow:!!P.T.slow}); }); });
-    else P.axles.forEach((A,ai)=>{ if (ai===fi){ const H=this.halves(A); if (H){ H.forEach(h=>{ const pv=new THREE.Group(); pv.position.set(A.z*sn+h.xw*cs, A.y, A.z*cs-h.xw*sn); pv.rotation.y=rot; pv.rotation.order='YXZ'; h.parts.forEach(({geo,mat})=>{ const m=new THREE.Mesh(geo,mat); m.castShadow=true; pv.add(m); }); g.add(pv); c.wh.push({pv, r:A.r, a:0, s:rot?-1:1, steer:true, ry0:rot}); }); return; } }
+    else P.axles.forEach((A,ai)=>{ if (ai===fi || P.T.mw){ const H=this.halves(A); if (H){ H.forEach(h=>{ const pv=new THREE.Group(); pv.position.set(A.z*sn+h.xw*cs, A.y, A.z*cs-h.xw*sn); pv.rotation.y=rot; pv.rotation.order='YXZ'; h.parts.forEach(({geo,mat})=>{ const m=new THREE.Mesh(geo,mat); m.castShadow=true; pv.add(m); }); g.add(pv); c.wh.push({pv, r:A.r, a:P.T.mw?Math.random()*6:0, s:rot?-1:1, steer:ai===fi, ry0:rot}); }); return; } }
       const pv=new THREE.Group(); pv.position.set(A.z*sn, A.y, A.z*cs); pv.rotation.y=rot; pv.rotation.order='YXZ'; A.parts.forEach(({geo,mat})=>{ const m=new THREE.Mesh(geo,mat); m.castShadow=true; pv.add(m); }); g.add(pv); c.wh.push({pv, r:A.r, a:0, s:rot?-1:1}); });
     if (NW){ const LG=this.linerGeo(P.T,SP); if (LG){ const m=new THREE.Mesh(LG, this.linerMat()); g.add(m); } }
     c.zr=c.wh.length?Math.min(...c.wh.map(w=>w.pv.position.z)):(P.T.moto?-0.72:-1.3);
@@ -12253,7 +12260,7 @@ function worldStats(def){
 }
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.74.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.75.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();
