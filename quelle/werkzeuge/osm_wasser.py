@@ -8,7 +8,10 @@ Flüsse zusätzlich als [Linie, [Breite*2 je Punkt]] (Breite aus den OSM-Flussfl
 t = Teiche/Seen/Becken aus natural=water ab 150 m² (Außenring [x,z,dx,dz,...] in Metern); das Spiel trägt sie in die Landbedeckung ein (Klasse Wasser).
 Gräben (waterway=ditch/drain) laufen als schmale Bäche (0,8 m) mit.
 flags: 1 Fluss (waterway=river), 2 Anfang an einem verrohrten Stück, 4 Ende an einem verrohrten Stück, 8 nur zeitweise Wasser.
-Verrohrte Stücke (tunnel, covered) fehlen, Wege gleichen Namens sind zu langen Linien zusammengehängt (für ein durchgehendes Gefälle)."""
+Verrohrte Stücke (tunnel, covered) fehlen, Wege gleichen Namens sind zu langen Linien zusammengehängt (für ein durchgehendes Gefälle).
+Reihenfolge der Punkte = OSM-Reihenfolge = Fließrichtung (OSM-Regel); das Spiel richtet Strömung und Gefälle danach aus (0.84.0).
+0.84.0: python3 osm_wasser.py wehre (Sandbox) -> wehre.json; in der Cloud python3 osm_wasser.py wehre_ein wehre.json -> Schlüssel w in zg2/wasser.json:
+w = [[Art, Höhe m (0 = unbekannt), [x,z,...], Name]], Art w Wehr, r Sohlrampe/-schwelle, f Wasserfall, d Damm (waterway=weir/waterfall/dam, Stand 07.12.2026)."""
 import json,math,collections,gzip,struct,sys,os,urllib.request,urllib.parse
 BB='50.775,14.59,50.985,14.895'
 Q='''[out:json][timeout:170];
@@ -152,9 +155,37 @@ def entpacken(png):
     from PIL import Image
     b=Image.open(png).tobytes(); n=struct.unpack('<I',b[:4])[0]; js=gzip.decompress(b[4:4+n])
     open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','zg2','wasser.json'),'wb').write(js); print(len(js),'Bytes')
+QW='''[out:json][timeout:110];
+( node["waterway"~"^(weir|waterfall|dam|rapids|lock_gate|sluice_gate|drop|step|cascade)$"]({b});
+  way["waterway"~"^(weir|waterfall|dam|rapids|lock_gate|sluice_gate|drop|step|cascade)$"]({b}); );
+out geom tags;'''.replace('{b}',BB)
+def wehre():
+    for u in SERVER:
+        try:
+            r=urllib.request.Request(u,data=urllib.parse.urlencode({'data':QW}).encode(),headers={'User-Agent':'Mozilla/5.0 (X11; Linux x86_64) datenabgleich'})
+            d=json.loads(urllib.request.urlopen(r,timeout=110).read())['elements']; break
+        except Exception as e: print(u,'fehlgeschlagen',e)
+    o=[]
+    for e in d:
+        t=e.get('tags',{}); g=[xy(e)] if e['type']=='node' else [xy(p) for p in e['geometry']]
+        o.append([t['waterway'],e['type'][0]+str(e['id']),t.get('name',''),t.get('height',''),'','',[[round(a,1),round(b,1)] for a,b in g]])
+    json.dump(o,open('wehre.json','w'),ensure_ascii=False); print(len(o),'Wehre/Wasserfälle')
+def wehre_ein(fn):
+    W=json.load(open(fn)); seen=[]; out=[]
+    for k,i,nm,h,_,_,g in W:
+        if k not in ('weir','waterfall','dam'): continue
+        c=g[len(g)//2]
+        if any(abs(c[0]-a)<15 and abs(c[1]-b)<15 for a,b in seen): continue
+        seen.append(c); kind={'weir':'w','waterfall':'f','dam':'d'}[k]
+        if 'Sohl' in nm: kind='r'
+        out.append([kind,float(h) if h else 0,[v for p in g for v in p],nm])
+    fz=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','zg2','wasser.json'); d=json.load(open(fz)); d['w']=out
+    json.dump(d,open(fz,'w'),separators=(',',':'),ensure_ascii=False); print(len(out),'eingetragen')
 if __name__=='__main__':
     a=sys.argv[1] if len(sys.argv)>1 else ''
     if a=='holen': holen()
     elif a=='packen': packen()
     elif a=='entpacken': entpacken(sys.argv[2])
+    elif a=='wehre': wehre()
+    elif a=='wehre_ein': wehre_ein(sys.argv[2])
     else: print(__doc__)
