@@ -1,4 +1,4 @@
-"""0.90.0 (Heiko 07.12.2026: Dolomiten-Orte wie in echt, „auch die Gärten und Parkplätze und was es da ringsherum noch gibt“):
+"""0.91.0 (Heiko 07.12.2026: Dolomiten-Orte wie in echt, „auch die Gärten und Parkplätze und was es da ringsherum noch gibt“):
 Objekte aus OpenStreetMap für die Dolomitenwelt im selben Format wie zg2/osm_obj.json (window.ZGOBJ, siehe osm_objekte.py), dazu
 Fußgängerzonen und Plätze (Corso Italia, Piazza Dibona …) als Fläche 'platz' mit Belag.
 Holen in der Higgsfield-Sandbox (Overpass ist aus der Cloud gesperrt, braucht User-Agent): Abfrage siehe Q unten, Ergebnis obj.json
