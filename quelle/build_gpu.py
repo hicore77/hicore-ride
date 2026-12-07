@@ -46,6 +46,12 @@ if os.path.isdir(D+'texjpg_ph/'):
     for f in sorted(os.listdir(D+'texjpg_ph/')):
         if f.endswith('.jpg'): tp[f[:-4]]=imgf(D+'texjpg_ph/'+f,'ph_'+f)
 rj=rj+'window.TEX_JPG_PH='+json.dumps(tp)+';'
+# 0.96.0 Laubbäume Sonneninsel (EZ-Tree): Zweigfotos nur für die Sonneninsel, werden erst beim Start dort geladen
+_ez={}
+if os.path.isdir(D+'eztree/'):
+    for f in sorted(os.listdir(D+'eztree/')):
+        if f.endswith('.jpg'): _ez[f[:-4]]=imgf(D+'eztree/'+f,'ez_'+f)
+rj=rj+'window.EZT_FILES='+json.dumps(_ez)+';'
 # 0.37.0 Versuch Sonneninsel: KTX2-Texturen (quelle/ktx, erzeugt von werkzeuge/ktx/ktx_bau.mjs) und Basis-Transcoder (aus three r187, Apache-2.0)
 _kt={}
 for _m in ('etc1s','uastc'):
