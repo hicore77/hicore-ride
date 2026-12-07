@@ -8,7 +8,7 @@ const {chromium}=require('playwright'); const serve=require('./serve'); const fs
  const GFX=process.env.GFX||'0.7'; await p.addInitScript(g=>{ try{ localStorage.setItem('hicoreRide.gfx',g); localStorage.setItem('hicoreRide.gfxUser','1'); }catch(e){} },GFX); if (process.env.PRE) await p.addInitScript(process.env.PRE);
  const AT=JSON.parse(process.env.AT||'[3941,-5778]');
  await p.goto('http://127.0.0.1:8765/index.html?gl=1'+(process.env.QS||'')); await p.waitForFunction(()=>window.glbRiderReady,null,{timeout:800000});
- await p.evaluate(([x,z])=>{ START_PICK={x,z,n:'Sitzung'}; selWorld='zittau'; $('bots').value='0'; BIKE='road'; $('bSim').click(); },AT); await p.waitForFunction(()=>S.running,null,{timeout:1500000,polling:300});
+ await p.evaluate(([x,z,process_W])=>{ if (process_W==='dolo') DL_PICK={x,z,n:'Sitzung'}; else START_PICK={x,z,n:'Sitzung'}; selWorld=(process_W||'zittau'); $('bots').value='0'; BIKE='road'; $('bSim').click(); },[AT[0],AT[1],process.env.W||'']); await p.waitForFunction(()=>S.running,null,{timeout:1500000,polling:300});
  await p.evaluate(()=>{ TRAFFIC.nextT=1e9; $('simW').value=0; meP.v=0; document.querySelectorAll('body>div').forEach(e=>{if(!e.querySelector('canvas'))e.style.visibility='hidden'}); });
  const done=new Set(fs.readdirSync(DIR+'/in').filter(f=>f.endsWith('.js'))); log('BEREIT');   /* Schnipsel einer früheren Sitzung nicht wiederholen */
  for(;;){ const fsn=fs.readdirSync(DIR+'/in').filter(f=>f.endsWith('.js')&&!done.has(f)).sort(); if (fs.existsSync(DIR+'/in/ENDE')) break;
