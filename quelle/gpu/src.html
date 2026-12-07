@@ -4000,7 +4000,7 @@ function buildZtMarks(){ const Z=window.ZGZT; if (!Z || !GN.d) return null; cons
 const MK85={stat:null};
 function mk85Y(x,z){ let b=null; if (UF.on){ b=ufFloor(x,z); } if (b===null) b=terrMeshY0(x,z,true); return wayLiftY(x,z,b+0.09)+0.03; }
 /* Sperrflächen [Mittelpunkt x,z, Richtung der Schraffur dx,dz, Umriss als Punkte]: Weltkoordinaten aus dem Luftbild, auf die Spielfahrbahn eingepasst */
-const MK85_SF=[[5373,-5300,[-1,0],[0.72,-0.69]],[5373,-5300,[-1,0],[-0.75,0.66]]];   /* ADAC-Kreuzung: Ecke West/Nordost (Winkel-Schraffur im Luftbild) und West/Hammerschmiedtstraße */
+const MK85_SF=[[5373,-5300,[-1,0],[0.72,-0.69],15,10],[5373,-5300,[-1,0],[-0.75,0.66],7,6]];   /* 0.89.0: Schenkel entlang der beiden Fahrbahnränder (m); Winkelfeld NW im Luftbild ca. 15 × 10 m */   /* ADAC-Kreuzung: Ecke West/Nordost (Winkel-Schraffur im Luftbild) und West/Hammerschmiedtstraße */
 function mk85Build(g){ const R=gnRG(), D=AMP.G||ampGraph(); if (!R||!D) return; const t0=performance.now();
   const CELL=1000, cells=new Map(), cell=(x,z)=>{ const k=Math.floor(x/CELL)+','+Math.floor(z/CELL); let c=cells.get(k); if (!c) cells.set(k,c={dash:[],quads:{}}); return c; };
   const st={lines:0, solid:0, arrows:0, laneWays:0, sf:0, edges:0};
@@ -4022,8 +4022,18 @@ function mk85Build(g){ const R=gnRG(), D=AMP.G||ampGraph(); if (!R||!D) return; 
   const inRing=(R,x,z)=>{ let ins=false; for (let i=0,j=R.length-1;i<R.length;j=i++){ const a=R[i], b=R[j]; if ((a[2]>z)!==(b[2]>z) && x<(b[0]-a[0])*(z-a[2])/((b[2]-a[2])||1e-9)+a[0]) ins=!ins; } return ins; };
   const inPatch=(x,z)=>{ const l=PG.get(Math.floor(x/32)+','+Math.floor(z/32)); if (l) for (const i of l){ const p=J.list[i]; if (x>=p.bb[0]&&x<=p.bb[2]&&z>=p.bb[1]&&z<=p.bb[3]&&inRing(p.ring,x,z)) return true; } return false; };
   const skipJ=(x,z)=>inJ(x,z) || (inPatch(x,z) && !nearSL(x,z));   /* in der Kreuzung keine Linie, außer vor der eigenen Haltelinie */
+  /* Sperrflächen aus MK85_SF (0.89.0): Dreieck in der Ecke zwischen zwei Armen, Spitze = Schnittpunkt der Fahrbahnränder, Schenkel LA/LB m entlang der Ränder;
+     die Fläche bekommt Asphalt darunter (wie im Luftbild reicht die Fahrbahn dort bis an den Bord). 0.86.0 nahm nur die kleine Rundung (Alt: window.OLD_SF89) */
+  const SFP=[]; MK85_SF.forEach(([x,z,ha,hb,LA,LB])=>{ const p=J.list.find(q=>Math.hypot(q.x-x,q.z-z)<4); if (!p) return; const best=h=>{ let bi=-1, bd=-2; p.arms.forEach((a,i)=>{ const d=a.ux*h[0]+a.uz*h[1]; if (d>bd){ bd=d; bi=i; } }); return bi; };
+    let ia=best(ha), ib=best(hb); const n=p.arms.length; if (ia<0||ib<0||ia===ib) return; if ((ia+1)%n!==ib){ if ((ib+1)%n===ia){ const t=ia; ia=ib; ib=t; [LA,LB]=[LB,LA]; } else return; }
+    const A=p.arms[ia], B=p.arms[ib], R=p.ring, i0=A.ri+1, i1=B.ri; const pts=[]; for (let i=i0;;i=(i+1)%R.length){ pts.push([R[i][0],R[i][2]]); if (i===i1) break; if (pts.length>40) return; }
+    const P0=pts[0], P1=pts[pts.length-1], ax=-A.tx, az=-A.tz, bx=-B.tx, bz=-B.tz, det=ax*(-bz)-az*(-bx); if (Math.abs(det)<1e-6) return; const ox=P1[0]-P0[0], oz=P1[1]-P0[1], s=(ox*(-bz)-oz*(-bx))/det;
+    if (!(s>0 && s<40)) return; const apex=[P0[0]+ax*s, P0[1]+az*s]; let poly;
+    if (window.OLD_SF89 || !LA) poly=pts.concat([apex]); else poly=[apex, [apex[0]+A.tx*LA, apex[1]+A.tz*LA], [apex[0]+B.tx*LB, apex[1]+B.tz*LB]];
+    const mx=(A.ux+B.ux), mz=(A.uz+B.uz), ml=Math.hypot(mx,mz)||1; SFP.push([poly, mz/ml, -mx/ml]); });
   { const v=[], u=[], idx=[], CS=4, yP=(x,z)=>{ let b=null; if (UF.on) b=ufFloor(x,z); if (b===null) b=terrMeshY0(x,z,true); return wayLiftY(x,z,b+0.09); };
-    J.list.forEach(p=>{ const a0=p.arms[0]||{tx:1,tz:0}, ux=a0.tx, uz=a0.tz, R=p.ring.map(q=>[q[0],q[2]]);
+    const PL=J.list.map(p=>({x:p.x, z:p.z, a0:p.arms[0], R:p.ring.map(q=>[q[0],q[2]])})); SFP.forEach(([poly])=>{ const xs=poly.map(q=>q[0]), zs=poly.map(q=>q[1]); PL.push({x:xs.reduce((a,b)=>a+b)/xs.length, z:zs.reduce((a,b)=>a+b)/zs.length, a0:null, R:poly, bb:[Math.min(...xs),Math.min(...zs),Math.max(...xs),Math.max(...zs)]}); });
+    PL.forEach(p=>{ if (!p.bb){ const xs=p.R.map(q=>q[0]), zs=p.R.map(q=>q[1]); p.bb=[Math.min(...xs),Math.min(...zs),Math.max(...xs),Math.max(...zs)]; } const a0=p.a0||{tx:1,tz:0}, ux=a0.tx, uz=a0.tz, R=p.R;
       const add=(x,z)=>{ const dx=x-p.x, dz=z-p.z, al=dx*ux+dz*uz, ac=-dx*uz+dz*ux; v.push(x,yP(x,z),z); u.push(0.5+ac/8, al/24); return v.length/3-1; };
       for (let cx=Math.floor(p.bb[0]/CS)*CS; cx<p.bb[2]; cx+=CS) for (let cz=Math.floor(p.bb[1]/CS)*CS; cz<p.bb[3]; cz+=CS){
         let Q=R; for (const [ax,lim,sg] of [[0,cx,1],[0,cx+CS,-1],[1,cz,1],[1,cz+CS,-1]]){ if (Q.length<3) break; const o=[]; for (let i=0;i<Q.length;i++){ const A=Q[i], B=Q[(i+1)%Q.length], ia=(A[ax]-lim)*sg>=0, ib=(B[ax]-lim)*sg>=0; if (ia) o.push(A); if (ia!==ib){ const t=(lim-A[ax])/(B[ax]-A[ax]); o.push([A[0]+(B[0]-A[0])*t, A[1]+(B[1]-A[1])*t]); } } Q=o; }
@@ -4033,12 +4043,6 @@ function mk85Build(g){ const R=gnRG(), D=AMP.G||ampGraph(); if (!R||!D) return; 
     if (idx.length){ const ge=new THREE.BufferGeometry(); ge.setAttribute('position',new THREE.Float32BufferAttribute(v,3)); ge.setAttribute('uv',new THREE.Float32BufferAttribute(u,2)); ge.setIndex(idx); ge.computeVertexNormals();
       const n=ge.attributes.normal; for (let i=0;i<n.count;i++){ if (n.getY(i)<0) n.setXYZ(i,-n.getX(i),-n.getY(i),-n.getZ(i)); }
       const me=new THREE.Mesh(ge,new THREE.MeshLambertMaterial({map:jpTexture('flat'), side:THREE.DoubleSide, polygonOffset:true, polygonOffsetFactor:-1, polygonOffsetUnits:-1})); me.receiveShadow=true; me.name='mk85kreuzung'; g.add(me); st.patches=J.list.length; st.patchTris=idx.length/3; } }
-  /* Sperrflächen aus MK85_SF: Ecke zwischen zwei Armen einer Kreuzungsfläche (Rundung + Schnittpunkt der Fahrbahnränder) */
-  const SFP=[]; MK85_SF.forEach(([x,z,ha,hb])=>{ const p=J.list.find(q=>Math.hypot(q.x-x,q.z-z)<4); if (!p) return; const best=h=>{ let bi=-1, bd=-2; p.arms.forEach((a,i)=>{ const d=a.ux*h[0]+a.uz*h[1]; if (d>bd){ bd=d; bi=i; } }); return bi; };
-    let ia=best(ha), ib=best(hb); const n=p.arms.length; if (ia<0||ib<0||ia===ib) return; if ((ia+1)%n!==ib){ if ((ib+1)%n===ia){ const t=ia; ia=ib; ib=t; } else return; }
-    const A=p.arms[ia], B=p.arms[ib], R=p.ring, i0=A.ri+1, i1=B.ri; const pts=[]; for (let i=i0;;i=(i+1)%R.length){ pts.push([R[i][0],R[i][2]]); if (i===i1) break; if (pts.length>40) return; }
-    const P0=pts[0], P1=pts[pts.length-1], ax=-A.tx, az=-A.tz, bx=-B.tx, bz=-B.tz, det=ax*(-bz)-az*(-bx); if (Math.abs(det)<1e-6) return; const ox=P1[0]-P0[0], oz=P1[1]-P0[1], s=(ox*(-bz)-oz*(-bx))/det;
-    if (!(s>0 && s<40)) return; pts.push([P0[0]+ax*s, P0[1]+az*s]); const mx=(A.ux+B.ux), mz=(A.uz+B.uz), ml=Math.hypot(mx,mz)||1; SFP.push([pts, mz/ml, -mx/ml]); });
   /* 1. Spuren nach OSM (ZGZT) auf Nebenstraßen */
   const COV=new Map(), cov=(x,z)=>{ const k=Math.floor(x/3)+','+Math.floor(z/3); COV.set(k,1); }, covered=(x,z)=>{ const cx=Math.floor(x/3), cz=Math.floor(z/3); for (let a=-1;a<=1;a++) for (let b=-1;b<=1;b++) if (COV.has((cx+a)+','+(cz+b))) return true; return false; };
   const trace=(P,rev)=>{ const Q=rev?P.slice().reverse():P, out=[]; let s=0;
@@ -10641,6 +10645,48 @@ function RB_GEO(TH, only){
           [[[a[0],a[1]],[b[0],a[1]],[0,0,-1]],[[b[0],a[1]],[b[0],b[1]],[1,0,0]],[[b[0],b[1]],[a[0],b[1]],[0,0,1]],[[a[0],b[1]],[a[0],a[1]],[-1,0,0]]].forEach(([p,r,hn])=>{ triW(F.w,[p[0],yb+h0,p[1]],[r[0],yb+h0,r[1]],[r[0],yb+h1,r[1]],hn,c); triW(F.w,[p[0],yb+h0,p[1]],[r[0],yb+h1,r[1]],[p[0],yb+h1,p[1]],hn,c); });
           triW(F.w,[a[0],yb+h1,a[1]],[b[0],yb+h1,a[1]],[b[0],yb+h1,b[1]],[0,1,0],c); triW(F.w,[a[0],yb+h1,a[1]],[b[0],yb+h1,b[1]],[a[0],yb+h1,b[1]],[0,1,0],c); } } }
   }
+  /* ---------- 0.89.0 ADAC-Kreuzung Rosa-Luxemburg-/Hammerschmiedt-/Brückenstraße (Heiko 07.12.2026, 7 Fotos + Luftbild nur als Anschauung; Grundrisse OSM) ----------
+     DUSSA-Haus Brückenstraße 1 (OSM 244529092): roter Backstein, Giebel zur Rosa-Luxemburg-Straße mit Treppenfries, Rund-/Segmentbogenfenster, Schornstein; hinten weiß verputzter Anbau.
+     Fachwerk-Nebengebäude (244529042): dunkles Holzfachwerk mit Backstein-Ausfachung, weit überstehendes Satteldach auf Knaggen. Weiße Werkstatthalle (244529087) mit Rolltor.
+     Bullig-Haus Rosa-Luxemburg-Straße 34 (245036499): rosé Putz, drei Geschosse, weiße Bänder, Walmdach mit Gauben (Schriftzug separat: zgAdacSchrift). */
+  if (!only || only==='adac'){
+    const BR=lin(0xb0644a), BRD=lin(0x8e4c36), SANDa=lin(0xd8c7a6), RFd=lin(0x4a4d52), WIN=lin(0xefece4), WHt=lin(0xe9e8e3), GRY=lin(0x9a9c9e), PLa=lin(0x8f8a82), DKa=lin(0x3a3d40);
+    { const F=Bld('dussa', 5429.05, -5332.6, 0.8669); const M=rect(0,15,-6.4,6.4); ground(F,corners(M)); const yE=F.y0+7.6, y0=F.y0;
+      walls(F,M,yE,BR,PLa,0.6); const yR=gable(F,M,yE,1.0,RFd,BR,'u',0.3,[1,1]);
+      const wf={fr:WIN,gl:GLASS,fw:0.12,tr:SANDa,spr:2}, wa=Object.assign({arch:true},wf);
+      sides(M).forEach((S,k)=>{ band(F,S,y0+0.6,0.18,0.08,SANDa); band(F,S,y0+3.9,0.22,0.1,BRD); for (let i=0;i<Math.floor(S.L/0.5);i++) if (i%2===0) fb(F,F.w,S,i*0.5,i*0.5+0.35,yE-0.45,yE-0.15,0,0.12,BRD);   /* Zahnfries unter der Traufe */
+        if (k===3 || k===1){ /* Giebelseiten: EG 2 Rundbogen, OG 3 Segmentbogen, Giebel 2 + Rundfenster */ win(F,S,S.L*0.28,y0+1.2,1.4,2.3,wa); win(F,S,S.L*0.72,y0+1.2,1.4,2.3,wa);
+          [0.22,0.5,0.78].forEach(f=>win(F,S,S.L*f,y0+4.6,1.1,2.0,wa)); [0.36,0.64].forEach(f=>win(F,S,S.L*f,yE+0.6,0.9,1.6,wa)); win(F,S,S.L*0.5,yE+3.3,0.7,1.1,wa);
+          /* Treppenfries entlang der Ortgänge */ const H=S.L/2*1.0, n=11; for (let i=0;i<n;i++){ const f=i/n; [[f*S.L/2,1],[S.L-f*S.L/2,-1]].forEach(([t,sg])=>{ const y=yE+f*H-0.55; fb(F,F.w,S,sg>0?t:t-S.L/2/n,sg>0?t+S.L/2/n:t,y,y+0.3,0,0.14,BRD); }); }
+          if (k===3) fb(F,F.w,S,S.L*0.5-0.75,S.L*0.5+0.75,y0+3.95,y0+4.45,0,0.06,lin(0xf4f2ee)); }   /* weißes Firmenschild */
+        else row(F,S,y0+1.2,1.2,2.3,wa,0.8,S.L-0.8,4), row(F,S,y0+4.6,1.0,2.0,wa,0.8,S.L-0.8,4); });
+      box(F,F.w,12.4,14.0,yR-3.2,yR+2.6,-1.0,0.6,BR); box(F,F.w,12.2,14.2,yR+2.6,yR+2.9,-1.2,0.8,BRD);   /* Schornstein */
+      /* weißer Anbau hinten */ const A=rect(15,32,-3.9,6.4), Bx=rect(11,26,-9.5,-6.4); [A,Bx].forEach(b=>{ walls(F,b,y0+6.2,WHt,GRY,0.4); flat(F,b,y0+6.2,GRY,0.35,WHt); sides(b).forEach(S=>{ row(F,S,y0+1.0,1.3,1.5,{fr:WIN,gl:GLASS,fw:0,spr:false,sill:false},0.8,S.L-0.8,0,3.2); row(F,S,y0+3.8,1.3,1.4,{fr:WIN,gl:GLASS,fw:0,spr:false,sill:false},0.8,S.L-0.8,0,3.2); }); }); }
+    { const F=Bld('dussa_h', 5429.05, -5332.6, 0.8669); const H=rect(26,70.5,-9.8,-1.2), Lw=rect(40.2,55,-1.2,2.1); ground(F,corners(H,Lw)); const y0=F.y0;
+      walls(F,H,y0+6.4,WHt,GRY,0.3); gable(F,H,y0+6.4,0.22,GRY,WHt,'u',0.4); walls(F,Lw,y0+4.2,WHt,GRY,0.3); flat(F,Lw,y0+4.2,GRY,0.3,WHt);
+      const S=sides(H)[2]; fq(F,F.w,S,S.L-12,S.L-8,y0+0.02,y0+4.2,0.04,lin(0xb9bcc0)); for (let y=y0+0.3;y<y0+4.1;y+=0.25) fq(F,F.w,S,S.L-12,S.L-8,y,y+0.04,0.05,GRY);   /* Rolltor */
+      row(F,S,y0+3.9,1.4,1.2,{fr:lin(0x5a5d60),gl:GLASS,fw:0,spr:false,sill:false},0,S.L-13,6); row(F,sides(H)[0],y0+3.9,1.4,1.2,{fr:lin(0x5a5d60),gl:GLASS,fw:0,spr:false,sill:false},2,S.L-2,0,4);
+      { const S2=sides(Lw)[2]; fq(F,F.g,S2,1.5,S2.L-1.5,y0+0.3,y0+2.9,0.04,GLASS); band(F,S2,y0+3.3,0.6,0.05,lin(0x2d4e8a)); }   /* Kundeneingang, blaues Band */
+      /* gelbe Werbesäule (ohne Logo) und drei Fahnenmasten an der Zufahrt */ const Sp=sides(Lw)[2], pp=SP(Sp,-6,9); box(F,F.w,pp[0]-0.7,pp[0]+0.7,F.yG-0.5,y0+5.0,pp[1]-0.2,pp[1]+0.2,lin(0xf2c515));
+      [-2,0.5,3].forEach((o,i)=>{ const q=SP(Sp,-10+o,10); box(F,F.w,q[0]-0.06,q[0]+0.06,F.yG-0.5,y0+8.5,q[1]-0.06,q[1]+0.06,lin(0xc9ccce)); box(F,F.w,q[0]+0.06,q[0]+0.12,y0+5.0,y0+8.2,q[1]-0.5,q[1]+0.5,i===1?lin(0x2a2a2a):lin(0xf2c515)); }); }
+    { const F=Bld('dussa_f', 5409.5, -5314.5, -0.6818); const M=rect(-4.5,4.5,-3,3); ground(F,corners(M)); const y0=F.y0, yE=y0+3.5, TB=lin(0x3d2a1e);
+      walls(F,M,yE,BR,PLa,0.45); const yR=gable(F,M,yE,0.75,RFd,BR,'u',0.85,[1,1],TB);
+      sides(M).forEach((S,k)=>{ /* Fachwerk: Schwelle, Rähm, Ständer, Riegel, Streben */ band(F,S,y0+0.45,0.22,0.05,TB,0,S.L); band(F,S,yE-0.25,0.25,0.05,TB,0,S.L); band(F,S,y0+1.9,0.16,0.05,TB,0,S.L);
+        const n=Math.max(3,Math.round(S.L/1.15)); for (let i=0;i<=n;i++){ const t=i*S.L/n; fb(F,F.w,S,Math.max(0,t-0.09),Math.min(S.L,t+0.09),y0+0.45,yE,0,0.05,TB); }
+        [[0,1],[n-1,-1]].forEach(([i,sg])=>{ const t0=i*S.L/n, t1=(i+1)*S.L/n; ft(F,F.w,S,[sg>0?t0:t1,y0+0.67],[sg>0?t0+0.16:t1-0.16,y0+0.67],[sg>0?t1:t0,y0+1.9],0.06,TB); });
+        const wo={fr:lin(0x5f7d5a),gl:GLASS,fw:0,spr:2,sill:false}; if (k===2){ win(F,S,S.L*0.3,y0+0.9,0.8,1.8,wo); fq(F,F.w,S,S.L*0.62,S.L*0.62+1.0,y0+0.45,y0+2.6,0.06,lin(0x4d6a4a)); win(F,S,S.L*0.85,y0+0.9,0.8,1.8,wo); }
+        else if (k===0) [0.3,0.7].forEach(f=>win(F,S,S.L*f,y0+0.9,0.8,1.8,wo)); else { win(F,S,S.L*0.5,y0+0.9,0.8,1.8,wo); /* Giebeldreieck mit Holzverschalung */ ft(F,F.w,S,[0.2,yE],[S.L-0.2,yE],[S.L/2,yR-0.2],0.04,lin(0x6a4a33)); }
+        if (k===1||k===3){ /* Knaggen unter dem Dachüberstand */ [0.6,S.L-0.6].forEach(t=>fb(F,F.w,S,t-0.08,t+0.08,yE-0.9,yE,0,0.7,TB)); } }); }
+    { const F=Bld('bullig', 5336.6, -5289.6, 0.0330); const M=rect(-9.4,9.3,-4.9,4.4), Wb=rect(-9.6,-3.3,4.4,9.0); ground(F,corners(M,Wb)); const y0=F.y0, fh=3.0, yE=y0+0.5+3*fh;
+      const PK=lin(0xe6d2cd), PKd=lin(0xc9b0aa), WB=lin(0xf3eee8), RFb=lin(0x45484d);
+      walls(F,M,yE,PK,PKd,0.5); hip(F,M,yE,1.05,4.2,RFb,0.5); walls(F,Wb,y0+0.5+2*fh,PK,PKd,0.5); gable(F,Wb,y0+0.5+2*fh,0.9,RFb,PK,'v',0.3,[0,1]);
+      const wf={fr:WB,gl:GLASS,fw:0.14,tr:WB,spr:2};
+      sides(M).forEach((S,k)=>{ band(F,S,y0+0.5,0.15,0.06,WB); for (let f=1;f<3;f++) band(F,S,y0+0.5+f*fh-0.1,0.2,0.07,WB); band(F,S,yE-0.35,0.35,0.15,WB);
+        const n=k%2===0?6:3; for (let f=0;f<3;f++) row(F,S,y0+0.5+f*fh+(f?1.05:0.7),1.05,f?1.5:1.6,wf,0.6,S.L-0.6,n);
+        if (k===0) door(F,S,S.L*0.75,y0+0.5,1.3,2.3,false,WB);
+        if (k===0||k===2) for (const t of [S.L*0.3,S.L*0.7]) dormer(F,S,t,yE,1.05,1.4,1.6,PK,RFb,0.5); });
+      sides(Wb).forEach((S,k)=>{ if (k===0) return; row(F,S,y0+1.3,1.0,1.5,wf,0.5,S.L-0.5,0,3); row(F,S,y0+0.5+fh+0.8,1.0,1.5,wf,0.5,S.L-0.5,0,3); }); }
+  }
   /* ---------- 0.80.0 Bahnhofsviertel Zittau (Heiko 05.12.2026, Vorlagen Apple Karten nur als Anschauung; Grundrisse OSM) ----------
      Gemeinsame Helfer: Säule, Brüstung mit Pfosten und Balustern, Zahnfries. */
   function colm(F,u,v,ya,yb,r,col,n){ frust(F,u,v,ya,r*1.25,r*1.25,0.22,n||8,col); frust(F,u,v,ya+0.22,r,r*0.86,yb-ya-0.44,n||8,col); frust(F,u,v,yb-0.22,r*1.3,r*1.3,0.22,n||8,col); }
@@ -11164,6 +11210,12 @@ function klSignTex(){ const cv=document.createElement('canvas'); cv.width=1024; 
   x.fillStyle='#2f2b27'; x.font='bold 50px Georgia, "Times New Roman", serif'; ['STIFTUNG','DES SENATOR','JUST'].forEach((s,i)=>x.fillText(s,128,128+48+i*80,244));
   x.fillStyle='#3a3530'; x.font='bold 84px Georgia, "Times New Roman", serif'; x.fillText('SCHULE AN DER WEINAU',512,384+66,1000);
   const t=new THREE.CanvasTexture(cv); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=4; return t; }
+/* 0.89.0: Schriftzug „Bullig-Haus“ (gold, Schreibschrift) über dem Erdgeschoss der Nordseite, Rosa-Luxemburg-Straße 34 */
+function zgAdacSchrift(g){ if (window.NO_RINGBAU || !WORLD || WORLD.id!=='zittau') return; const ox=5336.6, oz=-5289.6, a=0.0330, c=Math.cos(a), s=Math.sin(a), W=(u,v)=>[ox+u*c-v*s, oz+u*s+v*c];
+  let hi=-1e9; [[-9.4,-4.9],[9.3,-4.9],[9.3,4.4],[-9.4,4.4],[-9.6,9],[-3.3,9],[0,0]].forEach(([u,v])=>{ const p=W(u,v); hi=Math.max(hi,terrainH(p[0],p[1])); }); const y0=hi+0.05;
+  const cv=document.createElement('canvas'); cv.width=512; cv.height=96; const x=cv.getContext('2d'); x.clearRect(0,0,512,96); x.fillStyle='#b08a3e'; x.font='italic bold 70px Georgia, "Times New Roman", serif'; x.textAlign='center'; x.textBaseline='middle'; x.fillText('Bullig-Haus',256,52,500);
+  const t=new THREE.CanvasTexture(cv); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=4; const m=new THREE.Mesh(new THREE.PlaneGeometry(6.2,1.1),new THREE.MeshStandardMaterial({map:t, transparent:true, alphaTest:0.3, roughness:0.7, depthWrite:false}));
+  const p=W(-3.4,-4.9-0.09); m.position.set(p[0], y0+0.5+3.0+0.42, p[1]);   /* zwischen Erdgeschoss-Band und Fenstern des 1. OG */ m.rotation.y=Math.atan2(s,-c); m.name='bullig_schrift'; g.add(m); }
 function zgRingBau(g){ if (window.NO_RINGBAU || !WORLD || WORLD.id!=='zittau') return; const t0=performance.now(); let O; try{ O=RB_GEO(terrainH); }catch(e){ console.warn('ringbau',e); return; }
   if (!RB_MAT) RB_MAT={w:new THREE.MeshStandardMaterial({vertexColors:true, roughness:0.88, metalness:0}), g:new THREE.MeshStandardMaterial({vertexColors:true, roughness:0.28, metalness:0.15}), s:null};
   /* nahe Gebäude teilen sich ein Netz (weniger Zeichenaufrufe), Sichtbarkeit über Frustum je Gruppe */
@@ -11295,6 +11347,7 @@ function buildLandmarks(){ const g=new THREE.Group(); g.name='landmarks'; const 
   try{ zgBlitzer(g); }catch(e){ console.warn('blitzer',e); }
   try{ zgFuel(g); }catch(e){ console.warn('tankstellen',e); }
   try{ zgRingBau(g); }catch(e){ console.warn('ringbau',e); }
+  try{ zgAdacSchrift(g); }catch(e){ console.warn('adac schrift',e); }
   /* frei platzierte Modelle: Kelchsteine an der Kammstraße (links bergauf nach Lückendorf, OSM/Wikipedia 50.8331 N, 14.7416 O) */
   [['kelchsteine',113,1880,26]].forEach(([m,x,z,dmax])=>{ const o=propObject(m); if (!o) return; const R=zgRoadAt(x,z); let X=x, Z=z, yaw=0; if (R){ const dx=x-R.x, dz=z-R.z, d=Math.hypot(dx,dz)||1, k=Math.min(d,dmax)/d; X=R.x+dx*k; Z=R.z+dz*k; yaw=Math.atan2(-dx,-dz); }
     o.position.set(X,terrainH(X,Z)-0.6,Z); o.rotation.y=yaw; o.traverse(q=>{ if (q.isMesh){ q.castShadow=true; q.receiveShadow=true; const ms=Array.isArray(q.material)?q.material:[q.material]; const nm=ms.map(m=>{ const k=m.clone(); if (k.color) k.color.multiply(new THREE.Color(0xc8cacc)); return k; }); q.material=Array.isArray(q.material)?nm:nm[0]; } }); g.add(o); EGG.kelch=[X,Z];
@@ -11361,6 +11414,7 @@ const OYB={cx:150, cz:668, ax:140, az:88, top:68, sink:4, ry:0, bx:112, bz:668, 
 /* 0.9.10: Hochwaldschanze frei von Bäumen (Anlauf, Turm, Aufsprunghang Richtung Oybin, nach Hicore), abgerissenes Gebäude am Aufsprung weg */
 [[-569,1718,16],[-560,1703,22],[-582,1690,16],[-568,1676,20],[-555,1655,22],[-550,1686,25],[-540,1669,27],[-529,1650,27],[-519,1632,22]].forEach(([x,z,r])=>ZG_NOTREE.push({k:'schanze',x,z,ax:r,az:r}));
 const ZG_NOBLD=[[-558.5,1679.3],[-2548.5,-6860.5],[-2580.8,-6850.0]].concat(window.NO_RINGBAU?[]:[[4620.42,-6036.72],[4648.56,-6002.63],[4637.63,-6002.75],[4625.25,-5998.94],[4614.69,-5999.13],[4604.13,-5999.63],[4594.38,-5999.5],[4682.75,-6000.56],[4685.25,-5991.69],[4724.69,-5993.94],[4718.63,-5829.99],[4657.81,-5828.59],[4651.43,-5799.72],[4594.75,-5732.81],[4496.56,-5922.03],[4076.02,-6012.18],[4104.38,-6026.81],[4145.3,-6183.0],[4144.3,-6193.1],[5020.32,-4870.83],[5070.55,-4978.70],[4913.20,-5446.66],[4862.01,-5503.07],[4710.47,-4758.81],[4648.12,-5500.29],[4571.57,-5496.84],[4547.82,-5497.11],[4533.31,-5491.75],[4508.30,-5490.40],[4675.92,-5427.42],[4301.44,-5332.20],[4282.08,-5269.37],[4299.50,-5391.19],[4238.38,-5274.62],[4229.75,-5251.31],[4211.18,-5202.61],[4212.93,-5180.36],[4214.12,-5146.55],[4219.47,-5113.83],[4453.85,-5409.04],[4551.95,-5432.28],[4855.78,-4819.81],[4956.85,-4795.27],[4947.75,-4774.32],[4952.25,-4764.62],[4895.21,-4852.00],[4929.55,-4864.17],[4852.62,-4845.95],[4459.12,-4843.57],[4313.19,-4860.56],[4293.17,-4833.95],[4358.12,-4863.71],[4379.00,-4885.25],[4401.34,-4874.89],[3614.00,-5551.36],[3605.11,-5521.45],[3245.69,-5468.94],[2883.65,-5415.40],[4744.09,-5512.53],[1387.56,-7262.84],[1475.69,-7239.58]]).concat(window.NO_RINGBAU||window.OLD_KLINIKUM?[]:[[5635.78,-5510.16],[5662.03,-5507.22],[5660.13,-5544.38],[5649.38,-5531.5],[5692.81,-5570.63],[5727.38,-5571.19],[5727.75,-5528],[5699.25,-5541.84],[5682.88,-5510.94],[5769.5,-5532.25],[5766.04,-5508.54],[5709.94,-5451.94],[5680.5,-5464.06],[5659.38,-5438.5],[5667.13,-5459.25],[5611.9,-5485.85],[5741.23,-5480.72],[5776.16,-5475.59],[5877.54,-5504.37],[5849.86,-5475.84],[5895.34,-5547.62],[5880.29,-5561.67]])   /* 0.88.0: Klinikum, Schule an der Weinau */   /* 0.79.0: Zum Gütchen, Dorfkirche Mittelherwigsdorf */   /* 0.50.0: Ottokarplatz; 0.51.0: Theodor-Körner-Allee; 0.52.0: Dresdner/Äußere Weberstraße; 0.53.0: Amtsgericht */   /* 0.49.0: Stadtbad, Haberkornplatz 1 */   /* 0.48.0: Dr.-Brinitzer-Straße */   /* 0.47.0: Haberkornplatz */;   /* 0.46.0: Ring-Gebäude eigener Nachbau (zgRingBau) */   /* 0.11.7: Kirche Hainewalde eigener Nachbau */   /* 0.10.21: Gruft Hainewalde wird eigens gebaut */
+if (!window.NO_RINGBAU) ZG_NOBLD.push([5334.97,-5286.08],[5442.78,-5321.56],[5460.85,-5300.0],[5409.38,-5314.62],[5428.04,-5316.79]);   /* 0.89.0: Bullig-Haus, DUSSA-Haus, Werkstatthalle, Fachwerk-Nebengebäude an der ADAC-Kreuzung (+ Kasten ohne OSM-Gegenstück zwischen ihnen) */
 function buildOybinFelsen(def){ if (PROP_LIB.oybin_berg) return buildOybinBerg(); const g=new THREE.Group(); g.name='oybinfelsen'; const keep=SANDR; SANDR=[]; let sd=815; const rnd=()=>((sd=(sd*16807)%2147483647)/2147483647);
   let top=[-1e9,190,665]; for (let x=120;x<=260;x+=5) for (let z=600;z<=730;z+=5){ const h=terrainH(x,z); if (h>top[0]) top=[h,x,z]; }
   const [hT,X0,Z0]=top;
@@ -13697,7 +13751,7 @@ function worldStats(def){
 }
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.88.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.89.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();
