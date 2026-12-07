@@ -358,6 +358,7 @@ body:not(.oldMenu) #tDev .grid{grid-template-columns:repeat(3,1fr)}
         <div class="admOnly"><label>Autos Sonneninsel (Lack, Scheiben, Felgen; gilt beim nächsten Start dort)</label><select id="lackSel"><option value="neu" selected>neu (Klarlack, Versuch)</option><option value="alt">alt (wie bis 0.102)</option></select></div>
         <div class="admOnly"><label>Sträucher (alle Welten) (gilt beim nächsten Weltstart)</label><select id="ezbSel"><option value="neu" selected>neu (EZ-Tree-Verfahren, Versuch)</option><option value="alt">alt (wie bis 0.99)</option></select></div>
         <div class="admOnly"><label>See Sonneninsel (gilt beim nächsten Start dort)</label><select id="seeSel"><option value="neu" selected>neu (Gerstner-Wellen nach Wind, Versuch)</option><option value="alt">alt (flaches Wasser wie das Meer)</option></select></div>
+        <div class="admOnly"><label>Felsen Sonneninsel (gilt beim nächsten Weltstart)</label><select id="flsSel"><option value="neu" selected>neu (prozedural mit Moos, Versuch)</option><option value="alt">alt (wie bis 0.103)</option></select></div>
         <div class="admOnly"><label>Bodentexturen</label><select id="texSet"><option value="neu" selected>Poly Haven (Standard)</option><option value="alt">bisherige</option></select></div>
         <div class="admOnly"><label>Leuchten heller Stellen (Bloom)</label><select id="bloom"><option value="1" selected>an</option><option value="0">aus</option></select></div>
         <div class="admOnly"><label>Auflösung automatisch anpassen</label><select id="dres"><option value="1" selected>an (senkt bei Ruckeln die Auflösung leicht)</option><option value="0">aus</option></select></div>
@@ -7116,6 +7117,7 @@ function gtxFein(H, n, fU){ const T=TSL, {vec2,vec3,float,normalize,positionWorl
   const kA=window.OLD_GRASSPAT?0.55:window.OLD_GRASS951?0.4:0.28, sx=b1.sub(0.5).mul(kA).add(b3.sub(0.5).mul(0.32)).mul(fd), sz=b2.sub(0.5).mul(kA).add(b4.sub(0.5).mul(0.32)).mul(fd);   /* 0.95.0: 0,6-m-Wellen etwas flacher (große Licht-Flecken wirkten als Muster) */
   return {n:normalize(vec3(n.x.add(sx), n.y, n.z.add(sz))), shade:b1.mul(0.6).add(b3.mul(0.4)).sub(0.5).mul(window.OLD_GRASS951?0.16:0.1).mul(fd).add(1.0)}; }
 try{ const e=document.getElementById('lackSel'); if (e){ try{ e.value=localStorage.getItem('hicoreRide.lack')||'neu'; }catch(_){} e.addEventListener('change',()=>{ try{ localStorage.setItem('hicoreRide.lack',e.value); }catch(_){} }); } }catch(e){}   /* 0.103.0 */
+try{ const e=document.getElementById('flsSel'); if (e){ try{ e.value=localStorage.getItem('hicoreRide.rk')||'neu'; }catch(_){} e.addEventListener('change',()=>{ try{ localStorage.setItem('hicoreRide.rk',e.value); }catch(_){} }); } }catch(e){}   /* 0.104.0 */
 try{ const e=document.getElementById('ezbSel'); if (e){ try{ e.value=localStorage.getItem('hicoreRide.ezb')||'neu'; }catch(_){} e.addEventListener('change',()=>{ try{ localStorage.setItem('hicoreRide.ezb',e.value); }catch(_){} }); } }catch(e){}   /* 0.97.0 */
 try{ const e=document.getElementById('halmeSel'); if (e){ try{ e.value=localStorage.getItem('hicoreRide.halme')||'an'; }catch(_){} e.addEventListener('change',()=>{ try{ localStorage.setItem('hicoreRide.halme',e.value); }catch(_){} }); } }catch(e){}   /* 0.100.0 */
 try{ const e=document.getElementById('seeSel'); if (e){ e.value=seeMode(); e.addEventListener('change',()=>{ try{ localStorage.setItem('hicoreRide.see',e.value); }catch(_){} }); } }catch(e){}   /* 0.102.0 */
@@ -9425,7 +9427,86 @@ function gardenFences(hm, grp, def){ const pk=[], rl=[], m=new THREE.Matrix4(), 
   const mat=new THREE.MeshLambertMaterial({color:0xf2efe6});
   if (pk.length){ const im=mkIM(lat,mat,pk.length); pk.forEach((mm,i)=>im.setMatrixAt(i,mm)); im.castShadow=true; im.receiveShadow=true; grp.add(im); }
   if (rl.length){ const im=mkIM(new THREE.BoxGeometry(1,1,1),new THREE.MeshLambertMaterial({color:0xd9d4c6}),rl.length); rl.forEach((mm,i)=>im.setMatrixAt(i,mm)); im.castShadow=true; grp.add(im); } }
-function addProps(def){ window.HOUSE_PTS=[];
+/* 0.104.0 Felsen Sonneninsel (Heiko 07.12.: „größere Steine oder Felsen realistischer“): statt der zwei glatten Kugel-Modelle (fels_1/fels_3, 336 Punkte, einfarbig)
+   prozedurale Felsen, im Spiel beim Weltstart erzeugt (keine Dateien). Form: unterteiltes Ikosaeder, Radius aus 3D-Rauschen (fbm), dann Spaltflächen
+   (zufällige Ebenen schneiden ab = kantige Bruchflächen), unten abgeflacht und ca. 25 % im Boden eingesunken (Sockel unter y=0, Höhe = tiefster Geländepunkt
+   unter dem Fels). Farbe je Punkt: Grundton je Felsart, Adern/Flecken, Hohlkehlen dunkler (Krümmung), Erdrand unten, Moos oben (Normale nach oben + Rauschen),
+   Flechten-Tupfen. Feinstruktur: Fels-Foto (Poly Haven, CC0, schon im Spiel) dreiachsig projiziert (triplanar) im Objektraum, Helligkeit auf 1 normiert.
+   Je Fels 2–5 kleine Steine am Fuß. Nah (< FLS.near m) feines Netz, fern grobes Netz derselben Form; Zuordnung alle 20 Bilder.
+   Schalter Admin: Einstellungen › Grafik › „Felsen Sonneninsel“ (hicoreRide.rk), alt window.OLD_RK. */
+const FLS={on:false, near:55, v:[], st:{}, k:0};
+function flsOn(def){ if (window.OLD_RK || !def || def.id!=='insel') return false; let v='neu'; try{ v=localStorage.getItem('hicoreRide.rk')||'neu'; }catch(e){} return v!=='alt'; }
+function flsRnd(a){ return ()=>{ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+function flsNz(seed){ const h=(x,y,z)=>{ let n=Math.imul(x,374761393)+Math.imul(y,668265263)+Math.imul(z,1274126177)+Math.imul(seed,2246822519); n=Math.imul(n^(n>>>13),1274126177); return ((n^(n>>>16))>>>0)/4294967296; }, f=t=>t*t*(3-2*t), l=(a,b,t)=>a+(b-a)*t;
+  const vn=(x,y,z)=>{ const X=Math.floor(x),Y=Math.floor(y),Z=Math.floor(z), u=f(x-X),v=f(y-Y),w=f(z-Z);
+    return l(l(l(h(X,Y,Z),h(X+1,Y,Z),u),l(h(X,Y+1,Z),h(X+1,Y+1,Z),u),v), l(l(h(X,Y,Z+1),h(X+1,Y,Z+1),u),l(h(X,Y+1,Z+1),h(X+1,Y+1,Z+1),u),v), w)*2-1; };
+  return (x,y,z,o)=>{ let s=0,a=1,fr=1,n=0; for (let i=0;i<o;i++){ s+=vn(x*fr+i*7.1,y*fr-i*3.3,z*fr+i*5.7)*a; n+=a; a*=0.5; fr*=2.03; } return s/n; }; }
+function flsIco(det){ const t=(1+Math.sqrt(5))/2, V=[[-1,t,0],[1,t,0],[-1,-t,0],[1,-t,0],[0,-1,t],[0,1,t],[0,-1,-t],[0,1,-t],[t,0,-1],[t,0,1],[-t,0,-1],[-t,0,1]].map(v=>{ const q=Math.hypot(...v); return v.map(c=>c/q); });
+  let F=[[0,11,5],[0,5,1],[0,1,7],[0,7,10],[0,10,11],[1,5,9],[5,11,4],[11,10,2],[10,7,6],[7,1,8],[3,9,4],[3,4,2],[3,2,6],[3,6,8],[3,8,9],[4,9,5],[2,4,11],[6,2,10],[8,6,7],[9,8,1]];
+  for (let d=0; d<det; d++){ const C=new Map(), mid=(a,b)=>{ const k=a<b?a*65536+b:b*65536+a; let i=C.get(k); if (i!==undefined) return i; const p=V[a].map((c,j)=>c+V[b][j]), q=Math.hypot(...p); V.push(p.map(c=>c/q)); C.set(k,V.length-1); return V.length-1; };
+    const N=[]; for (const [a,b,c] of F){ const ab=mid(a,b), bc=mid(b,c), ca=mid(c,a); N.push([a,ab,ca],[b,bc,ab],[c,ca,bc],[ab,bc,ca]); } F=N; }
+  return {V,F}; }
+/* Felsarten: s = Streckung (x,y,z), a = Rauschstärke, c = Spaltflächen (Anzahl, Abstand min/max), col = Grundfarbe, moss = Moosanteil */
+const FLS_ART=[
+  {n:'findling', s:[1.2,0.92,1.0], a:0.16, c:[4,0.66,0.86], col:[0.346,0.333,0.314], moss:0.55},
+  {n:'block',    s:[1.05,1.0,0.95],  a:0.09, c:[8,0.5,0.72],  col:[0.397,0.365,0.320], moss:0.35},
+  {n:'platte',   s:[1.35,0.5,1.1],  a:0.11, c:[5,0.55,0.78], col:[0.307,0.301,0.288], moss:0.7},
+  {n:'zacke',    s:[0.85,1.35,0.8], a:0.12, c:[7,0.48,0.7],  col:[0.371,0.352,0.333], moss:0.25},
+  {n:'kiesel',   s:[1.1,0.7,0.95],  a:0.12, c:[3,0.6,0.8],   col:[0.358,0.339,0.307], moss:0.1}];
+function flsGeo(art, seed, det){ const A=FLS_ART[art], R=flsRnd(seed*7919+art*31), nz=flsNz(seed*13+art), nz2=flsNz(seed*29+art+5), {V,F}=flsIco(det);
+  const cuts=[]; for (let i=0;i<A.c[0];i++){ const th=R()*Math.PI*2, ph=Math.acos(R()*1.7-0.7); cuts.push([Math.sin(ph)*Math.cos(th), Math.cos(ph), Math.sin(ph)*Math.sin(th), A.c[1]+R()*(A.c[2]-A.c[1])]); }
+  if (A.n==='platte') cuts.push([0,1,0,0.32+R()*0.1]);
+  const n=V.length, P=new Float32Array(n*3), sY=A.s[1], y0=-0.27*sY;
+  for (let i=0;i<n;i++){ const [dx,dy,dz]=V[i]; let r=1+nz(dx*1.6,dy*1.6,dz*1.6,4)*A.a*2.2; let x=dx*r*A.s[0], y=dy*r*sY, z=dz*r*A.s[2];
+    for (const [cx,cy,cz,cd] of cuts){ const k=(x/A.s[0])*cx+(y/sY)*cy+(z/A.s[2])*cz; if (k>cd){ const e=(k-cd)*0.92; x-=cx*e*A.s[0]; y-=cy*e*sY; z-=cz*e*A.s[2]; } }
+    const fn=nz2(x*5.5,y*5.5,z*5.5,3)*0.035; x+=dx*fn; y+=dy*fn; z+=dz*fn;   /* Körnung */
+    if (y<y0) y=y0+(y-y0)*0.25;   /* Sockel flach, steckt im Boden */
+    P[i*3]=x; P[i*3+1]=y; P[i*3+2]=z; }
+  const I=new (n>65535?Uint32Array:Uint16Array)(F.length*3); F.forEach((f,j)=>{ I[j*3]=f[0]; I[j*3+1]=f[1]; I[j*3+2]=f[2]; });
+  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(P,3)); g.setIndex(new THREE.BufferAttribute(I,1)); g.computeVertexNormals();
+  const N=g.attributes.normal.array, S=new Float32Array(n*3), Cn=new Float32Array(n), nb=new Float32Array(n*3), ne=new Float32Array(n);
+  for (let j=0;j<I.length;j+=3) for (let a=0;a<3;a++){ const p=I[j+a]; for (let b=1;b<3;b++){ const q=I[j+(a+b)%3]; nb[p*3]+=P[q*3]; nb[p*3+1]+=P[q*3+1]; nb[p*3+2]+=P[q*3+2]; ne[p]++; } }
+  let cmax=1e-6; for (let i=0;i<n;i++){ const ax=nb[i*3]/ne[i]-P[i*3], ay=nb[i*3+1]/ne[i]-P[i*3+1], az=nb[i*3+2]/ne[i]-P[i*3+2]; Cn[i]=ax*N[i*3]+ay*N[i*3+1]+az*N[i*3+2]; cmax=Math.max(cmax,Math.abs(Cn[i])); }
+  const tint=R()*0.06-0.03, sm=(a,b,t)=>{ t=Math.min(1,Math.max(0,(t-a)/(b-a))); return t*t*(3-2*t); }, yTop=Math.max(...Array.from({length:n},(_,i)=>P[i*3+1]));
+  for (let i=0;i<n;i++){ const x=P[i*3], y=P[i*3+1], z=P[i*3+2], ny=N[i*3+1];
+    let c=[A.col[0]+tint, A.col[1]+tint*0.8, A.col[2]+tint*0.5];
+    const v=nz2(x*1.3,y*1.3,z*1.3,3), vein=Math.abs(nz(x*0.9+y*2.4,y*0.6,z*0.9-y*2.1,2)); let k=1+v*0.22-(vein<0.05?0.12:0);   /* Flecken, dunkle Adern */
+    const cav=Cn[i]/cmax; k*=1-Math.max(0,cav)*0.75+Math.max(0,-cav)*0.15;   /* Hohlkehlen dunkel, Kanten etwas heller */
+    const gr=1-sm(0.0,0.22,y-y0*0.2); k*=1-gr*0.35; c=[c[0]*k,c[1]*k,c[2]*k]; if (gr>0){ c=[c[0]+(0.22*0.9-c[0])*gr*0.45, c[1]+(0.19*0.9-c[1])*gr*0.45, c[2]+(0.14*0.9-c[2])*gr*0.45]; }   /* Erdrand */
+    const mn=nz(x*2.2+11,y*2.2,z*2.2,3), mo=sm(0.6,0.92,ny+mn*0.45+(A.moss-0.5)*0.35)*sm(0.05,0.35,y-y0)*sm(-0.15,0.3,mn)*0.9;
+    if (mo>0){ const mc=[0.09+mn*0.03,0.15+mn*0.04,0.035]; c=[c[0]+(mc[0]-c[0])*mo, c[1]+(mc[1]-c[1])*mo, c[2]+(mc[2]-c[2])*mo]; }   /* Moos */
+    const li=nz2(x*13+3,y*13,z*13,2); if (li>0.45 && ny>-0.2){ const t=sm(0.45,0.58,li)*0.45, lc=li>0.53&&mn>0.25?[0.5,0.33,0.13]:[0.47,0.48,0.4]; c=[c[0]+(lc[0]-c[0])*t, c[1]+(lc[1]-c[1])*t, c[2]+(lc[2]-c[2])*t]; }   /* Flechten */
+    S[i*3]=c[0]; S[i*3+1]=c[1]; S[i*3+2]=c[2]; }
+  g.setAttribute('color',new THREE.BufferAttribute(S,3)); g.computeBoundingSphere(); g.userData.top=yTop; return g; }
+/* Fels-Foto: Mittelwert der Helligkeit, damit das Foto nur Struktur bringt und die Punktfarbe den Ton bestimmt */
+function flsTexMean(){ if (FLS.tm) return FLS.tm; let m=0.45; try{ const im=photo('fels'); if (im){ const c=document.createElement('canvas'); c.width=c.height=16; const g=c.getContext('2d'); g.drawImage(im,0,0,16,16); const d=g.getImageData(0,0,16,16).data; let s=0; for (let i=0;i<d.length;i+=4) s+=(d[i]*0.2126+d[i+1]*0.7152+d[i+2]*0.0722)/255; m=s/256; } }catch(e){} return FLS.tm=m; }
+function flsMat(){ if (FLS.mat) return FLS.mat; const mat=new THREE.MeshStandardMaterial({color:0xffffff, roughness:0.93, metalness:0, vertexColors:true}); let tex=null; try{ tex=photoTex('fels',512); if (tex){ tex.wrapS=tex.wrapT=THREE.RepeatWrapping; tex.needsUpdate=true; } }catch(e){}
+  if (tex && window.GPU_MODE && typeof TSL!=='undefined'){ const m0=flsTexMean();
+    mat.userData={noStd:true, colNode:()=>{ const T=TSL, {vec3,float,abs,pow,texture,dot,max,mix}=T, p=T.positionGeometry.mul(0.55), nn=abs(T.normalGeometry), w0=pow(nn,vec3(4.0)), w=w0.div(max(dot(w0,vec3(1.0)),float(1e-4)));
+      const tx=texture(tex,p.zy).rgb, ty=texture(tex,p.xz.add(0.37)).rgb, tz=texture(tex,p.xy.add(0.71)).rgb, t=tx.mul(w.x).add(ty.mul(w.y)).add(tz.mul(w.z));
+      const l=dot(t,vec3(0.2126,0.7152,0.0722)).div(m0), vc=T.attribute('color','vec3'); return vc.mul(mix(float(1.0),l.mul(l),0.9)); }}; }
+  return FLS.mat=mat; }
+/* Felsen setzen: mats = Matrizen aus roadside() (Mitte auf dem Gelände), je Fels Art/Form aus dem Ort, Höhe = tiefster Geländepunkt im Umkreis */
+function flsPlace(group, mats, def){ const t0=performance.now(); FLS.on=false; FLS.v=[]; FLS.st={n:0, kiesel:0, triNah:0, triFern:0};
+  const NV=4, nV=3, det=window.RK_DET||4, geos=[]; for (let a=0;a<4;a++) for (let k=0;k<nV;k++) geos.push({a, near:flsGeo(a,k+1,det), far:flsGeo(a,k+1,2), L:[]});
+  const kg=[flsGeo(4,1,2), flsGeo(4,2,2)], KL=[[],[]], P=new THREE.Vector3(), Q=new THREE.Quaternion(), Sc=new THREE.Vector3(), E=new THREE.Euler();
+  mats.forEach((m0,i)=>{ m0.decompose(P,Q,Sc); const R=flsRnd(Math.round(P.x*13)^Math.round(P.z*7)^0x5f3);
+    const a=Math.floor(R()*NV), g=geos[a*nV+Math.floor(R()*nV)], s=0.85+Math.pow(R(),1.5)*1.35, sy=s*(0.85+R()*0.3), yaw=R()*Math.PI*2; if (typeof inPond==='function' && inPond(P.x,P.z,s*1.3)) return;   /* nicht im See/Teich */
+    let hMin=1e9; for (let k=0;k<9;k++){ const rr=k?s*1.1:0, an=k*Math.PI/4; const h=terrainH(P.x+Math.cos(an)*rr, P.z+Math.sin(an)*rr); if (h<hMin) hMin=h; }
+    E.set((R()-0.5)*0.16, yaw, (R()-0.5)*0.16, 'YXZ'); Q.setFromEuler(E); const M=new THREE.Matrix4().compose(new THREE.Vector3(P.x, hMin-0.04*s, P.z), Q.clone(), new THREE.Vector3(s,sy,s));
+    g.L.push({M, x:P.x, z:P.z}); FLS.st.n++;
+    const nk=2+Math.floor(R()*4); for (let k=0;k<nk;k++){ const an=R()*Math.PI*2, d=s*(1.05+R()*0.7), x=P.x+Math.cos(an)*d, z=P.z+Math.sin(an)*d, ks=0.08+R()*0.22*s;
+      if ((typeof roadD==='function' && roadD(x,z)<(WORLD.roadW||7)/2+1.5) || (typeof inPond==='function' && inPond(x,z,0.3))) continue;
+      E.set(R()*0.6, R()*6.28, R()*0.6, 'YXZ'); Q.setFromEuler(E); KL[k&1].push(new THREE.Matrix4().compose(new THREE.Vector3(x, terrainH(x,z)-0.03, z), Q.clone(), new THREE.Vector3(ks,ks*(0.7+R()*0.4),ks))); FLS.st.kiesel++; } });
+  const mat=flsMat(), tri=g=>g.index.count/3;
+  geos.forEach(g=>{ if (!g.L.length) return; const mk=geo=>{ const im=mkIM(geo, mat, g.L.length); im.count=0; im.castShadow=true; im.receiveShadow=true; im.name='fels_rk'; group.add(im); return im; };
+    g.imN=mk(g.near); g.imF=mk(g.far); FLS.v.push(g); FLS.st.triNah=Math.max(FLS.st.triNah,tri(g.near)); FLS.st.triFern=Math.max(FLS.st.triFern,tri(g.far)); });
+  kg.forEach((geo,i)=>{ if (!KL[i].length) return; const im=mkIM(geo, mat, KL[i].length); KL[i].forEach((m,j)=>im.setMatrixAt(j,m)); im.castShadow=false; im.receiveShadow=true; im.name='fels_rk_kiesel'; group.add(im); });
+  FLS.on=true; FLS.k=0; flsUpdate(true); FLS.st.ms=Math.round(performance.now()-t0); }
+function flsUpdate(force){ if (!FLS.on) return; if (!force && (++FLS.k%20)) return; const c=window._camFix?{x:window._camFix[0],z:window._camFix[2]}:camera.position, n2=FLS.near*FLS.near; let nn=0;
+  FLS.v.forEach(g=>{ let a=0, b=0; g.L.forEach(q=>{ const dx=q.x-c.x, dz=q.z-c.z; if (dx*dx+dz*dz<n2){ g.imN.setMatrixAt(a++,q.M); } else g.imF.setMatrixAt(b++,q.M); });
+    if (a!==g.imN.count || a){ g.imN.count=a; g.imN.instanceMatrix.needsUpdate=true; } if (b!==g.imF.count || b){ g.imF.count=b; g.imF.instanceMatrix.needsUpdate=true; } nn+=a; }); FLS.st.nah=nn; }
+function addProps(def){ window.HOUSE_PTS=[]; FLS.on=false; FLS.v=[];
   critters=[];
   let plan=PROP_PLAN[def.id]; if (!plan || !Object.keys(PROP_LIB).length) return;
   if (def.id==='zittau' && window.ZGOBJ && !window.NO_ZGOBJ && !window.OLD_ZGPROPS) plan={...plan, extra:[], fence:0};   /* 0.27.0: keine zufälligen Bänke, Schilder, Steine, Heuballen, Blumenbüsche und Zäune mehr, echte Objekte aus OSM (zoInit) */
@@ -9434,8 +9515,10 @@ function addProps(def){ window.HOUSE_PTS=[];
   // Weiler: 3-5 Häuser beidseitig, je ein Briefkasten vorn an der Straße
   { const V=VILL||planVillages(def); window.HOUSE_PTS=V?V.hm.map(m=>[m.elements[12],m.elements[14]]):[]; if (V){ placeInstanced(g,plan.houses,V.hm); placeInstanced(g,'briefkasten',V.mb); if (LU) gardenFences(V.hm, g, def); } VILL=null; }
   // Sonstiges
+  const felsNeu=flsOn(def), felsM=[];
   plan.extra.forEach(([name,pk,o0,o1])=>{ const mats=[], n=cnt(pk); for (let i=0;i<n;i++){ const fr=name==='bank'||name==='schild_holz';
-    add(mats, roadside(rand()*L, rand()<0.5?1:-1, o0+rand()*(o1-o0), name.startsWith('baum')?0.8+rand()*0.6:0.85+rand()*0.3, fr)); } placeInstanced(g,name,mats); });
+    add(mats, roadside(rand()*L, rand()<0.5?1:-1, o0+rand()*(o1-o0), name.startsWith('baum')?0.8+rand()*0.6:0.85+rand()*0.3, fr)); } if (felsNeu && /^fels_/.test(name)) felsM.push(...mats); else placeInstanced(g,name,mats); });
+  if (felsM.length) try{ flsPlace(g, felsM, def); }catch(e){ console.warn('felsen',e); placeInstanced(g,'fels_1',felsM); }   /* 0.104.0 Felsen Sonneninsel prozedural */
   // Steigungsschilder vor Anstiegen > 4 %
   if (!(def.id==='zittau' && !window.OLD_ZGDEKO)) { const mats=[]; let last=-1e9; for (let d=0; d<L; d+=40){ if (gradeAt(d+60)>0.04 && d-last>600){ const m=roadside(d,1,5.2,1,true); if(m){ mats.push(m); last=d; } } } placeInstanced(g,'schild_steigung',mats); }
   // Zäune entlang der Straße; Weidetiere stehen bevorzugt dahinter
@@ -15717,6 +15800,7 @@ function frame(now, wd){
   if (ENV_Q.length || ENV_JOB) captureWaterEnv();
   rk0=performance.now(); updateTreeLOD(camera.position); RK.c.Baumstufen=performance.now()-rk0; if (GT.on){ rk0=performance.now(); try{ kcTick(camera.position); }catch(e){ console.warn('kacheln',e); } GT.wk=''; gtStream(camera.position); RK.c[GT.wk||'Kacheln']=performance.now()-rk0; rk0=performance.now(); if (DLH.segs) try{ dlHoleStep(camera.position); }catch(e){ console.warn('bachloch',e); DLH.segs=null; } if (ZF.on) try{ zfStep(camera.position); }catch(e){ console.warn('flüsse',e); ZF.on=false; } RK.c.Bach=performance.now()-rk0; rk0=performance.now(); if (FV.on) try{ fvStep(camera.position); }catch(e){ console.warn('fernsicht',e); FV.on=false; } RK.c.Fernsicht=performance.now()-rk0; }
   if (GTX.on) try{ gtxUpdate(); }catch(e){ console.warn('gpu-gelaende',e); gtxShow(false); GTX.on=false; }
+  if (FLS.on) try{ flsUpdate(); }catch(e){ console.warn('felsen',e); FLS.on=false; }
   if (HALME.on) try{ halmeUpdate(); }catch(e){ console.warn('grashalme',e); HALME.on=false; if (HALME.mesh) HALME.mesh.visible=false; }
   if (!wd && !GFXR.busy){ rk0=performance.now(); try{ lateWarm(); }catch(e){ console.warn('nachkompilieren',e); } RK.c.Vorkompilieren=performance.now()-rk0; rkMem(0); rk0=performance.now(); try{ POST.render(); GFXR.rerr=0; }catch(e){ if (++GFXR.rerr===1){ console.warn('Zeichnen',e); try{ gfxErrNote(e,'Bild'); }catch(_){} } if (GFXR.rerr===60) gfxLost('Fehler beim Zeichnen: '+(e&&e.message)); } }
   if (!wd && !GFXR.busy){ RK.c.Zeichnen=performance.now()-rk0; rkMem(1); } try{ rkEnd(performance.now()-fcpu0); }catch(e){}
