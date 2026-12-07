@@ -1,4 +1,4 @@
-"""0.82.0: alle Ampel-Signalpunkte aus OpenStreetMap für die Welt Zittau (ZG_AMP2 in gpu/src.html).
+"""0.83.0: alle Ampel-Signalpunkte aus OpenStreetMap für die Welt Zittau (ZG_AMP2 in gpu/src.html).
 Läuft in der Higgsfield-Sandbox (Overpass ist aus der Cloud gesperrt, braucht einen User-Agent; ist es überlastet (502/504), mehrfach versuchen):
    python3 osm_ampeln.py   -> druckt die Liste [x, z, Art, OSM-Knoten] zum Einsetzen als ZG_AMP2
 Art: S = highway=traffic_signals (Kreuzungssignal), F = Fußgängersignal (crossing=traffic_signals oder traffic_signals=pedestrian_crossing),

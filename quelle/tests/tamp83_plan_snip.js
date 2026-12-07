@@ -1,4 +1,4 @@
-// 0.82.0 Schnipsel für sitzung.js: Lageplan je Ampelanlage (Straßen im Umkreis 90 m, OSM-Punkte, Haltelinien) für werkzeuge/amp_plan.py
+// 0.83.0 Schnipsel für sitzung.js: Lageplan je Ampelanlage (Straßen im Umkreis 90 m, OSM-Punkte, Haltelinien) für werkzeuge/amp_plan.py
 (()=>{ const G=AMP.G, R=gnRG(); const plans=AMP.inst.map(I=>{ const ed=[]; R.edges.forEach(E=>{ if (E.dup!=null || E.a===E.b || !(G.drv(E)||G.zuf(E)||E.kind==='w')) return; const P=E.P; if (!P.some(q=>Math.abs(q.x-I.x)<90 && Math.abs(q.z-I.z)<90)) return; ed.push([E.kind+E.c, +(E.w||4).toFixed(1), E.ow||0, P.map(q=>[Math.round((q.x-I.x)*10)/10, Math.round((q.z-I.z)*10)/10])]); });
    return {id:I.id, k:I.kind, x:Math.round(I.x), z:Math.round(I.z), ed, pts:AMP.rep.filter(r=>r.inst===I.id).map(r=>[r.k, +(r.x-I.x).toFixed(1), +(r.z-I.z).toFixed(1), r.id]), sl:I.ap.map(a=>[+(a.x-I.x).toFixed(1), +(a.z-I.z).toFixed(1), +a.hx.toFixed(3), +a.hz.toFixed(3), a.w, a.ow?1:0, a.ax])}; });
  return plans; })()

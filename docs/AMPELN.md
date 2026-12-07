@@ -1,4 +1,4 @@
-# Ampeln Zittauer Gebirge: alle OSM-Signalpunkte (Stand 0.82.0, OSM 07.12.2026)
+# Ampeln Zittauer Gebirge: alle OSM-Signalpunkte (Stand 0.83.0, OSM 07.12.2026)
 
 115 Signalpunkte in OSM (highway=traffic_signals und crossing=traffic_signals, Gebiet 50,75–51,0° N / 14,55–14,95° O, also größer als die Karte). **89 Punkte sind im Spiel** in **28 Ampelanlagen** zusammengefasst (alle Signalpunkte einer Kreuzung im Umkreis von 32 m bilden eine Anlage mit gemeinsamer Schaltung). **25 Punkte liegen außerhalb der Spielkarte**, 1 Punkt ist ein Bahnübergang auf einem Fußweg.
 
@@ -16,7 +16,7 @@ Spalte „0.45.0“: ja = Punkt stand schon in der alten Liste (71 Punkte); nein
 
 ### Anlage 32: Zufahrtswege westlich von Großschönau (50,905° N, 14,627° O), Kreuzungsampel
 
-4 Zufahrten mit Haltelinie, 2 Phasengruppen. Neu in 0.82.0.
+4 Zufahrten mit Haltelinie, 2 Phasengruppen. Neu in 0.83.0.
 
 | OSM-Knoten | Art | Straße(n) | 0.45.0 |
 |---|---|---|---|
@@ -28,7 +28,7 @@ Spalte „0.45.0“: ja = Punkt stand schon in der alten Liste (71 Punkte); nein
 
 ### Anlage 1: Brückenstraße, Hammerschmiedtstraße, Rosa-Luxemburg-Straße (Zittau), Kreuzungsampel
 
-4 Zufahrten mit Haltelinie, 2 Phasengruppen. Neu in 0.82.0.
+4 Zufahrten mit Haltelinie, 2 Phasengruppen. Neu in 0.83.0.
 
 | OSM-Knoten | Art | Straße(n) | 0.45.0 |
 |---|---|---|---|
@@ -122,7 +122,7 @@ Spalte „0.45.0“: ja = Punkt stand schon in der alten Liste (71 Punkte); nein
 
 ### Anlage 11: Leipziger Straße, Schillerstraße (Zittau), Kreuzungsampel
 
-3 Zufahrten mit Haltelinie, 2 Phasengruppen. Neu in 0.82.0.
+3 Zufahrten mit Haltelinie, 2 Phasengruppen. Neu in 0.83.0.
 
 | OSM-Knoten | Art | Straße(n) | 0.45.0 |
 |---|---|---|---|
@@ -174,7 +174,7 @@ Spalte „0.45.0“: ja = Punkt stand schon in der alten Liste (71 Punkte); nein
 
 ### Anlage 18: Friedensstraße, Gerhart-Hauptmann-Straße, Mühlstraße (Zittau), Kreuzungsampel
 
-4 Zufahrten mit Haltelinie, 3 Phasengruppen. Neu in 0.82.0.
+4 Zufahrten mit Haltelinie, 3 Phasengruppen. Neu in 0.83.0.
 
 | OSM-Knoten | Art | Straße(n) | 0.45.0 |
 |---|---|---|---|
@@ -183,7 +183,7 @@ Spalte „0.45.0“: ja = Punkt stand schon in der alten Liste (71 Punkte); nein
 
 ### Anlage 19: Görlitzer Straße, Lutherplatz (Zittau), Kreuzungsampel
 
-3 Zufahrten mit Haltelinie, 2 Phasengruppen. Neu in 0.82.0.
+3 Zufahrten mit Haltelinie, 2 Phasengruppen. Neu in 0.83.0.
 
 | OSM-Knoten | Art | Straße(n) | 0.45.0 |
 |---|---|---|---|
@@ -259,7 +259,7 @@ Spalte „0.45.0“: ja = Punkt stand schon in der alten Liste (71 Punkte); nein
 
 ### Anlage 33: Görlitzer Straße, Leipziger Straße (Zittau), Kreuzungsampel
 
-4 Zufahrten mit Haltelinie, 2 Phasengruppen. Neu in 0.82.0.
+4 Zufahrten mit Haltelinie, 2 Phasengruppen. Neu in 0.83.0.
 
 | OSM-Knoten | Art | Straße(n) | 0.45.0 |
 |---|---|---|---|

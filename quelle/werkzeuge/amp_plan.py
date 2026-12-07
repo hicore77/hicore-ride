@@ -1,4 +1,4 @@
-"""0.82.0: Lagepläne der Ampelanlagen aus dem Schnipsel tests/tamp82_plan_snip.js (Ausgabe von sitzung.js).
+"""0.83.0: Lagepläne der Ampelanlagen aus dem Schnipsel tests/tamp83_plan_snip.js (Ausgabe von sitzung.js).
    python3 amp_plan.py plan.json ordner [id,id,...]   -> ordner/amp_<id>.png, je Anlage 90 m Umkreis, Norden oben
 Grau = Straßen (Breite maßstäblich, Hauptstraßen dunkler), hellgrau dünn = Wege, blau Punkt = OSM-Kreuzungssignal, grün = OSM-Fußgängersignal,
 roter Balken = Haltelinie im Spiel (Pfeil zeigt die Fahrtrichtung zur Ampel), Zahl = Phasengruppe (Achse)."""
