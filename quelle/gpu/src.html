@@ -2825,14 +2825,14 @@ function jpBuild(D, skip){
       A.d=Math.max(A.d, Math.max(0,s)+T); B.d=Math.max(B.d, Math.max(0,t)+T); }
     arms.forEach(A=>{ A.d=Math.min(A.d, A.dmax); const p=at(A,A.d), vx=-p.tz, vz=p.tx; A.p=p; A.lo=[p.x-vx*A.hw, p.y, p.z-vz*A.hw]; A.hi=[p.x+vx*A.hw, p.y, p.z+vz*A.hw]; });
     const ring=[];
-    for (let i=0;i<n;i++){ const A=arms[i], B=arms[(i+1)%n]; ring.push(A.lo, A.hi);
+    for (let i=0;i<n;i++){ const A=arms[i], B=arms[(i+1)%n]; A.ri=ring.length; ring.push(A.lo, A.hi);
       const P0=A.hi, P1=B.lo; let K=null;
       if (!C[i].par && C[i].th<=Math.PI*165/180){ /* Strahlen von den Randpunkten zurück Richtung Knoten, Schnitt = Kontrollpunkt */
         const ax=-A.p.tx, az=-A.p.tz, bx=-B.p.tx, bz=-B.p.tz, det=ax*(-bz)-az*(-bx);
         if (Math.abs(det)>1e-6){ const ox=P1[0]-P0[0], oz=P1[2]-P0[2], s=(ox*(-bz)-oz*(-bx))/det, t=(ax*oz-az*ox)/det; if (s>0 && t>0 && s<40 && t<40) K=[P0[0]+ax*s, P0[2]+az*s]; } }
       const S=K?8:1; for (let k=1;k<S;k++){ const t=k/S, a=(1-t)*(1-t), b=2*t*(1-t), c=t*t; ring.push([a*P0[0]+b*K[0]+c*P1[0], P0[1]*(1-t)+P1[1]*t, a*P0[2]+b*K[1]+c*P1[2]]); } }
     let x0=1e9,z0=1e9,x1=-1e9,z1=-1e9; ring.forEach(q=>{ x0=Math.min(x0,q[0]); x1=Math.max(x1,q[0]); z0=Math.min(z0,q[2]); z1=Math.max(z1,q[2]); });
-    out.push({ni, x:nd.x, z:nd.z, y:nd.y, ring, arms:arms.map(A=>({e:A.E.k!=null?A.E.k:D.edges.indexOf(A.E), end:A.end, d:A.d})), bb:[x0,z0,x1,z1]});
+    out.push({ni, x:nd.x, z:nd.z, y:nd.y, ring, arms:arms.map(A=>({e:A.E.k!=null?A.E.k:D.edges.indexOf(A.E), end:A.end, d:A.d, ri:A.ri, ux:A.ux, uz:A.uz, tx:A.p.tx, tz:A.p.tz})), bb:[x0,z0,x1,z1]});
     arms.forEach(A=>{ const k=(A.E.k!=null?A.E.k:D.edges.indexOf(A.E))+':'+A.end; cut.set(k, Math.max(cut.get(k)||0, A.d)); }); });
   return {list:out, cut}; }
 
@@ -3991,6 +3991,102 @@ function buildZtMarks(){ const Z=window.ZGZT; if (!Z || !GN.d) return null; cons
     const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(P,3)); g.setAttribute('uv',new THREE.BufferAttribute(U,2)); g.computeVertexNormals();
     const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({map:tex, transparent:true, alphaTest:0.3, side:THREE.DoubleSide, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-4, polygonOffsetUnits:-4})); m.receiveShadow=true; grp.add(m); });
   grp.userData.stat={nDash,nArrow,nBike,nSign}; return grp; }
+/*MK85-BEGIN*/
+/* 0.86.0 (Heiko 07.12., ADAC-Kreuzung Rosa-Luxemburg-/Hammerschmiedt-/Brückenstraße, Fotos + Luftbild): Östlich des Rings endet das Hauptstraßennetz (gnData).
+   B 99, S 146 und die K-Straßen laufen dort, in den Dörfern und in Tschechien als Nebenstraßen (side2.bin, Klasse 0–2) und hatten gar keine Markierung, die Kreuzung war eine graue Fläche.
+   Jetzt: Leitlinie 3 m Strich / 6 m Lücke auf allen B/S/K-Nebenstraßen ab 5,5 m, durchgezogen auf den letzten 30 m vor Ampel-Haltelinien, frei in Kreuzungen und auf Hauptstraßen;
+   wo OSM lanes/turn:lanes kennt (ZGZT) die Fahrstreifen in der richtigen Aufteilung (z. B. 2 hin, 1 zurück), Richtungspfeile je Spur, vor der Kreuzung durchgezogen;
+   Sperrflächen an der ADAC-Kreuzung nach Heikos Luftbild (MK85_SF). Alt: window.OLD_MK85 */
+const MK85={stat:null};
+function mk85Y(x,z){ let b=null; if (UF.on){ b=ufFloor(x,z); } if (b===null) b=terrMeshY0(x,z,true); return wayLiftY(x,z,b+0.09)+0.03; }
+/* Sperrflächen [Mittelpunkt x,z, Richtung der Schraffur dx,dz, Umriss als Punkte]: Weltkoordinaten aus dem Luftbild, auf die Spielfahrbahn eingepasst */
+const MK85_SF=[[5373,-5300,[-1,0],[0.72,-0.69]],[5373,-5300,[-1,0],[-0.75,0.66]]];   /* ADAC-Kreuzung: Ecke West/Nordost (Winkel-Schraffur im Luftbild) und West/Hammerschmiedtstraße */
+function mk85Build(g){ const R=gnRG(), D=AMP.G||ampGraph(); if (!R||!D) return; const t0=performance.now();
+  const CELL=1000, cells=new Map(), cell=(x,z)=>{ const k=Math.floor(x/CELL)+','+Math.floor(z/CELL); let c=cells.get(k); if (!c) cells.set(k,c={dash:[],quads:{}}); return c; };
+  const st={lines:0, solid:0, arrows:0, laneWays:0, sf:0, edges:0};
+  const seg=(a,b,o,hw)=>{ /* Strich von Probe a nach b, seitlich um o versetzt */ const ax=a.x+(-a.dz)*o, az=a.z+a.dx*o, bx=b.x+(-b.dz)*o, bz=b.z+b.dx*o; cell(ax,az).dash.push([ax,mk85Y(ax,az),az,bx,mk85Y(bx,bz),bz,hw||0.065]); };
+  const quad=(tex,cx,cz,dx,dz,w,l)=>{ const c=cell(cx,cz); (c.quads[tex.uuid]=c.quads[tex.uuid]||{tex,v:[]}).v.push([cx,mk85Y(cx,cz),cz,dx,dz,w,l]); };
+  /* Kreuzungsknoten (3+ befahrbare Arme) und Hauptstraße: dort keine Linien */
+  const JN=new Map(); D.nodes.forEach((n,ni)=>{ if (D.deg[ni]<3) return; let w=0; for (const k of D.adj[ni]){ const E=D.edges[k]; if (D.drv(E)) w=Math.max(w,E.w||6); } const k=Math.floor(n.x/20)+','+Math.floor(n.z/20); let l=JN.get(k); if (!l) JN.set(k,l=[]); l.push([n.x,n.z,w/2+1.2]); });
+  const inJ=(x,z)=>{ const cx=Math.floor(x/20), cz=Math.floor(z/20); for (let a=-1;a<=1;a++) for (let b=-1;b<=1;b++){ const l=JN.get((cx+a)+','+(cz+b)); if (l) for (const q of l) if (Math.hypot(q[0]-x,q[1]-z)<q[2]) return true; } return false; };
+  const onMain=(x,z)=>{ const n=gnNear(x,z,14); return n.k>=0 && n.d<n.w/2+1; };
+  /* letzte 30 m vor einer Ampel-Haltelinie (gleiche Fahrbahn): durchgezogen */
+  const nearSL=(x,z)=>{ for (const s of AMP.sl||[]){ const vx=x-s.x, vz=z-s.z; if (Math.abs(vx)>34 || Math.abs(vz)>34) continue; const up=-(vx*s.hx+vz*s.hz), lat=Math.abs(vx*s.hz-vz*s.hx); if (up>-1 && up<30 && lat<s.tol) return true; } return false; };
+  const sideOk=E=>E && E.kind==='s' && E.c>=20 && E.c<=22 && !E.br;
+  const dashOn=(sv,x,z)=>{ let inn=true; try{ inn=gnInner(x,z); }catch(e){} return inn ? (Math.floor(sv)%9)<3 : (Math.floor(sv)%18)<6; };   /* innerorts 3 m Strich/6 m Lücke, außerorts 6/12 m */
+  /* 0. Kreuzungsflächen wie 0.54.0 (jpBuild) an Knoten der B/S/K-Nebenstraßen: ausgerundete Ecken statt Zwickel, Nebenstraßen-Bänder liegen darüber */
+  const SG={nodes:D.nodes, edges:D.edges, adj:D.adj.map(a=>a.filter(k=>D.drv(D.edges[k])))}, want=new Set();
+  D.nodes.forEach((nd,ni)=>{ if (D.deg[ni]<3) return; const ad=SG.adj[ni].map(k=>D.edges[k]); if (!ad.some(sideOk) || ad.some(E=>E.kind==='r') || onMain(nd.x,nd.z)) return; want.add(ni); });
+  const J=jpBuild(SG, ni=>!want.has(ni)), PG=new Map();
+  J.list.forEach((p,i)=>{ for (let a=Math.floor(p.bb[0]/32); a<=Math.floor(p.bb[2]/32); a++) for (let b=Math.floor(p.bb[1]/32); b<=Math.floor(p.bb[3]/32); b++){ const k=a+','+b; let l=PG.get(k); if (!l) PG.set(k,l=[]); l.push(i); } });
+  const inRing=(R,x,z)=>{ let ins=false; for (let i=0,j=R.length-1;i<R.length;j=i++){ const a=R[i], b=R[j]; if ((a[2]>z)!==(b[2]>z) && x<(b[0]-a[0])*(z-a[2])/((b[2]-a[2])||1e-9)+a[0]) ins=!ins; } return ins; };
+  const inPatch=(x,z)=>{ const l=PG.get(Math.floor(x/32)+','+Math.floor(z/32)); if (l) for (const i of l){ const p=J.list[i]; if (x>=p.bb[0]&&x<=p.bb[2]&&z>=p.bb[1]&&z<=p.bb[3]&&inRing(p.ring,x,z)) return true; } return false; };
+  const skipJ=(x,z)=>inJ(x,z) || (inPatch(x,z) && !nearSL(x,z));   /* in der Kreuzung keine Linie, außer vor der eigenen Haltelinie */
+  { const v=[], u=[], idx=[], CS=4, yP=(x,z)=>{ let b=null; if (UF.on) b=ufFloor(x,z); if (b===null) b=terrMeshY0(x,z,true); return wayLiftY(x,z,b+0.09); };
+    J.list.forEach(p=>{ const a0=p.arms[0]||{tx:1,tz:0}, ux=a0.tx, uz=a0.tz, R=p.ring.map(q=>[q[0],q[2]]);
+      const add=(x,z)=>{ const dx=x-p.x, dz=z-p.z, al=dx*ux+dz*uz, ac=-dx*uz+dz*ux; v.push(x,yP(x,z),z); u.push(0.5+ac/8, al/24); return v.length/3-1; };
+      for (let cx=Math.floor(p.bb[0]/CS)*CS; cx<p.bb[2]; cx+=CS) for (let cz=Math.floor(p.bb[1]/CS)*CS; cz<p.bb[3]; cz+=CS){
+        let Q=R; for (const [ax,lim,sg] of [[0,cx,1],[0,cx+CS,-1],[1,cz,1],[1,cz+CS,-1]]){ if (Q.length<3) break; const o=[]; for (let i=0;i<Q.length;i++){ const A=Q[i], B=Q[(i+1)%Q.length], ia=(A[ax]-lim)*sg>=0, ib=(B[ax]-lim)*sg>=0; if (ia) o.push(A); if (ia!==ib){ const t=(lim-A[ax])/(B[ax]-A[ax]); o.push([A[0]+(B[0]-A[0])*t, A[1]+(B[1]-A[1])*t]); } } Q=o; }
+        Q=Q.filter((q,i)=>{ const n=Q[(i+1)%Q.length]; return Math.abs(q[0]-n[0])>1e-6 || Math.abs(q[1]-n[1])>1e-6; }); if (Q.length<3) continue;
+        let T=[]; if (Q.length===3) T=[[0,1,2]]; else try{ T=THREE.ShapeUtils.triangulateShape(Q.map(q=>new THREE.Vector2(q[0],q[1])),[]); }catch(e){ T=[]; }
+        const ix=Q.map(q=>add(q[0],q[1])); T.forEach(([i,j,k])=>idx.push(ix[i],ix[k],ix[j])); } });
+    if (idx.length){ const ge=new THREE.BufferGeometry(); ge.setAttribute('position',new THREE.Float32BufferAttribute(v,3)); ge.setAttribute('uv',new THREE.Float32BufferAttribute(u,2)); ge.setIndex(idx); ge.computeVertexNormals();
+      const n=ge.attributes.normal; for (let i=0;i<n.count;i++){ if (n.getY(i)<0) n.setXYZ(i,-n.getX(i),-n.getY(i),-n.getZ(i)); }
+      const me=new THREE.Mesh(ge,new THREE.MeshLambertMaterial({map:jpTexture('flat'), side:THREE.DoubleSide, polygonOffset:true, polygonOffsetFactor:-1, polygonOffsetUnits:-1})); me.receiveShadow=true; me.name='mk85kreuzung'; g.add(me); st.patches=J.list.length; st.patchTris=idx.length/3; } }
+  /* Sperrflächen aus MK85_SF: Ecke zwischen zwei Armen einer Kreuzungsfläche (Rundung + Schnittpunkt der Fahrbahnränder) */
+  const SFP=[]; MK85_SF.forEach(([x,z,ha,hb])=>{ const p=J.list.find(q=>Math.hypot(q.x-x,q.z-z)<4); if (!p) return; const best=h=>{ let bi=-1, bd=-2; p.arms.forEach((a,i)=>{ const d=a.ux*h[0]+a.uz*h[1]; if (d>bd){ bd=d; bi=i; } }); return bi; };
+    let ia=best(ha), ib=best(hb); const n=p.arms.length; if (ia<0||ib<0||ia===ib) return; if ((ia+1)%n!==ib){ if ((ib+1)%n===ia){ const t=ia; ia=ib; ib=t; } else return; }
+    const A=p.arms[ia], B=p.arms[ib], R=p.ring, i0=A.ri+1, i1=B.ri; const pts=[]; for (let i=i0;;i=(i+1)%R.length){ pts.push([R[i][0],R[i][2]]); if (i===i1) break; if (pts.length>40) return; }
+    const P0=pts[0], P1=pts[pts.length-1], ax=-A.tx, az=-A.tz, bx=-B.tx, bz=-B.tz, det=ax*(-bz)-az*(-bx); if (Math.abs(det)<1e-6) return; const ox=P1[0]-P0[0], oz=P1[1]-P0[1], s=(ox*(-bz)-oz*(-bx))/det;
+    if (!(s>0 && s<40)) return; pts.push([P0[0]+ax*s, P0[1]+az*s]); const mx=(A.ux+B.ux), mz=(A.uz+B.uz), ml=Math.hypot(mx,mz)||1; SFP.push([pts, mz/ml, -mx/ml]); });
+  /* 1. Spuren nach OSM (ZGZT) auf Nebenstraßen */
+  const COV=new Map(), cov=(x,z)=>{ const k=Math.floor(x/3)+','+Math.floor(z/3); COV.set(k,1); }, covered=(x,z)=>{ const cx=Math.floor(x/3), cz=Math.floor(z/3); for (let a=-1;a<=1;a++) for (let b=-1;b<=1;b++) if (COV.has((cx+a)+','+(cz+b))) return true; return false; };
+  const trace=(P,rev)=>{ const Q=rev?P.slice().reverse():P, out=[]; let s=0;
+    for (let a=0;a<Q.length-1;a++){ const [x0,z0]=Q[a], [x1,z1]=Q[a+1], L=Math.hypot(x1-x0,z1-z0); if (L<0.01) continue; const ux=(x1-x0)/L, uz=(z1-z0)/L;
+      for (let t=0;t<L;t+=1){ const x=x0+ux*t, z=z0+uz*t, r=D.roadAt(x,z,5); if (r && (sideOk(r.E) || (r.E.kind==='s' && r.E.c>=20 && r.E.c<=24 && !r.E.br)) && !onMain(x,z)){ let dx=r.tx, dz=r.tz; if (dx*ux+dz*uz<0){ dx=-dx; dz=-dz; } if (dx*ux+dz*uz<0.85){ out.push(null); continue; }
+          out.push({s:s+t, x:r.x, z:r.z, w:r.E.w||7, dx, dz, j:skipJ(r.x,r.z)}); } else out.push(null); } s+=L; }
+    for (let a=0;a<out.length;){ if (!out[a]){ a++; continue; } let b=a; while (b<out.length && out[b]) b++; if (b-a<10) for (let k=a;k<b;k++) out[k]=null; a=b; }
+    return out; };
+  (window.ZGZT||[]).slice(1).forEach(w=>{ if (!Array.isArray(w)) return; const [t,P]=w; if (!t||!P||P.length<2) return; const lanes=+t.lanes||0, ow=t.oneway==='yes';
+    const tlF=t['tl:f']||(ow?t.tl:null), tlB=t['tl:b']; if (!lanes && !tlF && !tlB) return; const cnt=s=>s?s.split('|').length:0;
+    let nF, nB; if (ow){ nF=Math.max(lanes,cnt(tlF),1); nB=0; } else { nB=tlB?cnt(tlB):(tlF?Math.max(0,lanes-cnt(tlF)):Math.floor(lanes/2)); nF=tlF?cnt(tlF):Math.max(1,lanes-nB); if (!nB) nB=1; }
+    const nT=nF+nB; if (nT<2) return; const T=trace(P,false); const ok=T.filter(Boolean); if (ok.length<12) return; st.laneWays++;
+    const end=ok[ok.length-1].s, beg=ok[0].s;
+    for (let k=0;k<T.length-1;k++){ const a=T[k], b=T[k+1]; if (!a || !b || a.j || b.j || a.w<5.5) continue; cov(a.x,a.z); const lw=a.w/nT;
+      for (let bI=1;bI<nT;bI++){ const o=bI*lw-a.w/2, center=bI===nB;
+        /* vor dem Wegende (Fahrtrichtung hin) bzw. vor dem Anfang (zurück) durchgezogen */
+        const solid = center ? (nearSL(a.x,a.z) || end-a.s<30 && tlF || a.s-beg<30 && tlB) : (bI>nB ? end-a.s<30 && !!tlF : a.s-beg<30 && !!tlB);
+        if (solid || dashOn(a.s,a.x,a.z)){ seg(a,b,o); if (solid) st.solid++; st.lines++; } } }
+    /* Pfeile je Spur vor der Kreuzung */
+    [['f',false],['b',true]].forEach(([dir,rev])=>{ const tl=dir==='f'?tlF:tlB; if (!tl || (rev&&ow)) return; const L=tl.split('|'), nL=dir==='f'?nF:nB, nO=dir==='f'?nB:nF; if (L.length!==nL) return;
+      const TT=trace(P,rev).filter(o=>o && !o.j); if (TT.length<12) return; const e=TT[TT.length-1].s;
+      [14,40].forEach(back=>{ const at=e-back; if (at<TT[0].s+3) return; const r=TT.find(o=>o.s>=at); if (!r) return; const lw=r.w/nT;
+        L.forEach((sp,j)=>{ if (!sp || sp==='none') return; const off=(nO+j+0.5)*lw-r.w/2; quad(ztArrowTex(sp),r.x+(-r.dz)*off,r.z+r.dx*off,r.dx,r.dz,Math.min(1.5,lw*0.5),4.6); st.arrows++; }); }); }); });
+  /* 2. Leitlinie auf allen übrigen B/S/K-Nebenstraßen */
+  R.edges.forEach(E=>{ if (!sideOk(E) || E.dup!=null || (E.w||0)<5.5 || E.a===E.b) return; const P=E.P; if (!P || P.length<2) return; st.edges++; let s=0, prev=null;
+    for (let i=0;i<P.length-1;i++){ const A=P[i], B=P[i+1], L=Math.hypot(B.x-A.x,B.z-A.z); if (L<0.01) continue; const dx=(B.x-A.x)/L, dz=(B.z-A.z)/L;
+      for (let t=0;t<L;t+=1){ const x=A.x+dx*t, z=A.z+dz*t, cur={s:s+t, x, z, dx, dz, w:E.w};
+        cur.ok=!skipJ(x,z) && !onMain(x,z) && !covered(x,z);
+        if (prev && prev.ok && cur.ok){ const solid=nearSL(prev.x,prev.z); if (solid || dashOn(prev.s,prev.x,prev.z)){ seg(prev,cur,0); st.lines++; if (solid) st.solid++; } }
+        prev=cur; } s+=L; } });
+  /* 3. Sperrflächen: Umrandung + Schrägstreifen */
+  SFP.forEach(([pts,hx,hz])=>{ const n=pts.length; for (let i=0;i<n;i++){ const p=pts[i], q=pts[(i+1)%n], L=Math.hypot(q[0]-p[0],q[1]-p[1]), ux=(q[0]-p[0])/L, uz=(q[1]-p[1])/L; for (let t=0;t<L-0.01;t+=1){ const t2=Math.min(L,t+1); seg({x:p[0]+ux*t,z:p[1]+uz*t,dx:ux,dz:uz},{x:p[0]+ux*t2,z:p[1]+uz*t2,dx:ux,dz:uz},0,0.1); } }
+    /* Streifen in Richtung (hx,hz), Abstand 1,5 m, je Streifen Schnitt mit dem Umriss */
+    const nx=-hz, nz=hx, pr=pts.map(p=>p[0]*nx+p[1]*nz), lo=Math.min(...pr), hi=Math.max(...pr);
+    for (let c=lo+0.75;c<hi;c+=1.5){ const xs=[]; for (let i=0;i<n;i++){ const p=pts[i], q=pts[(i+1)%n], a=pr[i], b=pr[(i+1)%n]; if ((a-c)*(b-c)<0){ const f=(c-a)/(b-a); xs.push([p[0]+(q[0]-p[0])*f, p[1]+(q[1]-p[1])*f]); } }
+      xs.sort((u,v)=>(u[0]*hx+u[1]*hz)-(v[0]*hx+v[1]*hz)); for (let k=0;k+1<xs.length;k+=2){ const A=xs[k], B=xs[k+1], L=Math.hypot(B[0]-A[0],B[1]-A[1]); if (L<0.3) continue; const ux=(B[0]-A[0])/L, uz=(B[1]-A[1])/L;
+        for (let t=0;t<L-0.01;t+=1){ const t2=Math.min(L,t+1); seg({x:A[0]+ux*t,z:A[1]+uz*t,dx:ux,dz:uz},{x:A[0]+ux*t2,z:A[1]+uz*t2,dx:ux,dz:uz},0,0.2); } } } st.sf++; });
+  /* Netze je 1-km-Feld */
+  const grp=new THREE.Group(); grp.name='mk85markierung'; const mL=new THREE.MeshLambertMaterial({color:0xeeeeea, side:THREE.DoubleSide, polygonOffset:true, polygonOffsetFactor:-3, polygonOffsetUnits:-3});
+  cells.forEach(c=>{ if (c.dash.length){ const v=new Float32Array(c.dash.length*18); let o=0; c.dash.forEach(([ax,ay,az,bx,by,bz,hw])=>{ const dx=bx-ax, dz=bz-az, l=Math.hypot(dx,dz)||1, nx=-dz/l*hw, nz=dx/l*hw;
+        v.set([ax-nx,ay,az-nz, ax+nx,ay,az+nz, bx+nx,by,bz+nz, ax-nx,ay,az-nz, bx+nx,by,bz+nz, bx-nx,by,bz-nz],o); o+=18; });
+      const ge=new THREE.BufferGeometry(); ge.setAttribute('position',new THREE.BufferAttribute(v,3)); ge.computeVertexNormals(); ge.computeBoundingSphere(); const m=new THREE.Mesh(ge,mL); m.receiveShadow=true; grp.add(m); }
+    Object.values(c.quads).forEach(({tex,v})=>{ const Pp=new Float32Array(v.length*18), U=new Float32Array(v.length*12); v.forEach(([cx,y,cz,dx,dz,w,l],k)=>{ const rx=-dz*w/2, rz=dx*w/2, fx=dx*l/2, fz=dz*l/2;
+        const a=[cx-rx-fx,y,cz-rz-fz], b=[cx+rx-fx,y,cz+rz-fz], cc=[cx+rx+fx,y,cz+rz+fz], d=[cx-rx+fx,y,cz-rz+fz]; Pp.set([...a,...b,...cc,...a,...cc,...d],k*18); U.set([0,0, 1,0, 1,1, 0,0, 1,1, 0,1],k*12); });
+      const ge=new THREE.BufferGeometry(); ge.setAttribute('position',new THREE.BufferAttribute(Pp,3)); ge.setAttribute('uv',new THREE.BufferAttribute(U,2)); ge.computeVertexNormals();
+      const m=new THREE.Mesh(ge,new THREE.MeshLambertMaterial({map:tex, transparent:true, alphaTest:0.3, side:THREE.DoubleSide, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-4, polygonOffsetUnits:-4})); m.receiveShadow=true; grp.add(m); }); });
+  st.ms=Math.round(performance.now()-t0); st.cells=cells.size; MK85.stat=st; g.add(grp); }
+/*MK85-END*/
 /* ---------- Gelände in Kacheln (World Streaming): 500-m-Kacheln mit 10-m-Raster rund um den Fahrer, grobes Gesamtgelände darunter ---------- */
 const GT={on:false, tiles:new Map(), S:500, NS:50};
 /* 0.23.1: Höhe des tatsächlich gezeichneten Geländes (10-m-Raster der Kachel, gleiche Dreiecksteilung wie PlaneGeometry). terrainH ist feiner;
@@ -10726,6 +10822,7 @@ function buildLandmarks(){ const g=new THREE.Group(); g.name='landmarks'; const 
   try{ zgGruft(g); }catch(e){ console.warn('gruft',e); }
   try{ zgKircheHW(g); }catch(e){ console.warn('kirche hw',e); }
   try{ if (window.OLD_AMP) zgSignals(g); else ampBuild(g); }catch(e){ console.warn('ampel',e); }
+  try{ if (!window.OLD_MK85) mk85Build(g); }catch(e){ console.warn('markierung85',e); }
   try{ zgBlitzer(g); }catch(e){ console.warn('blitzer',e); }
   try{ zgFuel(g); }catch(e){ console.warn('tankstellen',e); }
   try{ zgRingBau(g); }catch(e){ console.warn('ringbau',e); }
@@ -13130,7 +13227,7 @@ function worldStats(def){
 }
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.85.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.86.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();
