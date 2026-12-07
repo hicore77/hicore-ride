@@ -1,7 +1,7 @@
 // 0.45.0: Ampeln (Anlagen aus OSM, Halten bei Rot für Fahrer/Autos, Stau) und Einbahn-Verkehr auf dem Ring prüfen
 const {chromium}=require('playwright');
 (async()=>{ const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']});
- const ctx=await b.newContext({viewport:{width:640,height:360}}); await require("./serve")(ctx); const p=await ctx.newPage(); const errs=[]; p.on('pageerror',e=>errs.push('PE '+e.message)); p.on('console',m=>{ if (/ampel|einbahn|verkehr/i.test(m.text())) console.log('C',m.text().slice(0,200)); });
+ const ctx=await b.newContext({viewport:{width:640,height:360}}); await require("./serve")(ctx); const p=await ctx.newPage(); if (process.env.PRE) await p.addInitScript(process.env.PRE); const errs=[]; p.on('pageerror',e=>errs.push('PE '+e.message)); p.on('console',m=>{ if (/ampel|einbahn|verkehr/i.test(m.text())) console.log('C',m.text().slice(0,200)); });
  await p.goto('http://127.0.0.1:8765/index.html?gl=1'); await p.waitForFunction(()=>window.glbRiderReady,null,{timeout:800000});
  await p.evaluate(()=>{ selWorld='zittau'; buildWorld(WORLDS.find(w=>w.id==='zittau')); builtWorld='zittau'; $('bSim').click(); });
  await p.waitForFunction(()=>S.running,null,{timeout:300000}).catch(()=>{});
