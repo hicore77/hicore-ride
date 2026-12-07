@@ -25,6 +25,8 @@ const {chromium}=require('playwright'); const serve=require('./serve');
      cand.sort((a,b)=>a[0]-b[0]); const s=sun.position.clone().normalize();
      const c=cand[0]; if (c){ const [,x,y,z]=c; V.push(['nah', x+s.z*18, y+3, z-s.x*18, x, y+6, z]); V.push(['gegenlicht', x-s.x*16, y+2.5, z-s.z*16, x, y+7, z]); }
      const c2=cand[Math.min(cand.length-1,8)]; if (c2){ const [,x,y,z]=c2; V.push(['mittel', x+s.x*45, y+6, z+s.z*45, x, y+5, z]); }
+     const bc=[]; TREE_LOD.types.forEach(ty=>{ if (!/bush/.test(ty.st.k)) return; for (let i=0;i<ty.st.c;i++){ const x=ty.pos[i*2], z=ty.pos[i*2+1], d=Math.hypot(x-P.x,z-P.z); if (d>8 && d<300) bc.push([d,x,ty.st.mats[i].elements[13],z,ty.st.k]); } }); bc.sort((a,b)=>a[0]-b[0]);
+     ['bushA','bushB'].forEach(k=>{ const c=bc.find(q=>q[4]===k); if (c){ const [,x,y,z]=c; V.push(['strauch_'+k, x+s.z*6, y+1.6, z-s.x*6, x, y+0.8, z]); V.push(['straeucher_'+k, x+s.z*16, y+3, z-s.x*16, x, y+0.6, z]); } });
      V.push(['strecke', P.x, P.y+2.2, P.z, P.x+Math.cos(me.g.rotation.y)*40, P.y+2, P.z-Math.sin(me.g.rotation.y)*40]);
      V.push(['ueberblick', P.x-60, P.y+30, P.z-60, P.x+60, P.y, P.z+60]);
      return {V, n:cand.length, first:cand.slice(0,3)}; });
