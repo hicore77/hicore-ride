@@ -1,4 +1,4 @@
-// 0.102.0 Autolack Kosten: Vorrat bauen (ms), Geometrie-Bytes der Autos, Texturen, renderer.info, Zeit je Bild mit 10 Autos 6–30 m vor der Kamera (Software-Zeichnen = grober Anhalt für Pixelkosten).
+// 0.103.0 Autolack Kosten: Vorrat bauen (ms), Geometrie-Bytes der Autos, Texturen, renderer.info, Zeit je Bild mit 10 Autos 6–30 m vor der Kamera (Software-Zeichnen = grober Anhalt für Pixelkosten).
 // PRE='window.OLD_LACK=1' = alt. N=Bilder
 const {chromium}=require('playwright'); const serve=require('./serve');
 (async()=>{ const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']}); const ctx=await b.newContext({viewport:{width:800,height:450}}); await serve(ctx);

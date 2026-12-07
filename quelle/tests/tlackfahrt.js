@@ -1,4 +1,4 @@
-// 0.102.0 Autolack in echter Fahrt (Sonneninsel, Verkehr an): wie viele Autos tragen den Lack, Lack-Pipelines fertig, Fehler. SIM=Sekunden
+// 0.103.0 Autolack in echter Fahrt (Sonneninsel, Verkehr an): wie viele Autos tragen den Lack, Lack-Pipelines fertig, Fehler. SIM=Sekunden
 const {chromium}=require('playwright'); const serve=require('./serve');
 (async()=>{ const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']}); const ctx=await b.newContext({viewport:{width:480,height:270}}); await serve(ctx);
  const p=await ctx.newPage(); p.on('pageerror',e=>console.log('PE',e.message)); p.on('console',m=>{ if(/lack|GPU-Material|warn/i.test(m.text())) console.log('CE',m.text().slice(0,200)); }); if (process.env.PRE) await p.addInitScript(process.env.PRE);
