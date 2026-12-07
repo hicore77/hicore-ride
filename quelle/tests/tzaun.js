@@ -1,4 +1,4 @@
-// 0.106.0 Holzzäune Sonneninsel: Zahlen (Felder, Endpfähle, Dreiecke nah/fern, Bauzeit), Speicher, Lücken zwischen Feldern, Bildzeit je Szene, Bilder nah/Straße/weit.
+// 0.107.0 Holzzäune Sonneninsel: Zahlen (Felder, Endpfähle, Dreiecke nah/fern, Bauzeit), Speicher, Lücken zwischen Feldern, Bildzeit je Szene, Bilder nah/Straße/weit.
 // Aufruf: OUT=/pfad/ordner [TAG=neu] [PRE='window.OLD_HZ=1'] [GFX=0.7] [SHOTS=0] node tzaun.js
 const {chromium}=require('playwright'); const serve=require('./serve');
 (async()=>{ const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']});
