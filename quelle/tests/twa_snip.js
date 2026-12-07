@@ -1,0 +1,14 @@
+// 0.90.0 Weinauallee Zittau: Schnipsel für sitzung.js (AT='[5900,-5440]' node sitzung.js; cp twa_snip.js /tmp/sess/in/x.js).
+// Prüft: Häuser gebaut, Kachel-Kästen weg, keine bodennahe Ecke eines Hauses auf einer Fahrbahn (gnRG-Kanten breiter als 2 m, Rand 0,3 m), Einfriedung nicht auf der Fahrbahn,
+// Längsparker auf den Parkstreifen, Linden im Mittelstreifen.
+(()=>{ const M=0.3, out={bau:[], kasten:[]}; const E=gnRG().edges.filter(e=>e.P&&e.P.some(p=>p.x>5500&&p.x<6250&&p.z>-5600&&p.z<-5300)&&(e.w||3)>2);
+ const dist=(x,z)=>{ let best={over:-1e9}; for (const e of E){ const P=e.P; for (let i=1;i<P.length;i++){ const A=P[i-1], B=P[i], dx=B.x-A.x, dz=B.z-A.z, l2=dx*dx+dz*dz||1; let t=((x-A.x)*dx+(z-A.z)*dz)/l2; t=Math.max(0,Math.min(1,t)); const d=Math.hypot(x-A.x-dx*t,z-A.z-dz*t), over=(e.w||3)/2+M-d; if (over>best.over) best={over, w:e.w, k:e.k, s:e.street}; } } return best; };
+ RB_GEO(terrainH,'wa').forEach(F=>{ const P=F.w.p, seen=new Set(); let n=0, worst={over:-1e9}, at=null, hi=-1e9; const str=F.name==='wa_str';
+   for (let i=0;i<P.length;i+=3){ const x=P[i], y=P[i+1], z=P[i+2]; hi=Math.max(hi,y); const key=Math.round(x*2)+','+Math.round(z*2); if (seen.has(key)) continue; seen.add(key); const th=terrainH(x,z); if (y>th+2.5) continue; if (str && y<th+0.3) continue;   /* Belag/Bordstein am Rand gewollt */
+     const g=dist(x,z); if (g.over>0){ n++; } if (g.over>worst.over){ worst=g; at=[+x.toFixed(1),+z.toFixed(1)]; } }
+   out.bau.push({n:F.name, tri:(F.w.p.length+F.g.p.length)/9, sockel:+(F.y0-F.yG).toFixed(1), hoehe:+(hi-F.y0).toFixed(1), aufFahrbahn:n, rand:+(-worst.over).toFixed(1), at, s:worst.s}); });
+ const KA=[[5571.29,-5348.45],[5591.73,-5347.64],[5944.15,-5488.0],[5630.66,-5356.28],[5959.94,-5492.69],[5658.18,-5364.88],[5987.03,-5493.85],[5692.05,-5372.43],[6011.14,-5497.17],[5728.36,-5379.2],[6037.12,-5504.25],[5754.97,-5386.88],[6058.69,-5510.38],[5775.88,-5389.35],[6085.31,-5514.19],[5799.66,-5393.19],[6107.28,-5520.87],[5830.0,-5399.9],[6134.12,-5526.86],[5864.66,-5404.91],[5893.02,-5414.0],[5913.0,-5420.1],[5935.86,-5424.34],[5963.33,-5427.54],[5995.96,-5436.79],[6019.33,-5444.25],[6043.75,-5447.19],[6161.18,-5536.73]];
+ if (GT.bi) GT.bi.forEach(l=>l.forEach(b=>{ for (const t of KA) if (Math.hypot(b.cx-t[0],b.cz-t[1])<3) out.kasten.push([b.cx,b.cz,!!b.gone]); }));
+ out.netze=[]; scene.traverse(o=>{ if (o.isMesh && /^ringbau_wa/.test(o.name)) out.netze.push([o.name,o.geometry.attributes.position.count/3]); });
+ out.parkAreas=waParkAreas().length; out.autos=0; out.linden=0; scene.traverse(o=>{ if (o.isInstancedMesh && o.count){ const m=new THREE.Matrix4(), p=new THREE.Vector3(); for (let i=0;i<o.count;i++){ o.getMatrixAt(i,m); p.setFromMatrixPosition(m); if (p.x>5560&&p.x<6190&&p.z>-5530&&p.z<-5350){ if (/linden/.test(o.name||o.parent&&o.parent.name||'')) out.linden++; } } } });
+ return out; })()
