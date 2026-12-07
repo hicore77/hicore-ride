@@ -1,0 +1,12 @@
+// 0.81.0 Bahnbrücken Schillerstraße (Stahlträgerbrücke Schiller-/Arndtstraße, Bogenbrücke Richtung Leipziger Straße):
+// Schnipsel für sitzung.js (AT='[5085,-5965]' node sitzung.js; cp tbhb_snip.js /tmp/sess/in/x.js).
+// Prüft: Netze gebaut, kein bodennaher Punkt der Bauwerke auf einer Fahrbahn (alle Netzkanten breiter als 2 m, Rand 0,3 m), lichte Höhe über der Straße,
+// Schmalspurgleis auf der Brücke (Höhe wie Normalspur, kein Bahnübergang mehr), größte Steigung des Schmalspurgleises im Umfeld.
+(()=>{ const M=0.3, out={netze:[], bau:[]}; const E=gnRG().edges.filter(e=>e.P&&e.P.some(p=>p.x>5030&&p.x<5160&&p.z>-6090&&p.z<-5880));
+ const dist=(x,z)=>{ let best={over:-1e9}; for (const e of E){ const P=e.P; for (let i=1;i<P.length;i++){ const A=P[i-1], B=P[i], dx=B.x-A.x, dz=B.z-A.z, l2=dx*dx+dz*dz||1; let t=((x-A.x)*dx+(z-A.z)*dz)/l2; t=Math.max(0,Math.min(1,t)); const d=Math.hypot(x-A.x-dx*t,z-A.z-dz*t), over=(e.w||3)/2+M-d; if (over>best.over) best={over, w:e.w, s:e.street||'', k:e.k, y:A.y+(B.y-A.y)*t, d}; } } return best; };
+ scene.traverse(o=>{ if (!o.isMesh || !/^bhb_/.test(o.name)) return; const P=o.geometry.attributes.position, seen=new Set(); let n=0, nw=0, wl=[], clear=1e9, V=new THREE.Vector3(); o.updateWorldMatrix(true,false);
+   for (let i=0;i<P.count;i++){ V.fromBufferAttribute(P,i).applyMatrix4(o.matrixWorld); const key=Math.round(V.x*4)+','+Math.round(V.y*4)+','+Math.round(V.z*4); if (seen.has(key)) continue; seen.add(key); const g=dist(V.x,V.z);
+     if (g.over>0 && (g.w||3)>2){ const h=V.y-g.y; if (h<2.5){ n++; if (wl.length<6) wl.push([+V.x.toFixed(1),+V.z.toFixed(1),+h.toFixed(1),g.k,+g.over.toFixed(2)]); } else clear=Math.min(clear,h); } else if (g.over>0 && V.y-g.y<2.5) nw++; }
+   out.netze.push(o.name); out.bau.push({n:o.name, tri:(o.geometry.index?o.geometry.index.count:P.count)/3, aufFahrbahn:n, wo:wl, aufFussweg:nw, lichteHoehe:clear>1e8?null:+clear.toFixed(2)}); });
+ const l=ZSB.lines[0], s3=ZSB.lines[3]; let gmax=0, at=null, bue=0, onBr=[]; l.P.forEach((p,i)=>{ if (p.x<4980||p.x>5240||p.z<-6010||p.z>-5730) return; if (p.road) bue++; if (i>0){ const q=l.P[i-1], g=Math.abs(p.y-q.y)/(Math.hypot(p.x-q.x,p.z-q.z)||1); if (g>gmax){ gmax=g; at=[Math.round(p.x),Math.round(p.z)]; } } if (p.deck) onBr.push([Math.round(p.x),Math.round(p.z),+p.y.toFixed(2),+(p.y-terrainH(p.x,p.z)).toFixed(1)]); });
+ out.schmalspur={bahnuebergaenge:bue, groessteSteigungProzent:+(gmax*100).toFixed(1), bei:at, aufBruecke:onBr}; return out; })()

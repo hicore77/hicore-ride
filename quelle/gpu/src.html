@@ -11615,6 +11615,7 @@ function bsBuild(grp){ if (!BS.on) return; const t0=performance.now(), g=new THR
   BS.stat.dreiecke=Math.round(tr); BS.stat.msBau=Math.round(performance.now()-t0); window.ZGBS=BS.stat; }
 /*BS-END*/
 /* ===== 0.10.2 Zittauer Schmalspurbahn (Hicore): Gleisnetz aus OSM, Andreaskreuze, seltener Dampfzug ===== */
+const BHB_NTW=[[4990,5235,-6005,-5735]], BHB_AT=[['stahl',5080,-5940],['bogen',5097,-6040]];   /* 0.81.0 Bahnbrücken Schillerstraße */
 const ZSB={ lines:null, grid:null, C:25, grp:null, chunks:[], train:null, nextT:60, cd:0, hold:0, lcs:[],
   /* 0.10.4 aus OSM: Straße überquert das Gleis (bridge=yes an der Straße, Gleis im Einschnitt) und Gleis auf Brücke über Straße */
   UP:[[219.5,-2025.3,'n'],[4917.3,-4307.5,'n'],[-3609,-4526,'s']], OV:[[[2382.8,-2919.9],[2369.4,-2914.9],[2355.4,-2912.0],[2340.5,-2910.8],[2321.0,-2910.5],[2298.1,-2910.4],[2284.9,-2910.2],[2271.1,-2909.8],[2256.5,-2909.2]]], cuts:null, brs:[],
@@ -11675,7 +11676,8 @@ const ZSB={ lines:null, grid:null, C:25, grp:null, chunks:[], train:null, nextT:
       if (l.g==='s') this.dbBridgeY(l);
       if (l.g==='s' && !window.OLD_UFENV) try{ this.dbTwin(l); }catch(e){ console.warn('zwillingsgleis',e); }
       /* 0.10.4: Unterführungen (Straße als Brücke über dem Gleis) und Bahnbrücken über Straßen */ this.zoneY(l);
-      /* Übergang Straße/Gleisbett weich */ const Y=P.map(p=>p.y); for (let i=0;i<n;i++){ let near=false; for (let o=-4;o<=4;o++){ const j=i+o; if (j>=0&&j<n&&P[j].road) near=true; } if (near && !P[i].road){ let a=0,c=0; for (let o=-3;o<=3;o++){ const j=i+o; if (j<0||j>=n) continue; a+=Y[j]; c++; } P[i].y=a/c; } } }); },
+      /* Übergang Straße/Gleisbett weich */ const Y=P.map(p=>p.y); for (let i=0;i<n;i++){ let near=false; for (let o=-4;o<=4;o++){ const j=i+o; if (j>=0&&j<n&&P[j].road) near=true; } if (near && !P[i].road){ let a=0,c=0; for (let o=-3;o<=3;o++){ const j=i+o; if (j<0||j>=n) continue; a+=Y[j]; c++; } P[i].y=a/c; } } });
+    if (!window.OLD_BHB) this.lines.forEach(l=>{ if (l.g==='n') try{ this.nTwin(l); }catch(e){ console.warn('ntwin',e); } }); },   /* 0.81.0 */
   /* 0.73.0: Gleis an Brücken waagerecht halten. Das Höhenmodell kennt keine Brücken und kaum Dämme, das Gleis folgte deshalb dem Talboden (Mandau-Viadukt Mittelherwigsdorf: 11 m zu tief, 6 % Gefälle).
      Im Umkreis von 260 m um jede Brücke: Hüllkurve mit höchstens 1,5 % Gefälle über den höchsten Punkten; Anhebung läuft zum Rand aus und endet vor Bahnübergängen (2,5 %). Alt: window.OLD_UFENV */
   dbEnv(l){ const P=l.P, n=P.length, cum=l.cum, g=0.015, W=260, Lf=new Float32Array(n); let i=0, any=false; const lc=k=>P[k].road || (!P[k].br && waysNear(P[k].x,P[k].z,0.6));
@@ -11698,11 +11700,62 @@ const ZSB={ lines:null, grid:null, C:25, grp:null, chunks:[], train:null, nextT:
       l.brs.push({a,b,road:lift>0||false});
       if (lift>0){ const Lt=Math.max(90,(sb-sa)/2+40); for (let k=0;k<n;k++){ const ds=Math.abs(cum[k]-sc); if (ds>Lt) continue; const u=clamp(1-ds/Lt,0,1), w=u*u*(3-2*u); if (k>=a&&k<=b) P[k].y+=lift*w; else { P[k].y+=lift*w; P[k].zt='ov'; P[k].zw=Math.max(P[k].zw||0,w); } } }
       i=j+1; } },
+  /*BHB-BEGIN 0.81.0 Bahnbrücken Schillerstraße (Heiko 05.12.2026, 4 Fotos): genietete Stahlträgerbrücke auf Betonwiderlagern über der Kreuzung Schiller-/Arndtstraße
+     (Normalspur + Schmalspurbahn auf einem Bauwerk, OSM 560411124) und Sandstein-Bogenbrücke über die Schillerstraße (OSM 560411127). Vorher zwei gleiche Betonbalken, die Schmalspurbahn kreuzte die Straße ebenerdig.
+     nTwin: Schmalspurgleis läuft neben dem angehobenen Normalspurgleis auf dessen Höhe (nur in den Kästen BHB_NTW). Alt: window.OLD_BHB */
+  nTwin(l){ const P=l.P, n=P.length, cum=l.cum, Lf=new Float32Array(n), dk=new Uint8Array(n); let any=false;
+    for (let k=0;k<n;k++){ const p=P[k]; if (!BHB_NTW.some(b=>p.x>b[0]&&p.x<b[1]&&p.z>b[2]&&p.z<b[3])) continue; const a=P[Math.max(0,k-1)], b=P[Math.min(n-1,k+1)]; let tx=b.x-a.x, tz=b.z-a.z; const tl=Math.hypot(tx,tz)||1;
+      const t=this.twinAt(l,p.x,p.z,tx/tl,tz/tl,false); if (!t) continue; const up=t.p.deck || (t.p.emb||0)>0.3 || t.p.zt==='ov'; if (!up) continue; if (p.road && !t.p.deck) continue;
+      const d=t.y-p.y, w=smooth01((9-t.d)/4); if (d*w>0.05){ Lf[k]=d*w; any=true; if (t.p.deck && w>0.9) dk[k]=1; } }
+    if (!any) return; const g=0.03; for (let k=1;k<n;k++) if (!P[k].road || dk[k]) Lf[k]=Math.max(Lf[k], Lf[k-1]-g*(cum[k]-cum[k-1])); for (let k=n-2;k>=0;k--) if (!P[k].road || dk[k]) Lf[k]=Math.max(Lf[k], Lf[k+1]-g*(cum[k+1]-cum[k]));
+    for (let k=0;k<n;k++){ if (Lf[k]<=0.02) continue; const p=P[k]; p.y+=Lf[k]; p.road=false; if (dk[k]){ p.deck=true; p.bhb=1; } else if (Lf[k]>0.3){ p.emb=Lf[k]; p.zt='ov'; p.zw=1; } } },
+  brSpecial(l,B){ if (window.OLD_BHB) return null; const m=l.P[(B.a+B.b)>>1]; for (const s of BHB_AT) if (Math.hypot(m.x-s[1],m.z-s[2])<14) return s[0]; return null; },
+  brBuild(g,l,B,kind){ const P=l.P, A=P[B.a], Z=P[B.b]; let dx=Z.x-A.x, dz=Z.z-A.z; const L=Math.hypot(dx,dz); dx/=L; dz/=L; const nx=dz, nz=-dx, ry=Math.atan2(dx,dz), cx=(A.x+Z.x)/2, cz=(A.z+Z.z)/2, yT=(A.y+Z.y)/2;
+    this._bhb=this._bhb||{}; if (this._bhb[kind]) return; this._bhb[kind]=1;
+    const BX=new THREE.BoxGeometry(1,1,1), E=new THREE.Euler(0,ry,0,'YXZ'), Q=new THREE.Quaternion().setFromEuler(E), M=new THREE.Matrix4(), V=new THREE.Vector3();
+    /* Kasten in Brückenkoordinaten: s quer (nx,nz), y, t längs */
+    const bx=(Ls,s0,s1,y0,y1,t0,t1)=>{ const s=(s0+s1)/2, t=(t0+t1)/2; M.compose(V.set(cx+dx*t+nx*s,(y0+y1)/2,cz+dz*t+nz*s),Q,new THREE.Vector3(Math.abs(s1-s0),Math.abs(y1-y0),Math.abs(t1-t0))); Ls.push([BX,M.clone()]); };
+    const mesh=(Ls,col,name,sh)=>{ if (!Ls.length) return; const m=new THREE.Mesh(mergeGeo(Ls),new THREE.MeshLambertMaterial({color:col})); m.name=name; m.castShadow=sh!==false; m.receiveShadow=true; g.add(m); };
+    /* zweites Gleis auf dem Bauwerk (Schmalspur bzw. Nachbargleis): seitlicher Abstand */
+    let off=0; const lat=q=>(q.x-cx)*nx+(q.z-cz)*nz; if (kind==='stahl'){ const nn=this.near(cx,cz,12,'n'); if (nn.li>=0) off=lat(this.lines[nn.li].P[nn.i]); } else { const t=this.twinAt(l,cx,cz,dx,dz,false); if (t) off=lat(t.p); }
+    /* Straße unter der Brücke: Mitte längs (t0), Breite, Höhe */
+    let t0=0, rw=6.5, gy=terrainH(cx,cz), bd=1e9; for (let t=-L/2;t<=L/2;t+=0.5){ const q=gnNear(cx+dx*t+nx*off/2,cz+dz*t+nz*off/2,20); if (q.k>=0 && q.d<bd){ bd=q.d; t0=t; rw=q.w; gy=q.y; } }
+    if (kind==='stahl'){ const lo=Math.min(0,off)-2.7, hi=Math.max(0,off)+2.7, S=[], C=[], R=[], h2=L/2, yD=yT-0.3, yG=yD-0.3, dG=1.0, yB=yG-dG;
+      bx(S,lo,hi,yG,yD,-h2,h2);   /* Fahrbahnblech */
+      [lo+0.06,lo+(hi-lo)/3,lo+(hi-lo)*2/3,hi-0.06].forEach(s=>{ bx(S,s-0.06,s+0.06,yB,yG,-h2,h2); bx(S,s-0.24,s+0.24,yB-0.06,yB,-h2,h2); });   /* Hauptträger mit Untergurt */
+      const nq=Math.round(L/2.4), dq=L/nq; for (let i=0;i<=nq;i++){ const t=-h2+i*dq; bx(S,lo,hi,yB+0.25,yG,t-0.05,t+0.05);   /* Querträger */
+        [[lo-1.2,lo],[hi,hi+1.2]].forEach(r=>{ bx(S,r[0],r[1],yG-0.42,yG-0.1,t-0.04,t+0.04); }); }   /* Konsolen des Dienststegs */
+      const ns=Math.round(L/1.2), ds=L/ns; for (let i=0;i<=ns;i++){ const t=-h2+i*ds; bx(S,lo-0.1,lo,yB,yG,t-0.04,t+0.04); bx(S,hi,hi+0.1,yB,yG,t-0.04,t+0.04); }   /* Aussteifungen (Nietbild) */
+      [[lo-1.2,lo,lo-1.14],[hi,hi+1.2,hi+1.14]].forEach(r=>{ bx(S,r[0],r[1],yG-0.1,yG,-h2,h2);   /* Dienststeg */
+        for (let i=0;i<=nq;i++){ const t=-h2+i*dq; bx(R,r[2]-0.03,r[2]+0.03,yG,yG+1.15,t-0.03,t+0.03); } [1.15,0.78,0.4].forEach(h=>bx(R,r[2]-0.025,r[2]+0.025,yG+h-0.025,yG+h+0.025,-h2,h2)); });   /* Geländer */
+      /* Betonwiderlager mit abgetreppten Flügelwänden entlang der Böschung */
+      [-1,1].forEach(e=>{ bx(C,lo-1.5,hi+1.5,gy-1.2,yD,e*h2,e*(h2+1.8)); bx(C,lo-1.7,hi+1.7,yD,yD+0.25,e*(h2+0.1),e*(h2+1.8));
+        [-1,1].forEach(sd=>{ for (let j=0;j<3;j++){ const s0=(sd<0?lo-1.5:hi+1.5)+sd*j*1.6, top=Math.max(gy+0.5,yD-(j+1)*1.5); bx(C,s0,s0+sd*1.6,gy-1.2,top,e*(h2+0.3),e*(h2+1.1)); } }); });
+      mesh(S,0x7c8582,'bhb_stahl'); mesh(R,0x3d4744,'bhb_gelaender'); mesh(C,0xbdb9b0,'bhb_beton'); return; }
+    /* Bogenbrücke: geputzte Stirnwände mit Sandstein-Bogenring, Tonne, Brüstung mit Geländer */
+    const tw=Math.sign(off)||1, lo=tw>0?-6.9:Math.min(0,off)-3.2, hi=tw>0?Math.max(0,off)+3.2:6.9, h2=L/2+0.5, a=rw/2+1.7, hs=2.3, top=yT-0.3, yP=yT+0.55, crown=Math.min(top-0.9-gy,4.7), r=crown-hs, N=14;
+    const pos=[], col=[], cl=h=>{ const c=new THREE.Color(h); return [c.r,c.g,c.b]; }, WL=cl(0xcbc2ab), RG=[cl(0xb79f79),cl(0xa98f6a)], SF=cl(0xa59c88), TP=cl(0x77726a);
+    const W3=(s,y,t)=>[cx+dx*t+nx*s,y,cz+dz*t+nz*s], tri=(A,B,C,c)=>{ pos.push(...A,...B,...C); col.push(...c,...c,...c); }, quad=(A,B,C,D,c)=>{ tri(A,B,C,c); tri(A,C,D,c); };
+    const rc=s=>{ let bt=t0, bd=1e9; for (let t=-L/2;t<=L/2;t+=0.25){ const q=gnNear(cx+dx*t+nx*s,cz+dz*t+nz*s,20); if (q.k>=0 && q.d<bd){ bd=q.d; bt=t; } } return bt; }, tA=rc(lo), tB=rc(hi), tc=s=>tA+(tB-tA)*(s-lo)/(hi-lo);   /* Straße läuft schräg unter der Brücke: Bogenmitte je Stirnseite */
+    const cv=(i,e,s)=>{ const th=Math.PI*i/N; return [tc(s)-(a+e)*Math.cos(th), gy+hs+(r+e)*Math.sin(th)]; };
+    [lo,hi].forEach(s=>{ const o=s===lo?-0.05:0.05;
+      quad(W3(s,gy-1.2,-h2),W3(s,gy-1.2,tc(s)-a),W3(s,yP,tc(s)-a),W3(s,yP,-h2),WL); quad(W3(s,gy-1.2,tc(s)+a),W3(s,gy-1.2,h2),W3(s,yP,h2),W3(s,yP,tc(s)+a),WL);
+      for (let i=0;i<N;i++){ const p=cv(i,0,s), q=cv(i+1,0,s), P2=cv(i,0.6,s), Q2=cv(i+1,0.6,s); quad(W3(s,p[1],p[0]),W3(s,q[1],q[0]),W3(s,yP,q[0]),W3(s,yP,p[0]),WL); quad(W3(s+o,p[1],p[0]),W3(s+o,q[1],q[0]),W3(s+o,Q2[1],Q2[0]),W3(s+o,P2[1],P2[0]),RG[i&1]); } });
+    for (let i=0;i<N;i++){ const p=cv(i,0,lo), q=cv(i+1,0,lo), p2=cv(i,0,hi), q2=cv(i+1,0,hi); quad(W3(lo,p[1],p[0]),W3(lo,q[1],q[0]),W3(hi,q2[1],q2[0]),W3(hi,p2[1],p2[0]),SF); }   /* Tonne */
+    [-a,a].forEach(t=>quad(W3(lo,gy-1.2,tA+t),W3(hi,gy-1.2,tB+t),W3(hi,gy+hs,tB+t),W3(lo,gy+hs,tA+t),SF));   /* Kämpferwände */
+    [-h2,h2].forEach(t=>quad(W3(lo,gy-1.2,t),W3(hi,gy-1.2,t),W3(hi,yP,t),W3(lo,yP,t),WL)); quad(W3(lo,top,-h2),W3(hi,top,-h2),W3(hi,top,h2),W3(lo,top,h2),TP);
+    [lo+0.35,hi-0.35].forEach(s=>quad(W3(s,top,-h2),W3(s,top,h2),W3(s,yP,h2),W3(s,yP,-h2),WL));
+    const ge=new THREE.BufferGeometry(); ge.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); ge.setAttribute('color',new THREE.Float32BufferAttribute(col,3)); ge.computeVertexNormals();
+    const mb=new THREE.Mesh(ge,new THREE.MeshLambertMaterial({vertexColors:true, side:THREE.DoubleSide})); mb.name='bhb_bogen'; mb.castShadow=true; mb.receiveShadow=true; g.add(mb);
+    const C=[], R=[]; [[lo-0.12,lo+0.4],[hi-0.4,hi+0.12]].forEach(q=>{ bx(C,q[0],q[1],yP,yP+0.18,-h2-0.1,h2+0.1); bx(C,q[0],q[1],top-0.2,top,-h2,h2); });   /* Abdeckplatte, Gesims */
+    [lo+0.14,hi-0.14].forEach(s=>{ const np=Math.round(2*h2/2.2), dp=2*h2/np; for (let i=0;i<=np;i++){ const t=-h2+i*dp; bx(R,s-0.03,s+0.03,yP+0.18,yP+1.1,t-0.03,t+0.03); } [1.1,0.65].forEach(h=>bx(R,s-0.025,s+0.025,yP+h-0.025,yP+h+0.025,-h2,h2)); });
+    mesh(C,0xb9a27e,'bhb_gesims'); mesh(R,0x3d4744,'bhb_gelaender2'); },
+  /*BHB-END*/
   dbBridges(g){ const con=new THREE.MeshLambertMaterial({color:0xa6a196}), steel=new THREE.MeshLambertMaterial({color:0x44564a}), M=new THREE.Matrix4(), Q=new THREE.Quaternion(), E=new THREE.Euler(0,0,0,'YXZ'), V=new THREE.Vector3(), S1=new THREE.Vector3(1,1,1), BX=new THREE.BoxGeometry(1,1,1);
     const put=(L,w,h,d,x,y,z,ry,rx)=>{ E.set(rx||0,ry,0); Q.setFromEuler(E); M.compose(V.set(x,y,z),Q,new THREE.Vector3(w,h,d)); L.push([BX,M.clone()]); };
     const VV={v:[],uv:[]}, DM=[];
     this.lines.forEach(l=>{ if (l.g!=='s' || !l.brs) return; const P=l.P; l.via=[];
-      l.brs.forEach(B=>{ const C=[], St=[]; let lastPier=-1e9;
+      l.brs.forEach(B=>{ const C=[], St=[]; let lastPier=-1e9; { const sp=this.brSpecial(l,B); if (sp){ try{ this.brBuild(g,l,B,sp); }catch(e){ console.warn('bhb',e); } return; } }   /* 0.81.0 */
         let via=false; if (!window.OLD_UFVIA && !window.OLD_UFENV){ let hm=0; for (let k=B.a;k<=B.b;k++) hm=Math.max(hm,P[k].y-1.25-terrainH(P[k].x,P[k].z)); via=l.cum[B.b]-l.cum[B.a]>=38 && hm>=5.5; if (via) try{ this.viadukt(l,B,VV); }catch(e){ console.warn('viadukt',e); via=false; } }   /* 0.73.0 */
         for (let k=B.a;k<B.b;k++){ const p=P[k], q=P[k+1], dx=q.x-p.x, dz=q.z-p.z, sl=Math.hypot(dx,dz)||1, ry=Math.atan2(dx,dz), rx=-Math.atan2(q.y-p.y,sl), mx=(p.x+q.x)/2, mz=(p.z+q.z)/2, my=(p.y+q.y)/2, nx=dz/sl, nz=-dx/sl;
           put(C,4.4,1.0,sl+0.15,mx,my-0.75,mz,ry,rx);   /* Überbau */
@@ -11718,6 +11771,10 @@ const ZSB={ lines:null, grid:null, C:25, grp:null, chunks:[], train:null, nextT:
       /* 0.73.0 Bahndamm, wo das Gleis an einer Brücke über das Gelände gehoben wurde: Grasböschung 1:1,6 */
       if (!window.OLD_UFENV) for (let k=0;k<P.length-1;k++){ const p=P[k], q=P[k+1]; if (!(p.emb>0.5 && q.emb>0.5) || p.deck || q.deck) continue; const sec=i=>{ const a=P[i], b0=P[Math.max(0,i-1)], b1=P[Math.min(P.length-1,i+1)]; let tx=b1.x-b0.x, tz=b1.z-b0.z; const tl=Math.hypot(tx,tz)||1, nx=-tz/tl, nz=tx/tl, yt=a.y-0.45, r=[]; [-1,1].forEach(sd=>{ const h=Math.max(0.3,yt-terrainH(a.x+nx*sd*5,a.z+nz*sd*5)), w=3.0+1.6*h+0.6, x=a.x+nx*sd*w, z=a.z+nz*sd*w; r.push([a.x+nx*sd*3.0,yt,a.z+nz*sd*3.0],[x,Math.min(yt-0.3,terrainH(x,z)-0.35),z]); }); return r; };
         const A=sec(k), Bq=sec(k+1); [[A[1],A[0],Bq[0],Bq[1]],[A[2],A[3],Bq[3],Bq[2]],[A[0],A[2],Bq[2],Bq[0]]].forEach(([a,b,c,d])=>{ DM.push(a[0],a[1],a[2],b[0],b[1],b[2],c[0],c[1],c[2], a[0],a[1],a[2],c[0],c[1],c[2],d[0],d[1],d[2]); }); } });
+    /* 0.81.0: Damm auch unter dem angehobenen Schmalspurgleis (nTwin) */
+    if (!window.OLD_BHB) this.lines.forEach(l=>{ if (l.g!=='n') return; const P=l.P; for (let k=0;k<P.length-1;k++){ const p=P[k], q=P[k+1]; if (!(p.emb>0.3 && q.emb>0.3) || p.deck || q.deck) continue;
+      const sec=i=>{ const a=P[i], b0=P[Math.max(0,i-1)], b1=P[Math.min(P.length-1,i+1)]; let tx=b1.x-b0.x, tz=b1.z-b0.z; const tl=Math.hypot(tx,tz)||1, nx=-tz/tl, nz=tx/tl, yt=a.y-0.45, r=[]; [-1,1].forEach(sd=>{ const h=Math.max(0.3,yt-terrainH(a.x+nx*sd*4,a.z+nz*sd*4)), w=2.2+1.6*h+0.6, x=a.x+nx*sd*w, z=a.z+nz*sd*w; r.push([a.x+nx*sd*2.2,yt,a.z+nz*sd*2.2],[x,Math.min(yt-0.3,terrainH(x,z)-0.35),z]); }); return r; };
+      const A=sec(k), Bq=sec(k+1); [[A[1],A[0],Bq[0],Bq[1]],[A[2],A[3],Bq[3],Bq[2]],[A[0],A[2],Bq[2],Bq[0]]].forEach(([a,b,c,d])=>{ DM.push(a[0],a[1],a[2],b[0],b[1],b[2],c[0],c[1],c[2], a[0],a[1],a[2],c[0],c[1],c[2],d[0],d[1],d[2]); }); } });
     if (VV.v.length){ const ge=new THREE.BufferGeometry(); ge.setAttribute('position',new THREE.Float32BufferAttribute(VV.v,3)); ge.setAttribute('uv',new THREE.Float32BufferAttribute(VV.uv,2)); ge.computeVertexNormals(); let st=null; try{ st=photoTex('bruchstein',512); if (st){ st.wrapS=st.wrapT=THREE.RepeatWrapping; st.anisotropy=4; } }catch(e){}
       const m=new THREE.Mesh(ge,new THREE.MeshLambertMaterial({map:st||null, color:st?0xd8d2c6:0x8a8478, side:THREE.DoubleSide})); m.name='viadukt'; m.castShadow=true; m.receiveShadow=true; g.add(m); }
     if (DM.length){ const ge=new THREE.BufferGeometry(); ge.setAttribute('position',new THREE.Float32BufferAttribute(DM,3)); ge.computeVertexNormals(); const m=new THREE.Mesh(ge,new THREE.MeshLambertMaterial({color:0x74a052, side:THREE.DoubleSide})); m.name='bahndamm'; m.receiveShadow=true; g.add(m); } },
@@ -12871,7 +12928,7 @@ function worldStats(def){
 }
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.80.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.81.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();
