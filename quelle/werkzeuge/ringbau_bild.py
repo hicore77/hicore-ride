@@ -4,7 +4,7 @@ import json,subprocess,sys,math
 import numpy as np
 from PIL import Image
 name=sys.argv[1]; out=sys.argv[2]; az=float(sys.argv[3]) if len(sys.argv)>3 else 30; el=float(sys.argv[4]) if len(sys.argv)>4 else 12; dist=float(sys.argv[5]) if len(sys.argv)>5 else 0
-js="const s=require('fs').readFileSync('gpu/src.html','utf8'); const b=s.slice(s.indexOf('/*RB-BEGIN*/'), s.indexOf('/*RB-END*/')); const RB_GEO=new Function(b+'; return RB_GEO;')(); const O=RB_GEO(()=>0, process.argv[1]); console.log(JSON.stringify(O.map(F=>({n:F.name,w:F.w,g:F.g,s:F.s2}))));"
+js="const s=require('fs').readFileSync('gpu/src.html','utf8'); const b=s.slice(s.indexOf('/*RB-BEGIN*/'), s.indexOf('/*RB-END*/')); const RB_GEO=new Function(b+'; return RB_GEO;')(); const O=RB_GEO(()=>0, process.argv[1]); console.log(JSON.stringify(O.map(F=>({n:F.name,w:F.w,g:F.g,s:F.s2,s3:F.s3}))));"
 O=json.loads(subprocess.check_output(['node','-e',js,name]))
 P=[];N=[];C=[]
 for F in O:

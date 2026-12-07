@@ -1,0 +1,10 @@
+// 0.79.0 Mittelherwigsdorf (Zum Gütchen, Dorfkirche): Schnipsel für sitzung.js (AT='[1411,-7230]' node sitzung.js; cp tmh_snip.js /tmp/sess/in/x.js).
+// Prüft: Gebäude gebaut, Kachel-Kästen weg, keine bodennahe Ecke (Sockel, Pflaster, Mauer, Podest) auf einer Fahrbahn (alle Kanten aus gnRG breiter als 2 m, Rand M=0,3 m); Fußwege bis 2 m getrennt gezählt (aufFussweg: Pflaster am Gütchen liegt gewollt unter dem Pflasterweg).
+(()=>{ const M=0.3, out={RINGBAU:window.RINGBAU, bau:[], kasten:[]}; const E=gnRG().edges.filter(e=>e.P&&e.P.some(p=>Math.hypot(p.x-1440,p.z+7255)<160));
+ const dist=(x,z)=>{ let best={over:-1e9}; for (const e of E){ const P=e.P; for (let i=1;i<P.length;i++){ const A=P[i-1], B=P[i], dx=B.x-A.x, dz=B.z-A.z, l2=dx*dx+dz*dz||1; let t=((x-A.x)*dx+(z-A.z)*dz)/l2; t=Math.max(0,Math.min(1,t)); const d=Math.hypot(x-A.x-dx*t,z-A.z-dz*t), over=(e.w||3)/2+M-d; if (over>best.over) best={over, w:e.w, s:e.street||'', k:e.k}; } } return best; };
+ RB_GEO(terrainH).filter(F=>/guetchen|mhkirche/.test(F.name)).forEach(F=>{ const P=F.w.p, seen=new Set(); let n=0, nw=0, worst={over:-1e9}, at=null, lo=1e9, hi=-1e9;
+   for (let i=0;i<P.length;i+=3){ const x=P[i], y=P[i+1], z=P[i+2]; hi=Math.max(hi,y); const key=Math.round(x*2)+','+Math.round(z*2); if (seen.has(key)) continue; seen.add(key); const th=terrainH(x,z); if (y>th+2.5) continue; const g=dist(x,z); if (g.over>0){ if ((g.w||3)>2) n++; else nw++; } if (g.over>worst.over){ worst=g; at=[+x.toFixed(1),+z.toFixed(1)]; } }
+   out.bau.push({n:F.name, tri:(F.w.p.length+F.g.p.length)/9, sockel:+(F.y0-F.yG).toFixed(1), hoehe:+(hi-F.y0).toFixed(1), aufFahrbahn:n, aufFussweg:nw, naechste:{abstandZumRand:+(-worst.over).toFixed(1), w:worst.w, k:worst.k, at}}); });
+ if (GT.bi) GT.bi.forEach(l=>l.forEach(b=>{ for (const t of [[1387.56,-7262.84],[1475.69,-7239.58]]) if (Math.hypot(b.cx-t[0],b.cz-t[1])<3) out.kasten.push([b.cx,b.cz,!!b.gone]); }));
+ out.netze=[]; scene.traverse(o=>{ if (o.isMesh && /^ringbau_(o|schrift_o)/.test(o.name)) out.netze.push([o.name,o.geometry.attributes.position.count/3]); });
+ return out; })()
