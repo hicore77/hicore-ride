@@ -11,7 +11,7 @@ const {chromium}=require('playwright'); const serve=require('./serve');
  console.log('VERS', await p.evaluate(()=>JSON.stringify({ktx:VERS.ktx,gter:VERS.gter,ktxMode:KTXV.mode,fein:!!(GT.mat&&GT.mat.userData.feinT),texNeu:!!window.TEX_NEU})));
  const views=await p.evaluate(([ax,az])=>{ const V=[]; for (let r=20;r<300 && V.length<2;r+=10) for (let a=0;a<6.28 && V.length<2;a+=0.4){ const x=ax+Math.cos(a)*r, z=az+Math.sin(a)*r; let ok=true;
      for (let k=0;k<=40 && ok;k+=5){ const px=x+k*0.8, pz=z+k*0.6; if (gnLC(px,pz)!==2 || gnNear(px,pz,30).d<22) ok=false; } if (!ok) continue;
-     const y=terrMeshY(x,z); V.push([V.length?'flach':'schraeg', x, y+(V.length?6:2.2), z, x+24, terrMeshY(x+24,z+18), z+18]); } return V; },AT);
+     const y=terrMeshY(x,z); V.push([V.length?'flach':'schraeg', x, y+(V.length?6:2.2), z, x+24, terrMeshY(x+24,z+18), z+18]); } if (V.length){ const [,x,,z]=V[0]; V.push(['hoch', x, terrMeshY(x,z)+14, z, x+64, terrMeshY(x+64,z+48), z+48]); } return V; },AT);
  for (const v of views){ await p.evaluate(c=>{ TRAFFIC.nextT=1e9; $('simW').value=0; meP.v=0; document.querySelectorAll('body>div').forEach(e=>{if(!e.querySelector('canvas'))e.style.visibility='hidden'}); window._camFix=c; window.__F0=FRC; },v.slice(1));
    await p.waitForFunction(()=>FRC>=window.__F0+45 && !ZF.q.length,null,{timeout:1600000,polling:500}); await p.screenshot({path:out+'/'+tag+'_'+v[0]+'.jpg',quality:88,type:'jpeg'}); console.log('BILD', tag, v[0], JSON.stringify(v.slice(1).map(Math.round))); }
  console.log('ERR', errs.length?errs.join('\n'):'none'); await b.close(); })();
