@@ -1066,7 +1066,7 @@ function zoObj2(o, PB, TB, F0, G){ const k=o.k, y=gtMeshH(o.x,o.z), at={x:o.x, z
   if (k==='automat'){ const f=F0(o,0.6), F={...f}; zoPart(PB,F,G.box,0,0.9,0,0.8,1.8,0.6,[0.55,0.57,0.6]); zoPart(PB,F,G.box,0,1.2,0.31,0.6,0.6,0.02,[0.15,0.2,0.25]); return true; }
   if (k==='ladesaeule'){ const f=F0(o,0.6), F={...f}; zoPart(PB,F,G.box,0,0.8,0,0.45,1.6,0.3,WE); zoPart(PB,F,G.box,0,1.25,0.16,0.3,0.25,0.02,[0.2,0.55,0.3]); return true; }
   if (k==='brunnen'){ const F={...at}; zoPart(PB,F,G.cyl,0,0.3,0,2.2,0.6,2.2,ZOC.stein); zoPart(PB,F,G.cyl,0,0.52,0,1.9,0.05,1.9,[0.25,0.38,0.45]); zoPart(PB,F,G.cyl,0,0.9,0,0.35,1.6,0.35,ZOC.granit); return true; }
-  if (k==='vorfahrt'||k==='stopp'){ const f=F0(o,0.6), F={...f}; zoPart(PB,F,G.cyl,0,1.15,0,0.07,2.3,0.07,M);
+  if (k==='vorfahrt'||k==='stopp'){ if (schOn()) return true;   /* 0.78.0: mit Richtung aus ZGSCH (schVz) */ const f=F0(o,0.6), F={...f}; zoPart(PB,F,G.cyl,0,1.15,0,0.07,2.3,0.07,M);
     if (k==='vorfahrt'){ zoPart(PB,F,G.tri,0,2.05,0.05,0.9,0.03,0.9,RO,Math.PI/2,0,Math.PI); zoPart(PB,F,G.tri,0,2.08,0.07,0.6,0.03,0.6,WE,Math.PI/2,0,Math.PI); }
     else { zoPart(PB,F,G.cyl,0,2.1,0.05,0.7,0.03,0.7,RO,Math.PI/2,0,Math.PI/8); zoPart(PB,F,G.box,0,2.1,0.075,0.42,0.1,0.01,WE); } return true; }
   if (k==='umspann'){ if (zoBld(o.x,o.z,1.5)) return true; const f=F0(o,1.5), F={...f}; zoPart(PB,F,G.box,0,1.25,0,2.4,2.5,2.0,[0.78,0.76,0.7]); zoPart(PB,F,G.box,0,2.55,0,2.6,0.12,2.2,[0.35,0.33,0.32]); zoPart(PB,F,G.box,0,1.0,1.01,0.9,2.0,0.02,[0.4,0.42,0.42]); return true; }
@@ -3599,23 +3599,162 @@ function gnForest(x,z){ if (window.PARKD && gnPark(x,z)){ const R=window.LCD; if
 function gnInner(x,z){ const R=GN.res; if (!R) return false; const gx=Math.floor((x-R.x0)/R.c), gz=Math.floor((z-R.z0)/R.c);
   for (let a=-1;a<=1;a++) for (let b=-1;b<=1;b++){ const i=gx+a, j=gz+b; if (i<0||j<0||i>=R.w||j>=R.h) continue; const k=j*R.w+i; if (R.b[k>>3]&(128>>(k&7))) return true; } return false; }
 function innerAtD(d){ if (WORLD.graph){ const p=posAt(d); return gnInner(p.x,p.z); } if (WORLD.real) return ruralAt(d)<0.5; return true; }
+/*SCH78-BEGIN*/
+/* ---------- 0.78.0 Schilder nach OSM (Heiko 5.12.: Schilder an falscher Stelle/falsche Richtung, Wegweiser mit falschen Orten, Ortstafel-Pfosten sichtbar) ----------
+   Daten window.ZGSCH (zg2/schilder.json, werkzeuge/osm_schilder.py): vz = Verkehrszeichen-Punkte mit Fahrtrichtung, cl = Ortstafeln mit Fahrtrichtung,
+   ds = Wegweiser-Ziele je Straßenstück (destination), pl = Orte mit Einwohnern.
+   - Tabellenwegweiser (gelbe Tafel, Zeichen 434) je Zufahrt einer Kreuzung statt Pfeilen an einem Mast. Ziele: OSM-destination am abgehenden Straßenstück,
+     sonst gerechnet (kürzester Weg im Hauptnetz: nächste Stadt als Fernziel + nächste Dörfer). Kurze Verbindungsstücke (< 130 m) zählen als eine Kreuzung.
+   - Verkehrszeichen (Vorfahrt, Stopp, Tempo, Verbote ...) rechts der Fahrtrichtung, für die sie gelten, Gesicht zum Ankommenden.
+   - Ortstafeln: Richtung aus OSM, zwei Tafeln Rücken an Rücken, Pfosten dazwischen.
+   Alt: window.OLD_SCH78 */
+function schOn(){ return !window.OLD_SCH78 && !!window.ZGSCH && !!WORLD && WORLD.id==='zittau'; }
+const SCH_SUB={'Pethau':'Stadt Zittau','Eichgraben':'Stadt Zittau','Hartau':'Stadt Zittau','Hirschfelde':'Stadt Zittau','Wittgendorf':'Stadt Zittau','Dittelsdorf':'Stadt Zittau','Drausendorf':'Stadt Zittau','Schlegel':'Stadt Zittau',
+  'Hörnitz':'Gemeinde Bertsdorf-Hörnitz','Bertsdorf':'Gemeinde Bertsdorf-Hörnitz','Oberseifersdorf':'Gemeinde Mittelherwigsdorf','Eckartsberg':'Gemeinde Mittelherwigsdorf','Radgendorf':'Gemeinde Mittelherwigsdorf',
+  'Lückendorf':'Gemeinde Kurort Oybin','Hain':'Gemeinde Kurort Oybin','Waltersdorf':'Gemeinde Großschönau','Saalendorf':'Gemeinde Großschönau','Herrenwalde':'Gemeinde Großschönau',
+  'Niederoderwitz':'Gemeinde Oderwitz','Oberoderwitz':'Gemeinde Oderwitz','Spitzkunnersdorf':'Gemeinde Leutersdorf','Oberherwigsdorf':'Gemeinde Mittelherwigsdorf'};
+const SCH_GELB='#ffea00';   /* Verkehrsgelb; #f5c400 wirkte im Sonnenlicht orange */
+const SCH_SHOW={'Jonsdorf':'Kurort Jonsdorf','Oybin':'Kurort Oybin','Lückendorf':'Luftkurort Lückendorf'};
+function schLev(a,b){ const m=a.length, n=b.length; if (Math.abs(m-n)>2) return 9; let p=[]; for (let j=0;j<=n;j++) p[j]=j; for (let i=1;i<=m;i++){ const q=[i]; for (let j=1;j<=n;j++) q[j]=Math.min(p[j]+1,q[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1)); p=q; } return p[n]; }
+function schData(d){ if (d.sch) return d.sch; const Z=window.ZGSCH, S={};
+  const schCum=E=>E._sc||(E._sc=(()=>{ const C=[0], P=E.P; for (let i=1;i<P.length;i++) C.push(C[i-1]+Math.hypot(P[i].x-P[i-1].x,P[i].z-P[i-1].z)); return C; })());
+  /* Orte: Städte und Dörfer, an das Hauptnetz gehängt */
+  S.pl=Z.pl.filter(p=>p[3]==='t'||p[3]==='v'||p[3]==='c').map(p=>{ const o={name:p[0], x:p[1], z:p[2], town:p[3]!=='v'||p[4]>=5000, pop:p[4], de:p[5]||'', k:-1}; o.show=SCH_SHOW[o.name]||(p[3]!=='v'&&o.de&&o.de!==o.name&&isCZ(o.name)?o.de+'/'+o.name:o.name); try{ const g=gnNear(p[1],p[2],900); if (g.k>=0 && g.d<=900){ const E=d.edges[g.k]; o.k=g.k; const C=schCum(E); o.s=C[Math.min(C.length-1,Math.max(0,g.i))]; } }catch(e){} return o; });
+  const lc=s=>s.toLowerCase().replace(/^(kurort|luftkurort|bad)\s+/,'').trim();
+  S.find=nm=>{ const parts=nm.split(/[\/(]/).map(s=>s.replace(/\)/g,'').trim()).filter(Boolean); let t=null;
+    for (const q of parts){ const l=lc(q); t=S.pl.find(p=>lc(p.name)===l); if (t) return {t, fix:null}; }
+    for (const q of parts){ const l=lc(q); t=S.pl.find(p=>p.k>=0 && p.de && lc(p.de)===l); if (t) return {t, fix:null}; }
+    const l=lc(parts[0]||''); if (l.length>=6){ let best=null, bd=9; for (const p of S.pl){ if (p.k<0) continue; const dd=schLev(l,lc(p.name)); if (dd<bd){ bd=dd; best=p; } } if (best && bd<=1) return {t:best, fix:nm.replace(new RegExp(parts[0].replace(/^(Kurort|Luftkurort|Bad)\s+/,''),'i'),best.name)}; }
+    for (const q of parts){ const l2=lc(q); t=S.pl.find(p=>p.de && lc(p.de)===l2); if (t) return {t, fix:null}; } return null; };
+  S.ownAt=(x,z)=>{ let b=null, bd=1e9; for (const p of S.pl){ const dd=Math.hypot(p.x-x,p.z-z)/(p.pop>=10000?2:1); if (dd<1300 && dd<bd){ bd=dd; b=p; } } return b; };   /* Stadt: doppelter Umkreis */
+  const far=(e,n)=>{ const E=d.edges[e]; return E.a===n?E.b:E.a; };
+  /* Punkt auf Kante e im Abstand s vom Knoten n */
+  S.along=(e,n,s)=>{ const E=d.edges[e], P=E.P, C=schCum(E), f=E.a===n, L=C[C.length-1]; s=Math.max(0,Math.min(L,s)); const t=f?s:L-s; let i=0; while (i<C.length-2 && C[i+1]<t) i++; const u=(t-C[i])/((C[i+1]-C[i])||1); return {x:P[i].x+(P[i+1].x-P[i].x)*u, z:P[i].z+(P[i+1].z-P[i].z)*u}; };
+  /* kürzeste Wege ab Knoten n über Arm x (n selbst gesperrt) */
+  const cf=c=>c<=0?1:c===1?1.2:c===2?1.5:c===3?1.8:2;   /* Bundesstraße schneller als Kreis-/Ortsstraße: Wegweiser führen über die großen Straßen */
+  const dc=new Map(); S.dij=(n,x)=>{ const key=n+':'+x; let R=dc.get(key); if (R) return R; const D=new Float64Array(d.nodes.length).fill(1e12), L=new Float64Array(d.nodes.length).fill(1e12); R=[D,L]; const E0=d.edges[x]; if (E0.a===E0.b){ dc.set(key,R); return R; } const m0=far(x,n); D[m0]=E0.len*cf(E0.c); L[m0]=E0.len; const done=new Uint8Array(d.nodes.length); done[n]=1;
+    for (;;){ let u=-1, bd=1e12; for (let i=0;i<D.length;i++) if (!done[i] && D[i]<bd){ bd=D[i]; u=i; } if (u<0) break; done[u]=1; for (const j of d.adj[u]){ const J=d.edges[j]; if (J.a===J.b) continue; if (d.canGo && !d.canGo(j,u)) continue; const v=far(j,u); if (done[v]) continue; const nd=bd+J.len*cf(J.c); if (nd<D[v]){ D[v]=nd; L[v]=L[u]+J.len; } } }
+    dc.set(key,R); return R; };
+  /* Weg zum Ort t über Arm x: [Kosten, Meter] */
+  S.tdist=(n,x,t)=>{ if (t.k<0) return [1e12,1e12]; const E=d.edges[t.k], f=cf(E.c); if (t.k===x){ const m=E.a===n?t.s:E.len-t.s; return [m*f,m]; } const R=S.dij(n,x), ca=R[0][E.a]+t.s*f, cb=R[0][E.b]+(E.len-t.s)*f; return ca<=cb?[ca,R[1][E.a]+t.s]:[cb,R[1][E.b]+E.len-t.s]; };
+  /* gerechnete Ziele je Arm: jeder Ort gehört zu dem Arm mit dem kürzesten Weg */
+  const cc=new Map(); S.calc=n=>{ let r=cc.get(n); if (r) return r; r=new Map(); const ad=d.adj[n], own=S.ownAt(d.nodes[n].x,d.nodes[n].z); ad.forEach(x=>r.set(x,[]));
+    for (const t of S.pl){ if (t.k<0 || t===own || Math.hypot(t.x-d.nodes[n].x,t.z-d.nodes[n].z)<900) continue; let bx=-1, bc=1e11, bm=0; for (const x of ad){ const q=S.tdist(n,x,t); if (q[0]<bc){ bc=q[0]; bm=q[1]; bx=x; } } if (bx>=0 && bm<26000 && bm>=1500) r.get(bx).push({t, m:bm}); }
+    /* je Arm: nächste Stadt als Fernziel, dazu die zwei nächsten Orte davor (ohne Stadt: die zwei nächsten bis 9 km) */
+    r.forEach((L,x)=>{ L.sort((a,b)=>a.m-b.m); const fz=L.find(o=>o.t.town), vs=L.filter(o=>o!==fz && (fz?o.m<fz.m*0.78:o.m<=9000) && (o.t.pop>=600||!o.t.pop)).slice(0,2); const out=(fz?[fz]:[]).concat(vs); r.set(x,out.map((o,i)=>({n:o.t.show, km:o.m/1000, t:o.t, pr:i}))); });   /* pr: Rang beim Kürzen (Fernziel, dann die nächsten) */
+    cc.set(n,r); return r; };
+  /* OSM-Ziele am abgehenden Straßenstück */
+  S.osm=(n,x)=>{ const N=d.nodes[n], a=S.along(x,n,Math.min(30,d.edges[x].len)); let ax=a.x-N.x, az=a.z-N.z; const al=Math.hypot(ax,az)||1; ax/=al; az/=al; let best=null, bd=70;
+    for (const q of Z.ds){ if (q[0]!=='p') continue; const dd=Math.hypot(q[1]-N.x,q[2]-N.z); if (dd>=bd) continue; let ux=q[3]-q[1], uz=q[4]-q[2]; const ul=Math.hypot(ux,uz)||1; if ((ux*ax+uz*az)/ul<0.6) continue; best=q; bd=dd; }
+    if (!best) return null; const cols=(best[11]||'').split(';'); const out=[]; best[9].split(';').forEach((nm,i)=>{ nm=nm.trim(); if (!nm || (cols[i]&&cols[i]!=='yellow') || /^alle Richtungen$/i.test(nm)) return; const f=S.find(nm); let km=null, t=null; if (f){ t=f.t; if (f.fix) nm=f.fix; const m=S.tdist(n,x,t)[1]; if (m<60000) km=m/1000; } out.push({n:nm, km, t}); });
+    return out.length?{rows:out.slice(0,3), ref:(best[10]||'').split(';')[0]||''}:null; };
+  S.names=(n,x)=>{ const o=S.osm(n,x); if (o) return Object.assign(o,{osm:1}); const E=d.edges[x]; if (E.c>2) return null; const r=S.calc(n).get(x)||[]; return r.length?{rows:r.slice(), ref:'', osm:0}:null; };
+  /* Vorwegweiser mit Spurangaben (buildZtMarks) decken diese Zufahrt schon ab? */
+  S.next=(k,fwd,i0,own)=>{ const w=d.walk(k,fwd,i0,8000); let best=null; for (const v of S.pl){ if (v.name===own || (own && (own.indexOf(v.name)>=0||v.name.indexOf(own)>=0))) continue; let md=1e9, ma=0; for (let i=0;i<w.length;i+=6){ const dd=Math.hypot(w[i]-v.x,w[i+1]-v.z); if (dd<md){ md=dd; ma=w[i+2]; } } if (md<(v.pop>=10000?1500:450) && ma>700 && (!best||ma<best.acc)) best={name:v.show, acc:ma}; } return best?{name:best.name, km:best.acc/1000}:null; };
+  S.vw=[]; (window.ZGZT||[]).forEach(w=>{ if (!Array.isArray(w)||w[0]==='M') return; const t=w[0], P=w[1]; if (!t||!P||P.length<2) return; const n=P.length; if (t['ds:l']||t['ds:l:f']) S.vw.push([P[n-1][0],P[n-1][1],P[n-1][0]-P[n-2][0],P[n-1][1]-P[n-2][1]]); if (t['ds:l:b']) S.vw.push([P[0][0],P[0][1],P[0][0]-P[1][0],P[0][1]-P[1][1]]); });
+  return (d.sch=S); }
+/* Tabellenwegweiser aller Kreuzungen */
+function schTables(d,out){ const S=schData(d), far=(e,n)=>{ const E=d.edges[e]; return E.a===n?E.b:E.a; }, angOf=(hx,hz,vx,vz)=>Math.atan2(hx*vz-hz*vx, hx*vx+hz*vz)*180/Math.PI;   /* + = rechts */ let nT=0, nOsm=0;
+  d.nodes.forEach((N,ni)=>{ const ad=d.adj[ni]; if (ad.length<3) return; const hasBS=ad.some(e=>d.edges[e].c<=1), hasOsm=ad.some(e=>S.osm(ni,e)); if (!hasBS && !hasOsm) return;
+    const own=S.ownAt(N.x,N.z), kern=(()=>{ try{ const KP=zgKern(); return !!KP && inPoly(N.x,N.z,KP); }catch(e){ return false; } })();
+    for (const A of ad){ const EA=d.edges[A]; if (EA.a===EA.b) continue; if (EA.c>2 && !hasOsm) continue; const mA=far(A,ni); if (EA.len<130 && d.adj[mA].length>=3) continue;   /* kurzes Verbindungsstück: die Tafel der Nachbarkreuzung gilt */
+      if (d.canGo && !d.canGo(A,mA)) continue;   /* Einbahn weg von der Kreuzung */
+      const pa=S.along(A,ni,Math.min(30,EA.len)); let hx=N.x-pa.x, hz=N.z-pa.z; const hl=Math.hypot(hx,hz)||1; hx/=hl; hz/=hl;
+      if (S.vw.some(v=>Math.hypot(v[0]-N.x,v[1]-N.z)<80 && (v[2]*hx+v[3]*hz)/(Math.hypot(v[2],v[3])||1)>0.5)) continue;
+      /* Ausfahrten, kurze Verbindungen aufgelöst */
+      const ex=[]; for (const X of ad){ if (X===A) continue; const EX=d.edges[X]; if (EX.a===EX.b) continue; if (d.canGo && !d.canGo(X,ni)) continue; const m=far(X,ni);
+        if (EX.len<130 && d.adj[m].length>=3){ for (const Y of d.adj[m]){ if (Y===X || d.edges[Y].a===d.edges[Y].b) continue; if (d.canGo && !d.canGo(Y,m)) continue; if (far(Y,m)===ni) continue; const nm=S.names(m,Y); if (!nm) continue; const M=d.nodes[m], q0=S.along(X,m,Math.min(30,EX.len)), q1=S.along(Y,m,Math.min(40,d.edges[Y].len)), p1=S.along(X,ni,Math.min(30,EX.len)); ex.push({ang:angOf(hx,hz,p1.x-N.x,p1.z-N.z)+angOf(M.x-q0.x,M.z-q0.z,q1.x-M.x,q1.z-M.z), nm, add:EX.len}); } }
+        else { const nm=S.names(ni,X); if (!nm) continue; const p=S.along(X,ni,Math.min(45,EX.len)); ex.push({ang:angOf(hx,hz,p.x-N.x,p.z-N.z), nm, add:0}); } }
+      const B={}; for (const e of ex){ const ang=Math.max(-170,Math.min(170,e.ang)), aa=Math.abs(ang); const a=aa<28?'s':aa<62?(ang>0?'sr':'sl'):(ang>0?'r':'l');
+        const b=B[a]||(B[a]={a, rows:[], ref:''}); if (!b.ref && e.nm.ref) b.ref=e.nm.ref; for (const r of e.nm.rows){ if (own && r.t===own) continue; const km=r.km!=null?r.km+e.add/1000:null; b.rows.push({n:r.n, km, t:r.t, osm:e.nm.osm, pr:r.pr||0}); } }
+      /* jeder Ort nur einmal (kürzeste Angabe), höchstens 3 Zeilen je Richtung, fern oben */
+      const seen=new Map(); Object.values(B).forEach(b=>b.rows.forEach(r=>{ const k=r.t?r.t.name:r.n, o=seen.get(k); if (!o || (r.km!=null && (o.km==null || r.km<o.km))) seen.set(k,r); }));
+      const nB=Object.keys(B).length, blocks=['s','sl','l','sr','r'].map(a=>B[a]).filter(Boolean).map(b=>{ const rows=b.rows.filter(r=>seen.get(r.t?r.t.name:r.n)===r); const o=rows.some(r=>r.osm); let R=rows; if (!o){ R=rows.slice().sort((p,q)=>p.pr-q.pr||(p.km||0)-(q.km||0)).slice(0,nB>2?2:3); R.sort((p,q)=>(q.km||0)-(p.km||0)); } return {a:b.a, ref:b.ref, rows:R.slice(0,nB>2?2:3).map(r=>({n:r.n, km:r.km!=null?Math.max(1,Math.round(r.km)):null}))}; }).filter(b=>b.rows.length);
+      if (!blocks.length || (blocks.length===1 && blocks[0].a==='s')) continue; if (kern && !ex.some(e=>e.nm.osm)) continue;   /* Kernstadt: nur wo OSM Wegweiser kennt */
+      /* Standort: rechts der Zufahrt, vor der Kreuzungsfläche */
+      let pos=null; for (const s of [15,21,28,36]){ if (s>EA.len*0.8) break; const p=S.along(A,ni,s), p2=S.along(A,ni,s+4); let fx=p.x-p2.x, fz=p.z-p2.z; const fl=Math.hypot(fx,fz)||1; fx/=fl; fz/=fl; const off=EA.w/2+1.7, x=p.x-fz*off, z=p.z+fx*off;
+        if (JP && jpLook(x,z,1.2)) continue; const g=zoPath(x,z,20); if (g.d<g.w+0.75) continue; pos={x, z, rot:Math.atan2(-fx,-fz)}; break; }
+      if (!pos) continue; out.push({t:'tw', x:pos.x, z:pos.z, rot:pos.rot, blocks:blocks.slice(0,3), node:ni, arm:A}); nT++; if (ex.some(e=>e.nm.osm)) nOsm++; } });
+  d.schStat={tafeln:nT, mitOsm:nOsm}; }
+/* Verkehrszeichen aus OSM */
+function schCode(c){ c=String(c||'').replace(/DE:/g,''); const tk=c.split(/[,;]/).map(s=>s.trim()).filter(Boolean); const out=[]; for (const t of tk){ const m=/^(\d{3})(?:-(\d+))?(?:\[(-?[\d.]+)\])?$/.exec(t); if (!m) continue; const z=+m[1], sub=m[2], v=m[3];
+    if (z===205||z===206||z===215||z===250||z===267||z===208||z===308||z===240||z===142||z===253||z===260) out.push({z});
+    else if (z===274){ const n=v||sub; if (n && +n>=10 && +n<=130) out.push({z, v:String(+n)}); }
+    else if (z===262||z===265){ if (v) out.push({z, v:String(v).replace('.',',')}); }
+    else if (z===108){ if (v) out.push({z, v:String(Math.abs(+v))}); }
+    else if (z===209) out.push({z, v:sub==='10'?'l':sub==='30'?'s':'r'});
+    if (out.length>=2) break; } return out; }
+function schVz(d,out){ const Z=window.ZGSCH; let n=0, skip=0;
+  for (const q of Z.vz){ const cs=schCode(q[4]); if (!cs.length){ skip++; continue; } let x=q[0], z=q[1], fx=q[2], fz=q[3]; const p=zoPath(x,z,25); if (p.d>12){ skip++; continue; }
+    if (!fx && !fz){ /* ohne Richtung: quer zur Straße stellen, Gesicht zur näheren Seite */ const a=zoDir(p.px,p.pz); fx=Math.sin(a); fz=Math.cos(a); }
+    const l=Math.hypot(fx,fz)||1; fx/=l; fz/=l; const sd=q[5]==='l'?-1:1, off=Math.max(p.w,1.2)+0.75; x=p.px-fz*off*sd; z=p.pz+fx*off*sd;
+    const o=jpOff(x,z,0.5,0.6,'vz'); if (!o){ skip++; continue; } out.push({t:'vz', x:o[0], z:o[1], rot:Math.atan2(-fx,-fz), cs, x0:q[0], z0:q[1]}); n++; }
+  d.schStat=Object.assign(d.schStat||{},{zeichen:n, zeichenWeg:skip}); }
+/* Zeichnung eines Verkehrszeichens (128 px), Form: d = Dreieck Spitze unten, u = Dreieck Spitze oben, o = Achteck, k = Kreis, q = Quadrat */
+function schDraw(c){ const sh=c.z===205?'d':c.z===206?'o':(c.z===142||c.z===108)?'u':c.z===308?'q':'k';
+  const tex=signCv(128,128,(g,w,h)=>{ const RED='#c8102e', BLUE='#1d4f9c'; g.fillStyle='#fff'; g.fillRect(0,0,w,h); g.textAlign='center'; g.textBaseline='middle'; g.lineJoin='round';
+    const ring=()=>{ g.fillStyle=RED; g.beginPath(); g.arc(64,64,64,0,7); g.fill(); g.fillStyle='#fff'; g.beginPath(); g.arc(64,64,47,0,7); g.fill(); g.fillStyle='#111'; };
+    const tri=(up)=>{ g.fillStyle=RED; g.fillRect(0,0,w,h); g.fillStyle='#fff'; g.beginPath(); if (up){ g.moveTo(64,37); g.lineTo(100,104); g.lineTo(28,104); } else { g.moveTo(64,91); g.lineTo(100,24); g.lineTo(28,24); } g.closePath(); g.fill(); g.fillStyle='#111'; };
+    const arrow=(x,y0,y1,col,wd)=>{ g.strokeStyle=col; g.fillStyle=col; g.lineWidth=wd; g.beginPath(); g.moveTo(x,y0); g.lineTo(x,y1); g.stroke(); const s=y1<y0?-1:1; g.beginPath(); g.moveTo(x,y1+s*wd*1.3); g.lineTo(x-wd*1.5,y1-s*wd*0.6); g.lineTo(x+wd*1.5,y1-s*wd*0.6); g.closePath(); g.fill(); };
+    const car=(x,y,s)=>{ g.fillStyle='#111'; g.fillRect(x-22*s,y-4*s,44*s,12*s); g.beginPath(); g.moveTo(x-14*s,y-4*s); g.lineTo(x-8*s,y-15*s); g.lineTo(x+9*s,y-15*s); g.lineTo(x+15*s,y-4*s); g.closePath(); g.fill(); for (const a of [-13,13]){ g.beginPath(); g.arc(x+a*s,y+9*s,6*s,0,7); g.fill(); } };
+    if (c.z===205) tri(false);
+    else if (c.z===206){ g.fillStyle=RED; g.fillRect(0,0,w,h); g.strokeStyle='#fff'; g.lineWidth=5; g.beginPath(); for (let i=0;i<8;i++){ const a=(i+0.5)*Math.PI/4; g[i?'lineTo':'moveTo'](64+Math.cos(a)*60,64+Math.sin(a)*60); } g.closePath(); g.stroke(); g.fillStyle='#fff'; g.font='bold 40px "DIN Alternate","Arial Narrow",system-ui,sans-serif'; g.fillText('STOP',64,67); }
+    else if (c.z===215){ g.fillStyle=BLUE; g.fillRect(0,0,w,h); g.strokeStyle='#fff'; g.fillStyle='#fff'; g.lineWidth=9; for (let i=0;i<3;i++){ const a0=i*2.094+0.35, a1=a0+1.35; g.beginPath(); g.arc(64,64,30,a0,a1); g.stroke(); const ex=64+Math.cos(a0)*30, ey=64+Math.sin(a0)*30, tx=Math.sin(a0), ty=-Math.cos(a0), nx=Math.cos(a0), ny=Math.sin(a0); g.beginPath(); g.moveTo(ex+tx*15,ey+ty*15); g.lineTo(ex+nx*11,ey+ny*11); g.lineTo(ex-nx*11,ey-ny*11); g.closePath(); g.fill(); } }
+    else if (c.z===274){ ring(); g.font='bold '+(c.v.length>2?44:58)+'px "DIN Alternate","Arial Narrow",system-ui,sans-serif'; g.fillText(c.v,64,68); }
+    else if (c.z===250) ring();
+    else if (c.z===260){ ring(); car(64,82,0.72); g.lineWidth=4; g.strokeStyle='#111'; for (const a of [-13,13]){ g.beginPath(); g.arc(64+a,52,7,0,7); g.stroke(); } g.beginPath(); g.moveTo(51,52); g.lineTo(60,40); g.lineTo(72,40); g.lineTo(77,52); g.moveTo(60,40); g.lineTo(66,52); g.stroke(); }
+    else if (c.z===253){ ring(); g.fillStyle='#111'; g.fillRect(34,46,40,28); g.fillRect(76,56,18,18); for (const a of [44,64,86]){ g.beginPath(); g.arc(a,78,6,0,7); g.fill(); } }
+    else if (c.z===262){ ring(); g.font='bold 40px "DIN Alternate","Arial Narrow",system-ui,sans-serif'; g.fillText(c.v+' t',64,68); }
+    else if (c.z===265){ ring(); g.font='bold 34px "DIN Alternate","Arial Narrow",system-ui,sans-serif'; g.fillText(c.v+' m',64,67); for (const s of [-1,1]){ g.beginPath(); g.moveTo(64,64+s*26); g.lineTo(54,64+s*40); g.lineTo(74,64+s*40); g.closePath(); g.fill(); } }
+    else if (c.z===267){ g.fillStyle=RED; g.fillRect(0,0,w,h); g.fillStyle='#fff'; g.fillRect(22,52,84,24); }
+    else if (c.z===208){ ring(); arrow(48,40,88,'#111',9); arrow(80,88,40,RED,9); }
+    else if (c.z===308){ g.fillStyle=BLUE; g.fillRect(0,0,w,h); g.strokeStyle='#fff'; g.lineWidth=5; g.strokeRect(5,5,118,118); arrow(46,36,92,RED,9); arrow(82,96,32,'#fff',13); }
+    else if (c.z===240){ g.fillStyle=BLUE; g.fillRect(0,0,w,h); g.fillStyle='#fff'; g.strokeStyle='#fff'; g.fillRect(22,62,84,4); g.beginPath(); g.arc(64,22,6,0,7); g.fill(); g.lineWidth=6; g.beginPath(); g.moveTo(64,30); g.lineTo(64,46); g.lineTo(57,58); g.moveTo(64,46); g.lineTo(71,58); g.moveTo(55,37); g.lineTo(73,37); g.stroke(); g.lineWidth=4; for (const a of [-15,15]){ g.beginPath(); g.arc(64+a,96,10,0,7); g.stroke(); } g.beginPath(); g.moveTo(49,96); g.lineTo(60,80); g.lineTo(74,80); g.lineTo(79,96); g.moveTo(60,80); g.lineTo(66,96); g.stroke(); }
+    else if (c.z===209){ g.fillStyle=BLUE; g.fillRect(0,0,w,h); g.save(); g.translate(64,64); g.rotate(c.v==='r'?Math.PI/2:c.v==='l'?-Math.PI/2:0); g.translate(-64,-64); arrow(64,100,34,'#fff',14); g.restore(); }
+    else if (c.z===142){ tri(true); g.save(); g.translate(64,90); g.scale(0.5,0.5); g.translate(-64,-74); g.beginPath(); g.moveTo(40,96); g.lineTo(46,80); g.lineTo(44,72); g.lineTo(58,66); g.lineTo(72,66); g.lineTo(78,54); g.lineTo(74,46); g.lineTo(80,50); g.lineTo(84,44); g.lineTo(86,54); g.lineTo(90,58); g.lineTo(84,62); g.lineTo(80,72); g.lineTo(84,92); g.lineTo(80,92); g.lineTo(74,78); g.lineTo(58,80); g.lineTo(50,84); g.lineTo(44,96); g.closePath(); g.fill(); g.restore(); }
+    else if (c.z===108){ tri(true); g.beginPath(); g.moveTo(42,88); g.lineTo(88,100); g.lineTo(42,100); g.closePath(); g.fill(); g.font='bold 20px "DIN Alternate","Arial Narrow",system-ui,sans-serif'; g.fillText(c.v+'%',66,76); } });
+  return {tex, sh}; }
+function schShape(sh,S){ let P; if (sh==='d') P=[[0,-0.5],[0.5,0.5],[-0.5,0.5]]; else if (sh==='u') P=[[-0.5,-0.5],[0.5,-0.5],[0,0.5]]; else if (sh==='q') P=[[-0.5,-0.5],[0.5,-0.5],[0.5,0.5],[-0.5,0.5]]; else { const n=sh==='o'?8:20; P=[]; for (let i=0;i<n;i++){ const a=(i+0.5)*2*Math.PI/n; P.push([Math.cos(a)*0.5,Math.sin(a)*0.5]); } }
+  /* Dreiecke füllen im Bild nicht das ganze Quadrat: Zeichnung liegt bei d zwischen y 0,13 und 0,87 */
+  const pos=[], uv=[], nor=[], idx=[]; P.forEach(([x,y])=>{ let u=x+0.5, v=y+0.5; if (sh==='d'||sh==='u'){ u=0.5+x*0.906; v=0.5+y*0.844; pos.push(x*S,y*S*0.87,0); } else pos.push(x*S,y*S,0); uv.push(u,v); nor.push(0,0,1); }); for (let i=1;i<P.length-1;i++) idx.push(0,i,i+1);
+  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); g.setIndex(idx); return g; }
+function schBuild(o){ const grp=new THREE.Group(), y0=terrainH(o.x,o.z), pm=new THREE.MeshLambertMaterial({color:0x9aa0a6}), bm=new THREE.MeshLambertMaterial({color:0x8a9096});
+  if (o.t==='vz'){ let yT=o.cs.length>1?3.05:2.9; const top=yT; o.cs.forEach(c=>{ const S=c.z===205||c.z===206||c.z===142||c.z===108?0.9:0.6, D=schDraw(c), hh=(D.sh==='d'||D.sh==='u')?S*0.87:S, y=yT-hh/2;
+      const f=new THREE.Mesh(schShape(D.sh,S), new THREE.MeshLambertMaterial({map:D.tex})); f.position.set(0,y,0.04); grp.add(f); const b=new THREE.Mesh(schShape(D.sh,S), bm); b.rotation.y=Math.PI; b.position.set(0,y,0.035); grp.add(b); yT-=hh+0.05; });
+    const ph=top-0.12, p=new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.03,ph,6),pm); p.position.set(0,ph/2,0); p.castShadow=true; grp.add(p); grp.position.set(o.x,y0,o.z); grp.rotation.y=o.rot; return grp; }
+  /* Tabellenwegweiser */
+  const RH=58, PAD=12, W=480, rowsN=o.blocks.reduce((s,b)=>s+b.rows.length,0), Hpx=rowsN*RH+o.blocks.length*PAD*2+8, Wm=2.05, Hm=Wm*Hpx/W;
+  const tex=signCv(W,Hpx,(g,w,h)=>{ g.fillStyle=SCH_GELB; g.fillRect(0,0,w,h); g.strokeStyle='#111'; g.lineWidth=6; g.lineJoin='round'; g.strokeRect(9,9,w-18,h-18); let y=4; g.textBaseline='middle';
+    o.blocks.forEach((b,bi)=>{ const bh=b.rows.length*RH+PAD*2; if (bi){ g.fillStyle='#111'; g.fillRect(9,y-2,w-18,5); }
+      const right=b.a==='r'||b.a==='sr', ax=right?w-52:52, ay=y+bh/2, rot={s:0,l:-Math.PI/2,r:Math.PI/2,sl:-Math.PI/4,sr:Math.PI/4}[b.a];
+      g.save(); g.translate(ax,ay); g.rotate(rot); g.strokeStyle='#111'; g.fillStyle='#111'; g.lineWidth=9; g.beginPath(); g.moveTo(0,22); g.lineTo(0,-8); g.stroke(); g.beginPath(); g.moveTo(0,-26); g.lineTo(-17,-4); g.lineTo(17,-4); g.closePath(); g.fill(); g.restore();
+      const x0=right?24:92, x1=right?w-92:w-24; b.rows.forEach((r,ri)=>{ const ry=y+PAD+RH*ri+RH/2+2; g.fillStyle='#111'; let kw=0; if (r.km!=null){ g.textAlign='right'; g.font='22px "DIN Alternate","Arial Narrow",system-ui,sans-serif'; g.fillText('km',x1,ry+5); const kmw=g.measureText('km').width+5; g.font='bold 38px "DIN Alternate","Arial Narrow",system-ui,sans-serif'; g.fillText(String(r.km),x1-kmw,ry); kw=kmw+g.measureText(String(r.km)).width+14; }
+        g.textAlign='left'; fitFont(g,r.n,x1-x0-kw,40,true); g.fillText(r.n,x0,ry); }); y+=bh; }); });
+  const yb=2.05, f=new THREE.Mesh(new THREE.PlaneGeometry(Wm,Hm), new THREE.MeshLambertMaterial({map:tex})); f.position.set(0,yb+Hm/2,0.06); grp.add(f);
+  const b=new THREE.Mesh(new THREE.PlaneGeometry(Wm,Hm), bm); b.rotation.y=Math.PI; b.position.set(0,yb+Hm/2,0.05); grp.add(b);
+  for (const sx of [-0.7,0.7]){ const ph=yb+Hm-0.04, p=new THREE.Mesh(new THREE.CylinderGeometry(0.04,0.04,ph,6),pm); p.position.set(sx,ph/2,0); p.castShadow=true; grp.add(p); }
+  grp.position.set(o.x,y0,o.z); grp.rotation.y=o.rot; return grp; }
+/*SCH78-END*/
 /* ---------- Schilder: gelbe Pfeilwegweiser an Kreuzungen, Ortstafeln aus OSM (traffic_sign=city_limit) ---------- */
 const CZ_NAMES=['Petrovice','Varnsdorf','Krompach','Valy','Mařenice','Kytlice','Cvikov','Lindava','Svor','Hrádek nad Nisou','Jablonné v Podještědí','Dolní Světlá','Horní Světlá','Heřmanice','Dolní Podluží','Horní Podluží','Rybniště','Chřibská'];
 function isCZ(n){ return /[ěščřžůňťď]/i.test(n) || CZ_NAMES.includes(n); }
 function gnSigns(){ const d=gnData(); if (!d) return []; if (d.signs) return d.signs; const out=[];
   /* Ortstafeln */
-  const cl=(window.ZGRES&&window.ZGRES.cl)||[], tc=s=>s.replace(/(^|\s)(\S)/g,(m,a,b)=>a+b.toUpperCase());
-  for (const [x,z,nm0] of cl){ if (/KRAJ/.test(nm0)) continue; const n=gnNear(x,z,40); if (n.k<0 || n.d>30) continue; const E=d.edges[n.k], P=E.P, i=n.i;
+  let cl=(window.ZGRES&&window.ZGRES.cl)||[]; const tc=s=>s.replace(/(^|\s)(\S)/g,(m,a,b)=>a+b.toUpperCase()), SO=schOn();
+  if (SO){ const N=window.ZGSCH.cl.map(q=>[q[0],q[1],q[2],q[3],q[4],q[5]]); cl=N.concat(cl.filter(q=>!N.some(n=>Math.hypot(n[0]-q[0],n[1]-q[1])<60)).map(q=>[q[0],q[1],q[2],'',0,0])); }
+  for (const [x,z,nm0,pre0,tx,tz] of cl){ if (/KRAJ/.test(nm0)) continue; const n=gnNear(x,z,40); if (n.k<0 || n.d>30) continue; const E=d.edges[n.k], P=E.P, i=n.i;
     const score=dir=>{ let s=0; for (let o=3;o<=40;o+=3){ const j=i+dir*o; if (j<0||j>=P.length) break; if (gnInner(P[j].x,P[j].z)) s++; } return s; };
-    const sf=score(1), sb=score(-1); if (sf===sb) continue; const fw=sf>sb;   /* fw: Ort liegt in Richtung steigender Punkte */
+    const sf=score(1), sb=score(-1); let fw=sf>sb; if (SO && (tx||tz)){ const j=Math.min(P.length-2,Math.max(0,i)); fw=((P[j+1].x-P[j].x)*tx+(P[j+1].z-P[j].z)*tz)>0; } else if (sf===sb) continue;   /* fw: Ort liegt in Richtung steigender Punkte */
     const a=P[Math.max(0,Math.min(P.length-1,fw?i:i+1))], b=P[Math.max(0,Math.min(P.length-1,fw?i+1:i))]; let fx=b.x-a.x, fz=b.z-a.z; const fl=Math.hypot(fx,fz)||1; fx/=fl; fz/=fl;   /* Einfahrtrichtung */
     let name=tc(nm0||''); if (!name){ const q=P[Math.max(0,Math.min(P.length-1,i+(fw?30:-30)))]; name=d.ownAt(q.x,q.z,1600)||''; } if (!name) continue;
+    if (SO && SCH_SHOW[name]) name=SCH_SHOW[name];
     if (out.some(o=>o.t==='ort' && Math.hypot(o.x0-x,o.z0-z)<45)) continue;
     const off=E.w/2+1.1, px=P[i].x-fz*off, pz=P[i].z+fx*off;   /* rechts der einfahrenden Fahrzeuge */
-    const nx=d.destFrom(n.k, !fw, i, name);
-    out.push({t:'ort', x0:x, z0:z, x:px, z:pz, rot:Math.atan2(-fx,-fz), name, cz:isCZ(name)||!!(WORLD&&WORLD.id==='dolo'), next:nx}); }
+    const nx=SO?schData(d).next(n.k, !fw, i, name):d.destFrom(n.k, !fw, i, name);
+    out.push({t:'ort', x0:x, z0:z, x:px, z:pz, rot:Math.atan2(-fx,-fz), name, pre:pre0||'', cz:isCZ(name)||!!(WORLD&&WORLD.id==='dolo'), next:nx}); }
+  if (SO){ try{ schTables(d,out); schVz(d,out); }catch(e){ console.warn('schilder',e); } }
   /* Pfeilwegweiser an jeder Kreuzung (mind. 3 Straßen) */
-  d.nodes.forEach((n,ni)=>{ const ad=d.adj[ni]; if (ad.length<3) return; if (!window.OLD_JWALL && !ad.some(e=>d.edges[e].c<=1)) return;   /* 0.43.0 (Heiko 1.12.): nur an Kreuzungen mit Bundes-/Staatsstraße, dort stehen sie in echt fast immer. Alt: window.OLD_JWALL */
+  if (!SO) d.nodes.forEach((n,ni)=>{ const ad=d.adj[ni]; if (ad.length<3) return; if (!window.OLD_JWALL && !ad.some(e=>d.edges[e].c<=1)) return;   /* 0.43.0 (Heiko 1.12.): nur an Kreuzungen mit Bundes-/Staatsstraße, dort stehen sie in echt fast immer. Alt: window.OLD_JWALL */
     const dirs=ad.map(e=>{ const E=d.edges[e], f=E.a===ni, Q=E.P, r=Q[f?Math.min(Q.length-1,4):Math.max(0,Q.length-5)], dx=r.x-n.x, dz=r.z-n.z, l=Math.hypot(dx,dz)||1; return {e, dx:dx/l, dz:dz/l, w:E.w}; });
     const mw=Math.max(...dirs.map(o=>o.w)); let sx=0, sz=0; dirs.forEach(o=>{ sx+=o.dx; sz+=o.dz; });
     const cand=[]; const sl=Math.hypot(sx,sz); if (sl>0.35) cand.push([-sx/sl,-sz/sl]);
@@ -3630,16 +3769,16 @@ function gnSigns(){ const d=gnData(); if (!d) return []; if (d.signs) return d.s
   return (d.signs=out); }
 function signCv(w,h,f){ const c=document.createElement('canvas'); c.width=w; c.height=h; f(c.getContext('2d'),w,h); const t=new THREE.CanvasTexture(c); t.anisotropy=4; t.encoding=THREE.sRGBEncoding; return t; }
 function fitFont(g,txt,maxW,px,bold){ let s=px; do { g.font=(bold?'bold ':'')+s+'px "DIN Alternate","Arial Narrow",system-ui,sans-serif'; s-=2; } while (g.measureText(txt).width>maxW && s>10); }
-function buildSign(o){ const grp=new THREE.Group(), y0=terrainH(o.x,o.z), pm=new THREE.MeshLambertMaterial({color:0x9aa0a6});
-  if (o.t==='ort'){ const W=1.05, H=0.72, ylw=o.cz?'#f6f6f2':'#f5c400';
+function buildSign(o){ if (o.t==='tw'||o.t==='vz') return schBuild(o); const grp=new THREE.Group(), y0=terrainH(o.x,o.z), pm=new THREE.MeshLambertMaterial({color:0x9aa0a6}), SO=schOn();
+  if (o.t==='ort'){ const W=SO?1.2:1.05, H=SO?0.82:0.72, ylw=o.cz?'#f6f6f2':(SO?SCH_GELB:'#f5c400'), sub=SO&&!o.cz?(SCH_SUB[o.name]||'Kreis Görlitz'):'Landkreis Görlitz', pre=SO&&!o.cz?(o.pre||(o.name==='Zittau'?'Hochschulstadt':'')):'';
     const front=signCv(320,220,(g,w,h)=>{ g.fillStyle=ylw; g.fillRect(0,0,w,h); g.strokeStyle='#111'; g.lineWidth=9; g.strokeRect(12,12,w-24,h-24); g.fillStyle='#111'; g.textAlign='center'; g.textBaseline='middle';
-      fitFont(g,o.name,w-50,62,true); g.fillText(o.name,w/2,o.cz?h/2:h/2-14); if (!o.cz){ fitFont(g,'Landkreis Görlitz',w-80,26,false); g.fillText('Landkreis Görlitz',w/2,h/2+46); } });
+      fitFont(g,o.name,w-50,62,true); g.fillText(o.name,w/2,o.cz?h/2:(pre?h/2+2:h/2-14)); if (!o.cz){ fitFont(g,sub,w-70,26,false); g.fillText(sub,w/2,pre?h/2+56:h/2+46); if (pre){ fitFont(g,pre,w-90,28,false); g.fillText(pre,w/2,h/2-52); } } });
     const back=signCv(320,220,(g,w,h)=>{ g.fillStyle=ylw; g.fillRect(0,0,w,h); g.strokeStyle='#111'; g.lineWidth=9; g.strokeRect(12,12,w-24,h-24); g.textAlign='center'; g.textBaseline='middle';
       const ny=o.cz||!o.next?h/2:h*0.66; if (!o.cz && o.next){ g.fillStyle='#111'; const t=o.next.name+'  '+Math.max(1,Math.round(o.next.km))+' km'; fitFont(g,t,w-50,38,true); g.fillText(t,w/2,h*0.27); g.fillRect(14,h*0.46,w-28,6); }
       g.fillStyle='#111'; fitFont(g,o.name,w-60,o.cz||!o.next?56:40,!o.cz||true); g.fillText(o.name,w/2,ny); g.strokeStyle='#d01010'; g.lineWidth=o.cz||!o.next?16:11; g.beginPath(); const yy=o.cz||!o.next?[h-30,30]:[h-22,h*0.5+8]; g.moveTo(30,yy[0]); g.lineTo(w-30,yy[1]); g.stroke(); });
-    const mk=(t,ry)=>{ const m=new THREE.Mesh(new THREE.PlaneGeometry(W,H), new THREE.MeshLambertMaterial({map:t})); m.position.set(0,1.75,0); m.rotation.y=ry; m.position.x+=Math.sin(ry)*0.012; m.position.z+=Math.cos(ry)*0.012; return m; };
-    grp.add(mk(front,0), mk(back,Math.PI));
-    for (const sx of [-0.36,0.36]){ const p=new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.03,2.15,8),pm); p.position.set(sx,1.07,-0.02); p.castShadow=true; grp.add(p); }
+    const mk=(t,ry)=>{ const m=new THREE.Mesh(new THREE.PlaneGeometry(W,H), new THREE.MeshLambertMaterial({map:t})); const gp=SO?0.045:0.012; m.position.set(0,SO?2.0:1.75,0); m.rotation.y=ry; m.position.x+=Math.sin(ry)*gp; m.position.z+=Math.cos(ry)*gp; return m; };
+    grp.add(mk(front,0), mk(back,Math.PI));   /* 0.78.0: zwei Tafeln Rücken an Rücken, Pfosten dazwischen (enden unter der Oberkante) */
+    for (const sx of [-0.36,0.36]){ const ph=SO?2.0+H/2-0.05:2.15, p=new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.03,ph,8),pm); p.position.set(sx,ph/2,SO?0:-0.02); p.castShadow=true; grp.add(p); }
     grp.position.set(o.x,y0,o.z); grp.rotation.y=o.rot; return grp; }
   /* Pfeilwegweiser: gelb, schwarze Schrift, Spitze zeigt in die Straße */
   const post=new THREE.Mesh(new THREE.CylinderGeometry(0.045,0.045,3.0,8),pm); post.position.set(0,1.5,0); post.castShadow=true; grp.add(post);
@@ -3748,7 +3887,7 @@ function buildZtMarks(){ const Z=window.ZGZT; if (!Z || !GN.d) return null; cons
     [['f',false],['b',true]].forEach(([dir,rev])=>{ const sx=dir==='f'?['',':f']:[':b'], get=k=>{ for (const s of sx){ const v=t[k+s]; if (v) return v; } return null; }; if (rev && oneway) return;
       const dl=get('ds:l'), d0=get('ds'), rl=get('ds:ref:l'), r0=get('ds:ref'), rtl=get('ds:ref:to:l'), rt0=get('ds:ref:to'), tl=dir==='f'?(t['tl:f']||(oneway?t.tl:null)):t['tl:b'];
       let rows=[]; if (dl){ const G=dl.split('|'), RG=(rl||'').split('|'), TG=(rtl||'').split('|'), A=(tl||'').split('|'); G.forEach((gv,j)=>{ if (!gv) return; const refs=[...(RG[j]||'').split(';'),...(TG[j]||'').split(';')].filter(Boolean).slice(0,2); const a=(A[j]||'').split(';'); rows.push({t:gv.split(';').slice(0,2).join(' · '), refs, a:a.includes('left')?'left':a.includes('right')?'right':a.includes('slight_right')?'slight_right':'through'}); }); }
-      else if (d0){ const refs=[...(r0||'').split(';'),...(rt0||'').split(';')].filter(Boolean).slice(0,2); d0.split(';').slice(0,3).forEach((v,j)=>rows.push({t:v, refs:j?[]:refs, a:null})); }
+      else if (d0 && !schOn()){ const refs=[...(r0||'').split(';'),...(rt0||'').split(';')].filter(Boolean).slice(0,2); d0.split(';').slice(0,3).forEach((v,j)=>rows.push({t:v, refs:j?[]:refs, a:null})); }
       rows=rows.filter(r=>r.t).slice(0,4); if (!rows.length) return;
       const T=trace(P,rev).filter(Boolean); if (T.length<2) return; const end=T[T.length-1].s, at=Math.max(T[0].s+1,end-70); const r=T.find(o=>o.s>=at)||T[0];
       const key=JSON.stringify(rows); if (signs.some(s=>s.key===key && Math.hypot(s.x-r.x,s.z-r.z)<160)) return; signs.push({key,x:r.x,z:r.z});
@@ -12383,7 +12522,7 @@ function worldStats(def){
 }
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.77.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.78.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();
