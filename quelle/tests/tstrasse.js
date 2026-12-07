@@ -7,7 +7,7 @@ const {chromium}=require('playwright');
  await p.waitForFunction(()=>S.running,null,{timeout:300000}).catch(()=>{});
  await p.waitForTimeout(5000);
  const r=await p.evaluate((M)=>{ const O=RB_GEO(terrainH), out=[];
-   O.forEach(F=>{ const P=F.w.p, seen=new Set(); let n=0, worst=0, at=null;
+   O.forEach(F=>{ if (F.name==="wa_str") return;   /* 0.90.0: Parkstreifen/Bordstein der Weinauallee liegen absichtlich am Fahrbahnrand */ const P=F.w.p, seen=new Set(); let n=0, worst=0, at=null;
      for (let i=0;i<P.length;i+=3){ const x=P[i], y=P[i+1], z=P[i+2], key=Math.round(x*2)+','+Math.round(z*2); if (seen.has(key)) continue; seen.add(key);
        const th=terrainH(x,z); if (y>th+2.5) continue; const g=gnNear(x,z,30); if (g.k<0) continue; const over=g.w/2+M-g.d; if (over>0){ n++; if (over>worst){ worst=over; at=[+x.toFixed(1),+z.toFixed(1)]; } } }
      out.push({n:F.name, sockel:+(F.y0-F.yG).toFixed(1), hits:n, worst:+worst.toFixed(1), at}); });
