@@ -6225,15 +6225,59 @@ function dlBedMat3(HO, st){ const T=TSL, m=new THREE.MeshLambertNodeMaterial({})
   if (HO) m.positionNode=T.vec3(pg.x, T.mix(pg.y, T.attribute('yd','float'), T.smoothstep(DLH.lim, DLH.lim+18.0, T.max(T.abs(pg.x.sub(DLH.c.x)), T.abs(pg.z.sub(DLH.c.y))))), pg.z);
   const vc=T.attribute('color','vec3'), wet=T.attribute('wt','float'); let c=vc; if (st) c=c.mul(T.texture(st, T.uv()).rgb.mul(1.45));
   m.colorNode=T.vec4(c.mul(T.mix(T.float(1.0),T.float(0.62),wet)), 1.0); m.userData.noSnow=true; return m; }
-function buildDoloWater3(grp){ const SP=dlStreams(), B=dlBedIndex(), HO=dlHoleOn() && !!B; if (HO) dlHoleInit(); DLH.segs=null; DLH.cx=DLH.cz=1e9;
-  const bed={v:[],yd:[],uv:[],col:[],wt:[],idx:[]}, wat={v:[],yd:[],uv:[],sl:[],ob:[],idx:[]}, c=new THREE.Color(), pts=[], ST=[], HS=[], CV=[]; let sd=4711; const rnd=()=>((sd=(sd*16807)%2147483647)/2147483647);
+/* ===== 0.88.0 Dolomiten-Bäche alpin (Heiko 07.12.2026: wie die Mandau mehr Dynamik und Realismus, aber alpin: türkis, steiler, mehr Felsen und Gischt). Alt: window.OLD_DL88
+   Gleiche Technik wie die Zittauer Flüsse (zfWaterMat2/zfDeco): Spiegel in OSM-Richtung nie steigend (vorher stieg er an 444 Stellen in 57 Bächen, bis 7 m, weil die Sohle
+   nur bis 1,2 m unter das Gelände gedeckelt war), in steilen Abschnitten Becken und Stufen (Kaskaden mit Felsriegel, Walze, Gischt), Steinblöcke, Geröllrutschungen, Latschen. */
+const DL88={m:[], ch:[], f:0, nb:0};
+function dl88On(){ return !window.OLD_DL88 && !window.OLD_ZF84 && !window.OLD_DLBACH && !!window.GPU_MODE; }
+/* Reihen R ([x,z,Breitenfaktor,nahe Straße]) eines Bachs: Spiegel WY (wird verändert), Strömung, Stufen, Hindernisse. Rückgabe s wie zfInit (für zfDeco) */
+function dlPlan88(R, WY, w, si, HO, dep){ const n=R.length, X=new Float32Array(n), Z=new Float32Array(n), SS=new Float32Array(n), HW=new Float32Array(n), FL=new Uint8Array(n), riv=w>=6;
+  for (let i=0;i<n;i++){ X[i]=R[i][0]; Z[i]=R[i][1]; HW[i]=w/2*R[i][2]; if (i) SS[i]=SS[i-1]+Math.hypot(X[i]-X[i-1],Z[i]-Z[i-1]); const g=gnNear(X[i],Z[i],30); if (g.k>=0 && g.d<g.w/2+HW[i]*1.18+3.2) FL[i]=8; }
+  for (let i=1;i<n;i++) if (WY[i]>WY[i-1]) WY[i]=WY[i-1];   /* OSM ist in Fließrichtung gezeichnet: Spiegel nie steigend */
+  const WB=Float32Array.from(WY), slA=i=>{ let a=i, b=i; while (a>0 && SS[i]-SS[a]<6) a--; while (b<n-1 && SS[b]-SS[i]<6) b++; return Math.max(0,(WB[a]-WB[b])/Math.max(1,SS[b]-SS[a])); };
+  const SL=new Float32Array(n); for (let i=0;i<n;i++) SL[i]=slA(i);
+  let rs=(si*7919+101)>>>0; const rnd=()=>{ rs=(Math.imul(rs^(rs>>>15),2246822507)+0x9e3779b9)>>>0; return rs/4294967296; }, sd0=si*2.71+0.3;
+  /* Becken und Stufen: nur nahe Straßen (2-m-Reihen) und wo es steil ist; ab und zu bleibt ein Abschnitt als durchgehende Schnelle */
+  const WR=[]; let a=1;
+  while (a<n-3){ if (!R[a][3] || FL[a] || SL[a]<(riv?0.08:0.06) || dlVN(SS[a]/220, sd0+5.3)<0.45){ a++; continue; }
+    const sp=(riv?clamp(1.4/SL[a],14,30):clamp(0.9/SL[a],7,22))*(0.75+0.5*rnd()), hmax=0.6+0.7*rnd(); let b=a+1; while (b<n-1 && SS[b]-SS[a]<sp && WB[a]-WB[b]<hmax && R[b][3] && !FL[b]) b++;
+    const drop=WB[a]-WB[b]; if (b-a<2 || drop<0.3 || !R[b][3] || FL[b]){ a=b; continue; }
+    for (let k=a+1;k<=b;k++) WY[k]=WB[b]+(WB[k]-WB[b])*0.12;   /* Becken: fast flach, das Gefälle sammelt sich an der Stufe (höchstens ca. 1,3 m) */
+    WR.push([a, drop, drop>=(riv?1.0:0.8)?'f':'r', 3]); a=b+Math.round(rnd()*4); }
+  const SLW=new Float32Array(n); for (let i=0;i<n;i++){ const ia=Math.max(0,i-1), ib=Math.min(n-1,i+1); SLW[i]=Math.min(SL[i]*1.2, Math.max(0,(WY[ia]-WY[ib])/Math.max(1,SS[ib]-SS[ia]))); }   /* Gefälle des Spiegels: in Becken ruhig, an Stufen steil (für den Schaum) */
+  const ps=new Float64Array(n+1); for (let i=0;i<n;i++) ps[i+1]=ps[i]+HW[i];
+  const FS=new Float32Array(n), SH=new Float32Array(n), FO=new Float32Array(n);
+  for (let i=0;i<n;i++){ const ia=Math.max(0,i-15), ib=Math.min(n-1,i+15), wi=HW[i]/((ps[ib+1]-ps[ia])/(ib-ia+1)), sl=SL[i];
+    FS[i]=(riv?0.9:0.7)*clamp(1/wi,0.55,1.6)*(1+clamp(sl*20,0,3)); SH[i]=clamp((wi-1)*2.6+sl*8,0,1); }
+  for (const [iw,h,k] of WR){ const r=k==='f'?11:7, d0=SS[iw]; for (let i=iw;i<n;i++){ const d=SS[i]-d0; if (d>r) break; FO[i]=Math.max(FO[i], (i===iw?0.6:1-d/r)*clamp(0.5+h*0.6,0.6,1.3)); FS[i]=Math.max(FS[i],1.6); } }
+  /* Hindernisse: Steinblöcke häufiger als im Mittelgebirge, dazu Geröll und Latschen; freie Strecken über ortsfestes Rauschen */
+  const FE=[]; let next=8+rnd()*25;
+  for (let i=2;i<n-2;i++){ if (SS[i]<next || !R[i][3]) continue; const steep=SL[i]>0.04; next=SS[i]+(steep?10+rnd()*30:22+rnd()*70);
+    if (FL[i] || FL[i-2] || FL[i+2] || WR.some(q=>Math.abs(SS[q[0]]-SS[i])<6)) continue;
+    if (dlVN(SS[i]/300, sd0)<(steep?0.2:0.32)) continue;
+    const sd=rnd()<0.5?-1:1, r=rnd(); FE.push([r<0.72?'rock':r<0.86?'slump':'bush', i, sd, riv?1:clamp(0.5+w*0.25,0.5,1), (rnd()*1e9)|0]); }
+  return {n, X, Z, SS, HW, WY, WB, SL, SLW, FS, SH, FO, FE, WR, FL, riv, dep, di:si+5000, ho:HO, alp:1, rsc:riv?1.3:1.6, w}; }
+/* Deko eines 200-m-Felds bauen (zfDeco ist mit festem Zufall je Hindernis, also immer gleich) */
+function dl88Build(ch){ const t0=performance.now(), o={rk:{pos:[],nor:[],col:[],yd:[],uv:[]}, bu:{pos:[],nor:[],col:[],yd:[],uv:[]}, wk:{v:[],uv:[],wk:[],yd:[],idx:[]}, ms:{v:[],uv:[],ms:[],yd:[],idx:[]}, st:{pos:[],nor:[],col:[]}}, out=[];
+  for (const [PL,i0,i1] of ch.segs) try{ zfDeco(PL, i0, i1, DL88.det, o); }catch(e){ console.warn('bach deko',e); }
+  try{ zfDecoMeshes(o, DL88.MT, out); }catch(e){ console.warn('bach deko netze',e); }
+  out.forEach(me=>{ const g=me.geometry; g.computeBoundingSphere(); const bs=g.boundingSphere; me.userData.c=[bs.center.x,bs.center.z,bs.radius]; DL88.grp.add(me); }); ch.ms=out; DL88.nb++; const dt=performance.now()-t0; DL88.msSum=(DL88.msSum||0)+dt; DL88.msMax=Math.max(DL88.msMax||0,dt); }
+/* Felder nahe der Kamera bauen (höchstens eins je Aufruf), ferne freigeben; Sichtweite: Steine/Büsche 450 m, Schaum 300 m, Gischt 200 m (alle 15 Bilder) */
+function dl88Step(force){ if (!DL88.ch.length || (!force && (++DL88.f)%15)) return; const c=window._camFix?{x:window._camFix[0],z:window._camFix[2]}:camera.position; let built=0;
+  for (const ch of DL88.ch){ const d=Math.hypot(c.x-ch.x,c.z-ch.z);
+    if (!ch.ms){ if (d<620 && (force || !built)){ dl88Build(ch); built++; } else continue; }
+    else if (d>1000){ ch.ms.forEach(me=>{ DL88.grp.remove(me); me.geometry.dispose(); }); ch.ms=null; continue; }
+    for (const me of ch.ms){ const b=me.userData.c, lim=me.name==='flussgischt'?200:me.name==='flussschaum'?300:450; me.visible=Math.hypot(c.x-b[0],c.z-b[1])<lim+b[2]; } } }
+function buildDoloWater3(grp){ const SP=dlStreams(), B=dlBedIndex(), HO=dlHoleOn() && !!B, N88=dl88On(), det=N88?zfDet():0, DC=new Map(), PLS=[]; DL88.m=[]; DL88.ch=[]; DL88.st={stufen:0, kaskaden:0, steine:0, geroell:0, latschen:0, gestiegen:0, km:0}; if (HO) dlHoleInit(); DLH.segs=null; DLH.cx=DLH.cz=1e9;
+  const bed={v:[],yd:[],uv:[],col:[],wt:[],idx:[]}, wat={v:[],yd:[],uv:[],sl:[],ob:[],fl4:[],ed:[],idx:[]}, c=new THREE.Color(), pts=[], ST=[], HS=[], CV=[]; let sd=4711; const rnd=()=>((sd=(sd*16807)%2147483647)/2147483647);
   const nearR=(x,z,R)=>gnNear(x,z,R).k>=0;
   SP.forEach(({w,P,f},si)=>{ const n=P.length, hw0=w/2, dep=0.22+0.07*w, R=[];
     /* Reihen: nahe Straßen alle 2 m, sonst alle 8 m */
     let nr=false; for (let i=0;i<n;i++){ if (i%6===0) nr=nearR(P[i][0],P[i][1],MINI?160:420); const fi=f?f[i]:1; if (!nr && i%2 && i<n-1) continue; R.push([P[i][0],P[i][1],fi,nr]);   /* fern der Straßen nur alle 8 m */ if (nr && i<n-1) R.push([(P[i][0]+P[i+1][0])/2,(P[i][1]+P[i+1][1])/2,f?(f[i]+f[i+1])/2:1,nr]); }
     const m=R.length; if (m<3) return;
     const wy=R.map(r=>{ const q=B?dlBedQ(r[0],r[1]):null; return q&&q.e<1.5?q.t+0.45:terrainH(r[0],r[1])+0.3; });
-    const dir=wy[0]>=wy[m-1]?1:-1;   /* v wächst bachabwärts: das Muster fließt richtig herum */
+    let PL=null; if (N88){ for (let i=1;i<m;i++) if (wy[i]>wy[i-1]+0.05) DL88.st.gestiegen++; PL=dlPlan88(R, wy, w, si, HO, dep); PLS.push(PL); }
+    const dir=N88?1:wy[0]>=wy[m-1]?1:-1;   /* v wächst bachabwärts: das Muster fließt richtig herum (0.88.0: immer OSM-Reihenfolge) */
     let acc=0, run=[];
     const flush=(road)=>{ if (run.length>=2){ const b0=bed.v.length/3, a0=wat.v.length/3;
         if (!window.OLD_BANKSM) for (let it=0;it<3;it++){ const L0=run.map(r=>r.bL), R0=run.map(r=>r.bR); run.forEach((r,ri)=>{ const i0=Math.max(0,ri-2), i1=Math.min(run.length-1,ri+2); let sl=0, sr=0; for (let k=i0;k<=i1;k++){ sl+=L0[k]; sr+=R0[k]; } r.bL=Math.max(r.bL*0.6, sl/(i1-i0+1)); r.bR=Math.max(r.bR*0.6, sr/(i1-i0+1)); }); }   /* Uferbreite längs glätten (sonst Sägezahn-Ufer) */
@@ -6243,7 +6287,7 @@ function buildDoloWater3(grp){ const SP=dlStreams(), B=dlBedIndex(), HO=dlHoleOn
             if (k===0||k===8) yy=tm+0.03; else if (k===1||k===7) yy=Math.max(tm,Wy+0.12); else if (k===2||k===6) yy=Wy+0.03; else if (k===4) yy=Wy-dep; else yy=Wy-dep*0.75;
             if (!HO) yy=d; bed.v.push(px,yy,pz); bed.yd.push(d); bed.uv.push(px*0.22,pz*0.22);
             const sh=(0.88+0.24*dlVN(px/3,pz/3)); if (k<=1||k>=7) c.setRGB(0.66*sh,0.62*sh,0.50*sh); else c.setRGB(0.92*sh,0.9*sh,0.84*sh); const wf=k===3||k===4||k===5?0.62:(k===2||k===6)?0.8:1; bed.col.push(c.r*wf,c.g*wf,c.b*wf); });
-          [-(hL+0.08),-0.5*hL,0,0.5*hR,hR+0.08].forEach((o,k)=>{ const px=x+nx*o, pz=z+nz*o, d=Math.max(Wy,gtMeshH(px,pz)+0.16); wat.v.push(px,HO?Wy:d,pz); wat.yd.push(d); wat.uv.push(k/2-1, dir*r.acc/3.2); wat.sl.push(sl); wat.ob.push(r.ob[k]||0); });
+          [-(hL+0.08),-0.5*hL,0,0.5*hR,hR+0.08].forEach((o,k)=>{ const px=x+nx*o, pz=z+nz*o, d=Math.max(Wy,gtMeshH(px,pz)+0.16); wat.v.push(px,HO?Wy:d,pz); wat.yd.push(d); wat.uv.push(PL?o:k/2-1, PL?r.acc:dir*r.acc/3.2); wat.sl.push(sl); wat.ob.push(r.ob[k]||0); if (PL){ const j=r.i; wat.fl4.push(Math.max(PL.SLW[j],sl*0.1), PL.FS[j], PL.SH[j], Math.max(PL.FO[j],(r.ob[k]||0)*0.5)); wat.ed.push(k/2-1); } });
           if (HO && r.near && ri<run.length-1){ const q=run[ri+1], eL=bL-0.15, eR=bR-0.15, qL=q.bL-0.15, qR=q.bR-0.15; HS.push(x-nx*(hL+eL),z-nz*(hL+eL), q.x-q.nx*(q.hL+qL),q.z-q.nz*(q.hL+qL), q.x+q.nx*(q.hR+qR),q.z+q.nz*(q.hR+qR), x+nx*(hR+eR),z+nz*(hR+eR)); } });
         for (let i=0;i<run.length-1;i++){ const A=b0+i*9, Bb=b0+(i+1)*9; for (let k=0;k<8;k++) bed.idx.push(A+k,A+k+1,Bb+k, A+k+1,Bb+k+1,Bb+k); const W0=a0+i*5, W1=a0+(i+1)*5; for (let k=0;k<4;k++) wat.idx.push(W0+k,W0+k+1,W1+k, W0+k+1,W1+k+1,W1+k); }
         if (road && road.end) { const r=run[run.length-1], p=run[run.length-2]; CV.push(r, Math.atan2(r.x-p.x, r.z-p.z), dep, w); }
@@ -6253,20 +6297,23 @@ function buildDoloWater3(grp){ const SP=dlStreams(), B=dlBedIndex(), HO=dlHoleOn
     for (let i=0;i<m;i++){ const pp=R[i], qq=R[Math.min(i+1,m-1)], oo=R[Math.max(i-1,0)], dx=qq[0]-oo[0], dz=qq[1]-oo[1], l=Math.hypot(dx,dz)||1; if (i) acc+=Math.hypot(pp[0]-R[i-1][0],pp[1]-R[i-1][1]);
       const fi=pp[2], hL=hw0*fi*(0.82+0.36*dlVN(pp[0]/6+1.3,pp[1]/6)), hR=hw0*fi*(0.82+0.36*dlVN(pp[0]/6-4.1,pp[1]/6+2.2));
       const g=gnNear(pp[0],pp[1],30); if (g.k>=0 && g.d<g.w/2+Math.max(hL,hR)+3.2){ if (run.length) flush({end:true}); gap=true; continue; }
-      const nx=-dz/l, nz=dx/l, bw=(o)=>clamp(0.7+Math.max(0,gtMeshH(pp[0]+nx*o,pp[1]+nz*o)-wy[i]-0.12)*0.8,0.7,4.5), r={x:pp[0], z:pp[1], nx, nz, hL, hR, bL:bw(-(hL+1)), bR:bw(hR+1), Wy:wy[i], acc, near:pp[3], ob:[0,0,0,0,0], start:gap}; if (gap && run.length===0) r.fromRoad=true; gap=false; run.push(r); if (i%4===0) pts.push(pp[0],pp[1]);
+      const nx=-dz/l, nz=dx/l, bw=(o)=>clamp(0.7+Math.max(0,gtMeshH(pp[0]+nx*o,pp[1]+nz*o)-wy[i]-0.12)*0.8,0.7,4.5), r={x:pp[0], z:pp[1], nx, nz, hL, hR, bL:bw(-(hL+1)), bR:bw(hR+1), Wy:wy[i], acc, near:pp[3], ob:[0,0,0,0,0], start:gap, i}; if (gap && run.length===0) r.fromRoad=true; gap=false; run.push(r); if (i%4===0) pts.push(pp[0],pp[1]);
       if (pp[3] && !MINI && ST.length<(LITE?900:2600)*8 && (i%2===0)){ const k=rnd()<0.7?1:2; for (let q=0;q<k;q++){ if (rnd()>0.6) continue; const inW=rnd()<0.32, sgn=rnd()<0.5?-1:1, hh=sgn<0?hL:hR;
           const o=sgn*(inW?rnd()*hh*0.8:hh+0.1+rnd()*0.9), al=(rnd()-0.5)*2, x=pp[0]+nx*o+dx/l*al, z=pp[1]+nz*o+dz/l*al, sc=inW?0.18+rnd()*0.32:0.3+rnd()*rnd()*1.0;
           const by=!HO?gtMeshH(x,z):(inW?wy[i]-dep*(1-Math.abs(o)/hh*0.4):Math.min(Math.max(gtMeshH(x,z),wy[i]+0.12),wy[i]+0.03+(Math.abs(o)-hh)/(sgn<0?r.bL:r.bR)*Math.max(0.1,gtMeshH(x,z)-wy[i])));
           ST.push(x,by+(inW?sc*0.15:0),z,sc,rnd()*6.28,0.55+rnd()*0.4,0.75+rnd()*0.5,0.86+rnd()*0.2); if (inW){ const kk=Math.round((o/hh+1)*2); if (kk>=0&&kk<5) r.ob[kk]=Math.max(r.ob[kk],Math.min(1,sc*2.6)); } } } }
     flush(null);
+    if (PL && det && (PL.FE.length || PL.WR.length)){ let i0=0; const ck=i=>Math.floor(PL.X[i]/200)*1000+Math.floor(PL.Z[i]/200);   /* 200-m-Felder: je Feld ca. 3 ms Bauzeit */ for (let i=1;i<=m;i++){ if (i<m && ck(i)===ck(i0)) continue; const k=ck(i0); let o=DC.get(k); if (!o) DC.set(k,o={segs:[], x:(Math.floor(PL.X[i0]/200)+0.5)*200, z:(Math.floor(PL.Z[i0]/200)+0.5)*200, ms:null}); o.segs.push([PL,i0,i-1]); i0=i; } }
   });
   const mkG=(o,attrs)=>{ const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(o.v,3)); for (const [k,s] of attrs) g.setAttribute(k,new THREE.Float32BufferAttribute(o[k],s)); g.setIndex(o.idx); g.computeVertexNormals(); { const na=g.attributes.normal; let sy=0; for (let q=0;q<na.count;q+=7) sy+=na.getY(q); if (sy<0){ const ix=o.idx; for (let q=0;q<ix.length;q+=3){ const t=ix[q+1]; ix[q+1]=ix[q+2]; ix[q+2]=t; } g.setIndex(ix); g.computeVertexNormals(); window.DLBED_FLIP=(window.DLBED_FLIP||0)+1; } }   /* Dreiecke nach oben ausrichten (sonst wird das Bett von oben weggeschnitten) */ g.computeBoundingSphere(); return g; };
   if (bed.idx.length){ let st=null; try{ st=photoTex('bachbett',MINI?256:512)||photoTex('geroell',512); if (st){ st.wrapS=st.wrapT=THREE.RepeatWrapping; st.anisotropy=4; } }catch(e){}
     let bm=null; const g=mkG(Object.assign(bed,{color:bed.col}),[['uv',2],['color',3],['yd',1]]);
     if (!bm){ bm=new THREE.MeshLambertMaterial({vertexColors:true, map:st||null, polygonOffset:true, polygonOffsetFactor:-1, polygonOffsetUnits:-1}); bm.color.setRGB(1.45,1.45,1.45); bm.userData.noSnow=true; if (HO) bm.userData.posNode=()=>{ const T=TSL, pg=T.positionGeometry; return T.vec3(pg.x, T.mix(pg.y, T.attribute('yd','float'), T.smoothstep(DLH.lim, DLH.lim+18.0, T.max(T.abs(pg.x.sub(DLH.c.x)), T.abs(pg.z.sub(DLH.c.y))))), pg.z); }; }
     const me=new THREE.Mesh(g,bm); me.receiveShadow=true; me.frustumCulled=false; me.name='bachbett'; grp.add(me); }
-  if (wat.idx.length){ let wm=null; try{ wm=dlWaterMat3(HO); }catch(e){ console.warn('wassermat3',e); } if (!wm){ wm=flowWaterMaterial(); wm.color.set(0x52bdb6); wm.opacity=0.7; }
-    const me=new THREE.Mesh(mkG(wat,[['uv',2],['sl',1],['ob',1],['yd',1]]),wm); me.renderOrder=2; me.frustumCulled=false; me.name='bergbach'; grp.add(me); }
+  if (wat.idx.length){ let wm=null; try{ wm=N88&&det?zfWaterMat2(HO,det,true):dlWaterMat3(HO); }catch(e){ console.warn('wassermat3',e); } if (!wm){ wm=flowWaterMaterial(); wm.color.set(0x52bdb6); wm.opacity=0.7; }
+    const me=new THREE.Mesh(mkG(wat,N88?[['uv',2],['sl',1],['ob',1],['yd',1],['fl4',4],['ed',1]]:[['uv',2],['sl',1],['ob',1],['yd',1]]),wm); me.renderOrder=2; me.frustumCulled=false; me.name='bergbach'; grp.add(me); }
+  if (N88 && DC.size){ const bm0=grp.children.find(c=>c.name==='bachbett'); DL88.MT=zfDecoMats(HO, det, bm0&&bm0.material, true); DL88.det=det; DL88.grp=grp; DL88.ch=[...DC.values()]; DL88.m=DL88.ch; }
+  if (N88){ const st=DL88.st; PLS.forEach(P=>{ st.km+=P.SS[P.n-1]/1000; P.WR.forEach(q=>q[2]==='f'?st.kaskaden++:st.stufen++); P.FE.forEach(f=>f[0]==='rock'?st.steine++:f[0]==='slump'?st.geroell++:st.latschen++); }); st.km=+st.km.toFixed(1); DL88.pl=PLS; }
   if (ST.length){ const g0=new THREE.DodecahedronGeometry(1,0), pa=g0.attributes.position; for (let i=0;i<pa.count;i++){ const x=pa.getX(i), y=pa.getY(i), z=pa.getZ(i), f2=0.82+0.36*dlVN(x*1.7+3,z*1.7+y*2.1); pa.setXYZ(i,x*f2,y*f2*0.72,z*f2); } g0.computeVertexNormals();
     let stx=null; try{ stx=photoTex('dolomit',256); if (stx) stx.wrapS=stx.wrapT=THREE.RepeatWrapping; }catch(e){}
     const sm=new THREE.MeshLambertMaterial({color:0xffffff, flatShading:true, map:stx||null}); sm.userData.noSnow=true; const N=ST.length/8, im=mkIM(g0,sm,N), m4=new THREE.Matrix4(), q=new THREE.Quaternion(), e=new THREE.Euler(), v=new THREE.Vector3(), sv=new THREE.Vector3();
@@ -6479,7 +6526,7 @@ function zfNoiseTex(){ if (ZF.nt) return ZF.nt; const N=256, H=new Float32Array(
 function zfDet(){ if (window.OLD_ZF84) return 0; if (LITE || MINI) return 0; const q=+(window.GFXQ||0.7); return q<0.6?1:2; }
 function zfFarY(HO, pg){ const T=TSL; return HO ? T.mix(pg.y, T.attribute('yd','float'), zfFar(pg)) : pg.y; }
 /* Neues Flusswasser: Strömung in Metern entlang des Laufs (uv.y = Strecke ab OSM-Anfang, uv.x = Abstand quer), Zwei-Phasen-Fluss, stehende Wellen über flachen Stellen */
-function zfWaterMat2(HO, det){ const T=TSL, m=new THREE.MeshLambertNodeMaterial({transparent:true, side:THREE.DoubleSide, depthWrite:false}); m.polygonOffset=true; m.polygonOffsetFactor=-2; m.polygonOffsetUnits=-2;
+function zfWaterMat2(HO, det, alp){ const T=TSL, m=new THREE.MeshLambertNodeMaterial({transparent:true, side:THREE.DoubleSide, depthWrite:false}); m.polygonOffset=true; m.polygonOffsetFactor=-2; m.polygonOffsetUnits=-2;
   if (!DLWT.t) DLWT.t=GUR(0); const t=DLWT.t, NT=zfNoiseTex(), uv=T.uv(), F=T.attribute('fl4','vec4'), sl=F.x, fs=F.y, sh=F.z, fo=F.w, ed=T.attribute('ed','float'), one=T.float(1.0);
   const pg=T.positionGeometry; m.positionNode=T.vec3(pg.x, zfFarY(HO,pg), pg.z);
   const sp=fs.mul(one.sub(ed.mul(ed).mul(0.45))), TP=2.4, ph0=T.fract(t.div(TP)), ph1=T.fract(t.div(TP).add(0.5)), w0=one.sub(T.abs(ph0.mul(2.0).sub(1.0))), w1=one.sub(w0), tx=p=>T.texture(NT,p);
@@ -6490,12 +6537,12 @@ function zfWaterMat2(HO, det){ const T=TSL, m=new THREE.MeshLambertNodeMaterial(
   let g=A.yz.sub(0.5).mul(0.9); if (det>=2){ g=g.add(B.yz.sub(0.5).mul(0.7)); const S=tx(uv.mul(T.vec2(0.42,0.75)).add(T.vec2(0.13,0.71))); g=g.add(S.yz.sub(0.5).mul(sh.mul(0.9).add(sl.mul(1.5)).add(fo))); }   /* stehende Wellen über Steinen und Schwellen bewegen sich nicht mit */
   const N=T.normalize(T.vec3(g.x.mul(rough).negate(), 1.0, g.y.mul(rough).negate()));
   const fn=det>=2?A.w.mul(0.6).add(B.w.mul(0.4)):A.w, edgeF=T.smoothstep(0.78,1.0,T.abs(ed)).mul(0.35).mul(sp.add(0.3));
-  const fA=T.clamp(T.clamp(sl.mul(6.0),0.0,0.5).add(fo).add(edgeF).add(sh.mul(sp).mul(0.12)),0.0,1.4), foam=T.smoothstep(0.72,0.95,fn.mul(0.8).add(fA.mul(0.4))).mul(T.clamp(fA.mul(1.3),0.0,1.0));
+  const fA=T.clamp(T.clamp(sl.mul(6.0),0.0,alp?0.75:0.5).add(fo).add(edgeF).add(sh.mul(sp).mul(0.12)),0.0,1.4), foam=T.smoothstep(0.72,0.95,fn.mul(0.8).add(fA.mul(0.4))).mul(T.clamp(fA.mul(1.3),0.0,1.0));
   const V=T.normalize(T.cameraPosition.sub(T.positionWorld)), R=T.reflect(V.negate(),N), nv=T.clamp(T.dot(V,N),0.0,1.0), fr=T.pow(one.sub(nv),5.0).mul(0.6).add(0.03);
   const sd=T.max(T.dot(R,SUNU),0.0), spec=T.pow(sd,240.0).mul(2.4).add(T.pow(sd,36.0).mul(0.12)), dp=one.sub(ed.mul(ed)).mul(one.sub(sh.mul(0.55)));
-  const body=T.mix(T.vec3(0.22,0.21,0.14),T.vec3(0.045,0.075,0.05),dp).mul(A.x.mul(0.18).add(0.91)), sky=T.mix(T.vec3(0.50,0.60,0.70),T.vec3(0.16,0.21,0.14),T.abs(ed).mul(0.55).add(big.mul(0.15)));
-  const col=T.mix(T.mix(body,sky,fr),T.vec3(0.9,0.92,0.92),foam).add(T.vec3(spec.mul(one.sub(foam))));
-  const al=T.mix(T.mix(T.float(0.42),T.float(0.9),dp),one,T.max(foam,fr.mul(0.7))).mul(one.sub(T.smoothstep(0.93,1.0,T.abs(ed)).mul(0.5)));
+  const body=(alp?T.mix(T.vec3(0.38,0.68,0.60),T.vec3(0.035,0.25,0.27),dp):T.mix(T.vec3(0.22,0.21,0.14),T.vec3(0.045,0.075,0.05),dp)).mul(A.x.mul(0.18).add(0.91)), sky=alp?T.mix(T.vec3(0.58,0.72,0.84),T.vec3(0.20,0.40,0.40),T.abs(ed).mul(0.55).add(big.mul(0.15))):T.mix(T.vec3(0.50,0.60,0.70),T.vec3(0.16,0.21,0.14),T.abs(ed).mul(0.55).add(big.mul(0.15)));   /* alp: Gletscherwasser türkis, klarer */
+  const col=T.mix(T.mix(body,sky,fr),alp?T.vec3(0.94,0.97,0.98):T.vec3(0.9,0.92,0.92),foam).add(T.vec3(spec.mul(one.sub(foam))));
+  const al=T.mix(T.mix(T.float(alp?0.34:0.42),T.float(alp?0.84:0.9),dp),one,T.max(foam,fr.mul(0.7))).mul(one.sub(T.smoothstep(0.93,1.0,T.abs(ed)).mul(0.5)));
   const farF=T.smoothstep(110.0,210.0,T.length(T.cameraPosition.xz.sub(T.positionWorld.xz)));
   m.colorNode=T.vec4(col, T.clamp(T.mix(al.add(spec.mul(0.3)),one,farF),0.0,1.0)); m.userData.noSnow=true; return m; }
 /* Schaum hinter Steinen, Büschen und am Fuß von Rutschungen: Kielwasser (V), Bugwelle davor. uv.x quer -1..1, uv.y längs (-0.25 vor dem Hindernis .. 1 Ende), wk = Breite, Länge (m), Stärke, Strömung */
@@ -6528,19 +6575,19 @@ function zfRock(o, x, y, z, r, sq, seed, wy, yoff, moss, base){ const h=(a,b)=>d
     if (mo){ R=R*0.55+0.07; G=G*0.62+0.12; B=B*0.45+0.02; } if (wet){ R*=0.55; G*=0.58; B*=0.55; } else if (cy<wy+0.18){ R*=0.8; G*=0.8; B*=0.78; }
     for (let k=0;k<3;k++){ o.nor.push(nx,ny,nz); o.col.push(R,G,B); } const pa=[a,b,c]; for (const q of pa){ o.yd.push(q[1]+yoff); o.uv.push((Math.abs(nx)>Math.abs(nz)?q[2]:q[0])*0.45, q[1]*0.45+(Math.abs(ny)>0.7?q[0]*0.45:0)); } } }
 /* Busch als Gruppe verbeulter Kugeln (dunkles Grün, unten dunkler) */
-function zfBush(o, x, y, z, r, seed, wy, yoff, ix, iz, ax, az){ let rs=seed>>>0; const rnd=()=>{ rs=(Math.imul(rs^(rs>>>15),2246822507)+0x9e3779b9)>>>0; return rs/4294967296; }; const k=10+Math.floor(rnd()*7);
+function zfBush(o, x, y, z, r, seed, wy, yoff, ix, iz, ax, az, alp){ let rs=seed>>>0; const rnd=()=>{ rs=(Math.imul(rs^(rs>>>15),2246822507)+0x9e3779b9)>>>0; return rs/4294967296; }; const k=10+Math.floor(rnd()*7);
   for (let q=0;q<k;q++){ const al=(rnd()*2-1)*r*1.1, ov=(rnd()-0.35)*r*0.9, rr=r*(0.26+rnd()*0.3), px=x+(ax||0)*al+(ix||0)*ov, pz=z+(az||0)*al+(iz||0)*ov, py=y+rr*0.3+rnd()*r*(1.1-Math.abs(al)/r*0.5)-(ov>r*0.25?r*0.25:0), g=0.7+rnd()*0.55, yel=rnd()*0.06;
-    zfRock(o, px, py, pz, rr, 0.7+rnd()*0.35, (rnd()*1e9)|0, wy-0.3, yoff, false, [(0.20+yel)*g,0.31*g,0.11*g]); } }
+    zfRock(o, px, py, pz, rr, 0.7+rnd()*0.35, (rnd()*1e9)|0, wy-0.3, yoff, false, alp?[0.11*g,(0.22+yel)*g,0.10*g]:[(0.20+yel)*g,0.31*g,0.11*g]); } }   /* alp: Latsche/Grünerle, dunkler */
 /* Hindernisse, Wehre und Schaum einer Zelle. Ergebnis in o: rk (Steine/Erde/Büsche), wk (Schaum-Decals), ms (Sprühnebel), st (Bauwerke) */
-function zfDeco(s, i0, i1, det, o){ if (!det) return; const n=s.n, X=s.X, Z=s.Z, HO=ZF.ho, tan=i=>{ const a=Math.max(0,i-2), b=Math.min(n-1,i+2), dx=X[b]-X[a], dz=Z[b]-Z[a], l=Math.hypot(dx,dz)||1; return [dx/l,dz/l]; };
+function zfDeco(s, i0, i1, det, o){ if (!det) return; const n=s.n, X=s.X, Z=s.Z, HO=s.ho!==undefined?s.ho:ZF.ho, ALP=!!s.alp, RSC=s.rsc||1, RC=ALP?[0.80,0.78,0.73]:null, tan=i=>{ const a=Math.max(0,i-2), b=Math.min(n-1,i+2), dx=X[b]-X[a], dz=Z[b]-Z[a], l=Math.hypot(dx,dz)||1; return [dx/l,dz/l]; };
   const farOff=(x,z,wy)=>HO?Math.max(wy,terrMeshY(x,z)+0.16)-wy:0;
   const wake=(x,z,wy,tx,tz,W,L,stg,sp)=>{ if (det<1) return; const nx=-tz, nz=tx, b=o.wk.v.length/3, yo=farOff(x,z,wy)+0.035, Ls=[-0.25,0,0.35,1];
     for (const v of Ls){ const along=v*L, px=x+tx*along, pz=z+tz*along, ww=W*(0.38+0.95*Math.max(0,v))*1.05+0.15; for (const u of [-1,1]){ o.wk.v.push(px+nx*ww*u, wy+0.035, pz+nz*ww*u); o.wk.uv.push(u*(ww/(W*(0.38+0.95*Math.max(0,v))+0.001)), v); o.wk.wk.push(W,L,stg,sp); o.wk.yd.push(wy+yo); } }
     for (let k=0;k<3;k++){ const a=b+k*2; o.wk.idx.push(a,a+1,a+2, a+1,a+3,a+2); } };
   for (const f of (s.FE||[])){ const [ty,i,sd,sc,seed]=f; if (i<i0 || i>i1) continue; let rs=seed>>>0; const rnd=()=>{ rs=(Math.imul(rs^(rs>>>15),2246822507)+0x9e3779b9)>>>0; return rs/4294967296; };
     const [tx,tz]=tan(i), nx=-tz, nz=tx, hw=s.HW[i], wy=s.WY[i], bed=s.WB[i]-s.dep*(1-0.45*s.SH[i]), sp=s.FS[i];
-    if (ty==='rock'){ const big=s.riv?1:sc, cnt=Math.round((s.riv?3+rnd()*4:1+rnd()*3)*(1+s.SH[i]*0.8)); for (let q=0;q<cnt;q++){ const r=(s.riv?0.3+rnd()*0.6:0.12+rnd()*0.3*big)*(q===0 && rnd()<0.3?1.8:1), lat=(rnd()*2-1)*hw*0.85, al=(rnd()*2-1)*(s.riv?7:3), x=X[i]+nx*lat+tx*al, z=Z[i]+nz*lat+tz*al;
-        const top=rnd()<0.65?wy+r*(0.15+rnd()*0.45):wy-0.04-rnd()*0.12, cy=Math.max(bed+r*0.3, top-r*0.65), sq=0.55+rnd()*0.25; zfRock(o.rk, x, cy, z, r, sq, (rnd()*1e9)|0, wy, farOff(x,z,wy), Math.abs(lat)>hw*0.6, null);
+    if (ty==='rock'){ const big=s.riv?1:sc, cnt=Math.round((s.riv?3+rnd()*4:1+rnd()*3)*(1+s.SH[i]*0.8)); for (let q=0;q<cnt;q++){ const r=(s.riv?0.3+rnd()*0.6:0.12+rnd()*0.3*big)*(q===0 && rnd()<0.3?1.8:1)*RSC, lat=(rnd()*2-1)*hw*0.85, al=(rnd()*2-1)*(s.riv?7:3), x=X[i]+nx*lat+tx*al, z=Z[i]+nz*lat+tz*al;
+        const top=rnd()<0.65?wy+r*(0.15+rnd()*0.45):wy-0.04-rnd()*0.12, cy=Math.max(bed+r*0.3, top-r*0.65), sq=0.55+rnd()*0.25; zfRock(o.rk, x, cy, z, r, sq, (rnd()*1e9)|0, wy, farOff(x,z,wy), Math.abs(lat)>hw*0.6 && !ALP, RC);
         if (top>wy-0.08) wake(x+tx*r*0.3, z+tz*r*0.3, wy, tx, tz, r*1.3, r*(3.5+sp*4), top>wy?1.0:0.6, sp); } }
     else if (ty==='slump'){ /* abgerutschte Böschung: Erdkegel ragt 1–2 m ins Wasser, Steine am Fuß, Gras oben */ const L=(s.riv?6:3)+rnd()*(s.riv?7:3), pr=(s.riv?1.4+rnd()*1.4:0.5+rnd()*0.5), ob=hw+(s.riv?3.2:1.4), b0=o.rk.pos.length;
       const R=7, C=7, pts=[], bx=X[i]+nx*sd*(hw+1), bz=Z[i]+nz*sd*(hw+1), bl=clamp(0.7+Math.max(0,terrMeshY(bx,bz)-wy-0.12)*0.8,0.7,s.riv?6:4.5), o0=hw+bl+0.7, o1=hw-pr;
@@ -6548,16 +6595,16 @@ function zfDeco(s, i0, i1, det, o){ if (!det) return; const n=s.n, X=s.X, Z=s.Z,
           const bank=off>=hw+bl?Math.max(terrMeshY(x,z),wy+0.12):off>=hw?wy+0.03+(tt-wy-0.03)*(off-hw)/bl:wy-0.5, cone=wy+0.3-(hw-off)/Math.max(0.5,pr)*0.55, scarp=off>hw+bl-0.4 && off<hw+bl+0.4?-0.35:0;
           pts.push([x, off>=hw ? bank+(0.12+scarp+0.25*Math.sin(Math.PI*Math.min(1,(off-hw)/bl)))*w : (bank+(Math.max(cone,wy-0.45)-bank)*w), z, f]); } }
       for (let a=0;a<R;a++) for (let c=0;c<C;c++){ const A=pts[a*(C+1)+c], B=pts[(a+1)*(C+1)+c], Cc=pts[(a+1)*(C+1)+c+1], Dd=pts[a*(C+1)+c+1]; for (const [p,q,r2] of [[A,B,Cc],[A,Cc,Dd]]){ const ux=q[0]-p[0], uy=q[1]-p[1], uz=q[2]-p[2], vx=r2[0]-p[0], vy=r2[1]-p[1], vz=r2[2]-p[2]; let qx=uy*vz-uz*vy, qy=uz*vx-ux*vz, qz=ux*vy-uy*vx; const l=Math.hypot(qx,qy,qz)||1; if (qy<0){ qx=-qx; qy=-qy; qz=-qz; o.rk.pos.push(p[0],p[1],p[2],r2[0],r2[1],r2[2],q[0],q[1],q[2]); } else o.rk.pos.push(p[0],p[1],p[2],q[0],q[1],q[2],r2[0],r2[1],r2[2]);
-          const ff=(p[3]+q[3]+r2[3])/3, gr=ff<0.25 && rnd()<0.8, nn=0.85+0.3*rnd(), col=gr?[0.30*nn,0.40*nn,0.17*nn]:[0.50*nn,0.39*nn,0.27*nn]; for (const v of [p,q,r2]){ o.rk.nor.push(qx/l,qy/l,qz/l); o.rk.col.push(v[1]<wy+0.03?col[0]*0.6:col[0], v[1]<wy+0.03?col[1]*0.6:col[1], v[1]<wy+0.03?col[2]*0.6:col[2]); o.rk.yd.push(v[1]+farOff(v[0],v[2],wy)); o.rk.uv.push(v[0]*0.3,v[2]*0.3); } } }
-      const toe=hw-pr; for (let q=0;q<2+Math.floor(rnd()*3);q++){ const r=(s.riv?0.2+rnd()*0.35:0.1+rnd()*0.15), al=(rnd()-0.5)*L*0.7, x=X[i]+nx*sd*(toe+rnd()*0.6)+tx*al, z=Z[i]+nz*sd*(toe+rnd()*0.6)+tz*al; zfRock(o.rk, x, wy-r*0.2, z, r, 0.6, (rnd()*1e9)|0, wy, farOff(x,z,wy), false, [0.40,0.34,0.27]); }
+          const ff=(p[3]+q[3]+r2[3])/3, gr=ff<0.25 && rnd()<0.8, nn=0.85+0.3*rnd(), col=gr?[0.30*nn,0.40*nn,0.17*nn]:ALP?[0.64*nn,0.62*nn,0.57*nn]:[0.50*nn,0.39*nn,0.27*nn];   /* alp: graues Dolomit-Geröll */ for (const v of [p,q,r2]){ o.rk.nor.push(qx/l,qy/l,qz/l); o.rk.col.push(v[1]<wy+0.03?col[0]*0.6:col[0], v[1]<wy+0.03?col[1]*0.6:col[1], v[1]<wy+0.03?col[2]*0.6:col[2]); o.rk.yd.push(v[1]+farOff(v[0],v[2],wy)); o.rk.uv.push(v[0]*0.3,v[2]*0.3); } } }
+      const toe=hw-pr; for (let q=0;q<2+Math.floor(rnd()*3);q++){ const r=(s.riv?0.2+rnd()*0.35:0.1+rnd()*0.15), al=(rnd()-0.5)*L*0.7, x=X[i]+nx*sd*(toe+rnd()*0.6)+tx*al, z=Z[i]+nz*sd*(toe+rnd()*0.6)+tz*al; zfRock(o.rk, x, wy-r*0.2, z, r*RSC, 0.6, (rnd()*1e9)|0, wy, farOff(x,z,wy), false, ALP?[0.62,0.60,0.56]:[0.40,0.34,0.27]); }
       for (const al of [-0.25,0.1,0.4]){ const x=X[i]+nx*sd*(toe-0.1)+tx*al*L, z=Z[i]+nz*sd*(toe-0.1)+tz*al*L; wake(x, z, wy, tx, tz, s.riv?0.9:0.4, (s.riv?3:1.5)+sp*3, 0.75, sp); } }
-    else if (ty==='bush'){ /* Busch an der Uferkante, hängt ins Wasser */ const r=(s.riv?1.8+rnd()*1.2:0.9+rnd()*0.6), x=X[i]+nx*sd*(hw+r*0.35), z=Z[i]+nz*sd*(hw+r*0.35); zfBush(o.bu, x, wy+0.15, z, r, (rnd()*1e9)|0, wy, farOff(x,z,wy), -nx*sd, -nz*sd, tx, tz);
+    else if (ty==='bush'){ /* Busch an der Uferkante, hängt ins Wasser */ const r=(s.riv?1.8+rnd()*1.2:0.9+rnd()*0.6)*(ALP?0.8:1), x=X[i]+nx*sd*(hw+r*0.35), z=Z[i]+nz*sd*(hw+r*0.35); zfBush(o.bu, x, wy+0.15, z, r, (rnd()*1e9)|0, wy, farOff(x,z,wy), -nx*sd, -nz*sd, tx, tz, ALP);
       const x2=X[i]+nx*sd*(hw-r*0.45), z2=Z[i]+nz*sd*(hw-r*0.45); wake(x2, z2, wy, tx, tz, r*0.9, r*2.5+sp*2.5, 0.55, sp); } }
   /* Wehre: Krone aus Beton/Bruchstein quer über den Lauf, Sohlrampe als Steinschüttung, Wasserfall über Felsstufe; Sprühnebel am Fuß */
   for (const [iw,h,k,L] of (s.WR||[])){ if (iw<i0 || iw>i1) continue; const [tx,tz]=tan(iw), nx=-tz, nz=tx, hw=s.HW[iw]+0.4, cy=s.WY[iw], dn=s.WY[Math.min(n-1,iw+1)], x=X[iw], z=Z[iw], yo=farOff(x,z,cy);
     let rs=(iw*7919+s.di*31)>>>0; const rnd=()=>{ rs=(Math.imul(rs^(rs>>>15),2246822507)+0x9e3779b9)>>>0; return rs/4294967296; };
     if (k==='r' || k==='f'){ const len=k==='r'?L:5, m=Math.round(hw*2*(k==='r'?1.1:0.9)*len/3); for (let q=0;q<m;q++){ const lat=(rnd()*2-1)*hw*0.95, al=rnd()*len-2, px=x+nx*lat+tx*al, pz=z+nz*lat+tz*al, ii=Math.min(n-1,iw+Math.max(0,Math.round(al/4))), wl=s.WY[ii], r=(s.riv?0.35+rnd()*0.4:0.2+rnd()*0.3)*(k==='f'?1.6:1);
-        zfRock(o.rk, px, wl-r*0.35+rnd()*r*0.4, pz, r, 0.6, (rnd()*1e9)|0, wl, yo, false, k==='f'?[0.40,0.38,0.35]:null); } }
+        zfRock(o.rk, px, wl-r*0.35+rnd()*r*0.4, pz, r*(ALP?1.25:1), 0.6, (rnd()*1e9)|0, wl, yo, false, ALP?[0.64,0.62,0.58]:k==='f'?[0.40,0.38,0.35]:null); } }
     else { /* Krone und Wange */ const top=cy+0.06, bot=Math.min(s.WB[iw],dn)-s.dep-0.3, th=0.7, C1=[0.58,0.57,0.53], C2=[0.48,0.47,0.44], Q=(a,b,c,d,cl)=>{ for (const tr of [[a,b,c],[a,c,d]]){ const [p,q,r2]=tr, ux=q[0]-p[0], uy=q[1]-p[1], uz=q[2]-p[2], vx=r2[0]-p[0], vy=r2[1]-p[1], vz=r2[2]-p[2]; let qx=uy*vz-uz*vy, qy=uz*vx-ux*vz, qz=ux*vy-uy*vx; const l=Math.hypot(qx,qy,qz)||1; o.st.pos.push(...p,...q,...r2); for (let j=0;j<3;j++){ o.st.nor.push(qx/l,qy/l,qz/l); o.st.col.push(...cl); } } };
       const P=(lat,al,y)=>[x+nx*lat+tx*al, y, z+nz*lat+tz*al];
       Q(P(-hw,-th/2,top),P(hw,-th/2,top),P(hw,th/2,top),P(-hw,th/2,top),C1); Q(P(-hw,th/2,top),P(hw,th/2,top),P(hw,th/2+0.25,bot),P(-hw,th/2+0.25,bot),C2); Q(P(hw,-th/2,top),P(-hw,-th/2,top),P(-hw,-th/2,bot),P(hw,-th/2,bot),C2);
@@ -6567,10 +6614,10 @@ function zfDeco(s, i0, i1, det, o){ if (!det) return; const n=s.n, X=s.X, Z=s.Z,
     if (det>=2 && k!=='r'){ const m=Math.max(2,Math.round(hw*2/3)), hh=Math.min(3.5,0.8+h*1.2); for (let q=0;q<m;q++){ const lat=(q+0.5)/m*2*hw-hw, px=X[ii]+nx*lat+tx*0.8, pz=Z[ii]+nz*lat+tz*0.8, py=s.WY[ii], sz=2.2+rnd()*1.4, st2=0.55+rnd()*0.45, b=o.ms.v.length/3;
         for (const [ax,az] of [[nx,nz],[tx,tz]]){ const b2=o.ms.v.length/3; o.ms.v.push(px-ax*sz/2,py,pz-az*sz/2, px+ax*sz/2,py,pz+az*sz/2, px+ax*sz/2,py+hh,pz+az*sz/2, px-ax*sz/2,py+hh,pz-az*sz/2); o.ms.uv.push(0,0,1,0,1,1,0,1); for (let j=0;j<4;j++){ o.ms.ms.push(st2); o.ms.yd.push((j<2?py:py+hh)+yo); } o.ms.idx.push(b2,b2+1,b2+2,b2,b2+2,b2+3); } } } } }
 /* Materialien der Hindernisse (Steine mit Felsfoto, Büsche mit Laubfoto), Schaum, Sprühnebel */
-function zfDecoMats(HO, det, bm){ const r={km:null, mm:null, rm:null, bum:null}; if (window.OLD_ZF84) return r;
+function zfDecoMats(HO, det, bm, alp){ const r={km:null, mm:null, rm:null, bum:null}; if (window.OLD_ZF84) return r;
   if (det && window.GPU_MODE){ try{ r.km=zfWakeMat(HO); }catch(e){ console.warn('flussschaum',e); } if (det>=2) try{ r.mm=zfMistMat(HO); }catch(e){ console.warn('gischt',e); } }
   const pn=HO&&bm&&bm.userData.posNode;
-  try{ const ft=photoTex('fels',512); if (ft){ ft.wrapS=ft.wrapT=THREE.RepeatWrapping; } r.rm=new THREE.MeshLambertMaterial({vertexColors:true, map:ft||null}); if (ft) r.rm.color.setRGB(1.35,1.35,1.35); r.rm.userData.noSnow=true; if (pn) r.rm.userData.posNode=pn; }catch(e){ console.warn('flussstein',e); }
+  try{ const ft=(alp&&photoTex('dolomit',512))||photoTex('fels',512); if (ft){ ft.wrapS=ft.wrapT=THREE.RepeatWrapping; } r.rm=new THREE.MeshLambertMaterial({vertexColors:true, map:ft||null}); if (ft) r.rm.color.setRGB(1.35,1.35,1.35); r.rm.userData.noSnow=true; if (pn) r.rm.userData.posNode=pn; }catch(e){ console.warn('flussstein',e); }
   try{ const lt=photoTex('laub_buche',512)||photoTex('laub_eiche',512); if (lt){ lt.wrapS=lt.wrapT=THREE.RepeatWrapping; } r.bum=new THREE.MeshLambertMaterial({vertexColors:true, map:lt||null}); if (lt) r.bum.color.setRGB(1.9,1.9,1.9); if (pn) r.bum.userData.posNode=pn; }catch(e){ console.warn('flussbusch',e); }
   return r; }
 function zfDecoMeshes(dc, MT, out){ const mk=(o,mat,nm)=>{ if (!o.pos.length || !mat) return; const g=new THREE.BufferGeometry(), f=(a,k)=>new THREE.Float32BufferAttribute(a,k); g.setAttribute('position',f(o.pos,3)); g.setAttribute('normal',f(o.nor,3)); g.setAttribute('color',f(o.col,3)); g.setAttribute('yd',f(o.yd,1)); g.setAttribute('uv',f(o.uv,2)); g.computeBoundingSphere(); if (g.boundingSphere) g.boundingSphere.radius+=6; const me=new THREE.Mesh(g,mat); me.castShadow=!LITE; me.receiveShadow=true; me.name=nm; me.userData.deco=1; out.push(me); };
@@ -7082,6 +7129,7 @@ function buildWorld(def){ try{ BLITZ.on=false; AMP.n=0; AMP.lamps=null; AMP.keys
     GTX.on=false; if (!def.graph) gtxBuild(def, waterY, m, worldGroup);   /* 0.37.0 Versuch Sonneninsel: Gelände auf dem Grafikchip (VERS.gter) */
     if (def.id==='dolo') try{ buildDoloPano(worldGroup); }catch(e){ console.warn('panorama',e); }
     if (def.id==='dolo' && !window.NO_SHRINES) try{ buildDoloShrines(worldGroup); }catch(e){ console.warn('wegkreuze',e); }
+    DL88.ch=[]; DL88.m=[];   /* 0.88.0: Bach-Deko der vorigen Welt vergessen */
     if (def.id==='dolo' && !window.NO_DLWATER) try{ buildDoloWater(worldGroup); }catch(e){ console.warn('bergbach',e); } if (def.id==='dolo') try{ buildDoloBlocks(worldGroup); }catch(e){ console.warn('blockfeld',e); }
     if (ZF.on) try{ zfBuild(worldGroup, posAt(0)); }catch(e){ console.warn('flüsse bauen',e); }
     if (UF.on) try{ ufBuild(worldGroup); }catch(e){ console.warn('unterführung bauen',e); }
@@ -14139,7 +14187,7 @@ function worldStats(def){
 }
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.92.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.93.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();
@@ -15109,7 +15157,7 @@ function frame(now, wd){
   { if (!window._blob){ const c=document.createElement('canvas'); c.width=64; c.height=128; const g=c.getContext('2d'); g.setTransform(1,0,0,2,0,0); const gr=g.createRadialGradient(32,32,1,32,32,31); gr.addColorStop(0,'rgba(0,0,0,0.5)'); gr.addColorStop(0.5,'rgba(0,0,0,0.22)'); gr.addColorStop(1,'rgba(0,0,0,0)'); g.fillStyle=gr; g.fillRect(0,0,64,64);   /* elliptisch, Ränder ganz weich */
       const m=new THREE.Mesh(new THREE.PlaneGeometry(0.9,2.3).rotateX(-Math.PI/2), new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c), transparent:true, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-4, polygonOffsetUnits:-4})); m.renderOrder=2; m.userData.noStd=true; scene.add(m); window._blob=m; }
     const b=window._blob, hb=headingAt(S.dist); b.position.set(me.g.position.x, me.g.position.y+0.03, me.g.position.z); b.rotation.y=hb; b.visible=!!S.running || true; }
-  { if (window.GPU_MODE && scene.fog) WSKY.hor.value.copy(scene.fog.color); WIND.t.value+=dt; if (DLWT.t){ DLWT.t.value+=dt; GURtouch(); } const hw=headingAt(S.dist)+((S.dir||1)<0?Math.PI:0); WIND.rp.value.copy(me.g.position); updateGrassField(me.g.position); WIND.rv.value.set(Math.sin(hw),Math.cos(hw)); WIND.rs.value+=((active?Math.min(1,S.speed/9):0)-WIND.rs.value)*Math.min(1,dt*2); }
+  { if (window.GPU_MODE && scene.fog) WSKY.hor.value.copy(scene.fog.color); WIND.t.value+=dt; if (DLWT.t){ DLWT.t.value+=dt; GURtouch(); } if (DL88.m.length) dl88Step(); const hw=headingAt(S.dist)+((S.dir||1)<0?Math.PI:0); WIND.rp.value.copy(me.g.position); updateGrassField(me.g.position); WIND.rv.value.set(Math.sin(hw),Math.cos(hw)); WIND.rs.value+=((active?Math.min(1,S.speed/9):0)-WIND.rs.value)*Math.min(1,dt*2); }
   AMB.update(dt, S.running, builtWorld||selWorld);   /* Umgebung bleibt hörbar, Fahrgeräusche hängen am Tempo */
   try{ if (!LITE || (LEAVES.im && LEAVES.im.count)) LEAVES.update(dt, active && !LITE); }catch(e){ if(!LEAVES.err){ LEAVES.err=1; console.warn('Blätter',e); } }
   if (!window.NO_COASTPEDAL) try{ const dr=S.dir||1, h0=headingAt(S.dist), h1=headingAt(S.dist+dr*Math.max(14,(S.speed||0)*1.8)); me.turnAhead=Math.atan2(Math.sin(h1-h0),Math.cos(h1-h0)); }catch(e){ me.turnAhead=0; }
