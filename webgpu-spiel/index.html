@@ -359,6 +359,7 @@ body:not(.oldMenu) #tDev .grid{grid-template-columns:repeat(3,1fr)}
         <div class="admOnly"><label>Sträucher (alle Welten) (gilt beim nächsten Weltstart)</label><select id="ezbSel"><option value="neu" selected>neu (EZ-Tree-Verfahren, Versuch)</option><option value="alt">alt (wie bis 0.99)</option></select></div>
         <div class="admOnly"><label>See Sonneninsel (gilt beim nächsten Start dort)</label><select id="seeSel"><option value="neu" selected>neu (Gerstner-Wellen nach Wind, Versuch)</option><option value="alt">alt (flaches Wasser wie das Meer)</option></select></div>
         <div class="admOnly"><label>Felsen Sonneninsel (gilt beim nächsten Weltstart)</label><select id="flsSel"><option value="neu" selected>neu (prozedural mit Moos, Versuch)</option><option value="alt">alt (wie bis 0.103)</option></select></div>
+        <div class="admOnly"><label>Holzzäune Sonneninsel (gilt beim nächsten Weltstart)</label><select id="hzSel"><option value="neu" selected>neu (Holzstruktur, Pfähle mit Spitze, Versuch)</option><option value="alt">alt (wie bis 0.107)</option></select></div>
         <div class="admOnly"><label>Bodentexturen</label><select id="texSet"><option value="neu" selected>Poly Haven (Standard)</option><option value="alt">bisherige</option></select></div>
         <div class="admOnly"><label>Leuchten heller Stellen (Bloom)</label><select id="bloom"><option value="1" selected>an</option><option value="0">aus</option></select></div>
         <div class="admOnly"><label>Auflösung automatisch anpassen</label><select id="dres"><option value="1" selected>an (senkt bei Ruckeln die Auflösung leicht)</option><option value="0">aus</option></select></div>
@@ -11543,6 +11544,7 @@ function gtxFein(H, n, fU){ const T=TSL, {vec2,vec3,float,normalize,positionWorl
   const kA=window.OLD_GRASSPAT?0.55:window.OLD_GRASS951?0.4:0.28, sx=b1.sub(0.5).mul(kA).add(b3.sub(0.5).mul(0.32)).mul(fd), sz=b2.sub(0.5).mul(kA).add(b4.sub(0.5).mul(0.32)).mul(fd);   /* 0.95.0: 0,6-m-Wellen etwas flacher (große Licht-Flecken wirkten als Muster) */
   return {n:normalize(vec3(n.x.add(sx), n.y, n.z.add(sz))), shade:b1.mul(0.6).add(b3.mul(0.4)).sub(0.5).mul(window.OLD_GRASS951?0.16:0.1).mul(fd).add(1.0)}; }
 try{ const e=document.getElementById('lackSel'); if (e){ try{ e.value=localStorage.getItem('hicoreRide.lack')||'neu'; }catch(_){} e.addEventListener('change',()=>{ try{ localStorage.setItem('hicoreRide.lack',e.value); }catch(_){} }); } }catch(e){}   /* 0.103.0 */
+try{ const e=document.getElementById('hzSel'); if (e){ try{ e.value=localStorage.getItem('hicoreRide.hz')||'neu'; }catch(_){} e.addEventListener('change',()=>{ try{ localStorage.setItem('hicoreRide.hz',e.value); }catch(_){} }); } }catch(e){}   /* 0.108.0 */
 try{ const e=document.getElementById('flsSel'); if (e){ try{ e.value=localStorage.getItem('hicoreRide.rk')||'neu'; }catch(_){} e.addEventListener('change',()=>{ try{ localStorage.setItem('hicoreRide.rk',e.value); }catch(_){} }); } }catch(e){}   /* 0.104.0 */
 try{ const e=document.getElementById('ezbSel'); if (e){ try{ e.value=localStorage.getItem('hicoreRide.ezb')||'neu'; }catch(_){} e.addEventListener('change',()=>{ try{ localStorage.setItem('hicoreRide.ezb',e.value); }catch(_){} }); } }catch(e){}   /* 0.97.0 */
 try{ const e=document.getElementById('halmeSel'); if (e){ try{ e.value=localStorage.getItem('hicoreRide.halme')||'an'; }catch(_){} e.addEventListener('change',()=>{ try{ localStorage.setItem('hicoreRide.halme',e.value); }catch(_){} }); } }catch(e){}   /* 0.100.0 */
@@ -13981,7 +13983,80 @@ function flsPlace(group, mats, def){ const t0=performance.now(); FLS.on=false; F
 function flsUpdate(force){ if (!FLS.on) return; if (!force && (++FLS.k%20)) return; const c=window._camFix?{x:window._camFix[0],z:window._camFix[2]}:camera.position, n2=FLS.near*FLS.near; let nn=0;
   FLS.v.forEach(g=>{ let a=0, b=0; g.L.forEach(q=>{ const dx=q.x-c.x, dz=q.z-c.z; if (dx*dx+dz*dz<n2){ g.imN.setMatrixAt(a++,q.M); } else g.imF.setMatrixAt(b++,q.M); });
     if (a!==g.imN.count || a){ g.imN.count=a; g.imN.instanceMatrix.needsUpdate=true; } if (b!==g.imF.count || b){ g.imF.count=b; g.imF.instanceMatrix.needsUpdate=true; } nn+=a; }); FLS.st.nah=nn; }
-function addProps(def){ window.HOUSE_PTS=[]; FLS.on=false; FLS.v=[];
+/* 0.108.0 Holzzaun Sonneninsel (Heiko 07.12. 22:58, Bildschirmfoto: „Können solche Zäune eine realistischere Holzstruktur haben?“): statt des Modells zaun.glb
+   (6 glatte, einfarbig braune Quader je Feld) baut hzPlace die Weidezäune beim Weltstart selbst: angespitzte Rundpfähle (leicht schief, unrund, unten dunkel und grünlich),
+   gesägte Latten mit gerundeten Kanten, Waldkante, leichtem Durchhang und Stoß am Pfahl, je Teil und je Feld eigene Tönung. Holzbild (Fasern, Äste, Risse, vergraute Stellen)
+   und Normalenkarte werden einmal auf eine Leinwand 256×512 gerechnet (keine Datei, ca. 1,4 MB Grafikspeicher). Die Felder folgen jetzt dem Gelände (Pfähle senkrecht,
+   Latten schräg) und schließen in Kurven ohne Lücke an. Nah (unter HZ.near m) feines Netz, fern ein grobes mit gleicher Form. Nur Sonneninsel (Heikos Regel 07.12.),
+   Schalter Admin: Einstellungen › Grafik › „Holzzäune Sonneninsel“ (hicoreRide.hz), alt window.OLD_HZ. Test tests/tzaun.js. */
+const HZ={on:false, v:[], near:38, k:0, st:{}, tex:null, mat:null};
+function hzOn(def){ if (window.OLD_HZ || !def || def.id!=='insel') return false; let v='neu'; try{ v=localStorage.getItem('hicoreRide.hz')||'neu'; }catch(e){} return v!=='alt'; }
+function hzTex(){ if (HZ.tex) return HZ.tex; const W=256, H=512, R=flsRnd(4711), tab=n=>{ const a=new Float32Array(n); for (let i=0;i<n;i++) a[i]=R(); return a; };
+  const n1=(t,a)=>{ const n=a.length; t=((t%n)+n)%n; const i=Math.floor(t), f=t-i, s=f*f*(3-2*f); return a[i]+(a[(i+1)%n]-a[i])*s; };   /* periodisches Rauschen: Bild kachelt in beide Richtungen */
+  const A=tab(48), B=tab(96), C=tab(8), D=tab(16), E=tab(32), F=tab(6);
+  const K=[[0.22,0.13,0.050],[0.71,0.47,0.034],[0.40,0.80,0.042],[0.90,0.92,0.024]];   /* Äste: u, v, Radius (in u) */
+  const hgt=new Float32Array(W*H), c=document.createElement('canvas'); c.width=W; c.height=H; const g=c.getContext('2d'), im=g.createImageData(W,H), d=im.data;
+  for (let y=0;y<H;y++) for (let x=0;x<W;x++){ const u=x/W, v=y/H; let s=u+0.016*(n1(v*8,C)-0.5)+0.005*(n1(v*32+u*5,E)-0.5), kn=0, kr=0;
+    for (const k of K){ let dx=u-k[0]; dx-=Math.round(dx); let dy=(v-k[1]); dy-=Math.round(dy); dy*=2; const q=(dx*dx+dy*dy*0.30)/(k[2]*k[2]); s+=dx*Math.exp(-q*0.22)*0.75; const e=Math.exp(-q*1.6); if (e>kn){ kn=e; kr=Math.sqrt(q); } }
+    const r1=n1(s*48,A), r2=n1(s*96+0.37,B), lang=n1(v*16+s*30,D), fleck=n1(v*6+n1(u*8,C)*2.2,F), fein=n1(s*96*3+v*4,B);
+    let gr=0.50*r1+0.32*r2+0.18*fein; gr=gr*0.78+0.22*lang; const rille=Math.max(0,0.36-gr)*2.2;   /* dunkle Fasern = Rillen */
+    let cr=90+gr*74, cg=67+gr*68, cb=45+gr*62; const w=Math.min(1,Math.max(0,(fleck-0.35)*1.7))*0.5; cr+=(140-cr)*w; cg+=(136-cg)*w; cb+=(128-cb)*w;   /* vergraute Stellen */
+    let dk=1-0.5*rille; if (kn>0.02){ const ring=0.5+0.5*Math.cos(kr*9.0); dk*=1-kn*(0.50+0.22*ring); cr+=kn*14; cb-=kn*8; }
+    const i=(y*W+x)*4; d[i]=Math.max(0,Math.min(255,cr*dk)); d[i+1]=Math.max(0,Math.min(255,cg*dk)); d[i+2]=Math.max(0,Math.min(255,cb*dk)); d[i+3]=255; hgt[y*W+x]=gr*0.9-rille*0.8-kn*0.5; }
+  g.putImageData(im,0,0);
+  /* Trockenrisse entlang der Faser (auch in die Höhe eingetragen) */
+  for (let n=0;n<16;n++){ let x=R()*W, y=R()*H; const len=30+R()*150, a=0.35+R()*0.4; for (let t=0;t<len;t++){ x+=(R()-0.5)*0.7; const xi=((Math.round(x)%W)+W)%W, yi=((Math.round(y+t)%H)+H)%H, f=Math.sin(Math.PI*t/len), al=a*f;
+      g.fillStyle='rgba(26,19,14,'+al.toFixed(3)+')'; g.fillRect(xi,yi,1,1); hgt[yi*W+xi]-=1.4*f; } }
+  const mk=cv=>{ const t=new THREE.CanvasTexture(cv); t.wrapS=t.wrapT=THREE.RepeatWrapping; try{ t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy()); }catch(e){} return t; };
+  const c2=document.createElement('canvas'); c2.width=W; c2.height=H; const g2=c2.getContext('2d'), im2=g2.createImageData(W,H), e=im2.data, hh=(x,y)=>hgt[((y+H)%H)*W+((x+W)%W)];
+  for (let y=0;y<H;y++) for (let x=0;x<W;x++){ const dx=(hh(x+1,y)-hh(x-1,y))*1.6, dy=(hh(x,y+1)-hh(x,y-1))*1.6, l=1/Math.hypot(dx,dy,1), i=(y*W+x)*4; e[i]=(-dx*l*0.5+0.5)*255; e[i+1]=(dy*l*0.5+0.5)*255; e[i+2]=l*255; e[i+3]=255; }
+  g2.putImageData(im2,0,0); const nt=mk(c2); try{ nt.colorSpace=THREE.NoColorSpace; }catch(e){}
+  return HZ.tex={map:mk(c), nrm:nt}; }
+function hzMat(){ if (HZ.mat) return HZ.mat; const t=hzTex(); const m=new THREE.MeshStandardMaterial({color:0xffffff, map:t.map, normalMap:window.NO_HZNRM?null:t.nrm, normalScale:new THREE.Vector2(0.9,0.9), roughness:0.92, metalness:0, vertexColors:true}); m.userData={noStd:true}; m.name='holzzaun'; return HZ.mat=m; }
+/* Netzbau: Rohr aus Querschnitten. st = [{p:[x,y,z], e1, e2, sec:[[a,b],…], v}], Farbe je Punkt über colf(x,y,z,j,i). u läuft um den Querschnitt (0,5 m je Bildbreite), v längs (1 m je Bildhöhe). */
+function hzTube(G, st, colf, uo, capA, capB){ const n=st[0].sec.length, b0=G.p.length/3;
+  st.forEach((s,i)=>{ let per=0; for (let j=0;j<=n;j++){ const q=s.sec[j%n]; if (j>0){ const o=s.sec[j-1]; per+=Math.hypot(q[0]-o[0],q[1]-o[1]); }
+      const x=s.p[0]+s.e1[0]*q[0]+s.e2[0]*q[1], y=s.p[1]+s.e1[1]*q[0]+s.e2[1]*q[1], z=s.p[2]+s.e1[2]*q[0]+s.e2[2]*q[1]; G.p.push(x,y,z); G.uv.push(uo[0]+per/0.5, uo[1]+s.v); const cl=colf(x,y,z,j%n,i); G.c.push(cl[0],cl[1],cl[2]); } });
+  for (let i=0;i<st.length-1;i++) for (let j=0;j<n;j++){ const a=b0+i*(n+1)+j, b=a+1, c=a+(n+1), dd=c+1; G.i.push(a,c,b, b,c,dd); }
+  const cap=(i,flip)=>{ const s=st[i], c0=G.p.length/3; let cx=0, cy=0, cz=0; const P=[]; for (let j=0;j<n;j++){ const q=s.sec[j]; const x=s.p[0]+s.e1[0]*q[0]+s.e2[0]*q[1], y=s.p[1]+s.e1[1]*q[0]+s.e2[1]*q[1], z=s.p[2]+s.e1[2]*q[0]+s.e2[2]*q[1]; P.push([x,y,z,q]); cx+=x/n; cy+=y/n; cz+=z/n; }
+    const cl=colf(cx,cy,cz,-1,i); G.p.push(cx,cy,cz); G.uv.push(uo[0]+0.5,uo[1]+0.5); G.c.push(cl[0]*0.62,cl[1]*0.60,cl[2]*0.58);
+    P.forEach(q=>{ G.p.push(q[0],q[1],q[2]); G.uv.push(uo[0]+0.5+q[3][0]*2,uo[1]+0.5+q[3][1]*2); G.c.push(cl[0]*0.62,cl[1]*0.60,cl[2]*0.58); });   /* Hirnholz dunkler */
+    for (let j=0;j<n;j++){ const a=c0+1+j, b=c0+1+(j+1)%n; if (flip) G.i.push(c0,a,b); else G.i.push(c0,b,a); } };
+  if (capA) cap(0,false); if (capB) cap(st.length-1,true); }
+function hzGeo(G){ const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(G.p,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(G.uv,2)); g.setAttribute('color',new THREE.Float32BufferAttribute(G.c,3)); g.setIndex(G.i); g.computeVertexNormals(); return g; }
+/* Pfahl am Ort x0 (lokal), fein oder grob; gleiche Zufallsfolge für beide Stufen, damit die Form beim Wechsel nicht springt */
+function hzPost(G, x0, seed, fine){ const R=flsRnd(seed), H=1.24+R()*0.14, r0=0.066+R()*0.014, lx=(R()-0.5)*0.05, lz=(R()-0.5)*0.05, ph=R()*6.28, ov=0.05+R()*0.07, b=0.80+R()*0.30, wm=R(), uo=[R(),R()], n=fine?8:4;
+  const base=[b*(1+0.07*wm), b, b*(1-0.10*wm)], ys=fine?[-0.35,0.03,0.42,0.82,H,H+0.075,H+0.115]:[-0.35,H,H+0.11], rs=fine?[1.04,1.0,0.97,0.95,0.93,0.52,0.10]:[1.02,0.93,0.12];
+  const st=ys.map((y,i)=>{ const r=r0*rs[i], sec=[]; for (let j=0;j<n;j++){ const a=ph+j/n*6.2832, rr=r*(1+ov*Math.cos(2*a+1.3)+(fine?0.05*Math.sin(3*a+i*1.7+ph):0))*(fine?1:1.12); sec.push([Math.cos(a)*rr, -Math.sin(a)*rr]); }
+    return {p:[x0+lx*Math.max(0,y), y, lz*Math.max(0,y)], e1:[1,0,0], e2:[0,0,1], sec, v:y}; });
+  hzTube(G, st, (x,y)=>{ const gd=Math.max(0,Math.min(1,(0.34-y)/0.34)), tp=Math.max(0,Math.min(1,(y-H+0.02)/0.1)), k=(1-0.42*gd)*(1+0.16*tp); return [base[0]*k*(1-0.05*gd), base[1]*k*(1+0.07*gd), base[2]*k*(1-0.03*gd)+0.03*tp]; }, uo, false, false); }
+/* Latte von −1,525 bis +1,525 (Stoß am Pfahl), auf der Straßenseite (+z) am Pfahl anliegend */
+function hzRail(G, y0, seed, fine){ const R=flsRnd(seed), ns=fine?7:2, hh=0.066+R()*0.016, th=0.017+R()*0.004, ch=0.010, tilt=(R()-0.5)*0.016, sag=0.006+R()*0.016, z0=0.078+th, b=0.80+R()*0.32, wm=R(), uo=[R(),R()], tw=(R()-0.5)*0.09;
+  const base=[b*(1+0.07*wm), b, b*(1-0.10*wm)], st=[]; for (let i=0;i<ns;i++){ const t=i/(ns-1), x=-1.519+t*3.038, bell=1-(2*t-1)*(2*t-1), wob=fine&&i>0&&i<ns-1?(R()-0.5)*0.010:0, hT=hh+(fine?(R()-0.5)*0.018:0), hB=hh+(fine?(R()-0.5)*0.008:0), a=tw*(t-0.5), ca=Math.cos(a), sa=Math.sin(a);
+    const sec=fine?[[hT-ch,th],[hT,th-ch],[hT,-(th-ch)],[hT-ch,-th],[-(hB-ch),-th],[-hB,-(th-ch)],[-hB,th-ch],[-(hB-ch),th]]:[[hT,th],[hT,-th],[-hB,-th],[-hB,th]];
+    st.push({p:[x, y0+tilt*(x/1.5)-sag*bell+wob, z0+0.006*bell*(fine?1:0)], e1:[0,ca,sa], e2:[0,-sa,ca], sec, v:x}); }
+  const top=fine?[0,1,2,3]:[0,1];
+  hzTube(G, st, (x,y,z,j)=>{ const k=j<0?1:(top.includes(j)?1.13:0.90); return [base[0]*k, base[1]*k, base[2]*k+(k>1?0.02:0)]; }, uo, true, true); }
+function hzSeg(seed, fine, postOnly){ const G={p:[],uv:[],c:[],i:[]}; hzPost(G, postOnly?0:-1.525, seed*31+7, fine); if (!postOnly){ hzRail(G, 0.93+((seed*13)%7)*0.006, seed*17+3, fine); hzRail(G, 0.44+((seed*5)%7)*0.007, seed*23+11, fine); } return hzGeo(G); }
+/* segs: [{d, side, run}] – Feldmitte d entlang der Runde, Seite, Nummer des Zaunstücks */
+function hzPlace(group, segs, def){ const t0=performance.now(); HZ.v=[]; HZ.on=false; HZ.st={felder:segs.length, endpfaehle:0, triNah:0, triFern:0, nah:0, ms:0}; if (!segs.length) return;
+  const NV=3, mat=hzMat(), tri=g=>g.index.count/3, R=flsRnd(90210);
+  const pt=(dd,side)=>{ const p=posAt(dd), hd=headingAt(dd); return [p.x+Math.cos(hd)*7.5*side, profileH(dd,side,7.5), p.z-Math.sin(hd)*7.5*side, p.x, p.z]; };
+  const mkM=(A,B)=>{ const X=[(B[0]-A[0])/3.05,(B[1]-A[1])/3.05,(B[2]-A[2])/3.05], l=Math.hypot(X[0],X[2])||1, Z=[-X[2]/l,0,X[0]/l]; return new THREE.Matrix4().set(X[0],0,Z[0],(A[0]+B[0])/2, X[1],1,Z[1],(A[1]+B[1])/2, X[2],0,Z[2],(A[2]+B[2])/2, 0,0,0,1); };
+  for (let i=0;i<=NV;i++) HZ.v.push({near:hzSeg(101+i*7, true, i===NV), far:hzSeg(101+i*7, false, i===NV), L:[]});
+  const key=(s,dd)=>s.run+':'+Math.round(dd*100), starts=new Set(), ends=[];
+  segs.forEach((s,n)=>{ let A=pt(s.d-1.525,s.side), B=pt(s.d+1.525,s.side), da=s.d-1.525, db=s.d+1.525; const zx=-(B[2]-A[2]), zz=B[0]-A[0], mx=(A[0]+B[0])/2, mz=(A[2]+B[2])/2, rx=(A[3]+B[3])/2-mx, rz=(A[4]+B[4])/2-mz;
+    if (zx*rx+zz*rz<0){ const T=A; A=B; B=T; const td=da; da=db; db=td; }   /* Latten zeigen zur Straße, Netz bleibt rechtshändig */
+    const tn=0.86+R()*0.24; HZ.v[Math.floor(R()*NV)%NV].L.push({x:mx, z:mz, M:mkM(A,B), C:new THREE.Color(tn*(1+(R()-0.5)*0.05),tn,tn*(1+(R()-0.5)*0.06))}); starts.add(key(s,da)); ends.push([key(s,db),A,B]); });
+  ends.forEach(([k,A,B])=>{ if (starts.has(k)) return; starts.add(k); const dx=(B[0]-A[0])/3.05, dz=(B[2]-A[2])/3.05, l=Math.hypot(dx,dz)||1, tn=0.88+R()*0.2;
+    HZ.v[NV].L.push({x:B[0], z:B[2], M:new THREE.Matrix4().set(dx/l,0,-dz/l,B[0], 0,1,0,B[1], dz/l,0,dx/l,B[2], 0,0,0,1), C:new THREE.Color(tn,tn,tn)}); HZ.st.endpfaehle++; });
+  HZ.v.forEach(g=>{ if (!g.L.length) return; const mk=geo=>{ const im=mkIM(geo, mat, g.L.length); im.count=0; im.castShadow=true; im.receiveShadow=true; im.name='holzzaun'; g.L.forEach((q,j)=>im.setColorAt(j,q.C)); group.add(im); return im; };
+    g.imN=mk(g.near); g.imF=mk(g.far); HZ.st.triNah=Math.max(HZ.st.triNah,tri(g.near)); HZ.st.triFern=Math.max(HZ.st.triFern,tri(g.far)); });
+  HZ.on=true; HZ.k=7; hzUpdate(true); HZ.st.ms=Math.round(performance.now()-t0); }
+function hzUpdate(force){ if (!HZ.on) return; if (!force && (++HZ.k%20)) return; const c=window._camFix?{x:window._camFix[0],z:window._camFix[2]}:camera.position, n2=HZ.near*HZ.near; let nn=0;
+  HZ.v.forEach(g=>{ if (!g.imN) return; let a=0, b=0; g.L.forEach(q=>{ const dx=q.x-c.x, dz=q.z-c.z; if (dx*dx+dz*dz<n2){ g.imN.setMatrixAt(a,q.M); g.imN.setColorAt(a++,q.C); } else { g.imF.setMatrixAt(b,q.M); g.imF.setColorAt(b++,q.C); } });
+    if (a!==g.imN.count || a){ g.imN.count=a; g.imN.instanceMatrix.needsUpdate=true; if (g.imN.instanceColor) g.imN.instanceColor.needsUpdate=true; } if (b!==g.imF.count || b){ g.imF.count=b; g.imF.instanceMatrix.needsUpdate=true; if (g.imF.instanceColor) g.imF.instanceColor.needsUpdate=true; } nn+=a; }); HZ.st.nah=nn; }
+function addProps(def){ window.HOUSE_PTS=[]; FLS.on=false; FLS.v=[]; HZ.on=false; HZ.v=[];
   critters=[];
   let plan=PROP_PLAN[def.id]; if (!plan || !Object.keys(PROP_LIB).length) return;
   if (def.id==='zittau' && window.ZGOBJ && !window.NO_ZGOBJ && !window.OLD_ZGPROPS) plan={...plan, extra:[], fence:0};   /* 0.27.0: keine zufälligen Bänke, Schilder, Steine, Heuballen, Blumenbüsche und Zäune mehr, echte Objekte aus OSM (zoInit) */
@@ -13998,10 +14073,11 @@ function addProps(def){ window.HOUSE_PTS=[]; FLS.on=false; FLS.v=[];
   if (!(def.id==='zittau' && !window.OLD_ZGDEKO)) { const mats=[]; let last=-1e9; for (let d=0; d<L; d+=40){ if (gradeAt(d+60)>0.04 && d-last>600){ const m=roadside(d,1,5.2,1,true); if(m){ mats.push(m); last=d; } } } placeInstanced(g,'schild_steigung',mats); }
   // Zäune entlang der Straße; Weidetiere stehen bevorzugt dahinter
   const pastures=[];
-  { const mats=[], nF=cnt(plan.fence); for (let k=0;k<nF;k++){ const start=rand()*L, side=rand()<0.5?1:-1, len=60+rand()*120;
+  { const mats=[], hzS=hzOn(def)?[]:null, nF=cnt(plan.fence); for (let k=0;k<nF;k++){ const start=rand()*L, side=rand()<0.5?1:-1, len=60+rand()*120;
       pastures.push({d:start+len/2, side});
       for (let s=0; s<len; s+=3.05){ const d=start+s, p=posAt(d), hd=headingAt(d); const x=p.x+Math.cos(hd)*7.5*side, z=p.z-Math.sin(hd)*7.5*side;
-        if (roadD(x,z)<5) continue; { const tx=Math.sin(hd)*1.55, tz=Math.cos(hd)*1.55; const PW=window.__PW||(window.__PW={all:0,hit:0}); PW.all++; if (propOnWay(x,z,1.2)||propOnWay(x+tx,z+tz,1.2)||propOnWay(x-tx,z-tz,1.2)||fenceHit(x-tx,z-tz,x+tx,z+tz,2.6)){ PW.hit++; continue; } fenceLog('zaun',x-tx,z-tz,x+tx,z+tz); }   /* 0.19.2: Zaunfeld (3 m) nicht quer über Weg/Treppe */ _pq.setFromAxisAngle(UPV, hd+Math.PI/2); _pp.set(x,profileH(d,side,7.5),z); mats.push(new THREE.Matrix4().compose(_pp.clone(),_pq.clone(),new THREE.Vector3(1,1,1))); } }
+        if (roadD(x,z)<5) continue; { const tx=Math.sin(hd)*1.55, tz=Math.cos(hd)*1.55; const PW=window.__PW||(window.__PW={all:0,hit:0}); PW.all++; if (propOnWay(x,z,1.2)||propOnWay(x+tx,z+tz,1.2)||propOnWay(x-tx,z-tz,1.2)||fenceHit(x-tx,z-tz,x+tx,z+tz,2.6)){ PW.hit++; continue; } fenceLog('zaun',x-tx,z-tz,x+tx,z+tz); }   /* 0.19.2: Zaunfeld (3 m) nicht quer über Weg/Treppe */ if (hzS){ hzS.push({d, side, run:k}); continue; } _pq.setFromAxisAngle(UPV, hd+Math.PI/2); _pp.set(x,profileH(d,side,7.5),z); mats.push(new THREE.Matrix4().compose(_pp.clone(),_pq.clone(),new THREE.Vector3(1,1,1))); } }
+    if (hzS && hzS.length){ try{ hzPlace(g, hzS, def); }catch(e){ console.warn('holzzaun',e); HZ.on=false; } }   /* 0.108.0 Holzzaun Sonneninsel */
     placeInstanced(g,'zaun',mats); }
   // Tiere in Gruppen (animiert): Hasen hoppeln, Möwen kreisen, Kühe/Schafe grasen
   let pi=0;
@@ -19233,7 +19309,7 @@ function worldStats(def){
 }
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.107.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.108.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();
@@ -20276,6 +20352,7 @@ function frame(now, wd){
   rk0=performance.now(); updateTreeLOD(camera.position); RK.c.Baumstufen=performance.now()-rk0; if (GT.on){ rk0=performance.now(); try{ kcTick(camera.position); }catch(e){ console.warn('kacheln',e); } GT.wk=''; gtStream(camera.position); RK.c[GT.wk||'Kacheln']=performance.now()-rk0; rk0=performance.now(); if (DLH.segs) try{ dlHoleStep(camera.position); }catch(e){ console.warn('bachloch',e); DLH.segs=null; } if (ZF.on) try{ zfStep(camera.position); }catch(e){ console.warn('flüsse',e); ZF.on=false; } RK.c.Bach=performance.now()-rk0; rk0=performance.now(); if (FV.on) try{ fvStep(camera.position); }catch(e){ console.warn('fernsicht',e); FV.on=false; } RK.c.Fernsicht=performance.now()-rk0; }
   if (GTX.on) try{ gtxUpdate(); }catch(e){ console.warn('gpu-gelaende',e); gtxShow(false); GTX.on=false; }
   if (FLS.on) try{ flsUpdate(); }catch(e){ console.warn('felsen',e); FLS.on=false; }
+  if (HZ.on) try{ hzUpdate(); }catch(e){ console.warn('holzzaun',e); HZ.on=false; }
   if (HALME.on) try{ halmeUpdate(); }catch(e){ console.warn('grashalme',e); HALME.on=false; if (HALME.mesh) HALME.mesh.visible=false; }
   if (!wd && !GFXR.busy){ rk0=performance.now(); try{ lateWarm(); }catch(e){ console.warn('nachkompilieren',e); } RK.c.Vorkompilieren=performance.now()-rk0; rkMem(0); rk0=performance.now(); try{ POST.render(); GFXR.rerr=0; }catch(e){ if (++GFXR.rerr===1){ console.warn('Zeichnen',e); try{ gfxErrNote(e,'Bild'); }catch(_){} } if (GFXR.rerr===60) gfxLost('Fehler beim Zeichnen: '+(e&&e.message)); } }
   if (!wd && !GFXR.busy){ RK.c.Zeichnen=performance.now()-rk0; rkMem(1); } try{ rkEnd(performance.now()-fcpu0); }catch(e){}
