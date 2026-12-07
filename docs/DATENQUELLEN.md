@@ -19,6 +19,8 @@ Stand 28.11.2026 (0.27.0). Maßstab: Alles muss auch bei kommerzieller Nutzung e
 | Zensus 2022, Gitterzellen 100 m (Statistische Ämter des Bundes und der Länder) | Ab 0.44.0: Baujahr- und Gebäudetyp-Verteilung je Zelle als Grundlage für Haustypen | Datenlizenz Deutschland Namensnennung 2.0 | „© Statistische Ämter des Bundes und der Länder, Zensus 2022, dl-de/by-2-0, Daten verändert“ |
 | Wikidata (Kulturdenkmale Sachsen mit LfDS-Objekt-ID, Denkmale Tschechien) | Ab 0.44.0: Umgebindehäuser, Mietshäuser, Villen, Fachwerk … einzeln verortet, mit Baujahr | CC0 | keine, wird trotzdem genannt |
 | RÚIAN (ČÚZK) | Ab 0.44.0: Geschosse, Nutzung, Baujahr, Bauweise der Gebäude auf tschechischer Seite | CC BY 4.0 (offene Daten ČÚZK) | „© ČÚZK“ |
+| Regione del Veneto, „Edifici del Veneto“ (CTR 1:5000, Stand Feb. 2022, WFS `rv:edifici_veneto_feb2022`) | Dolomiten: Gebäudegrundrisse und Nutzung (Wohnhaus, Stadel, Garage, Kirche, Schule …) für Typ und Geschosse (`werkzeuge/dolo_orte.py`) | IODL 2.0 (Italian Open Data License, kommerziell frei) | „Regione del Veneto – L.R. n. 28/76 - Formazione della Carta Tecnica Regionale“ |
+| Microsoft Global ML Building Footprints | Dolomiten: geschätzte Gebäudehöhe, nur als Hinweis auf hohe Häuser (im Gebiet etwa halb so hoch wie echt) | ODbL 1.0 | Quellenangabe |
 | Kronenhöhen Meta / WRI (1 m) | Zittau, Baumhöhen | CC BY 4.0 | Quellenangabe |
 | Poly Haven | Texturen (Asphalt, Wiese, Waldboden, Fels, Felswand, Bachgeröll usw.), Himmelsfoto Dolomiten (HDRI sunflowers_puresky) | CC0 | keine, wird trotzdem genannt |
 | Three.js, Supabase-Client, QR-Code-Bibliothek | Programmcode | MIT | Lizenzhinweis im Code bleibt erhalten |
