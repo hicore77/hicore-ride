@@ -1,4 +1,4 @@
-// 0.100.0 Zittau: Bilder Laubwald nah (Kachelwald GT.w) und Strecke, alt gegen neu. Aufruf: OUT=/ordner TAG=neu [PRE='window.OLD_EZZ=1'] [D=0] node tezzbild.js
+// 0.101.0 Zittau: Bilder Laubwald nah (Kachelwald GT.w) und Strecke, alt gegen neu. Aufruf: OUT=/ordner TAG=neu [PRE='window.OLD_EZZ=1'] [D=0] node tezzbild.js
 const {chromium}=require('playwright'); const serve=require('./serve');
 (async()=>{ const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']});
  const ctx=await b.newContext({viewport:{width:1180,height:682}}); await serve(ctx); const p=await ctx.newPage(); const errs=[];

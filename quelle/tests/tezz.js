@@ -1,4 +1,4 @@
-// 0.100.0 Zittau: Dreiecke der ganzen Szene an mehreren Streckenpunkten (Wald, Ort), alt gegen neu. Aufruf: TAG=neu [PRE='window.OLD_EZZ=1'] [KM=2] [N=10] node tezz.js
+// 0.101.0 Zittau: Dreiecke der ganzen Szene an mehreren Streckenpunkten (Wald, Ort), alt gegen neu. Aufruf: TAG=neu [PRE='window.OLD_EZZ=1'] [KM=2] [N=10] node tezz.js
 const {chromium}=require('playwright'); const serve=require('./serve');
 (async()=>{ const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']});
  const ctx=await b.newContext({viewport:{width:640,height:360}}); await serve(ctx); const p=await ctx.newPage(); const errs=[];
