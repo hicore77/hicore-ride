@@ -1622,3 +1622,10 @@ Merkposten daraus: Dolomiten-Werkzeugkette `dolo_bau.py` → `dolo_terrassen.py`
 - Stufen wie Zittau (`zfDet`): Smartphone = altes Wasser `dlWaterMat3` ohne Deko (Becken/Stufen bleiben im Spiegel), Niedrig = neues Wasser + Steine/Schaum ohne Gischt, ab Mittel alles.
 - Geprüft (`tests/tdl88_snip.js` in `sitzung.js` mit `W=dolo`): 274 Bäche, 0 mit steigendem Spiegel, 0 Stufen ohne Fall, 0 Hindernisse an Straßen; Weltaufbau Wasser 0,72–0,80 s wie alt; Nahbereich 6 Felder ca. 35.000 Dreiecke Deko; Feld bauen nach Teilung ca. 3 ms. Bilder `vorschau/501`–`503`.
 - Grenzen: Stufen nur nahe Straßen (ferne Reihen alle 8 m), Becken liegen bis ca. 1 m unter dem Gelände (Loch über die Maske, Ufer wirken als Kante), Gischtflächen von der Seite als Fläche erkennbar. iPad-FPS ungemessen. **Heikos iPad-Urteil offen.**
+
+### Versionsnotizen aus UEBERGABE (verschoben 07.12.2026 mit 0.103.0)
+
+| Version | Inhalt |
+|---|---|
+| **0.100.0** | **Sonneninsel Grashalme (Heiko 07.12. abends, drei Links: threejsdemos procedural/grass, FluffyGrass (MIT), Blog Gjoreski „growing my grass shader“; nur Verfahren nachgebaut, kein Code übernommen). `HALME` vor `gtxShow`: ein InstancedBufferGeometry-Netz mit W² Büscheln (Zelle 0,3 m, Radius 20 m, Hoch 26 m, `window.HALME_R`), keine Daten je Büschel: Lage/Zufall aus der Weltzelle (`instanceIndex` + Netzposition, springt in Zellschritten → kein Wandern), Höhe aus `GTX.hmT` (braucht GPU-Gelände = Neue Technik), keine Halme auf Straße/Querwegen (`halmeMask`) und am Strand (`GTX.colT.a`). Arten-Karte `HALME.vt` (je 100 m der Runde A/B/C, `halmeArten`) mit Schildern + Hinweis beim Einfahren; FPS je Art im Leistungstest (`halmeInfo`, Zeile „ohne Grashalme“). gpuFx kennt jetzt `userData.colNode/nrmNode`. Cloud: +5 % Zeit je Bild (SwiftShader); SwiftShader verliert beim Kamerasprung das Gerät auch ohne Halme → `tests/thalme.js` mit `ONLY=artB` je Bild einzeln. Heikos iPad-FPS je Art und Wahl offen.** |
+

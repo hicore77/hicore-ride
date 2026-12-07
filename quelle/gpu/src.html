@@ -355,6 +355,7 @@ body:not(.oldMenu) #tDev .grid{grid-template-columns:repeat(3,1fr)}
         <div class="admOnly"><label>Neue Technik (alle Welten)</label><select id="vAll"><option value="alt" selected>alt (wie bisher)</option><option value="neu">neu (komprimierte Fotos + feiner Boden; Sonneninsel: Gelände auf dem Grafikchip)</option></select></div>
         <div class="admOnly"><label>Grashalme Sonneninsel (gilt beim nächsten Start dort)</label><select id="halmeSel"><option value="an" selected>an (Vergleich 3 Arten je 100 m, Versuch)</option><option value="aus">aus (wie bis 0.99)</option></select></div>
         <div class="admOnly"><label>Laubbäume Sonneninsel + Zittau (gilt beim nächsten Weltstart)</label><select id="eztSel"><option value="neu" selected>neu (EZ-Tree-Verfahren, Versuch)</option><option value="alt">alt (wie bis 0.95)</option></select></div>
+        <div class="admOnly"><label>Autos Sonneninsel (Lack, Scheiben, Felgen; gilt beim nächsten Start dort)</label><select id="lackSel"><option value="neu" selected>neu (Klarlack, Versuch)</option><option value="alt">alt (wie bis 0.102)</option></select></div>
         <div class="admOnly"><label>Sträucher Sonneninsel + Zittau (gilt beim nächsten Weltstart)</label><select id="ezbSel"><option value="neu" selected>neu (EZ-Tree-Verfahren, Versuch)</option><option value="alt">alt (wie bis 0.99)</option></select></div>
         <div class="admOnly"><label>See Sonneninsel (gilt beim nächsten Start dort)</label><select id="seeSel"><option value="neu" selected>neu (Gerstner-Wellen nach Wind, Versuch)</option><option value="alt">alt (flaches Wasser wie das Meer)</option></select></div>
         <div class="admOnly"><label>Bodentexturen</label><select id="texSet"><option value="neu" selected>Poly Haven (Standard)</option><option value="alt">bisherige</option></select></div>
@@ -2406,10 +2407,19 @@ function gpuFx(nm, m){ const T=TSL, u=m.userData||{}, fx=u.fx||{}; if (u.posNode
       const g1=texture(G,Pw.xz.mul(0.55)).rgb, g2=texture(G,vec2(Pw.x.mul(0.8).sub(Pw.z.mul(0.6)),Pw.x.mul(0.6).add(Pw.z.mul(0.8))).mul(0.123).add(vec2(0.37,0.71))).rgb;
       const l1=dot(g1,vec3(0.3,0.59,0.11)).div(0.384), l2=dot(g2,vec3(0.3,0.59,0.11)).div(0.384), gf=mix(vec3(l1),g1.div(gm),0.3).mul(l2.sub(1.0).mul(0.75).add(1.0));
       const gk=mix(vec3(1.0),clamp(gf,0.35,1.9),nf.mul(0.9)); col=col0?vec4(dlBlumenNode(col0.rgb.mul(gk),Pw,dC,float(1.0)),col0.a):vec4(dlBlumenNode(T.materialColor.rgb.mul(gk),Pw,dC,float(1.0)), T.materialReference('opacity','float')); }catch(e){ console.warn('almgras',e); col=col0; } }
+  /* 0.103.0 Autolack (TRAFFIC.lackPart): Lack glänzt mit Klarlack, Scheiben (Fahrgastraum-Zone × dunkles Bild) getönt und spiegelnd, Kunststoff/Gummi bleibt matt; läuft vor LACK.R aus, bei Nässe glänzender */
+  if (u.carLack) try{ const cm=T.attribute('cm','vec2'), lum=m.map?dot(texture(m.map).rgb,vec3(0.3,0.59,0.11)):float(0.5);
+    const dC=length(positionWorld.sub(cameraPosition)), fa=float(1.0).sub(smoothstep(LACK.R.mul(0.55),LACK.R.mul(0.95),dC));
+    const gl=cm.y.mul(float(1.0).sub(smoothstep(0.13,0.32,lum))).mul(fa), pa=cm.x.mul(fa), r0=float(u.r0!=null?u.r0:0.6), m0=float(u.m0||0);
+    nm.roughnessNode=mix(mix(r0,float(window.LACK_RP||0.4),pa),float(0.05),gl).mul(float(1.0).sub(WET.w.mul(0.3).mul(fa)));
+    nm.metalnessNode=mix(m0,float(window.LACK_MP||0.05),pa).mul(float(1.0).sub(gl));
+    nm.clearcoatNode=clamp(pa.mul(window.LACK_CC||0.9).add(gl),0.0,1.0); nm.clearcoatRoughnessNode=mix(float(0.035),float(0.02),gl);
+    if (col) col=vec4(mix(col.rgb, col.rgb.mul(vec3(0.5,0.56,0.6)), gl), col.a); }catch(e){ console.warn('lack gpu',e); }
   if (col) nm.colorNode=col;
 }
 // Wind für Gras, Sträucher und Blätter: leichtes Wehen + Fahrtwind des Fahrers (Gras wird beim Vorbeifahren weggedrückt und schwingt nach)
-const WET={w:GUR(0), s:GUR(0), p:GUR(0), tw:0, ts:0};   /* 0.17.1: p = Pfützenstand (wächst mit der Regendauer, trocknet langsam) */
+const WET={w:GUR(0), s:GUR(0), p:GUR(0), tw:0, ts:0};
+const LACK={R:GUR(60)};   /* 0.103.0 Autolack: Reichweite des Klarlacks (Glanz läuft davor aus) */   /* 0.17.1: p = Pfützenstand (wächst mit der Regendauer, trocknet langsam) */
 /* 0.12.0 Schnee: a Menge (0-1), d Tiefe (0 angezuckert … 1 dicke Decke), m Tauwetter, r festgefahrene Straße, gl Glitzern (Sonne), y0 Höhe über NN bei y=0 */
 const SNOW={a:GUR(0), d:GUR(0), m:GUR(0), r:GUR(0), gl:GUR(0), y0:GUR(300), t:{a:0,d:0,m:0,r:0}};
 const WIND={t:GU(0), rp:GU(new THREE.Vector3(1e6,0,1e6)), rv:GU(new THREE.Vector2(0,1)), rs:GU(0)};
@@ -7105,6 +7115,7 @@ function gtxFein(H, n, fU){ const T=TSL, {vec2,vec3,float,normalize,positionWorl
   const V=window.OLD_GRASSPAT?((q,s,o)=>H.vnz(q.mul(s).add(o))):((q,s,o)=>vnzR(H,q,s,o)), b1=V(P,1.7,vec2(0.0)), b2=V(P,1.7,vec2(5.2,1.3)), b3=V(P,5.3,vec2(2.1,7.7)), b4=V(P,5.3,vec2(9.4,3.1));   /* 0.95.0: zwei gedrehte Gitter statt einem achsparallelen (Büschel lagen sichtbar im Raster), alt OLD_GRASSPAT */
   const kA=window.OLD_GRASSPAT?0.55:window.OLD_GRASS951?0.4:0.28, sx=b1.sub(0.5).mul(kA).add(b3.sub(0.5).mul(0.32)).mul(fd), sz=b2.sub(0.5).mul(kA).add(b4.sub(0.5).mul(0.32)).mul(fd);   /* 0.95.0: 0,6-m-Wellen etwas flacher (große Licht-Flecken wirkten als Muster) */
   return {n:normalize(vec3(n.x.add(sx), n.y, n.z.add(sz))), shade:b1.mul(0.6).add(b3.mul(0.4)).sub(0.5).mul(window.OLD_GRASS951?0.16:0.1).mul(fd).add(1.0)}; }
+try{ const e=document.getElementById('lackSel'); if (e){ try{ e.value=localStorage.getItem('hicoreRide.lack')||'neu'; }catch(_){} e.addEventListener('change',()=>{ try{ localStorage.setItem('hicoreRide.lack',e.value); }catch(_){} }); } }catch(e){}   /* 0.103.0 */
 try{ const e=document.getElementById('ezbSel'); if (e){ try{ e.value=localStorage.getItem('hicoreRide.ezb')||'neu'; }catch(_){} e.addEventListener('change',()=>{ try{ localStorage.setItem('hicoreRide.ezb',e.value); }catch(_){} }); } }catch(e){}   /* 0.97.0 */
 try{ const e=document.getElementById('halmeSel'); if (e){ try{ e.value=localStorage.getItem('hicoreRide.halme')||'an'; }catch(_){} e.addEventListener('change',()=>{ try{ localStorage.setItem('hicoreRide.halme',e.value); }catch(_){} }); } }catch(e){}   /* 0.100.0 */
 try{ const e=document.getElementById('seeSel'); if (e){ e.value=seeMode(); e.addEventListener('change',()=>{ try{ localStorage.setItem('hicoreRide.see',e.value); }catch(_){} }); } }catch(e){}   /* 0.102.0 */
@@ -12223,12 +12234,13 @@ const trSm=(a,b,x)=>{ const t=clamp((x-a)/(b-a),0,1); return t*t*(3-2*t); };
 function trPx(mat){ let px=mat.userData._px; if (!px){ try{ const im=texPx(mat.map), S=256, cv=document.createElement('canvas'); cv.width=cv.height=S; const cx=cv.getContext('2d'); cx.drawImage(im,0,0,S,S); px=mat.userData._px={S,d:cx.getImageData(0,0,S,S).data}; }catch(e){ return null; } } return px; }
 /* Lack: Faktor je Ecke (helle, ungesättigte Texturstellen = Karosserie -> Lackfarbe). tex=true: zusätzlich mit der Texturfarbe (linear) multipliziert, für Modelle ohne Textur */
 const TR_PL0=[0.58,0.78];
-function trPaint(T, px, uv, col, fy, tex, lin){ const n=uv.count, ca=new Float32Array(n*3), c=new THREE.Color(col); if (lin){ c.r=Math.pow(c.r,2.2); c.g=Math.pow(c.g,2.2); c.b=Math.pow(c.b,2.2); }   /* 0.68.0 lin: Lackfarbe als Bildschirmfarbe gemeint -> ins Lineare (vorher zu hell und ausgewaschen: Rot wurde Rosa) */
+function trPaint(T, px, uv, col, fy, tex, lin, kOut){ const n=uv.count, ca=new Float32Array(n*3), c=new THREE.Color(col); if (lin){ c.r=Math.pow(c.r,2.2); c.g=Math.pow(c.g,2.2); c.b=Math.pow(c.b,2.2); }   /* 0.68.0 lin: Lackfarbe als Bildschirmfarbe gemeint -> ins Lineare (vorher zu hell und ausgewaschen: Rot wurde Rosa) */
   for (let i=0;i<n;i++){ let u=uv.getX(i)%1, v=uv.getY(i)%1; if (u<0) u+=1; if (v<0) v+=1; const X=Math.min(px.S-1,u*px.S|0), Y=Math.min(px.S-1,(fy?1-v:v)*px.S|0), o=(Y*px.S+X)*4, r=px.d[o]/255, gg=px.d[o+1]/255, b=px.d[o+2]/255;
     const mx=Math.max(r,gg,b), mn=Math.min(r,gg,b), sat=mx>0?(mx-mn)/mx:0; const pl=T.pl||TR_PL0; let lum=0.3*r+0.59*gg+0.11*b, k=T.paint*trSm(pl[0],pl[1],lum)*(1-trSm(0.1,0.22,sat));   /* 0.72.0 T.pl: Schwelle je Typ (weißer Lack im Schatten blieb sonst als heller Fleck stehen) */
     if (lin && k<0.98){ /* 0.68.0: Ecke liegt oft genau auf einer dunklen Fuge oder einem Glanzpunkt -> helle Flecken im Lack. Nachbarpixel mit ansehen, bester Lackwert gilt */
       for (let dy=-1;dy<=1;dy++) for (let dx=-1;dx<=1;dx++){ if (!dx&&!dy) continue; const X2=X+dx, Y2=Y+dy; if (X2<0||Y2<0||X2>=px.S||Y2>=px.S) continue; const o2=(Y2*px.S+X2)*4, r2=px.d[o2]/255, g2=px.d[o2+1]/255, b2=px.d[o2+2]/255, m2=Math.max(r2,g2,b2), n2=Math.min(r2,g2,b2), l2=0.3*r2+0.59*g2+0.11*b2, k2=T.paint*trSm(pl[0],pl[1],l2)*(1-trSm(0.1,0.22,m2>0?(m2-n2)/m2:0)); if (k2>k){ k=k2; lum=Math.max(lum,l2); } } }
     const pr=c.r/Math.max(lum,0.35), pg=c.g/Math.max(lum,0.35), pb=c.b/Math.max(lum,0.35);   /* Weiß -> Lackfarbe, Schattierung bleibt */
+    if (kOut) kOut[i]=k;   /* 0.103.0 Lackanteil je Ecke für den Klarlack */
     ca[i*3]=1+(Math.min(pr,1.6)*0.95-1)*k; ca[i*3+1]=1+(Math.min(pg,1.6)*0.95-1)*k; ca[i*3+2]=1+(Math.min(pb,1.6)*0.95-1)*k;
     if (tex){ ca[i*3]*=Math.pow(r,2.2); ca[i*3+1]*=Math.pow(gg,2.2); ca[i*3+2]*=Math.pow(b,2.2); } }
   return ca; }
@@ -12269,7 +12281,7 @@ const TRAFFIC={ rRight(W0){ return W0<3.4 ? -Math.max(0, Math.min(0.3, W0/2-0.6)
   pickCol(){ if (window.OLD_CARMIX) return this.cols[Math.floor(Math.random()*this.cols.length)]; if (Math.random()<0.02) return this.colsR[Math.floor(Math.random()*this.colsR.length)];
     let t=0; for (const c of this.colsW) t+=c[1]; let r=Math.random()*t; for (const c of this.colsW){ r-=c[1]; if (r<=0) return c[0]; } return this.colsW[0][0]; },
   reset(){ try{ this.nvReset(); }catch(e){} this.act.forEach(c=>c.o&&c.o.parent&&c.o.parent.remove(c.o)); this.act=[]; (this.xact||[]).forEach(c=>c.o&&c.o.parent&&c.o.parent.remove(c.o)); this.xact=[]; this.pool=[]; this.pk=null; this.rLane=this.rLaneT=-1.5; this.nextT=3+Math.random()*5;
-    if (this._keep && this._keep.length===21+this.rareTypes().length && !window.NO_CARCACHE){ this.pool=this._keep; this.pool.forEach(p=>p.busy=false); this.polCd=90; this.hold=0; this.polEnd&&this.polEnd(); return; }   /* 0.13.0: vorgebaute Autos behalten */
+    if (this._keep && this._keep.length===21+this.rareTypes().length && !window.NO_CARCACHE && this._keepLK===this.lackOn()){ this.pool=this._keep; this.pool.forEach(p=>p.busy=false); this.polCd=90; this.hold=0; this.polEnd&&this.polEnd(); return; }   /* 0.13.0: vorgebaute Autos behalten */
     const TW=t=>((t.neu && (window.OLD_CARMIX || !PROP_LIB[t.m])) || (t.n72 && (window.OLD_CARS72 || !PROP_LIB[t.m])))?0:t.wt, tw=this.types.reduce((s,t)=>s+TW(t),0);
     for (let i=0;i<20;i++){ let r=Math.random()*tw, ti=0; while (ti<this.types.length-1 && r>TW(this.types[ti])){ r-=TW(this.types[ti]); ti++; } if (!TW(this.types[ti])) ti=0; const T=this.types[ti];
       this.pool.push({id:i, ti, col:((T.m==='veh_van' && !window.OLD_CARMIX && Math.random()<0.7) || (T.white && Math.random()<T.white))?0xf2f2f0:T.cols?T.cols[Math.floor(Math.random()*T.cols.length)]:this.pickCol(), vU:(40+Math.random()*10)/3.6, vR:(80+Math.random()*20)/3.6*(T.vf||1), vS:(24+Math.random()*9)/3.6, busy:false}); }
@@ -12306,13 +12318,39 @@ const TRAFFIC={ rRight(W0){ return W0<3.4 ? -Math.max(0, Math.min(0.3, W0/2-0.6)
       out.body=body; out.hw=hw; out.xc=xc; out.axles=axles.filter(a=>a.parts.length); console.log('verkehr räder', T.m, JSON.stringify(axles.map(a=>[+a.z.toFixed(2),+a.y.toFixed(2),a.parts.length])), xc.toFixed(2), hw.toFixed(2), y0.toFixed(2)); out.n=out.axles.reduce((n,a)=>n+a.parts.reduce((k,p)=>k+p.geo.attributes.position.count/3,0),0);
     }catch(e){ console.warn('verkehr räder', e); }
     return out; },
-  model(ti, col){ const T=this.types[ti], key=ti+':'+(T.paint?col:0); if (this.cache.has(key)) return this.cache.get(key); const SP=this.split(T), lib=SP.body; if (!lib) return null;
+  model(ti, col){ const T=this.types[ti], key=ti+':'+(T.paint?col:0)+(this.lackOn()?'L':''); if (this.cache.has(key)) return this.cache.get(key); const SP=this.split(T), lib=SP.body; if (!lib) return null;
     lib.concat(...(SP.axles||[]).map(A=>A.parts||[])).forEach(p=>{ if (p&&p.mat&&p.mat.userData) p.mat.userData.snowCar=true; });   /* 0.13.0: eigene Schnee-Art für Autos (Scheiben frei) */
-    const parts=lib.map(({geo,mat})=>{ if (!T.paint || !mat.map || !texPx(mat.map)) return {geo,mat};
-      const px=trPx(mat); if (!px) return {geo,mat};
-      const g=geo.clone(), uv=g.attributes.uv; if (!uv) return {geo,mat}; const ca=trPaint(T, px, uv, col, mat.map.flipY!==false, false, !window.OLD_CARMIX);
-      g.setAttribute('color',new THREE.BufferAttribute(ca,3)); let m2=mat.userData._vc; if (!m2){ m2=mat.clone(); m2.vertexColors=true; if (m2.userData) m2.userData={...mat.userData, _px:null}; mat.userData._vc=m2; } return {geo:g,mat:m2}; });
+    const LK=this.lackOn(), yb=LK?this.lackYB(T,lib):null;
+    const parts=lib.map(({geo,mat})=>{ if (!T.paint || !mat.map || !texPx(mat.map)) return LK?this.lackPart(T,geo,mat,yb,null):{geo,mat};
+      const px=trPx(mat); if (!px) return LK?this.lackPart(T,geo,mat,yb,null):{geo,mat};
+      const g=geo.clone(), uv=g.attributes.uv; if (!uv) return {geo,mat}; const kO=LK?new Float32Array(uv.count):null, ca=trPaint(T, px, uv, col, mat.map.flipY!==false, false, !window.OLD_CARMIX, kO);
+      g.setAttribute('color',new THREE.BufferAttribute(ca,3)); let m2=mat.userData._vc; if (!m2){ m2=mat.clone(); m2.vertexColors=true; if (m2.userData) m2.userData={...mat.userData, _px:null}; mat.userData._vc=m2; } return LK?this.lackPart(T,g,m2,yb,kO,true):{geo:g,mat:m2}; });
     const P={parts, T, axles:SP.axles||[]}; this.cache.set(key,P); return P; },
+  /* 0.103.0 (Heiko 07.12., three.js-Beispiel webgl_materials_car / carvisualizer): Autolack mit Klarlack und Himmelsspiegelung, getönte spiegelnde Scheiben.
+     Die Modelle haben nur ein Farbbild. Je Ecke kommt ein Merkmal 'cm' dazu: x = Lackanteil (wie trPaint ihn findet), y = Scheibenzone (Fahrgastraum-Höhe, nicht Lack, nicht nach unten gewandt).
+     Im Shader (gpuFx, userData.carLack) wird daraus je Bildpunkt Rauheit, Metall, Klarlack und Glas (Zone × dunkles Bild). Teuer ist nur der Klarlack, daher bekommen Autos ihn nur
+     innerhalb LACK.R (Mittel 60 m, Hoch 100 m, Ultra 150 m); dahinter bleibt das bisherige Material, der Glanz läuft vorher weich aus (kein Umschalt-Sprung). Alt: window.OLD_LACK */
+  lackOn(){ if (window.OLD_LACK || !window.GPU_MODE || !WORLD || (WORLD.id!=='insel' && !window.LACK_ALL)) return false; try{ if (localStorage.getItem('hicoreRide.lack')==='alt') return false; }catch(e){} return true; },   /* Heiko 07.12.: zuerst nur Sonneninsel (Admin-Schalter „Autos Sonneninsel“) */
+  lackR(){ const q=window.GFXQ||0.7; return q<0.4?0:q>1.1?150:q>0.9?100:60; },
+  lackYB(T,lib){ if (T._yb) return T._yb; let y0=1e9,y1=-1e9; lib.forEach(({geo})=>{ const P=geo.attributes.position; for (let i=0;i<P.count;i++){ const y=P.getY(i); if (y<y0) y0=y; if (y>y1) y1=y; } }); return T._yb=[y0,y1]; },
+  lackPart(T, g, mat, yb, kO, own){ try{ const P=g.attributes.position, N=g.attributes.normal, n=P.count; if (!own) g=g.clone();
+      if (!kO){ kO=new Float32Array(n); const uv=g.attributes.uv, px=mat.map&&texPx(mat.map)?trPx(mat):null; if (uv && px && !T.moto) trPaint({paint:1, pl:T.pl}, px, uv, 0xffffff, mat.map.flipY!==false, false, true, kO); }
+      const cm=new Uint8Array(n*2), H=Math.max(0.3,yb[1]-yb[0]), sm=(a,b,x)=>{ const t=Math.min(1,Math.max(0,(x-a)/(b-a))); return t*t*(3-2*t); };
+      for (let i=0;i<n;i++){ const yr=(P.getY(i)-yb[0])/H, ny=N?N.getY(i):0; cm[i*2]=Math.round(255*kO[i]); cm[i*2+1]=T.moto?0:Math.round(255*sm(0.44,0.54,yr)*(1-sm(0.985,1.0,yr))*(1-kO[i])*(1-sm(-0.2,-0.5,ny))); }
+      g.setAttribute('cm',new THREE.BufferAttribute(cm,2,true)); return {geo:g, mat, lm:this.lackMat(mat)}; }catch(e){ console.warn('lack',e); return {geo:g,mat}; } },
+  lackMat(S){ let L=S.userData._lk; if (L) return L;
+    L=new THREE.MeshPhysicalMaterial({map:S.map, color:S.color, vertexColors:!!S.vertexColors, side:S.side, roughness:0.5, metalness:0, clearcoat:1, clearcoatRoughness:0.05});
+    L.userData={carLack:true, snowCar:true, r0:S.roughness, m0:S.metalness}; S.userData._lk=L; return L; },
+  /* Lack-Material erst einsetzen, wenn seine Pipeline im Hintergrund übersetzt ist (sonst Haken beim ersten Auto in der Nähe) */
+  lackWarm(lk){ const G=new THREE.Group(); let n=0; lk.forEach(q=>{ const L=q.l; if (L.userData._ok || L.userData._pend) return; const S=q.s;
+      try{ if (!S.userData.pbrPrep) pbrMat(S,false); }catch(e){} L.userData.pbrPrep=S.userData.pbrPrep; L.userData.lin=S.userData.lin; L.userData._pend=1;
+      const p=new THREE.Mesh(q.m.geometry,L); p.frustumCulled=false; p.castShadow=q.m.castShadow; p.receiveShadow=q.m.receiveShadow; G.add(p); n++; });
+    if (!n) return; G.position.set(0,-1e4,0); scene.add(G); G.updateMatrixWorld(true); const fin=()=>{ scene.remove(G); G.children.forEach(p=>{ p.material.userData._pend=0; p.material.userData._ok=1; }); };
+    try{ Promise.resolve(gpuCompile(G, scene)).catch(e=>console.warn('lack warm',e)).finally(fin); }catch(e){ fin(); } },
+  lackStep(){ if (!this._lkOn) return; const R=this.lackR(), cp=camera.position; if (LACK.R.value!==Math.max(1,R)){ LACK.R.value=Math.max(1,R); GURtouch(); } for (const c of this.act.concat(this.xact||[], this.nv.cars)){ const lk=c.lk; if (!lk || !c.o) continue;
+      const want=R>0 && c.o.visible!==false && c.o.position.distanceToSquared(cp)<R*R; if (want===!!lk.on) continue;
+      if (want && !lk.every(q=>q.l.userData._ok)){ this.lackWarm(lk); continue; }
+      lk.on=want; lk.forEach(q=>{ q.m.material=want?q.l:q.s; }); } },
   /* 0.10.4 echte Motorgeräusche (ElevenLabs) je Fahrzeug: von weitem leise und dumpf, nah laut und hell, Doppler beim Vorbeifahren, Stereo links/rechts */
   engKey(c){ if (c.eng) return c.eng; const m=(this.types[c.ti]||{}).m||''; { const SN=(this.types[c.ti]||{}).snd; if (SN){ c.eng=SN.k; c.ePitch=0.96+Math.random()*0.08; return c.eng; } } const o=c.police?['e_kombi','e_sport']:m==='veh_traktor'?['e_traktor']:m==='veh_van'?['e_van']:m==='veh_suv'?['e_suv','e_van']:m==='veh_kombi'||m==='veh_limo'?['e_kombi','e_sport','e_alt']:m==='veh_coupe'?['e_sport']:m==='veh_alt'?['e_alt']:m==='veh_mini'?['e_klein']:['e_klein','e_alt','e_sport','e_kombi']; c.eng=o[Math.floor(Math.random()*o.length)]; c.ePitch=0.9+Math.random()*0.2; return c.eng; },
   carAudio(dt, rp){ const A=typeof AMB!=='undefined'?AMB:null; if (!A||!A.ctx||!A.master||!A.buf||!A.buf.e_klein) return false; const c=A.ctx, cv=A.vol.sndTraffic??0.6, play=A.on!==false && S.running, t=c.currentTime;
@@ -12408,24 +12446,43 @@ const TRAFFIC={ rRight(W0){ return W0<3.4 ? -Math.max(0, Math.min(0.3, W0/2-0.6)
           pos.push(...p00,...p10,...p11, ...p00,...p11,...p01, ...c0,...p11,...p10); } }); });
     if (!pos.length) return null; const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.computeVertexNormals(); g.computeBoundingSphere(); return T._lg=g; },
   linerMat(){ return this._lm||(this._lm=new THREE.MeshStandardMaterial({color:0x0d0d0e, roughness:1, metalness:0, side:THREE.DoubleSide})); },
-  wheelMat(slow, blur){ const k=(slow?'t':'c')+(blur?'b':''); this._wm=this._wm||{}; if (this._wm[k]) return this._wm[k]; const m=new THREE.MeshStandardMaterial({map:this.wheelTex(slow,blur), roughness:0.55, metalness:0.25}); m.userData.snowCar=true; return this._wm[k]=m; },
-  wheelGeo(R, W, slow){ const key=R.toFixed(3)+'|'+W.toFixed(3); this._wg=this._wg||new Map(); if (this._wg.has(key)) return this._wg.get(key);
+  /* 0.103.0 Alufelgen: drei Speichenbilder (5 Speichen, 10 dünne, 6 Doppelspeichen), dazu ein Bild für Rauheit (grün) und Metall (blau): Felge glänzt metallisch mit Himmelsspiegelung,
+     Reifen und Löcher (Bremsscheibe dahinter) bleiben matt. Felgenfläche als flache Schüssel (Mitte 3,5 cm eingezogen). Alt: window.OLD_LACK (bisheriges Rad) */
+  wheelTex2(blur, sty, mr){ const k=(blur?'b':'')+sty+(mr?'m':''); this._wt2=this._wt2||{}; if (this._wt2[k]) return this._wt2[k]; const S=256, cv=document.createElement('canvas'); cv.width=cv.height=S; const x=cv.getContext('2d'), C=S/2;
+    const P=mr?{tire:'rgb(0,235,0)', a:'rgb(0,80,120)', b:'rgb(0,65,130)', c:'rgb(0,120,100)', hole:'rgb(0,200,30)', lip:'rgb(0,50,140)', nut:'rgb(0,70,120)'}
+      :[{tire:'#151515', a:'#a9afb6', b:'#dfe3e7', c:'#5b6067', hole:'#232528', lip:'#cfd3d8', nut:'#7d838a'}, {tire:'#151515', a:'#8e949b', b:'#c8cdd2', c:'#4a4f55', hole:'#1f2124', lip:'#d6dade', nut:'#6a7077'}, {tire:'#151515', a:'#3a3d42', b:'#6d7279', c:'#202226', hole:'#141516', lip:'#b9bec4', nut:'#9aa0a6'}][sty%3];
+    x.fillStyle=P.tire; x.fillRect(0,0,S,S);
+    let gr=x.createRadialGradient(C,C,C*0.1,C,C,C*0.98); gr.addColorStop(0,P.b); gr.addColorStop(0.6,P.a); gr.addColorStop(0.86,P.b); gr.addColorStop(0.93,P.lip); gr.addColorStop(1,P.c); x.fillStyle=gr; x.beginPath(); x.arc(C,C,C*0.98,0,7); x.fill();
+    const n=[5,10,6][sty%3], wr=[0.6,0.5,0.62][sty%3];
+    if (!blur){ x.fillStyle=P.hole; for (let k2=0;k2<n;k2++){ const a=(k2+0.5)/n*Math.PI*2, da=Math.PI/n*wr; x.beginPath(); x.moveTo(C+Math.cos(a)*C*0.34,C+Math.sin(a)*C*0.34); x.arc(C,C,C*0.82,a-da,a+da); x.closePath(); x.fill(); }
+      if (sty%3===2){ x.strokeStyle=P.a; x.lineWidth=S*0.035; for (let k2=0;k2<n;k2++){ const a=(k2+0.5)/n*Math.PI*2; x.beginPath(); x.moveTo(C+Math.cos(a)*C*0.5,C+Math.sin(a)*C*0.5); x.lineTo(C+Math.cos(a)*C*0.82,C+Math.sin(a)*C*0.82); x.stroke(); } } }
+    else { x.fillStyle=mr?P.hole:'rgba(30,32,35,0.5)'; x.beginPath(); x.arc(C,C,C*0.82,0,7); x.arc(C,C,C*0.34,0,7,true); x.fill(); }
+    x.strokeStyle=P.c; x.lineWidth=S*0.018; x.beginPath(); x.arc(C,C,C*0.83,0,7); x.stroke();
+    gr=x.createRadialGradient(C,C,0,C,C,C*0.32); gr.addColorStop(0,P.b); gr.addColorStop(0.7,P.a); gr.addColorStop(1,P.c); x.fillStyle=gr; x.beginPath(); x.arc(C,C,C*0.32,0,7); x.fill();
+    x.fillStyle=P.nut; for (let k2=0;k2<5;k2++){ const a=k2/5*Math.PI*2; x.beginPath(); x.arc(C+Math.cos(a)*C*0.2,C+Math.sin(a)*C*0.2,S*0.02,0,7); x.fill(); }
+    x.fillStyle=P.c; x.beginPath(); x.arc(C,C,C*0.09,0,7); x.fill();
+    x.fillStyle=P.tire; x.fillRect(0,0,12,12);
+    const t=new THREE.CanvasTexture(cv); t.anisotropy=4; if (!mr && THREE.SRGBColorSpace) t.colorSpace=THREE.SRGBColorSpace; return this._wt2[k]=t; },
+  wheelMat(slow, blur, sty){ if (!slow && sty!=null && this.lackOn()){ const k='a'+(blur?'b':'')+sty; this._wm=this._wm||{}; if (this._wm[k]) return this._wm[k]; const mr=this.wheelTex2(blur,sty,true);
+      const m=new THREE.MeshStandardMaterial({map:this.wheelTex2(blur,sty), roughnessMap:mr, metalnessMap:mr, roughness:1, metalness:1}); m.userData.snowCar=true; return this._wm[k]=m; }
+    const k=(slow?'t':'c')+(blur?'b':''); this._wm=this._wm||{}; if (this._wm[k]) return this._wm[k]; const m=new THREE.MeshStandardMaterial({map:this.wheelTex(slow,blur), roughness:0.55, metalness:0.25}); m.userData.snowCar=true; return this._wm[k]=m; },
+  wheelGeo(R, W, slow){ const DI=!slow && this.lackOn(), key=R.toFixed(3)+'|'+W.toFixed(3)+(DI?'d':''); this._wg=this._wg||new Map(); if (this._wg.has(key)) return this._wg.get(key);
     const rr=R*(slow?0.6:0.68), h=W/2, SEG=32, prof=[[rr,-h*0.92],[rr+0.01,-h],[R-0.05,-h*0.98],[R-0.02,-h*0.85],[R,-h*0.62],[R,h*0.62],[R-0.02,h*0.85],[R-0.05,h*0.98],[rr+0.01,h],[rr,h*0.92]].map(([a,b])=>new THREE.Vector2(a,b));
     const tire=new THREE.LatheGeometry(prof, SEG); { const uv=tire.attributes.uv; for (let i=0;i<uv.count;i++) uv.setXY(i,0.02,0.98); }
-    const parts=[tire]; [-1,1].forEach(sd=>{ const d=new THREE.CircleGeometry(rr+0.006, SEG); d.rotateX(sd>0?-Math.PI/2:Math.PI/2); d.translate(0, sd*(h*0.92-0.025), 0); parts.push(d);
+    const parts=[tire]; [-1,1].forEach(sd=>{ const d=new THREE.CircleGeometry(rr+0.006, SEG); d.rotateX(sd>0?-Math.PI/2:Math.PI/2); d.translate(0, sd*(h*0.92-0.025), 0); if (DI){ const q=d.attributes.position; for (let i=0;i<q.count;i++){ const r=Math.hypot(q.getX(i),q.getZ(i)); q.setY(i, q.getY(i)-sd*0.035*Math.max(0,1-r/(rr+0.006))); } d.computeVertexNormals(); } parts.push(d);
       const cup=new THREE.CylinderGeometry(rr+0.004, rr+0.004, 0.03, SEG, 1, true); { const uv=cup.attributes.uv; for (let i=0;i<uv.count;i++) uv.setXY(i,0.5+0.48*Math.cos(i),0.5); } cup.translate(0, sd*(h*0.92-0.012), 0); parts.push(cup); });
     const out=new THREE.BufferGeometry(), at={position:[],normal:[],uv:[]}, idx=[]; let off=0;
     parts.forEach(q=>{ const g2=q.index?q:q; ['position','normal','uv'].forEach(n=>{ const A=g2.attributes[n]; for (let i=0;i<A.count*A.itemSize;i++) at[n].push(A.array[i]); }); const ix=g2.index; if (ix) for (let i=0;i<ix.count;i++) idx.push(ix.getX(i)+off); else for (let i=0;i<g2.attributes.position.count;i++) idx.push(i+off); off+=g2.attributes.position.count; });
     out.setAttribute('position',new THREE.Float32BufferAttribute(at.position,3)); out.setAttribute('normal',new THREE.Float32BufferAttribute(at.normal,3)); out.setAttribute('uv',new THREE.Float32BufferAttribute(at.uv,2)); out.setIndex(idx);
     out.rotateZ(Math.PI/2); out.computeBoundingSphere(); this._wg.set(key,out); return out; },
   make(c){ /* 0.13.0: jedes Pool-Auto nur einmal bauen und danach wiederverwenden (vorher bei jedem Auftauchen neu: Ruckler und wachsender Grafikspeicher) */
-    const pk=c.pick, KF=['wh','wb','blue','plate','fl','lights','bl'];
+    const pk=c.pick, KF=['wh','wb','blue','plate','fl','lights','bl','lk'];
     if (pk && pk._mk && !window.NO_CARCACHE){ KF.forEach(k=>{ if (pk._mk.f[k]!==undefined) c[k]=pk._mk.f[k]; }); return pk._mk.g; }
     const g=this.make0(c); if (g && pk && !window.NO_CARCACHE){ const f={}; KF.forEach(k=>f[k]=c[k]); pk._mk={g,f}; } return g; },
   /* nach dem Start die Pool-Autos nach und nach im Hintergrund vorbauen (ein Auto alle 0,4 s), damit beim Auftauchen nichts mehr gerechnet werden muss */
   prebuild(sync){ clearTimeout(this._pbT); if (window.NO_CARCACHE) return; if (!this.pool.length) this.reset(); const todo=this.pool.filter(p=>!p._mk);
     const one=()=>{ const p=todo.shift(); if (!p) return false; try{ if (!p._mk && !p.busy) this.make({...p, pick:p}); }catch(e){ console.warn('auto vorbauen',e); } return true; };
-    if (sync){ while (one()); this._keep=this.pool; return; }   /* im Ladebildschirm alle auf einmal */
+    if (sync){ while (one()); this._keep=this.pool; this._keepLK=this.lackOn(); return; }   /* im Ladebildschirm alle auf einmal */
     const nx=()=>{ if (one()) this._pbT=setTimeout(nx,700); }; this._pbT=setTimeout(nx,1500); },
   glowTex(){ if (this._gt) return this._gt; const c=document.createElement('canvas'); c.width=c.height=64; const x=c.getContext('2d'), gr=x.createRadialGradient(32,32,0,32,32,32); gr.addColorStop(0,'rgba(255,255,255,1)'); gr.addColorStop(0.25,'rgba(255,255,255,0.55)'); gr.addColorStop(0.6,'rgba(255,255,255,0.12)'); gr.addColorStop(1,'rgba(255,255,255,0)'); x.fillStyle=gr; x.fillRect(0,0,64,64); return this._gt=new THREE.CanvasTexture(c); },
   /* 0.82.0 Lampen je Modell (aus Prüfbildern ohne GPU, werkzeuge/lampen_bild.py): Abstand zur Mitte x und Höhe y in m, vorn = +z bei allen Modellen.
@@ -12474,12 +12531,12 @@ const TRAFFIC={ rRight(W0){ return W0<3.4 ? -Math.max(0, Math.min(0.3, W0/2-0.6)
     if (out.length<9*4) return null;
     const sides=[-1,1].map(sx=>{ const P=pts.filter(q=>(q.x-cxm)*sx>0.15); if (P.length<6) return null; const bb=new THREE.Box3().setFromPoints(P), c=bb.getCenter(new THREE.Vector3()), s=bb.getSize(new THREE.Vector3()); return {x:c.x, y:c.y, z:T.rot?bb.max.z:bb.min.z, sx:Math.max(s.x,0.08), sy:Math.max(s.y,0.05)}; }).filter(Boolean);
     if (sides.length<2) return null; const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.Float32BufferAttribute(out,3)); return {geo, sides}; },
-  make0(c){ const P=this.model(c.ti,c.col); if (!P) return null; const g=new THREE.Group(); P.parts.forEach(({geo,mat})=>{ const m=new THREE.Mesh(geo,mat); m.castShadow=true; m.receiveShadow=true; if (P.T.rot) m.rotation.y=P.T.rot; g.add(m); });
+  make0(c){ const P=this.model(c.ti,c.col); if (!P) return null; const g=new THREE.Group(); c.lk=null; P.parts.forEach(({geo,mat,lm})=>{ const m=new THREE.Mesh(geo,mat); m.castShadow=true; m.receiveShadow=true; if (P.T.rot) m.rotation.y=P.T.rot; g.add(m); if (lm){ (c.lk=c.lk||[]).push({m, s:mat, l:lm}); this._lkOn=true; } });
     /* 0.10.4: Vorderräder einzeln, damit sie einlenken können (Achse 0 = vorn, beim gedrehten Modell Achse 1) */
     const rot=P.T.rot||0, cs=Math.cos(rot), sn=Math.sin(rot), fi=P.axles.length===2?(rot?1:0):-1; c.wh=[]; c.wb=P.axles.length===2?Math.abs(P.axles[0].z-P.axles[1].z):(P.T.moto?1.45:2.6);
     const SP=this.split(P.T), NW=!window.OLD_WHEELS && SP.hw>0.3 && !P.T.mw;
     if (NW) P.axles.forEach((A,ai)=>{ const front=ai===fi, tw=P.T.slow?(ai===(rot?0:1)?0.46:0.3):(P.T.m==='veh_van'?0.23:0.21), xo=A.ax?Math.min(this.axleX(A,SP)-tw/2-0.01, A.ax-0.035-tw/2):this.axleX(A,SP)-tw/2-0.01;
-        [-1,1].forEach(sd=>{ const x=SP.xc+sd*xo, pv=new THREE.Group(); pv.position.set(A.z*sn+x*cs, A.y, A.z*cs-x*sn); pv.rotation.y=rot; pv.rotation.order='YXZ'; const m=new THREE.Mesh(this.wheelGeo(A.r,tw,!!P.T.slow), this.wheelMat(!!P.T.slow,0)); m.castShadow=true; pv.add(m); g.add(pv); c.wh.push({pv, m, r:A.r, a:Math.random()*6, s:rot?-1:1, steer:front, ry0:rot, slow:!!P.T.slow}); }); });
+        [-1,1].forEach(sd=>{ const x=SP.xc+sd*xo, pv=new THREE.Group(); pv.position.set(A.z*sn+x*cs, A.y, A.z*cs-x*sn); pv.rotation.y=rot; pv.rotation.order='YXZ'; const wst=P.T.wsty!=null?P.T.wsty:(c.ti*7+(c.col||0))%3, m=new THREE.Mesh(this.wheelGeo(A.r,tw,!!P.T.slow), this.wheelMat(!!P.T.slow,0,wst)); m.castShadow=true; pv.add(m); g.add(pv); c.wh.push({pv, m, r:A.r, a:Math.random()*6, s:rot?-1:1, steer:front, ry0:rot, slow:!!P.T.slow, sty:wst}); }); });
     else P.axles.forEach((A,ai)=>{ if (ai===fi || P.T.mw){ const H=this.halves(A); if (H){ H.forEach(h=>{ const pv=new THREE.Group(); pv.position.set(A.z*sn+h.xw*cs, A.y, A.z*cs-h.xw*sn); pv.rotation.y=rot; pv.rotation.order='YXZ'; h.parts.forEach(({geo,mat})=>{ const m=new THREE.Mesh(geo,mat); m.castShadow=true; pv.add(m); }); g.add(pv); c.wh.push({pv, r:A.r, a:P.T.mw?Math.random()*6:0, s:rot?-1:1, steer:ai===fi, ry0:rot}); }); return; } }
       const pv=new THREE.Group(); pv.position.set(A.z*sn, A.y, A.z*cs); pv.rotation.y=rot; pv.rotation.order='YXZ'; A.parts.forEach(({geo,mat})=>{ const m=new THREE.Mesh(geo,mat); m.castShadow=true; pv.add(m); }); g.add(pv); c.wh.push({pv, r:A.r, a:0, s:rot?-1:1}); });
     if (NW){ const LG=this.linerGeo(P.T,SP); if (LG){ const m=new THREE.Mesh(LG, this.linerMat()); g.add(m); } }
@@ -12617,7 +12674,7 @@ const TRAFFIC={ rRight(W0){ return W0<3.4 ? -Math.max(0, Math.min(0.3, W0/2-0.6)
     for (const c of [...this.act]){ const x=c.o.position.x, z=c.o.position.z; let bd=1e9, bi=-1; for (let i=0;i<N;i++){ const p=pts[i], dd=(p.x-x)*(p.x-x)+(p.z-z)*(p.z-z); if (dd<bd){ bd=dd; bi=i; } }
       if (bi<0 || bd>14*14){ this.kill(c); continue; } const a=pts[bi], b=pts[(bi+1)%N]; const nd=cum[bi], hd=Math.atan2(b.x-a.x,b.z-a.z);
       const fw=Math.cos(c.hd-hd)>0?1:-1; c.d=nd; c.cd=fw; } },
-  step(dt, active){ this.clk=(this.clk||0)+dt; if (this.waveBy>0) this.waveBy-=dt; if (!this.on || !scene || !pts || !pts.length || !S.running){ if (pts&&pts.length){ const W1=roadWAt(S.dist); this.rLane=W1<3.4?-Math.max(0,Math.min(0.3,W1/2-0.6)):-Math.max(0.3, W1/2-(WORLD&&WORLD.id==='dolo'&&!window.OLD_RLANE?1.0:0.5));   /* 0.25.9 Dolomiten: 1 m vom Fahrbahnrand, in Kurven sonst auf dem Pflasterstreifen */
+  step(dt, active){ this.clk=(this.clk||0)+dt; try{ this.lackStep(); }catch(e){ if (!this._lkE){ this._lkE=1; console.warn('lack',e); } } if (this.waveBy>0) this.waveBy-=dt; if (!this.on || !scene || !pts || !pts.length || !S.running){ if (pts&&pts.length){ const W1=roadWAt(S.dist); this.rLane=W1<3.4?-Math.max(0,Math.min(0.3,W1/2-0.6)):-Math.max(0.3, W1/2-(WORLD&&WORLD.id==='dolo'&&!window.OLD_RLANE?1.0:0.5));   /* 0.25.9 Dolomiten: 1 m vom Fahrbahnrand, in Kurven sonst auf dem Pflasterstreifen */
       if (!window.OLD_MPSYNC){ const rr=this.rLane; let pt=rr; if (S.running && MP.peers.size) try{ if (MP.passFor(posAt(S.dist), headingAt(S.dist)+((S.dir||1)<0?Math.PI:0), (this._mpL==null?rr:this._mpL)+(WF.add||0), rr, meP.v)) pt=Math.min(W1/4, W1/2-0.9); }catch(e){}
         let rate=0.9; if (S.running && (S.dir||1)>0 && !S.ut) try{ this._lnT=(this._lnT||0)-dt; if (this._lnT<=0){ this._lnT=0.2; this._ln=this.lnWant(S.dist, meP.v, true); } const ln=this._ln; if (ln && ln.w>0){ pt=Math.max(pt, Math.min(this.lnPos(ln,W1), W1/2-0.9)); this._lnAh=ln.ah; this._lnW=1; } else { if (this._lnW && this._lnAh<14 && (this._mpL||0)>pt+0.4 && !this.lnTwo(this.owAt(S.dist+8))) this._lnF=2.5; this._lnW=0; } if (this._lnF>0){ this._lnF-=dt; rate=clamp(0.45*meP.v, 1.2, 3.5); } }catch(e){}   /* 0.69.0 Einordnen auch ohne Verkehr */
         this._mpL=this._mpL==null?rr:this._mpL; this._mpL+=Math.sign(pt-this._mpL)*Math.min(Math.abs(pt-this._mpL), rate*dt); if (!S.running) this._mpL=rr; this.rLane=this._mpL; this.rLaneT=pt; } } return; }
@@ -12697,7 +12754,7 @@ const TRAFFIC={ rRight(W0){ return W0<3.4 ? -Math.max(0, Math.min(0.3, W0/2-0.6)
       if (c.bl && !window.OLD_BLINK) this.blinkStep(c, dt, r);
       /* Position wie placeRider: rechts der eigenen Fahrtrichtung, Spur über lat */
       const P2=posAt(c.d), hd=headingAt(c.d), rev=c.cd<0, ln=rev?-c.lat:c.lat, gr=gradeAt(c.d)*(rev?-1:1);
-      c.o.position.set(P2.x+Math.cos(hd)*ln, P2.y+0.06, P2.z-Math.sin(hd)*ln); c.hd=hd+(rev?Math.PI:0); c.o.rotation.set(0,c.hd,0); c.o.rotateX(-Math.atan(gr)); c.rbA=false; if (rev && NET && NET.graph){ const RB=gnRBAt(P2.x,P2.z,0.4); if (RB){ this.rbFix(c,RB,P2); c.rbA=true; } } this.steerStep(c, dt, gr); if (c.wh) c.wh.forEach(w=>{ w.a+=w.s*c.v*dt/w.r; w.pv.rotation.x=w.a; if (w.m){ const bl=c.v/w.r>26; if (bl!==!!w.bl){ w.bl=bl; w.m.material=this.wheelMat(w.slow, bl); } } });
+      c.o.position.set(P2.x+Math.cos(hd)*ln, P2.y+0.06, P2.z-Math.sin(hd)*ln); c.hd=hd+(rev?Math.PI:0); c.o.rotation.set(0,c.hd,0); c.o.rotateX(-Math.atan(gr)); c.rbA=false; if (rev && NET && NET.graph){ const RB=gnRBAt(P2.x,P2.z,0.4); if (RB){ this.rbFix(c,RB,P2); c.rbA=true; } } this.steerStep(c, dt, gr); if (c.wh) c.wh.forEach(w=>{ w.a+=w.s*c.v*dt/w.r; w.pv.rotation.x=w.a; if (w.m){ const bl=c.v/w.r>26; if (bl!==!!w.bl){ w.bl=bl; w.m.material=this.wheelMat(w.slow, bl, w.sty); } } });
       /* Fahrer weicht nach rechts, wenn ein Auto nah ist; überholt selbst langsame/parkende Fahrzeuge links */
       /* Hicore: überholt der Fahrer ein fahrendes Auto, hupt es manchmal (Land eher, Stadt selten) */
       if (same && c.mode!=='stop' && !c.police && c.v>2 && c.pr!=null && c.pr>0 && r<=0 && !(this.hornCd>0) && (window.OLD_XHORN || (c.ampW==null && !AMP.wait && rv>1.5))){ const tw2=this.town(p.x,p.z); if (Math.random()<(tw2?0.12:0.45)){ this.hornCd=tw2?150:60; const k=T.slow||T.m==='veh_van'?0.8:1; setTimeout(()=>this.horn(k, Math.random()<0.5), 300+Math.random()*1200); } }
@@ -13015,7 +13072,7 @@ const TRAFFIC={ rRight(W0){ return W0<3.4 ? -Math.max(0, Math.min(0.3, W0/2-0.6)
       const acc=vt>c.v?2.2:(vt<c.v-4?7.5:5); c.v+=Math.sign(vt-c.v)*Math.min(Math.abs(vt-c.v),acc*dt); c.s+=c.v*dt;
       { const fq=c.lnF>0; if (fq) c.lnF-=dt; const lm=fq?2.4:c.passing?1.5:1.1, want=clamp((c.latT-c.lat)*1.3,-lm,lm), la=fq?5:1.8; c.lv=(c.lv||0)+clamp(want-(c.lv||0),-la*dt,la*dt); c.lat+=c.lv*dt; }
       this.nvExtend(c); if (c.s>B.cl[B.cl.length-1]-0.5) c.s=B.cl[B.cl.length-1]-0.5;
-      this.nvPlace(c, dt); if (c.wh) c.wh.forEach(w=>{ w.a+=w.s*c.v*dt/w.r; w.pv.rotation.x=w.a; if (w.m){ const bl=c.v/w.r>26; if (bl!==!!w.bl){ w.bl=bl; w.m.material=this.wheelMat(w.slow, bl); } } });
+      this.nvPlace(c, dt); if (c.wh) c.wh.forEach(w=>{ w.a+=w.s*c.v*dt/w.r; w.pv.rotation.x=w.a; if (w.m){ const bl=c.v/w.r>26; if (bl!==!!w.bl){ w.bl=bl; w.m.material=this.wheelMat(w.slow, bl, w.sty); } } });
       if (c.bl && !window.OLD_BLINK) this.nvBlink(c, dt);
       if (c.blue){ c.blue[0].visible=false; c.blue[1].visible=false; }
       /* für Fahrer: Windschatten, links vorbei an langsamen Autos, Hupen beim Überholen, Ampel-Warteschlange */
@@ -14618,7 +14675,7 @@ function worldStats(def){
 }
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.102.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.103.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();
@@ -15749,7 +15806,8 @@ function warmShaders(){ if (/[?&]warm=0\b/.test(location.search) || window.NO_WA
   LW.far=[]; LW.fi=0; LW.qf=[]; camera.updateMatrixWorld(); const fr=new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
   const inView=o=>{ const gg=o.geometry; if (!gg) return false; if (!gg.boundingSphere) gg.computeBoundingSphere(); return !!gg.boundingSphere && fr.intersectsSphere(sph.copy(gg.boundingSphere).applyMatrix4(o.matrixWorld)); };
   scene.traverse(o=>{ if (o.frustumCulled===false || o.isSprite || near(o)) add(o); else if (window.OLD_WARMFAR) return; else if (o.material && (!tex(o) || inView(o))) add(o); else if (o.material) LW.far.push(o); });
-  try{ TRAFFIC.pool.forEach(p=>{ if (p._mk) p._mk.g.traverse(add); }); }catch(e){ console.warn('warm verkehr',e); }   /* vorgebaute Autos inkl. Lichter und Kennzeichen */
+  try{ TRAFFIC.pool.forEach(p=>{ if (p._mk) p._mk.g.traverse(add); }); }catch(e){ console.warn('warm verkehr',e); }
+  try{ TRAFFIC.pool.forEach(p=>{ if (!p._mk) return; if (p._mk.f.lk) TRAFFIC.lackWarm(p._mk.f.lk); (p._mk.f.wh||[]).forEach(w=>{ if (w.m && w.sty!=null){ const q=new THREE.Mesh(w.m.geometry, TRAFFIC.wheelMat(w.slow,1,w.sty)); q.castShadow=w.m.castShadow; q.receiveShadow=w.m.receiveShadow; add(q); } }); }); }catch(e){ console.warn('warm lack',e); }   /* 0.103.0 Autolack und schnelle Felgen gleich mit vorwärmen */   /* 0.103.0 Autolack gleich mit vorwärmen */   /* vorgebaute Autos inkl. Lichter und Kennzeichen */
   scene.add(G); const n=G.children.length;
   return gpuCompile(scene).then(()=>n, e=>{ console.warn('warm',e); return -n; }).finally(()=>{ scene.remove(G); LW.on=!!window.GPU_MODE; }); }
 function stageCompile(){ if (!IS_MOBILE) return; try{ const items=[]; scene.children.forEach(c=>{ if (c===worldGroup) worldGroup.children.forEach(w=>items.push(w)); else items.push(c); });
