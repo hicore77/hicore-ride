@@ -1,4 +1,4 @@
-// 0.101.0 Autolack: Nahbilder einzelner Autotypen (3/4 von vorn, Augenhöhe Radfahrer). OUT=Ordner, TYPES=veh_kombi,veh_limo, COLS=hex,hex, TAG=Dateizusatz, PRE=JS vor dem Laden, W=Welt
+// 0.102.0 Autolack: Nahbilder einzelner Autotypen (3/4 von vorn, Augenhöhe Radfahrer). OUT=Ordner, TYPES=veh_kombi,veh_limo, COLS=hex,hex, TAG=Dateizusatz, PRE=JS vor dem Laden, W=Welt
 const {chromium}=require('playwright'); const serve=require('./serve');
 (async()=>{ const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']}); const ctx=await b.newContext({viewport:{width:960,height:600}}); await serve(ctx);
  if (process.env.PRE) await ctx.addInitScript(process.env.PRE);
