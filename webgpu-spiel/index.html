@@ -8566,6 +8566,20 @@ const MK85={stat:null};
 function mk85Y(x,z){ let b=null; if (UF.on){ b=ufFloor(x,z); } if (b===null) b=terrMeshY0(x,z,true); return wayLiftY(x,z,b+0.09)+0.03; }
 /* Sperrflächen [Mittelpunkt x,z, Richtung der Schraffur dx,dz, Umriss als Punkte]: Weltkoordinaten aus dem Luftbild, auf die Spielfahrbahn eingepasst */
 const MK85_SF=[[5373,-5300,[-1,0],[0.72,-0.69],15,10],[5373,-5300,[-1,0],[-0.75,0.66],7,6]];   /* 0.89.0: Schenkel entlang der beiden Fahrbahnränder (m); Winkelfeld NW im Luftbild ca. 15 × 10 m */   /* ADAC-Kreuzung: Ecke West/Nordost (Winkel-Schraffur im Luftbild) und West/Hammerschmiedtstraße */
+/* 0.94.1 (Heiko 07.12.: Seitenstraßen ragen von weitem über die Hauptstraße, ganz nah enden sie sauber am Rand, danach ragen sie wieder hinüber): die Bänder der Nebenstraßen/Wege lagen
+   in den Kreuzungsflächen (unten) über- und untereinander, gleich hoch wie die Fläche. Von weitem gewann die Tiefenverschiebung der Bänder (polygonOffset −2 gegen −1), ganz nah die Fläche
+   (anderes Höhenraster, wenige cm höher) – darum das Umspringen. Jetzt werden Bänder und Wege am Rand der Kreuzungsfläche abgeschnitten (gtSideIdx), in der Fläche liegt nur noch sie:
+   in jeder Entfernung das Bild von ganz nah. Die Flächen werden einmal berechnet und gemerkt (mk85J), weil die Kacheln sie schon vor mk85Build brauchen können. Alt: window.OLD_SIDEJP */
+let MK85J=null;
+function mk85J(D){ const RG=gnRG(); if (MK85J && MK85J.R===RG && (!D || MK85J.D===D)) return MK85J; D=D||(AMP.G&&AMP.G.nodes===(RG&&RG.nodes)?AMP.G:null)||ampGraph(); if (!D) return null;
+  const sideOk=E=>E && E.kind==='s' && E.c>=20 && E.c<=22 && !E.br, onMain=(x,z)=>{ const n=gnNear(x,z,14); return n.k>=0 && n.d<n.w/2+1; };
+  const SG={nodes:D.nodes, edges:D.edges, adj:D.adj.map(a=>a.filter(k=>D.drv(D.edges[k])))}, want=new Set();
+  D.nodes.forEach((nd,ni)=>{ if (D.deg[ni]<3) return; const ad=SG.adj[ni].map(k=>D.edges[k]); if (!ad.some(sideOk) || ad.some(E=>E.kind==='r') || onMain(nd.x,nd.z)) return; want.add(ni); });
+  const J=jpBuild(SG, ni=>!want.has(ni)), PG=new Map();
+  J.list.forEach((p,i)=>{ for (let a=Math.floor(p.bb[0]/32); a<=Math.floor(p.bb[2]/32); a++) for (let b=Math.floor(p.bb[1]/32); b<=Math.floor(p.bb[3]/32); b++){ const k=a+','+b; let l=PG.get(k); if (!l) PG.set(k,l=[]); l.push(i); } });
+  const inRing=(R,x,z)=>{ let ins=false; for (let i=0,j=R.length-1;i<R.length;j=i++){ const a=R[i], b=R[j]; if ((a[2]>z)!==(b[2]>z) && x<(b[0]-a[0])*(z-a[2])/((b[2]-a[2])||1e-9)+a[0]) ins=!ins; } return ins; };
+  const inPatch=(x,z)=>{ const l=PG.get(Math.floor(x/32)+','+Math.floor(z/32)); if (l) for (const i of l){ const p=J.list[i]; if (x>=p.bb[0]&&x<=p.bb[2]&&z>=p.bb[1]&&z<=p.bb[3]&&inRing(p.ring,x,z)) return true; } return false; };
+  return (MK85J={R:RG,D,J,PG,inPatch}); }
 function mk85Build(g){ const R=gnRG(), D=AMP.G||ampGraph(); if (!R||!D) return; const t0=performance.now();
   const CELL=1000, cells=new Map(), cell=(x,z)=>{ const k=Math.floor(x/CELL)+','+Math.floor(z/CELL); let c=cells.get(k); if (!c) cells.set(k,c={dash:[],quads:{}}); return c; };
   const st={lines:0, solid:0, arrows:0, laneWays:0, sf:0, edges:0};
@@ -8580,12 +8594,7 @@ function mk85Build(g){ const R=gnRG(), D=AMP.G||ampGraph(); if (!R||!D) return; 
   const sideOk=E=>E && E.kind==='s' && E.c>=20 && E.c<=22 && !E.br;
   const dashOn=(sv,x,z)=>{ let inn=true; try{ inn=gnInner(x,z); }catch(e){} return inn ? (Math.floor(sv)%9)<3 : (Math.floor(sv)%18)<6; };   /* innerorts 3 m Strich/6 m Lücke, außerorts 6/12 m */
   /* 0. Kreuzungsflächen wie 0.54.0 (jpBuild) an Knoten der B/S/K-Nebenstraßen: ausgerundete Ecken statt Zwickel, Nebenstraßen-Bänder liegen darüber */
-  const SG={nodes:D.nodes, edges:D.edges, adj:D.adj.map(a=>a.filter(k=>D.drv(D.edges[k])))}, want=new Set();
-  D.nodes.forEach((nd,ni)=>{ if (D.deg[ni]<3) return; const ad=SG.adj[ni].map(k=>D.edges[k]); if (!ad.some(sideOk) || ad.some(E=>E.kind==='r') || onMain(nd.x,nd.z)) return; want.add(ni); });
-  const J=jpBuild(SG, ni=>!want.has(ni)), PG=new Map();
-  J.list.forEach((p,i)=>{ for (let a=Math.floor(p.bb[0]/32); a<=Math.floor(p.bb[2]/32); a++) for (let b=Math.floor(p.bb[1]/32); b<=Math.floor(p.bb[3]/32); b++){ const k=a+','+b; let l=PG.get(k); if (!l) PG.set(k,l=[]); l.push(i); } });
-  const inRing=(R,x,z)=>{ let ins=false; for (let i=0,j=R.length-1;i<R.length;j=i++){ const a=R[i], b=R[j]; if ((a[2]>z)!==(b[2]>z) && x<(b[0]-a[0])*(z-a[2])/((b[2]-a[2])||1e-9)+a[0]) ins=!ins; } return ins; };
-  const inPatch=(x,z)=>{ const l=PG.get(Math.floor(x/32)+','+Math.floor(z/32)); if (l) for (const i of l){ const p=J.list[i]; if (x>=p.bb[0]&&x<=p.bb[2]&&z>=p.bb[1]&&z<=p.bb[3]&&inRing(p.ring,x,z)) return true; } return false; };
+  const {J,inPatch}=mk85J(D);
   const skipJ=(x,z)=>inJ(x,z) || (inPatch(x,z) && !nearSL(x,z));   /* in der Kreuzung keine Linie, außer vor der eigenen Haltelinie */
   /* Sperrflächen aus MK85_SF (0.89.0): Dreieck in der Ecke zwischen zwei Armen, Spitze = Schnittpunkt der Fahrbahnränder, Schenkel LA/LB m entlang der Ränder;
      die Fläche bekommt Asphalt darunter (wie im Luftbild reicht die Fahrbahn dort bis an den Bord). 0.86.0 nahm nur die kleine Rundung (Alt: window.OLD_SF89) */
@@ -9413,13 +9422,15 @@ function stairRamp(T,hw,quad,cB,cTop){ const sH=T.up>0?T.s1:T.s0, sI=T.up>0?Math
 function waysLayer(sf,c,x,z){ let l=[0,1,2,3,4,4,8,5,6,5,8,5,5,c===10?0:2][sf]; if (l===undefined) l=5; if (sf===12) l=c===10?5:4; if ((l===5) && gnLC(x,z)===1) l=7; return l; }
 function gtSideIdx(){ if (SIDE_IDX) return SIDE_IDX; SIDE_IDX=new Map(); if (!window.ZGSIDE || !(WORLD&&WORLD.graph)) return SIDE_IDX; const D=gnData(); if (!D) return SIDE_IDX;
   const S=GT.S, WY=WAYS_ON?waysData():null;
+  /* 0.94.1: in Kreuzungsflächen der Nebenstraßen (mk85J) liegt kein Band und kein Weg mehr (Ende genau am Flächenrand), siehe mk85J. Alt: window.OLD_SIDEJP */
+  let JPin=null; if (!window.OLD_SIDEJP && !window.OLD_MK85 && WORLD.id==='zittau') try{ const m=mk85J(); if (m) JPin=m.inPatch; }catch(e){ console.warn('kreuzungsflächen nebenstr',e); }
   const add=(run,w,sf,ly,rut,fine)=>{ if (run.length<2) return; if (ly!==undefined) for (let q=0;q<run.length-1;q++){ const a=run[q], b=run[q+1], hk=Math.floor((a[0]+b[0])/40)+','+Math.floor((a[1]+b[1])/40); let hl=WAYS_H.get(hk); if (!hl) WAYS_H.set(hk,hl=[]); hl.push(a[0],a[1],b[0],b[1],w/2); } const k=Math.floor(run[0][0]/S)+','+Math.floor(run[0][1]/S); let l=SIDE_IDX.get(k); if (!l) SIDE_IDX.set(k,l=[]); l.push({P:run,w,sf,ly,rut,fine}); };
   /* Stücke auf befahrbaren Straßen fallen weg, an Kachelgrenzen und bei Wechsel der Atlas-Kachel (z. B. Waldrand) wird geteilt */
   const cut=(P,ww,sf,lyF,rut,fine,seg)=>{ const Q=[]; for (let j=0;j<P.length-1;j++){ const a=P[j], b=P[j+1], L=Math.hypot(b[0]-a[0],b[1]-a[1]), m=Math.max(1,Math.ceil(L/seg)); for (let t=0;t<m;t++) Q.push([a[0]+(b[0]-a[0])*t/m, a[1]+(b[1]-a[1])*t/m]); } Q.push(P[P.length-1]);
     let run=[], tile=null, ly=-1;
     /* 0.16.1: Ende genau am Fahrbahnrand (0,3 m hinein) statt am nächsten 6-m-Punkt; vorher blieb Gras dazwischen oder der Weg ragte weit in die Straße */
-    const edgePt=(a,b)=>{ let lo=0, hi=1; for (let it=0;it<9;it++){ const m=(lo+hi)/2, g=gnNear(a[0]+(b[0]-a[0])*m, a[1]+(b[1]-a[1])*m, 30); if (g.k>=0 && g.d<g.w/2-0.3) hi=m; else lo=m; } return [a[0]+(b[0]-a[0])*hi, a[1]+(b[1]-a[1])*hi]; };
-    for (let qi=0;qi<Q.length;qi++){ const q=Q[qi]; const nn=gnNear(q[0],q[1],30), on=nn.k>=0 && nn.d<nn.w/2+0.15+(fine?ww/2:0); const tk=Math.floor(q[0]/S)+','+Math.floor(q[1]/S), l=lyF(q[0],q[1]);
+    const edgePt=(a,b)=>{ let lo=0, hi=1; for (let it=0;it<9;it++){ const m=(lo+hi)/2, g=gnNear(a[0]+(b[0]-a[0])*m, a[1]+(b[1]-a[1])*m, 30); if ((g.k>=0 && g.d<g.w/2-0.3) || (JPin && JPin(a[0]+(b[0]-a[0])*m, a[1]+(b[1]-a[1])*m))) hi=m; else lo=m; } return [a[0]+(b[0]-a[0])*hi, a[1]+(b[1]-a[1])*hi]; };
+    for (let qi=0;qi<Q.length;qi++){ const q=Q[qi]; const nn=gnNear(q[0],q[1],30), on=(nn.k>=0 && nn.d<nn.w/2+0.15+(fine?ww/2:0)) || (JPin && JPin(q[0],q[1])); const tk=Math.floor(q[0]/S)+','+Math.floor(q[1]/S), l=lyF(q[0],q[1]);
       if (on){ if (run.length){ run.push(edgePt(run[run.length-1],q)); add(run,ww,sf,ly,rut,fine); } run=[]; tile=null; continue; }
       if (run.length && ((tile && tk!==tile) || l!==ly)){ run.push(q); add(run,ww,sf,ly,rut,fine); run=[run[run.length-2]]; }
       if (!run.length && qi>0) run.push(edgePt(q,Q[qi-1]));
@@ -14029,7 +14040,7 @@ function ampGraph(){ const R=gnRG(); if (!R) return null; const drv=E=>E && E.du
       for (const [E,i] of L){ const A=E.P[i], B=E.P[i+1], dx=B.x-A.x, dz=B.z-A.z, l2=dx*dx+dz*dz||1; let t=((x-A.x)*dx+(z-A.z)*dz)/l2; t=Math.max(0,Math.min(1,t)); const px=A.x+dx*t, pz=A.z+dz*t, d=Math.hypot(px-x,pz-z);
         if (d<bd-(drv(E)?0.5:0)){ bd=d; const l=Math.sqrt(l2); best={x:px, y:A.y+(B.y-A.y)*t, z:pz, tx:dx/l, tz:dz/l, w:E.w||6, E, d}; } } } return best; };
   return {nodes:R.nodes, edges:R.edges, adj, deg, canGo:R.canGo, drv, zuf, roadAt}; }
-function ampBuild(g){ const NEW=!window.OLD_AMP2, D=NEW?ampGraph():gnData(); if (!D || !D.adj) return; AMP.inst=[]; AMP.sl=[]; AMP.grid=null; AMP.G=NEW?D:null; AMP.rep=[];
+function ampBuild(g){ const NEW=!window.OLD_AMP2, D=NEW?((MK85J&&MK85J.R===GN.rg&&!window.OLD_SIDEJP)?MK85J.D:ampGraph()):gnData();   /* 0.94.1: denselben Graphen wie die schon berechneten Kreuzungsflächen (mk85J) nehmen */ if (!D || !D.adj) return; AMP.inst=[]; AMP.sl=[]; AMP.grid=null; AMP.G=NEW?D:null; AMP.rep=[];
   const roadAt=NEW?((x,z,r)=>D.roadAt(x,z,r)):((x,z,r)=>{ const q=zgRoadAt(x,z); return q && Math.hypot(q.x-x,q.z-z)<=r && q.E?q:null; });
   const P0=(NEW?ZG_AMP2.filter(p=>p[2]!=='B'):ZG_AMP).map(([x,z,k,id])=>({x,z,k,id,cl:-1})); let nc=0;
   if (NEW) ZG_AMP2.filter(p=>p[2]==='B').forEach(p=>AMP.rep.push({id:p[3], x:p[0], z:p[1], k:'B', st:'aus', why:'Bahnübergang auf Fußweg (kein Straßenverkehr)'}));
@@ -18614,7 +18625,7 @@ function worldStats(def){
 }
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.94.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.94.1 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();
