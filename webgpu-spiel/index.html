@@ -14231,7 +14231,7 @@ function yldRank(E){ if (!E) return 9; if (E.kind==='r') return E.c<=1?0:E.c<=3?
 function yldNext(maxA){ const R=NET&&NET.cur, en=R&&R.ents, D=GN.rg; if (!en || en.length<2 || !D || !D.nodes) return null; const s=S.dir||1, d=((S.dist%L)+L)%L; let lo=0, hi=en.length-1; while (hi>lo){ const m=(lo+hi+1)>>1; if (en[m].r0<=d) lo=m; else hi=m-1; }
   const k=s>0?lo+1:lo; if (k<=0 || k>=en.length) return null; const dn=(en[k].r0-d)*s; if (dn<-6 || dn>maxA) return null;
   const Ein=D.edges[en[s>0?k-1:k].e], Eout=D.edges[en[s>0?k:k-1].e]; if (!Ein || !Eout || Ein===Eout) return null; const n=(Ein.a===Eout.a||Ein.a===Eout.b)?Ein.a:Ein.b, nd=D.nodes[n]; if (!nd) return null;
-  let c=YLD._c; if (!c || c.n!==n || c.Ein!==Ein){ const ri=yldRank(Ein); let best=9, w=0; const pr=[]; for (const e of TRAFFIC.nvAdj(n)){ const E=D.edges[e]; if (!E || E===Ein || E.dup!=null || E.a===E.b) continue; const r=yldRank(E); if (r<ri && TRAFFIC.nvDrv(E)){ pr.push(E); w=Math.max(w,E.w||6); best=Math.min(best,r); } }
+  let c=YLD._c; if (!c || c.n!==n || c.Ein!==Ein){ const ri=yldRankN(Ein,n); let best=9, w=0; const pr=[]; for (const e of TRAFFIC.nvAdj(n)){ const E=D.edges[e]; if (!E || E===Ein || E.dup!=null || E.a===E.b) continue; const r=yldRankN(E,n); if (r<ri && TRAFFIC.nvDrv(E)){ pr.push(E); w=Math.max(w,E.w||6); best=Math.min(best,r); } }
     let ok=pr.length>0; if (ok) try{ if (gnRBAt(nd.x,nd.z,3)) ok=false; }catch(e){}
     if (ok && AMP && AMP.sl) for (const sl of AMP.sl){ if (Math.hypot(sl.x-nd.x,sl.z-nd.z)<45){ ok=false; break; } }
     let cut=w/2+1.5; try{ const q=JP&&JP.cut&&JP.cut.get((Ein.k!=null?Ein.k:D.edges.indexOf(Ein))+':'+(Ein.a===n?0:1)); if (q) cut=Math.max(cut,q); }catch(e){}
@@ -14245,6 +14245,38 @@ function yldCars(J, tNeed){ let best=null; const s=S.dir||1, hR=headingAt(S.dist
       if (!Ep || !J.pr.includes(Ep)) break; if (c.v<0.6 && dd>14) break; if (dd>120) break; tc=dd/Math.max(c.v,4); break; }
     if (tc<tNeed && (!best || tc<best.tc)) best={tc, side:Math.sign((q.x-mp.x)*lx+(q.z-mp.z)*lz)||1, c}; }
   return best; }
+/* 0.97.0 Vorfahrt für den Fahrer (Heiko 07.12.: „wenn ich auf der Vorfahrtsstraße fahre und jemand mit dem Auto aus der Nebenstraße kommt, missachtet er meine Vorfahrt
+   und überfährt mich“). Bis 0.95 achtete nur der Fahrer auf Autos (YLD); Netzautos hielten an Kreuzungen ohne Ampel nur „wer zuerst im Knoten ist“ (occ) und bremsten
+   erst, wenn der Fahrer schon in ihrer Spur war. Jetzt prüft jedes Netzauto vor dem nächsten Knoten (bis 70 m), ob der Fahrer, ein Bot oder ein Mitfahrer dort Vorrang hat:
+   Rang der Zufahrt (wie YLD: Bundes-/Staatsstraße, übrige Straßen, Nebenstraßen, Wege), OSM-Zeichen 205/206 an der Zufahrt senken den Rang (yldSigns), gleicher Rang =
+   rechts vor links, Linksabbieger warten auf Gegenverkehr, in den Kreisel Einfahrende warten auf Verkehr im Kreisel. Hat jemand Vorrang und erreicht den Knoten, bevor das
+   Auto ihn räumen könnte (Ankunft < Auto an der Haltelinie + 4,5 s) oder ist schon im Knoten, hält das Auto an der Haltelinie (Rand der Kreuzungsfläche). Stopp-Schild
+   (206): immer kurz anhalten. Ampelknoten bleiben bei AMP. Der Fahrer selbst nimmt jetzt dieselben Ränge (Zeichen) für YLD. Alt: window.OLD_NVYLD */
+function yldEk(E){ return E.k!=null?E.k:GN.rg.edges.indexOf(E); }
+function yldSigns(){ if (YLD._sg && YLD._sgW===WORLD && YLD._sgR===GN.rg) return YLD._sg; const M=new Map(); YLD._sg=M; YLD._sgW=WORLD; YLD._sgR=GN.rg; const st=YLD.sgStat={n:0, miss:0};
+  try{ const Z=window.ZGSCH, D=GN.rg; if (!Z || !Z.vz || !D || !D.nodes || !WORLD || WORLD.id!=='zittau') return M; const A=D.adjW||D.adj, G=new Map();
+    D.nodes.forEach((nd,i)=>{ if (!nd || TRAFFIC.nvDeg(i)<3) return; const key=Math.floor(nd.x/50)+','+Math.floor(nd.z/50); let l=G.get(key); if (!l) G.set(key,l=[]); l.push(i); });
+    for (const q of Z.vz){ const zz=schCode(q[4]).find(c=>c.z===205||c.z===206); if (!zz) continue; let fx=q[2], fz=q[3]; const fl=Math.hypot(fx,fz); if (fl<0.1){ st.miss++; continue; } fx/=fl; fz/=fl;
+      let best=-1, bd=1e9; const gx=Math.floor(q[0]/50), gz=Math.floor(q[1]/50);
+      for (let i=-1;i<=1;i++) for (let j=-1;j<=1;j++){ const L2=G.get((gx+i)+','+(gz+j)); if (!L2) continue; for (const n of L2){ const nd=D.nodes[n], dx=nd.x-q[0], dz=nd.z-q[1], d=Math.hypot(dx,dz); if (d>45) continue; const al=dx*fx+dz*fz; if (al<-6) continue; const sc=d+Math.max(0,-al)*3; if (sc<bd){ bd=sc; best=n; } } }
+      if (best<0){ st.miss++; continue; } const nd=D.nodes[best]; let bk=null, bs=-1e9;
+      for (const k of A[best]||[]){ const E=D.edges[k]; if (!E || E.dup!=null || !TRAFFIC.nvDrv(E)) continue; const Q=E.a===best?E.P:E.P.slice().reverse(); let acc=0, j=1, pd=1e9;
+        while (j<Q.length-1 && acc<15){ acc+=Math.hypot(Q[j].x-Q[j-1].x,Q[j].z-Q[j-1].z); j++; } for (let i=0;i<=j && i<Q.length;i++) pd=Math.min(pd,Math.hypot(Q[i].x-q[0],Q[i].z-q[1]));
+        const ox=nd.x-Q[j].x, oz=nd.z-Q[j].z, ol=Math.hypot(ox,oz)||1, sc=(ox*fx+oz*fz)/ol*2-pd/10; if (sc>bs){ bs=sc; bk=E; } }
+      if (bk && bs>0.5){ M.set(yldEk(bk)+':'+best, zz.z); st.n++; } else st.miss++; } }catch(e){ console.warn('vorfahrt zeichen',e); }
+  return M; }
+/* Rang einer Zufahrt E am Knoten n: kleiner = Vorrang. Vorfahrt-gewähren/Stopp an der Zufahrt: Rang 5 (unter allen Straßen, über Wegen) */
+function yldRankN(E,n){ const r=yldRank(E); if (window.OLD_NVYLD || !E || n==null) return r; const s=yldSigns().get(yldEk(E)+':'+n); return s?Math.max(r,5):r; }
+function yldSignAt(E,n){ if (window.OLD_NVYLD || !E) return 0; return yldSigns().get(yldEk(E)+':'+n)||0; }
+/* Knoten der Strecke ab Lage d in Richtung s bis maxA m voraus, dazu der gerade durchfahrene: {n, dn, Ein, Eout} */
+function yldRouteNodes(d, s, maxA){ const R=NET&&NET.cur, en=R&&R.ents, D=GN.rg, out=[]; if (!en || en.length<2 || !D || !D.edges) return out; d=((d%L)+L)%L; let lo=0, hi=en.length-1;
+  while (hi>lo){ const m=(lo+hi+1)>>1; if (en[m].r0<=d) lo=m; else hi=m-1; }
+  for (let st=0, k=s>0?lo:lo+1; st<14; st++, k+=s>0?1:-1){ if (k<=0 || k>=en.length) break; const dn=(en[k].r0-d)*s; if (dn>maxA) break; if (dn<-30) continue;
+    const Ein=D.edges[en[s>0?k-1:k].e], Eout=D.edges[en[s>0?k:k-1].e]; if (!Ein || !Eout || Ein===Eout) continue; const n=(Ein.a===Eout.a||Ein.a===Eout.b)?Ein.a:Ein.b; out.push({n, dn, Ein, Eout}); }
+  return out; }
+/* Richtung, aus der man über Kante E auf Knoten n zufährt (Einheitsvektor zum Knoten, aus ca. 12 m vor dem Knoten) */
+function yldArmDir(E,n){ const M=YLD._ad||(YLD._ad=new Map()), key=yldEk(E)+':'+n; let r=M.get(key); if (r) return r; const Q=E.a===n?E.P:E.P.slice().reverse(); let acc=0, j=1;
+  while (j<Q.length-1 && acc<12){ acc+=Math.hypot(Q[j].x-Q[j-1].x,Q[j].z-Q[j-1].z); j++; } const dx=Q[0].x-Q[j].x, dz=Q[0].z-Q[j].z, l=Math.hypot(dx,dz)||1; r={x:dx/l, z:dz/l}; M.set(key,r); return r; }
 function yldRider(dt){ YLD.wait=0; YLD.brk=0; YLD.info=null; if (window.OLD_YIELD || window.TRAIN || S.ut || !S.running || !(NET && NET.graph) || !TRAFFIC.on) { YLD.tW=0; return; }
   const J=yldNext(60); if (!J || YLD.done===J.n){ if (!J) YLD.done=-1; YLD.tW=0; YLD._bt=0; return; }
   const stopAt=J.dn-J.cut-0.6; if (stopAt<-1.2){ YLD.done=J.n; YLD.tW=0; YLD._bt=0; return; }   /* schon auf der Kreuzung: durchfahren */
@@ -17058,6 +17090,42 @@ const TRAFFIC={ rRight(W0){ return W0<3.4 ? -Math.max(0, Math.min(0.3, W0/2-0.6)
       const o=c.o, keep={o, pick:c.pick, plate:c.plate, wh:c.wh, wb:c.wb, blue:c.blue, fl:c.fl, lights:c.lights, bl:c.bl, au:c.au, eng:c.eng, ePitch:c.ePitch, zr:c.zr};
       const ai=this.act.indexOf(c); if (ai>=0) this.act.splice(ai,1); const n={...c.pick, ...keep, B:{P:[],cl:[],seg:[],st:[]}, s:0, v:c.v, lat:c.lat, latT:-1.7, lane:0, mode:'drive', nv:1, blueOn:false};
       this.nvAppend(n, E.k, from); n.s=clamp(s,0,n.B.cut-1); n.latT=this.nvLane(n,n.B.seg[0]); this.nvExtend(n); this.nv.cars.push(n); return true; }catch(e){ console.warn('polizei zurück ins netz',e); return false; } },
+  /* 0.97.0: wer außer Autos an Kreuzungen Vorrang haben kann: Fahrer und Bots (mit ihrer Strecke), Mitfahrer (Lage + gemessene Bewegung) */
+  yEnts(dt, mp, rv){ const E=[]; if (S.running && !S.ut) E.push({x:mp.x, z:mp.z, v:rv, rt:yldRouteNodes(S.dist, S.dir||1, 140), me:1});
+    try{ if (typeof bots!=='undefined') for (const b of bots){ const g=b.r&&b.r.g; if (!g || !g.visible || !g.parent) continue; E.push({x:g.position.x, z:g.position.z, v:(b.st&&b.st.v)||0, rt:yldRouteNodes(b.d, 1, 140)}); } }catch(e){}
+    try{ if (MP && MP.peers && MP.peers.size) for (const q of MP.list()){ const p=q.r.g.position; if (q._yp && dt>0){ const k=Math.min(1,dt*3); q._yvx=(q._yvx||0)+((p.x-q._yp.x)/dt-(q._yvx||0))*k; q._yvz=(q._yvz||0)+((p.z-q._yp.z)/dt-(q._yvz||0))*k; } q._yp={x:p.x, z:p.z}; E.push({x:p.x, z:p.z, vx:q._yvx||0, vz:q._yvz||0, v:Math.hypot(q._yvx||0,q._yvz||0)}); } }catch(e){}
+    return E; },
+  /* feste Angaben zum Knoten vor dem Auto (einmal je Knoten) */
+  yJunc(B, gi){ const D=GN.rg, g=B.seg[gi], n=g.from, nd=D.nodes[n], Ein=B.seg[gi-1].E, Eout=g.E, adj=this.nvAdj(n); let ok=!!nd && this.nvDeg(n)>=3 && Ein!==Eout;
+    if (ok && AMP && AMP.sl) for (const sl of AMP.sl){ if (Math.hypot(sl.x-nd.x,sl.z-nd.z)<45){ ok=false; break; } }
+    let RB=null; try{ RB=nd?gnRBAt(nd.x,nd.z,3):null; }catch(e){} const ring=E=>{ if (!RB || !E) return false; const P=E.P, a=P[0], b=P[P.length-1], r=(RB.r||12)+4; return Math.hypot(a.x-RB.x,a.z-RB.z)<r && Math.hypot(b.x-RB.x,b.z-RB.z)<r; };
+    let w=0; for (const k of adj){ const E=D.edges[k]; if (!E || E===Ein || E.dup!=null || !this.nvDrv(E)) continue; w=Math.max(w,E.w||6); } let cut=w/2+1.5; try{ const q=JP&&JP.cut&&JP.cut.get(yldEk(Ein)+':'+(Ein.a===n?0:1)); if (q) cut=Math.max(cut,q); }catch(e){} cut=Math.min(cut,16);
+    const p0=this.nvAt(B,g.s0-12), p1=this.nvAt(B,g.s0-2), p2=this.nvAt(B,g.s0+2), p3=this.nvAt(B,g.s0+12), hi=Math.atan2(p1.x-p0.x,p1.z-p0.z); let dh=Math.atan2(p3.x-p2.x,p3.z-p2.z)-hi; dh=Math.atan2(Math.sin(dh),Math.cos(dh));
+    const J={n, nd, ok, s0:g.s0, Ein, Eout, rk:yldRankN(Ein,n), cut, turn:Math.abs(dh)>0.5?Math.sign(dh):0, fx:Math.sin(hi), fz:Math.cos(hi), RB, ring, sign:yldSignAt(Ein,n)};
+    if (RB && ring(Ein)) J.ok=false;   /* im Kreisel: Vorfahrt */ return J; },
+  /* Zufahrt eines Fahrers/Bots/Mitfahrers auf Knoten J: {E (Zufahrt), te (s bis Kreuzungsrand), u (Richtung zum Knoten), inN (im Knoten)} oder null */
+  yApp(e, J){ const nd=J.nd; if (Math.abs(e.x-nd.x)>150 || Math.abs(e.z-nd.z)>150) return null;
+    if (e.rt){ const r=e.rt.find(o=>o.n===J.n); if (!r) return null; if (r.dn<J.cut+1.5){ if (r.dn>-(J.cut+6)) return {E:r.Ein, te:0, inN:1}; return null; }   /* erst ca. 10 m nach dem Fahrer losfahren */
+      if (r.Ein===J.Ein) return null; if (e.v<0.5) return null; return {E:r.Ein, te:(r.dn-J.cut)/Math.max(e.v,1.5), u:yldArmDir(r.Ein,J.n)}; }
+    const dx=nd.x-e.x, dz=nd.z-e.z, dN=Math.hypot(dx,dz); if (dN<J.cut+1.5) return {E:null, te:0, inN:1}; if (dN>120) return null; const vt=(e.vx*dx+e.vz*dz)/dN; if (vt<0.6) return null;
+    const D=GN.rg; let best=null, bd=1e9; for (const k of this.nvAdj(J.n)){ const E=D.edges[k]; if (!E || E.dup!=null) continue; const Q=E.a===J.n?E.P:E.P.slice().reverse(); let acc=0;
+      for (let i=1;i<Q.length && acc<130;i++){ const a=Q[i-1], b=Q[i], sx=b.x-a.x, sz=b.z-a.z, ll=sx*sx+sz*sz; acc+=Math.sqrt(ll); if (ll<1e-6) continue; const t=clamp(((e.x-a.x)*sx+(e.z-a.z)*sz)/ll,0,1), d=Math.hypot(a.x+sx*t-e.x,a.z+sz*t-e.z); if (d<bd){ bd=d; best=E; } } }
+    if (!best || bd>(best.w||4)/2+3 || best===J.Ein) return null; return {E:best, te:Math.max(0,dN-J.cut)/Math.max(vt,1.5), u:yldArmDir(best,J.n)}; },
+  /* Hat a Vorrang vor dem Auto am Knoten J? */
+  yPrio(J, a){ if (a.inN) return true; if (!a.E) return false; if (a.E===J.Eout && J.turn<=0) return false;   /* kommt aus der Straße, in die das Auto rechts abbiegt / geradeaus fährt: keine Kreuzung der Wege */
+    if (J.RB) return J.ring(a.E);   /* in den Kreisel: Verkehr im Kreisel hat Vorfahrt */
+    const ra=yldRankN(a.E,J.n); if (ra<J.rk) return true; if (ra>J.rk) return false; const u=a.u; if (!u) return false; const dot=u.x*J.fx+u.z*J.fz;
+    if (dot<-0.7) return J.turn>0;   /* Gegenverkehr: Linksabbieger wartet */ if (dot>0.7) return false;
+    return (-u.x)*J.fz+(-u.z)*(-J.fx)<0;   /* rechts vor links: kommt von rechts (links = (fz, −fx)) */ },
+  /* Netzauto: Höchstgeschwindigkeit wegen Vorfahrt am nächsten Knoten (oder null) */
+  nvYield(c, B, T, ENT, dt){ c.yW=null; let gi=-1; for (let i=1;i<B.seg.length;i++){ if (B.seg[i].s0>c.s-2){ gi=i; break; } } if (gi<0) return null; const g=B.seg[gi], dn=g.s0-c.s; if (dn>70) return null;
+    let J=c._yJ; if (!J || J.n!==g.from || J.s0!==g.s0) J=c._yJ=this.yJunc(B, gi); if (!J.ok || c.ampW!=null) return null;
+    const rem=dn-J.cut-T.len*0.5-0.6; if (rem<-1.5) return null;   /* schon in der Kreuzung: durchfahren */
+    let vt=null;
+    if (J.sign===206 && c._ySt!==J.n){ if (c.v<0.3 && rem<1.8){ c._yStT=(c._yStT||0)+dt; if (c._yStT>1.2){ c._ySt=J.n; c._yStT=0; } } vt=rem<=0.2?0:Math.sqrt(2*3.0*rem); c.yW=rem; }   /* Stopp: kurz anhalten */
+    if (!ENT || !ENT.length) return vt; const tc=Math.max(0,rem)/Math.max(c.v,3), hz=tc+(c._yHold===J.n?6:4.5); let need=false;
+    for (const e of ENT){ let a=null; try{ a=this.yApp(e,J); }catch(x){} if (!a || !(a.te<hz) || !this.yPrio(J,a)) continue; need=true; break; }
+    c._yHold=need?J.n:null; if (!need) return vt; c.yW=rem; c._yN=(c._yN||0)+dt; const v2=rem<=0.2?0:Math.sqrt(2*3.2*rem); return vt==null?v2:Math.min(vt,v2); },
   nvStep(dt, active){ const NV=this.nv, s=S.dir||1, rp=posAt(S.dist), rv=meP.v, hR=headingAt(S.dist)+(s<0?Math.PI:0), rhx=Math.sin(hR), rhz=Math.cos(hR);
     const mp=(typeof me!=='undefined'&&me.g)?me.g.position:rp; const fw=new THREE.Vector3(); try{ camera.getWorldDirection(fw); fw.y=0; fw.normalize(); }catch(e){ fw.set(rhx,0,rhz); }
     const tw=this.town(rp.x,rp.z), ct=tw&&this.city(rp.x,rp.z), k=this.klass(rp.x,rp.z);
@@ -17065,7 +17133,7 @@ const TRAFFIC={ rRight(W0){ return W0<3.4 ? -Math.max(0, Math.min(0.3, W0/2-0.6)
     /* Füllen: beim Start sofort (auch nah, die Welt ist noch nicht zu sehen), danach nur außer Sicht */
     if (!NV.init){ let n=0; for (let t=0;t<K*4 && NV.cars.length<K;t++) if (this.nvSpawn(rp, null, 60, rMax, 0)) n++; if (n) NV.init=true; }   /* Modelle evtl. noch nicht geladen: dann später nochmal */
     else if (active){ NV.spT-=dt; if (NV.spT<=0 && NV.cars.length<K){ NV.spT=0.4; this.nvSpawn(rp, fw, rMin, rMax, rMax*1.6); } }
-    let drf=1, pass=false, snd=0, sndV=0; const all=NV.cars, others=all.concat(this.act.filter(o=>o.o));
+    let drf=1, pass=false, snd=0, sndV=0; const all=NV.cars, others=all.concat(this.act.filter(o=>o.o)); let ENT=null; if (!window.OLD_NVYLD) try{ ENT=this.yEnts(dt, mp, rv); }catch(e){ ENT=null; }   /* 0.97.0 */
     for (const c of [...all]){ const T=this.types[c.ti], B=c.B, p0=c.o.position, dR=Math.hypot(p0.x-mp.x,p0.z-mp.z);
       /* weit weg: entfernen (außer Sicht) */
       if (dR>rKill && !(dR<rKill*1.5 && ((p0.x-mp.x)*fw.x+(p0.z-mp.z)*fw.z)/dR>0.6)){ this.nvKill(c); continue; }
@@ -17082,10 +17150,12 @@ const TRAFFIC={ rRight(W0){ return W0<3.4 ? -Math.max(0, Math.min(0.3, W0/2-0.6)
       const endS=B.cl[B.cl.length-1]; if (c.dead){ const rem=endS-3-c.s; vt=Math.min(vt, rem<=0?0:Math.sqrt(2*2.5*rem)); }
       /* Ampel */
       c.ampW=null; if (AMP.n){ for (const st of B.st){ const dd=st.s-c.s; if (dd<-0.6) continue; if (dd>110) break; if (ampMustStop({dd, sl:st.sl}, c.v, c)){ c.ampW=dd; const rem=dd-(T.len*0.5+1.3); vt=Math.min(vt, rem<=0.3?0:Math.sqrt(2*3.0*rem)); } break; } }
+      /* 0.97.0: Vorfahrt für Fahrer/Bots/Mitfahrer und Stopp-Schild */
+      c.yW=null; if (!window.OLD_NVYLD) try{ const yv=this.nvYield(c, B, T, ENT, dt); if (yv!=null) vt=Math.min(vt, yv); }catch(e){ c.yW=null; if (!this._nvyE){ this._nvyE=1; console.warn('netzauto vorfahrt',e); } }
       /* Kreuzung ohne Ampel: nur ein Auto zugleich im Knoten (wer zuerst da ist), höchstens 6 s warten */
       let nxt=null; for (const g of B.seg){ if (g.s0>c.s+0.5){ nxt=g; break; } }
       if (c.occN!=null){ const g=c.occG; if (!g || c.s>g.s0+9){ if (NV.occ.get(c.occN)===c) NV.occ.delete(c.occN); c.occN=null; c.occG=null; } }
-      if (nxt && c.ampW==null && this.nvDeg(nxt.from)>=3){ const dn=nxt.s0-c.s, own=NV.occ.get(nxt.from); if (dn<9 && (!own || own===c || !own.o || own.occG==null)){ NV.occ.set(nxt.from,c); c.occN=nxt.from; c.occG=nxt; c.wN=0; }
+      if (nxt && c.ampW==null && this.nvDeg(nxt.from)>=3){ const dn=nxt.s0-c.s, own=NV.occ.get(nxt.from); if (dn<9 && c.yW==null && (!own || own===c || !own.o || own.occG==null)){ NV.occ.set(nxt.from,c); c.occN=nxt.from; c.occG=nxt; c.wN=0; }
         else if (own && own!==c && dn<24){ c.wN=(c.wN||0)+dt; if (c.wN<6){ const rem=dn-9; vt=Math.min(vt, rem<=0.2?0:Math.sqrt(2*3.0*rem)); } } }
       /* Hindernisse auf der eigenen Spur: andere Autos und der Fahrer (auch quer kreuzend, 1,5 s vorausgeschätzt) */
       let lead=1e9, leadV=0, opp=1e9, rA=null;
@@ -18720,7 +18790,7 @@ function worldStats(def){
 }
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.96.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.97.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();
