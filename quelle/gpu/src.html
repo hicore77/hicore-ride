@@ -927,7 +927,8 @@ function zoInit(def, grp){ ZO.on=false; ZO.job=null; ZO.cells=new Map(); ZO.idx=
   for (const l of D.l){ const f=l[1]; if (l[0]==='stuetzmauer' && !window.OLD_ZOSTM) continue;   /* 0.43.0: Stützmauern kommen schon aus den Kacheln (gtFenceGen Typ 3, gleiche OSM-Linien), vorher doppelt. Alt: window.OLD_ZOSTM */
     if (/^(leitung|hleitung|stuetzmauer)$/.test(l[0]) && !window.NO_ZOOBJ2){ for (let i=0;i+3<f.length;i+=2){ const s=[f[i],f[i+1],f[i+2],f[i+3]]; put((s[0]+s[2])/2,(s[1]+s[3])/2,{t:'s', k:l[0], f:s, x:(s[0]+s[2])/2, z:(s[1]+s[3])/2, id:id++}); } continue; }   /* 0.42.0: Leitungen/Stützmauern je Abschnitt in die Zelle seiner Mitte */
     put(f[0],f[1],{t:'l', k:l[0], f, x:f[0], z:f[1], id:id++}); }
-  ZO.bare=new Map(); for (const a of D.a){ const k=a[0], sf=a[3]||''; if (!(k==='strand' || (k==='parking' && !/grass/.test(sf) && !/multi|underground|rooftop/.test(a[4]||'')) || (/^pitch:.*(volleyball|tennis)/.test(k)))) continue; const P=zoPoly(a[1]); if (P.length<3) continue; let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9; for (const p of P){ x0=Math.min(x0,p[0]); x1=Math.max(x1,p[0]); z0=Math.min(z0,p[1]); z1=Math.max(z1,p[1]); } if ((x1-x0)*(z1-z0)>250000) continue;
+  if (window.ZGSPORT && zsOn()) for (const t of window.ZGSPORT.t){ const R=t[2]===2?t[3]:[t[3]], f=R[0]; if (!f || f.length<6) continue; let cx=0, cz=0, n=f.length/2; for (let i=0;i<f.length;i+=2){ cx+=f[i]; cz+=f[i+1]; } cx/=n; cz/=n; put(cx,cz,{t:'a', k:'ztrack', f, R, I:t[4]||[], kd:t[2], sp:t[0], sf:t[1]||'', ty:'', nm:'', x:cx, z:cz, id:id++}); }   /* 0.82.0 Laufbahnen (zg2/sport.json) */
+  ZO.bare=new Map(); for (const a of D.a.concat(window.ZGSPORT&&zsOn()?window.ZGSPORT.t.map(t=>['ztrack',t[2]===2?t[3][0]:t[3]]):[])){ const k=a[0], sf=a[3]||''; if (!(k==='strand' || (k==='parking' && !/grass/.test(sf) && !/multi|underground|rooftop/.test(a[4]||'')) || (/^pitch:.*(volleyball|tennis)/.test(k)) || (zsOn() && (k==='ztrack' || (/^pitch:/.test(k) && !/ski_jumping|shooting|nine_mens/.test(k)))))) continue; const P=zoPoly(a[1]); if (P.length<3) continue; let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9; for (const p of P){ x0=Math.min(x0,p[0]); x1=Math.max(x1,p[0]); z0=Math.min(z0,p[1]); z1=Math.max(z1,p[1]); } if ((x1-x0)*(z1-z0)>250000) continue;
     for (let i=Math.floor(x0/50);i<=Math.floor(x1/50);i++) for (let j=Math.floor(z0/50);j<=Math.floor(z1/50);j++){ const kk=i+','+j; let l=ZO.bare.get(kk); if (!l) ZO.bare.set(kk,l=[]); l.push(P); } }
   ZO.grp=new THREE.Group(); ZO.grp.name='osmobj'; grp.add(ZO.grp); ZO.on=true;
   const miss=ZO_MODELS.concat(ZO.fkkOn?ZO_FKK:[]).filter(n=>!PROP_LIB[n]); if (miss.length) loadProps(miss).then(()=>{ ZO.cells.forEach(c=>{ if (c.needM) c.rebuild=true; }); }).catch(e=>console.warn('zs',e));
@@ -963,9 +964,10 @@ function zoPart(B, F, geo, lx,ly,lz, sx,sy,sz, col, rx,ry,rz){ const cy=Math.cos
 function zoMesh(B, mat, name){ if (!B.p.length) return null; const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(B.p,3)); g.setAttribute('normal',new THREE.Float32BufferAttribute(B.n,3)); g.setAttribute('color',new THREE.Float32BufferAttribute(B.c,3)); if (B.u) g.setAttribute('uv',new THREE.Float32BufferAttribute(B.u,2)); g.computeBoundingSphere(); const m=new THREE.Mesh(g,mat); m.name=name; m.receiveShadow=true; m.castShadow=false; return m; }
 function zoMats(){ if (ZO.mat) return ZO.mat; const pm=new THREE.MeshLambertMaterial({vertexColors:true, side:THREE.DoubleSide});
   const dec=k=>{ const t=photoTex(k,512); const m=new THREE.MeshLambertMaterial({vertexColors:true, map:t||null, polygonOffset:true, polygonOffsetFactor:-2, polygonOffsetUnits:-4}); m.userData.noSnow=false; return m; };
-  ZO.mat={p:pm, sand:dec('sand')||dec('sandfoto'), asph:dec('asphalt'), kies:dec('schotter')}; return ZO.mat; }
+  const flat=(f,u)=>{ const m=new THREE.MeshLambertMaterial({vertexColors:true, side:THREE.DoubleSide, polygonOffset:true, polygonOffsetFactor:f, polygonOffsetUnits:u}); m.userData.noSnow=false; return m; };
+  ZO.mat={p:pm, sand:dec('sand')||dec('sandfoto'), asph:dec('asphalt'), kies:dec('schotter'), pfl:zsOn()?dec('pflaster'):null, flat:flat(-2,-4), lin:flat(-4,-8)}; return ZO.mat; }
 /* Fläche auf das Gelände legen (Dreiecke bis ca. 3 m Kantenlänge geteilt, Höhe wie das sichtbare Kachelnetz) */
-function zoDecal(B, P, col, uvs, off){ off=(off||0.05)+(window.ZODOFF||0); if (P.length<3) return; const V=P.map(p=>new THREE.Vector2(p[0],p[1])); if (THREE.ShapeUtils.isClockWise(V)) V.reverse(); let T; try{ T=THREE.ShapeUtils.triangulateShape(V,[]); }catch(e){ return; }
+function zoDecal(B, P, col, uvs, off, HL){ off=(off||0.05)+(window.ZODOFF||0); if (P.length<3) return; let V=P.map(p=>new THREE.Vector2(p[0],p[1])); if (THREE.ShapeUtils.isClockWise(V)) V.reverse(); const HV=(HL||[]).map(h=>h.map(p=>new THREE.Vector2(p[0],p[1])));   /* 0.82.0: HL = Löcher (Laufbahn-Innenfeld) */ let T; try{ T=THREE.ShapeUtils.triangulateShape(V,HV); }catch(e){ return; } for (const h of HV) V=V.concat(h);
   const H=(x,z)=>gtMeshH(x,z)+off, em=(a,b,c)=>{ const ya=H(a[0],a[1]), yb=H(b[0],b[1]), yc=H(c[0],c[1]); const ux=b[0]-a[0], uy=yb-ya, uz=b[1]-a[1], vx=c[0]-a[0], vy=yc-ya, vz=c[1]-a[1]; let nx=uy*vz-uz*vy, ny=uz*vx-ux*vz, nz=ux*vy-uy*vx; const l=Math.hypot(nx,ny,nz)||1; if (ny<0){ nx=-nx; ny=-ny; nz=-nz; }
       if (ZO.wcut && !zoNearW((a[0]+b[0]+c[0])/3,(a[1]+b[1]+c[1])/3,ZO.wcut)) return;
       for (const [q,y] of [[a,ya],[c,yc],[b,yb]]){ B.p.push(q[0],y,q[1]); B.n.push(nx/l,ny/l,nz/l); B.c.push(col[0],col[1],col[2]); B.u.push(q[0]/uvs,q[1]/uvs); } };
@@ -1078,7 +1080,7 @@ function zoSeg(o, PB, TB, G){ const [x0,z0,x1,z1]=o.f, L=Math.hypot(x1-x0,z1-z0)
   const h=o.k==='hleitung'?25.2:8.75, off=o.k==='hleitung'?[-4.5,-3.5,3.5,4.5]:[-0.6,0,0.6], F={x:(x0+x1)/2, z:(z0+z1)/2, y:(y0+y1)/2-(o.k==='hleitung'?0.6:0.15), yaw}, r=-Math.atan2(y1-y0,L);
   for (const s of off) zoPart(TB,F,G.box,s,h+(o.k==='leitung'&&!s?0.25:0),0,0.025,0.025,L,[0.12,0.12,0.12],r); }
 /* 0.36.0: Zelle in Scheiben bauen (vorher bis 21 ms in einem Bild am Olbersdorfer See). Alt: window.OLD_ZOSLICE */
-function* zoBuildGen(c){ const L=ZO.idx.get(c.key)||[], G=zoGeo(), M=zoMats(), PB=zoBuf(), TB=zoBuf(), SB=zoBuf(), AB=zoBuf(), KB=zoBuf(), I={}, BI={}, R=zoRad();
+function* zoBuildGen(c){ const L=ZO.idx.get(c.key)||[], G=zoGeo(), M=zoMats(), PB=zoBuf(), TB=zoBuf(), SB=zoBuf(), AB=zoBuf(), KB=zoBuf(), FB=zoBuf(), LB=zoBuf(), XB=zoBuf(), I={}, BI={}, R=zoRad(); FB.u=[]; LB.u=[]; const ZS=zsOn();
   const inst=(n,x,y,z,yaw,s,big)=>{ const T=big?BI:I; (T[n]||(T[n]=[])).push(new THREE.Matrix4().compose(new THREE.Vector3(x,y,z), new THREE.Quaternion().setFromAxisAngle(UPV,yaw), new THREE.Vector3(s,s,s))); };
   const face=(o,clr)=>{ let x=o.x, z=o.z; const p=zoPath(x,z,25); let yaw=zoR(o.id,1)*6.28, yf=null; if (p.d<25){ if (p.d<p.w+clr && p.d>0.05){ const k=(p.w+clr)/p.d; x=p.px+(x-p.px)*k; z=p.pz+(z-p.pz)*k; }
       else if (p.d<=0.05 && !window.OLD_JPSIGN && clr<3 && o.k!=='poller' && o.k!=='blockstein'){ /* 0.68.0: Punkt liegt genau auf der Straßenachse (OSM trägt Vorfahrt-/Stoppschilder als Punkt auf dem Weg ein) -> an den rechten Rand, mit Blick gegen die Fahrtrichtung zur nächsten Kreuzung */
@@ -1111,10 +1113,15 @@ function* zoBuildGen(c){ const L=ZO.idx.get(c.key)||[], G=zoGeo(), M=zoMats(), P
       else if (!window.NO_ZOOBJ2) zoObj2(o,PB,TB,face,G);
     } else if (o.t==='a'){ const P=zoPoly(o.f), k=o.k; if (P.length<3) continue; const A=zoArea(P);
       if (k==='strand'){ const gr=/grass/.test(o.sf)||o.nm==='FKK'&&false; if (!gr){ ZO.wcut=55; zoDecal(SB,P,[1.04,1,0.94],7,0.06); ZO.wcut=0; }   /* Sand nur bis ca. 55 m vom Wasser (OSM-Strand schließt oft die Liegewiese ein) */ if (nearLake(o)) zoBeach(c,o,P,A); }
+      else if (k==='ztrack'){ if (ZS) zsTrack(FB,LB,o); }
+      else if (ZS && k.startsWith('pitch:') && !/volleyball/.test(k)){ zsPitch({FB,LB,PB,SB,AB,KB},o,P,k.slice(6),A); }
       else if (k.startsWith('pitch:')){ const sp=k.slice(6), r=zoRect(P); if (/volleyball/.test(sp)){ if (/sand/.test(o.sf)||/beach/.test(sp)) zoDecal(SB,P,[1.04,1,0.92],6,0.07); zoNet(PB,r,2.43,1.0); if (nearLake(o)) zoPlayers(c,o,r); }
         else if (/tennis/.test(sp)){ const cl=/clay/.test(o.sf)?[0.85,0.45,0.3]:[0.35,0.5,0.4]; zoDecal(AB,P,cl,4,0.07); zoNet(PB,r,1.07,0.9); }
         else if (/soccer/.test(sp) && r.len>25){ zoGoals(PB,r); } }
-      else if (k==='parking'){ if (/multi|underground|rooftop/.test(o.ty) || A<60 || A>40000) continue; const gr=/grass/.test(o.sf), kies=/gravel|ground|dirt|unpaved|compacted/.test(o.sf); if (!gr) zoDecal(kies?KB:AB,P,kies?[0.9,0.88,0.84]:[0.82,0.82,0.82],4,0.06); zoPark(PB,o,P,A); }
+      else if (k==='parking'){ if (/multi|underground|rooftop/.test(o.ty) || A<60 || A>40000) continue; const gr=/grass/.test(o.sf), kies=/gravel|ground|dirt|unpaved|compacted/.test(o.sf);
+        if (ZS){ const sf=o.sf, pf=/paving_stones|sett|cobblestone|brick/.test(sf); if (/grass_paver/.test(sf)) zoDecal(KB,P,[0.74,0.88,0.66],4,0.06); else if (gr){} else if (kies) zoDecal(KB,P,[0.9,0.88,0.84],4,0.06); else if (pf && M.pfl) zoDecal(XB,P,/sett|cobble/.test(sf)?[0.8,0.78,0.76]:[1,0.99,0.97],3,0.06); else zoDecal(AB,P,/concrete/.test(sf)?[1.1,1.1,1.08]:[0.82,0.82,0.82],4,0.06);
+          if (!gr && !kies) zsStalls(LB,P,zoRect(P)); if (A>=400 && !/street_side|lane/.test(o.ty)) zsPSign(PB,o,P); }
+        else if (!gr) zoDecal(kies?KB:AB,P,kies?[0.9,0.88,0.84]:[0.82,0.82,0.82],4,0.06); zoPark(PB,o,P,A); }
       else if (k==='camp'){ zoCamp(c,o,P,A); if (!PROP_LIB.zs_wohnwagen) needM=true; }
       else if (k==='shelter'){ const r=zoRect(P); if (r.len<20 && !ZO.skip.some(q=>Math.hypot(q[0]-o.x,q[1]-o.z)<14)) zoHut(PB,{x:r.cx,z:r.cz,y:gtMeshH(r.cx,r.cz),yaw:r.ang+Math.PI/2},Math.max(2.5,r.len),Math.max(2,r.wid)); }
       else if (k==='steg'){ zoSteg(PB,P,true); }
@@ -1124,7 +1131,8 @@ function* zoBuildGen(c){ const L=ZO.idx.get(c.key)||[], G=zoGeo(), M=zoMats(), P
   }catch(e){ if (!window._zoErr){ window._zoErr=1; console.warn('zgobj',o.k,e); } } }
   yield 0; const g=new THREE.Group(); g.name='zo'+c.key; const lay=(nm,R)=>{ const q=new THREE.Group(); q.name=nm; q.userData.R=R; g.add(q); return q; };
   const Ld=lay('dec',R.dec), Lo=lay('obj',R.obj), Lb=lay('big',R.big), La=lay('bath',R.bath), Lm=lay('mast',R.mast); La.userData.bath=true;
-  for (const [B,m] of [[SB,M.sand],[AB,M.asph],[KB,M.kies]]){ const me=zoMesh(B,m,'zobelag'); if (me) Ld.add(me); }
+  for (const [B,m] of [[SB,M.sand],[AB,M.asph],[KB,M.kies],[XB,M.pfl],[FB,M.flat]]){ const me=m&&zoMesh(B,m,'zobelag'); if (me) Ld.add(me); }
+  if (LB.p.length){ const Ll=lay('lin',700), me=zoMesh(LB,M.lin,'zolinien'); Ll.add(me); c.zsTri=(FB.p.length+LB.p.length+XB.p.length)/9; }   /* 0.82.0 Linien nur bis 700 m */
   yield 0; { const me=zoMesh(PB,M.p,'zoteile'); if (me){ me.castShadow=true; Lo.add(me); } } { const me=zoMesh(TB,M.p,'zomasten'); if (me){ me.castShadow=true; Lm.add(me); } }
   yield 0; if (c.cars && c.cars.p.length){ const me=zoMesh(c.cars,M.p,'zoautos'); Lb.add(me); }
   yield 0; zaBatch(Lo,I); if (ZA.on && c.bigI){ for (const n in c.bigI) (BI[n]||(BI[n]=[])).push(...c.bigI[n]); c.bigI=null; } zaBatch(Lb,BI); zaBatch(La,c.bath);
@@ -1147,12 +1155,89 @@ function zoNet(B, r, h, ext){ const G=zoGeo(), F={x:r.cx,z:r.cz,y:gtMeshH(r.cx,r
   zoPart(B,F,G.box,0,h-0.03,0,nw,0.06,0.025,ZOC.weiss); zoPart(B,F,G.box,0,h-nh,0,nw,0.04,0.02,ZOC.weiss); }
 function zoGoals(B, r){ const G=zoGeo(), big=r.len>70, gw=big?7.32:5, gh=big?2.44:2; for (const s of [-1,1]){ const u=s*(r.len/2-0.6), F={x:r.cx+r.ux*u,z:r.cz+r.uz*u,yaw:r.ang}; F.y=gtMeshH(F.x,F.z);
   for (const t of [-1,1]) zoPart(B,F,G.box,t*gw/2,gh/2,0,0.12,gh,0.12,ZOC.weiss); zoPart(B,F,G.box,0,gh,0,gw+0.12,0.12,0.12,ZOC.weiss); zoPart(B,F,G.box,0,gh*0.55,s*0.9,gw,gh*0.9,0.02,[0.75,0.75,0.75],s*0.45); } }
+/* 0.82.0 Sportanlagen und Parkplätze nach OSM (Heiko 05.12.: „Sportplätze als Sportplatz, Parkplätze als Parkplatz“). Spielfelder bekommen den Belag aus OSM (Rasen in Mähstreifen, Kunstrasen,
+   Hartplatz, Tartan, Sand, Asphalt), Linien, Tore, Körbe, Netze, Reitplatz-Zaun; Laufbahnen aus zg2/sport.json (werkzeuge/osm_sport.py) mit Bahnlinien; Parkplätze mit Belag aus OSM
+   (Pflaster, Schotter, Rasengitter), Stellplatzlinien, Parkschild, Längsparker in schmalen Parkstreifen. Flächen FB (einfarbig), Linien LB (eigene Ebene bis 700 m), Pflaster XB. Alt: window.OLD_ZSP */
+const ZSC={ras:[0.36,0.56,0.24], ras2:[0.31,0.50,0.21], kun:[0.22,0.52,0.27], kun2:[0.20,0.48,0.25], tar:[0.68,0.25,0.18], asche:[0.56,0.31,0.23], hart:[0.66,0.50,0.38], lin:[0.95,0.95,0.93], blau:[0.06,0.22,0.6]};
+function zsOn(){ return !window.OLD_ZSP; }
+function zsW(r,u,v){ return [u*r.ux+v*r.uz, u*r.uz-v*r.ux]; }   /* Feldkoordinaten (u längs, v quer, wie zoRect) -> Welt */
+function zsRectOk(P,r){ return P.length>=4 && zoArea(P)>0.86*r.len*r.wid; }
+function zsTri(B,a,b,c,col){ if ((b[2]-a[2])*(c[0]-a[0])-(b[0]-a[0])*(c[2]-a[2])<0){ const t=b; b=c; c=t; } for (const q of [a,b,c]){ B.p.push(q[0],q[1],q[2]); B.n.push(0,1,0); B.c.push(col[0],col[1],col[2]); B.u.push(0,0); } }   /* Vorderseite nach oben (sonst Unterseite: dunkel, grünes Bodenlicht) */
+function zsQuad(B,r,u0,u1,v0,v1,col,off){ const nu=Math.max(1,Math.ceil((u1-u0)/3)), nv=Math.max(1,Math.ceil((v1-v0)/3)), H=[];
+  for (let i=0;i<=nu;i++){ const row=[]; for (let j=0;j<=nv;j++){ const q=zsW(r,u0+(u1-u0)*i/nu,v0+(v1-v0)*j/nv); row.push([q[0],gtMeshH(q[0],q[1])+off,q[1]]); } H.push(row); }
+  for (let i=0;i<nu;i++) for (let j=0;j<nv;j++){ const a=H[i][j], b=H[i+1][j], c=H[i+1][j+1], d=H[i][j+1]; zsTri(B,a,b,c,col); zsTri(B,a,c,d,col); } }
+function zsSeg(B,x0,z0,x1,z1,w,col,off){ const L=Math.hypot(x1-x0,z1-z0); if (L<0.05) return; const n=Math.max(1,Math.ceil(L/3)), nx=-(z1-z0)/L*w/2, nz=(x1-x0)/L*w/2; let pa=null;
+  for (let i=0;i<=n;i++){ const x=x0+(x1-x0)*i/n, z=z0+(z1-z0)*i/n, y=gtMeshH(x,z)+off, q=[[x-nx,y,z-nz],[x+nx,y,z+nz]]; if (pa && !zsRoad((pa[0][0]+q[1][0])/2,(pa[0][2]+q[1][2])/2,0.35)){ zsTri(B,pa[0],q[0],q[1],col); zsTri(B,pa[0],q[1],pa[1],col); } pa=q; } }
+const ZSR={g:null, src:null};
+function zsRoad(x,z,m){ let R; try{ R=gnRG(); }catch(e){ return false; } if (!R) return false; const C=200;
+  if (ZSR.src!==R){ ZSR.src=R; ZSR.g=new Map(); for (const e of R.edges){ if (!e.P || (e.w||3)<=2) continue; const P=e.P, hw=(e.w||3)/2+2; for (let i=1;i<P.length;i++){ const A=P[i-1], B=P[i], a0=Math.floor((Math.min(A.x,B.x)-hw)/C), a1=Math.floor((Math.max(A.x,B.x)+hw)/C), b0=Math.floor((Math.min(A.z,B.z)-hw)/C), b1=Math.floor((Math.max(A.z,B.z)+hw)/C);
+    for (let a=a0;a<=a1;a++) for (let b=b0;b<=b1;b++){ const k=a*65536+b; let l=ZSR.g.get(k); if (!l) ZSR.g.set(k,l=[]); l.push(A.x,A.z,B.x,B.z,hw-2); } } } }
+  const l=ZSR.g.get(Math.floor(x/C)*65536+Math.floor(z/C)); if (!l) return false; for (let i=0;i<l.length;i+=5){ const ax=l[i], az=l[i+1], dx=l[i+2]-ax, dz=l[i+3]-az, r=l[i+4]+m; if (Math.abs(x-ax-dx/2)>Math.abs(dx)/2+r || Math.abs(z-az-dz/2)>Math.abs(dz)/2+r) continue; const l2=dx*dx+dz*dz||1, t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/l2)); if (Math.hypot(x-ax-dx*t,z-az-dz*t)<r) return true; } return false; }   /* alle Fahrbahnen (auch Zufahrten/Fahrgassen), nicht nur das Hauptnetz; Raster 200 m, einmal je Netz */
+function zsLine(B,r,u0,v0,u1,v1,w,col,off){ const a=zsW(r,u0,v0), b=zsW(r,u1,v1); zsSeg(B,a[0],a[1],b[0],b[1],w,col,off); }
+function zsArc(B,r,cu,cv,rad,a0,a1,w,col,off){ const n=Math.max(6,Math.ceil(Math.abs(a1-a0)*rad/1.6)); let p=null; for (let i=0;i<=n;i++){ const a=a0+(a1-a0)*i/n, q=zsW(r,cu+Math.cos(a)*rad,cv+Math.sin(a)*rad); if (p) zsSeg(B,p[0],p[1],q[0],q[1],w,col,off); p=q; } }
+function zsBox(B,r,u0,u1,v0,v1,w,col,off){ if (u0>u1){ const t=u0; u0=u1; u1=t; } zsLine(B,r,u0,v0,u1,v0,w,col,off); zsLine(B,r,u0,v1,u1,v1,w,col,off); zsLine(B,r,u0,v0-w/2,u0,v1+w/2,w,col,off); zsLine(B,r,u1,v0-w/2,u1,v1+w/2,w,col,off); }
+function zsTurf(FB,P,r,c1,c2,off){ if (!c2 || !zsRectOk(P,r)){ zoDecal(FB,P,c1,4,off); return; } const n=Math.max(2,Math.round(r.len/5.5)), d=r.len/n; for (let i=0;i<n;i++) zsQuad(FB,r,r.a0+i*d,r.a0+(i+1)*d,r.b0,r.b1,i%2?c2:c1,off); }
+/* Fußballfeld: Rasen/Kunstrasen/Hartplatz, Linien nach Regelmaß (bei kleinen Plätzen verkleinert), Tore */
+function zsSoccer(Q,P,r,sf){ const hart=/clay|ground|dirt|sand|gravel|compacted|asphalt/.test(sf), kun=/artificial/.test(sf); zsTurf(Q.FB,P,r,hart?ZSC.hart:kun?ZSC.kun:ZSC.ras,hart?null:kun?ZSC.kun2:ZSC.ras2,0.05);
+  if (r.len>=14) zoGoals(Q.PB,r); if (!zsRectOk(P,r) || r.len<18 || r.wid<10) return;
+  const LB=Q.LB, m=Math.min(1,r.wid*0.03), u0=r.a0+m, u1=r.a1-m, v0=r.b0+m, v1=r.b1-m, cu=(u0+u1)/2, cv=(v0+v1)/2, W=v1-v0, Lg=u1-u0, w=0.12, C=ZSC.lin, o=0.11, s=Math.min(1,W/64,Lg/95);
+  zsBox(LB,r,u0,u1,v0,v1,w,C,o); zsLine(LB,r,cu,v0,cu,v1,w,C,o); zsArc(LB,r,cu,cv,Math.max(2,9.15*s),0,Math.PI*2,w,C,o);
+  if (Lg>=50) for (const [e,d] of [[u0,1],[u1,-1]]){ zsBox(LB,r,e,e+d*16.5*s,cv-20.16*s,cv+20.16*s,w,C,o); zsBox(LB,r,e,e+d*5.5*s,cv-9.16*s,cv+9.16*s,w,C,o); const pu=e+d*11*s, al=Math.acos(5.5/9.15); zsLine(LB,r,pu-0.15,cv,pu+0.15,cv,0.3,C,o); zsArc(LB,r,pu,cv,9.15*s,d>0?-al:Math.PI-al,d>0?al:Math.PI+al,w,C,o); } }
+/* Tennis: Linien je Platz (Doppelfeld 23,77 x 10,97 m), Netz je Platz */
+function zsTennis(Q,P,r,sf){ const cl=/grass/.test(sf)?null:/hard|asphalt|concrete|acrylic|artificial|tartan/.test(sf)?[0.35,0.5,0.4]:[0.85,0.45,0.3];   /* ohne Angabe Sandplatz (in der Gegend üblich) */ if (cl) zoDecal(Q.AB,P,cl,4,0.07); else zoDecal(Q.FB,P,ZSC.ras,4,0.05);
+  const n=r.wid>=30?Math.max(1,Math.round(r.wid/18.3)):1, cu=(r.a0+r.a1)/2, w=0.08, C=ZSC.lin, o=0.12; if (r.len<23 || r.wid<10){ zoNet(Q.PB,r,1.07,0.9); return; }
+  for (let k=0;k<n;k++){ const cv=r.b0+r.wid*(k+0.5)/n, LB=Q.LB; zsBox(LB,r,cu-11.885,cu+11.885,cv-5.485,cv+5.485,w,C,o); for (const t of [-4.115,4.115]) zsLine(LB,r,cu-11.885,cv+t,cu+11.885,cv+t,w,C,o); for (const t of [-6.4,6.4]) zsLine(LB,r,cu+t,cv-4.115,cu+t,cv+4.115,w,C,o); zsLine(LB,r,cu-6.4,cv,cu+6.4,cv,w,C,o);
+    const q=zsW(r,cu,cv); zoNet(Q.PB,{cx:q[0],cz:q[1],ang:r.ang,wid:10.97},1.07,0.9); } }
+function zsKorb(B,r,s){ const G=zoGeo(), u=(r.a0+r.a1)/2+s*(r.len/2-0.2), q=zsW(r,u,(r.b0+r.b1)/2), F={x:q[0],z:q[1],y:gtMeshH(q[0],q[1]),yaw:r.ang};
+  zoPart(B,F,G.cyl,0,1.6,s*0.5,0.13,3.2,0.13,ZOC.metall); zoPart(B,F,G.box,0,3.15,-s*0.15,0.1,0.1,1.4,ZOC.metall); zoPart(B,F,G.box,0,3.45,-s*0.85,1.8,1.05,0.05,ZOC.weiss); zoPart(B,F,G.box,0,3.06,-s*1.12,0.46,0.03,0.46,[0.85,0.35,0.1]); }
+/* Hartplatz/Mehrzweckfeld/Basketball: Belag nach OSM, Umrandung, Mittellinie, Kreis, Körbe und kleine Tore */
+function zsCourt(Q,P,r,sp,sf){ if (/tartan|rubber|acrylic/.test(sf)) zoDecal(Q.FB,P,ZSC.tar,4,0.05); else if (/artificial/.test(sf)) zoDecal(Q.FB,P,ZSC.kun,4,0.05); else if (/grass/.test(sf)) zoDecal(Q.FB,P,ZSC.ras,4,0.05); else if (/sand/.test(sf)) zoDecal(Q.SB,P,[1.04,1,0.92],6,0.07);
+  else if (/gravel|compacted|ground|dirt/.test(sf)) zoDecal(Q.KB,P,[0.9,0.88,0.84],4,0.06); else zoDecal(Q.AB,P,/concrete/.test(sf)?[1.12,1.12,1.1]:[0.9,0.9,0.9],4,0.06);
+  if (!zsRectOk(P,r) || r.len<12 || r.wid<7) return; const LB=Q.LB, m=0.4, u0=r.a0+m, u1=r.a1-m, v0=r.b0+m, v1=r.b1-m, cu=(u0+u1)/2, cv=(v0+v1)/2, C=ZSC.lin, o=0.12;
+  zsBox(LB,r,u0,u1,v0,v1,0.08,C,o); zsLine(LB,r,cu,v0,cu,v1,0.08,C,o); zsArc(LB,r,cu,cv,Math.min(1.8,r.wid*0.2),0,Math.PI*2,0.08,C,o);
+  if (/basket|multi|streetball/.test(sp)) for (const s of [-1,1]) zsKorb(Q.PB,r,s); if (/handball|multi|soccer/.test(sp) && r.len>24) zoGoals(Q.PB,r); }
+function zsZaun(B,P,h,col){ const G=zoGeo(); for (let i=0;i<P.length;i++){ const a=P[i], b=P[(i+1)%P.length], L=Math.hypot(b[0]-a[0],b[1]-a[1]); if (L<0.5) continue; const n=Math.max(1,Math.round(L/3)), yaw=Math.atan2(b[0]-a[0],b[1]-a[1]);
+    for (let k=0;k<n;k++){ const x0=a[0]+(b[0]-a[0])*k/n, z0=a[1]+(b[1]-a[1])*k/n, mx=a[0]+(b[0]-a[0])*(k+0.5)/n, mz=a[1]+(b[1]-a[1])*(k+0.5)/n; zoPart(B,{x:x0,z:z0,y:gtMeshH(x0,z0),yaw},G.box,0,h/2,0,0.1,h,0.1,col); const F={x:mx,z:mz,y:gtMeshH(mx,mz),yaw}; zoPart(B,F,G.box,0,h-0.08,0,0.05,0.1,L/n,col); zoPart(B,F,G.box,0,h*0.5,0,0.05,0.1,L/n,col); } } }
+function zsPitch(Q,o,P,sp,A){ const r=zoRect(P), sf=o.sf||'', G=zoGeo(), F=()=>({x:r.cx,z:r.cz,y:gtMeshH(r.cx,r.cz),yaw:r.ang});
+  if (/ski_jumping|shooting|nine_mens|toboggan|climbing|archery|golf/.test(sp) || A<3 || A>30000) return;
+  if (/tennis/.test(sp) && !/basketball/.test(sp)) zsTennis(Q,P,r,sf);
+  else if (/soccer|american_football|rugby/.test(sp) || (sp==='' && A>=1500 && !/tartan|asphalt|concrete|sand/.test(sf))) zsSoccer(Q,P,r,sf);
+  else if (/equestrian|horse/.test(sp)){ zoDecal(Q.SB,P,[1.0,0.93,0.82],6,0.07); if (A<12000) zsZaun(Q.PB,P,1.25,ZOC.weiss); }
+  else if (/table_tennis/.test(sp)){ if (A>25) zoDecal(Q.AB,P,[0.95,0.95,0.95],4,0.06); const f=F(); zoPart(Q.PB,f,G.box,0,0.76,0,1.525,0.06,2.74,[0.16,0.33,0.3]); zoPart(Q.PB,f,G.box,0,0.87,0,1.7,0.16,0.02,ZOC.weiss); for (const s of [-0.85,0.85]) zoPart(Q.PB,f,G.box,0,0.365,s,1.2,0.73,0.14,ZOC.stein); }
+  else if (/skate|bmx|cycling/.test(sp)){ if (/compacted|gravel|ground|dirt|wood/.test(sf)) zoDecal(Q.KB,P,[0.9,0.86,0.8],4,0.06); else zoDecal(Q.AB,P,/asphalt/.test(sf)?[0.85,0.85,0.85]:[1.12,1.12,1.1],4,0.06);
+    if (/skate/.test(sp) && r.len>10){ const f=F(), cb=[0.62,0.62,0.6]; zoPart(Q.PB,f,G.box,0,0.45,r.len*0.3,Math.min(5,r.wid*0.5),0.12,2.6,cb,0.36); zoPart(Q.PB,f,G.box,0,0.45,-r.len*0.3,Math.min(5,r.wid*0.5),0.12,2.6,cb,-0.36); zoPart(Q.PB,f,G.box,r.wid*0.2,0.2,0,1.2,0.4,3,cb); zoPart(Q.PB,f,G.box,-r.wid*0.2,0.45,0,0.06,0.06,4,ZOC.metall); } }
+  else if (/boules|petanque|ice_stock|curling/.test(sp)){ if (/ice_stock|curling/.test(sp)) zoDecal(Q.AB,P,[0.85,0.85,0.85],4,0.06); else zoDecal(Q.KB,P,[1,0.96,0.88],4,0.06); }
+  else if (/chess/.test(sp) && zsRectOk(P,r) && r.len<12){ const d=Math.min(r.len,r.wid)/8, cu=(r.a0+r.a1)/2, cv=(r.b0+r.b1)/2; for (let i=0;i<8;i++) for (let j=0;j<8;j++) zsQuad(Q.FB,r,cu+(i-4)*d,cu+(i-3)*d,cv+(j-4)*d,cv+(j-3)*d,(i+j)%2?[0.2,0.2,0.2]:[0.9,0.9,0.87],0.06); }
+  else if (/athletics|running|long_jump/.test(sp)){ if (/sand/.test(sf)) zoDecal(Q.SB,P,[1.04,1,0.92],6,0.07); else if (/concrete|asphalt/.test(sf)) zoDecal(Q.AB,P,[1.1,1.1,1.08],4,0.06); else zoDecal(Q.FB,P,ZSC.tar,4,0.05); }
+  else if (sp===''){ if (/grass/.test(sf) || sf===''){ zsTurf(Q.FB,P,r,ZSC.ras,ZSC.ras2,0.05); if (zsRectOk(P,r) && r.len>=12){ const m=0.4; zsBox(Q.LB,r,r.a0+m,r.a1-m,r.b0+m,r.b1-m,0.1,ZSC.lin,0.11); } } else zsCourt(Q,P,r,sp,sf); }
+  else zsCourt(Q,P,r,sp,sf); }
+/* geschlossene Linie um d nach außen (d>0) oder innen versetzen */
+function zsOffs(P,d){ let s=0; const n=P.length, out=[]; for (let i=0;i<n;i++){ const a=P[i], b=P[(i+1)%n]; s+=a[0]*b[1]-b[0]*a[1]; } const sg=s>0?1:-1;
+  for (let i=0;i<n;i++){ const a=P[(i+n-1)%n], b=P[i], c=P[(i+1)%n]; let ax=b[0]-a[0], az=b[1]-a[1], bx=c[0]-b[0], bz=c[1]-b[1]; const la=Math.hypot(ax,az)||1, lb=Math.hypot(bx,bz)||1; ax/=la; az/=la; bx/=lb; bz/=lb; let nx=az+bz, nz=-(ax+bx); const l=Math.hypot(nx,nz)||1; nx/=l; nz/=l; const k=1/Math.max(0.5,nx*az-nz*ax); out.push([b[0]+nx*d*sg*k, b[1]+nz*d*sg*k]); } return out; }
+/* Laufbahn: kd 0 = Fläche (Sprintgerade, Anlauf), 1 = Mittellinie eines Ovals, 2 = Ring mit Innenfeld (Relation) */
+function zsTrack(FB,LB,o){ const tar=/tartan|rubber/.test(o.sf), ash=/clay|ground|dirt|gravel|compacted|grass/.test(o.sf), col=tar?ZSC.tar:ZSC.asche, C=ZSC.lin, lw=0.06, lo=0.11, ring=Q=>{ for (let i=0;i<Q.length;i++){ const a=Q[i], b=Q[(i+1)%Q.length]; zsSeg(LB,a[0],a[1],b[0],b[1],lw,C,lo); } };
+  const lanes=(I,wid)=>{ if (ash) return; const n=Math.max(1,Math.min(8,Math.round(wid/1.22))); for (let k=0;k<=n;k++) ring(zsOffs(I,k===0?0.05:k===n?wid-0.05:k*wid/n)); };
+  if (o.kd===0){ const P=zoPoly(o.f), r=zoRect(P); zoDecal(FB,P,col,4,0.05); if (!ash && zsRectOk(P,r) && r.wid<14 && r.len>15){ const n=Math.max(1,Math.round(r.wid/1.22)); for (let k=0;k<=n;k++){ const v=r.b0+0.04+(r.wid-0.08)*k/n; zsLine(LB,r,r.a0,v,r.a1,v,lw,C,lo); } } }
+  else if (o.kd===1){ const P=zoPoly(o.f); if (P.length<6) return; const w=4.9, inn=zsOffs(P,-w/2); zoDecal(FB,zsOffs(P,w/2),col,4,0.05,[inn]); lanes(inn,w); }
+  else { const HI=o.I.map(zoPoly).filter(h=>h.length>=3); for (const f of o.R){ const P=zoPoly(f); if (P.length<3) continue; const H=HI.filter(h=>inPoly(h[0][0],h[0][1],P)); zoDecal(FB,P,col,4,0.05,H); for (const h of H){ const D=h.map(q=>{ let m=1e9; for (let i=0;i<P.length;i++){ const A=P[i], B=P[(i+1)%P.length], dx=B[0]-A[0], dz=B[1]-A[1], l2=dx*dx+dz*dz||1, t=Math.max(0,Math.min(1,((q[0]-A[0])*dx+(q[1]-A[1])*dz)/l2)); m=Math.min(m,Math.hypot(q[0]-A[0]-dx*t,q[1]-A[1]-dz*t)); } return m; }).sort((x,y)=>x-y); lanes(h,Math.max(2.4,Math.min(9.8,D[Math.floor(D.length*0.3)]))); }   /* Bahnbreite = Abstand Innenkante -> Außenkante (unteres Drittel, Sprintgerade zählt nicht) */ } } }
+/* Stellplatzlinien: gleiche Reihen wie zoPark (Autos stehen zwischen den Linien); schmale Streifen = Längsparken */
+function zsStalls(LB,P,r){ const rowW=5.3, sp=2.6, C=ZSC.lin, o=0.1, w=0.1; let n=0; const ok=(u,v)=>{ const q=zsW(r,u,v); return inPoly(q[0],q[1],P); }, road=(u,v,m)=>{ const q=zsW(r,u,v), g=zoPath(q[0],q[1],10); return g.d<g.w+m; };
+  if (r.wid<5.6){ if (r.wid<1.9) return; const vm=(r.b0+r.b1)/2, h=Math.min(1.1,r.wid/2-0.15); for (let u=r.a0+0.4; u<r.a1; u+=6){ if (n++>80) break; if (ok(u,vm-h*0.8) && ok(u,vm+h*0.8) && !road(u,vm,0.3)) zsLine(LB,r,u,vm-h,u,vm+h,w,C,o); } return; }
+  for (let v=r.b0+rowW/2+0.3; v<r.b1-rowW/2; v+=rowW+(Math.floor((v-r.b0)/rowW)%2?6:0)) for (let u=r.a0+0.3; u<r.a1; u+=sp){ if (n++>600) return; if (ok(u,v-2.3) && ok(u,v+2.3) && ok(u,v) && !road(u,v,0.4)) zsLine(LB,r,u,v-2.5,u,v+2.5,w,C,o); } }
+/* Parkschild (weißes P auf Blau) an der Ecke, die einer Straße am nächsten liegt, beidseitig lesbar */
+function zsPSign(B,o,P){ const G=zoGeo(); let b=null; for (let i=0;i<P.length;i++){ const p=P[i], q=P[(i+1)%P.length]; for (const t of [0,0.5]){ const x=p[0]+(q[0]-p[0])*t, z=p[1]+(q[1]-p[1])*t, g=zoPath(x,z,30); if (g.d<30 && (!b || g.d<b.d)) b={d:g.d,x,z,px:g.px,pz:g.pz,w:g.w}; } } if (!b) return;
+  let x=b.x, z=b.z; const dx=x-b.px, dz=z-b.pz, l=Math.hypot(dx,dz)||1, need=b.w+1.3; if (b.d<need){ x=b.px+dx/l*need; z=b.pz+dz/l*need; } const g2=zoPath(x,z,12); if (g2.d<g2.w+0.8 || zoBld(x,z,0.5)) return;
+  const F={x,z,y:gtMeshH(x,z),yaw:Math.atan2(b.px-x,b.pz-z)}, W=ZOC.weiss; zoPart(B,F,G.cyl,0,1.1,0,0.07,2.2,0.07,ZOC.metall); zoPart(B,F,G.box,0,2.4,0,0.6,0.6,0.03,ZSC.blau);
+  for (const s of [1,-1]){ zoPart(B,F,G.box,-0.1*s,2.4,s*0.02,0.07,0.38,0.012,W); zoPart(B,F,G.box,0,2.555,s*0.02,0.2,0.07,0.012,W); zoPart(B,F,G.box,0,2.4,s*0.02,0.2,0.07,0.012,W); zoPart(B,F,G.box,0.1*s,2.4775,s*0.02,0.07,0.225,0.012,W); } }
 function zoSteg(B, P, closed){ const G=zoGeo(), wy=(x,z)=>{ const q=ZW.on?zwAt(x,z):null; return Math.max(gtMeshH(x,z), q&&q.wf>0.1?q.L:-1e9)+0.4; };
   if (closed){ const r=zoRect(P); const F={x:r.cx,z:r.cz,y:wy(r.cx,r.cz)-0.06,yaw:r.ang}; zoPart(B,F,G.box,0,0,0,r.wid,0.12,r.len,ZOC.holz); return; }
   for (let i=0;i+1<P.length;i++){ const a=P[i], b=P[i+1], l=Math.hypot(b[0]-a[0],b[1]-a[1]); if (l<0.3) continue; const mx=(a[0]+b[0])/2, mz=(a[1]+b[1])/2, F={x:mx,z:mz,y:wy(mx,mz),yaw:Math.atan2(b[0]-a[0],b[1]-a[1])};
     zoPart(B,F,G.box,0,0,0,2.0,0.12,l+0.05,ZOC.holz); for (let t=0;t<=l;t+=3){ for (const s of [-0.9,0.9]){ const u=t-l/2; zoPart(B,F,G.cyl5,s,-1.2,u,0.16,2.4,0.16,ZOC.holzd); } } } }
 /* Parkplatz: Reihen entlang der längsten Kante, Besetzung je nach Ort */
 function zoPark(B, o, P, A){ const r=zoRect(P), occ=Math.hypot(o.x-ZO.lake.x,o.z-ZO.lake.z)<ZO.lake.r?0.55:0.35; let n=0; const rowW=5.3, sp=2.6;
+  if (zsOn() && r.wid<5.6){ if (r.wid<1.9) return;   /* 0.82.0 schmaler Parkstreifen: Längsparker, nie auf der Fahrbahn */
+    const vm=(r.b0+r.b1)/2; for (let u=r.a0+3.4; u<r.a1-2.6; u+=6){ n++; if (zoR(o.id*31+n,9)>occ || n>40) continue; const q=zsW(r,u,vm), a=zsW(r,u-2.2,vm), b=zsW(r,u+2.2,vm); if (!inPoly(q[0],q[1],P) || !inPoly(a[0],a[1],P) || !inPoly(b[0],b[1],P)) continue;
+      let ok=true; for (const t of [q,a,b]){ const g=zoPath(t[0],t[1],10); if (g.d<g.w+1.0){ ok=false; break; } } if (!ok || zoBld(q[0],q[1],1.2) || zoTree(q[0],q[1])) continue; zoCar(ZO._cars,q[0],q[1],r.ang+(zoR(o.id,12)-0.5)*0.04,o.id*7+n); } return; }
   for (let v=r.b0+rowW/2+0.3; v<r.b1-rowW/2; v+=rowW+(Math.floor((v-r.b0)/rowW)%2?6:0)){ for (let u=r.a0+1.6; u<r.a1-1.4; u+=sp){ n++; if (zoR(o.id*31+n,9)>occ || n>400) continue; const x=u*r.ux+v*r.uz, z=u*r.uz-v*r.ux;
     let ok=inPoly(x,z,P); for (const [du,dv] of [[1.1,2.3],[-1.1,2.3],[1.1,-2.3],[-1.1,-2.3]]) if (ok && !inPoly(x+du*r.ux+dv*r.uz, z+du*r.uz-dv*r.ux, P)) ok=false; if (!ok) continue;
     const g=zoPath(x,z,10); if (g.d<g.w+1.4 || zoBld(x,z,1.2) || zoTree(x,z)) continue; const C=ZO._cars; zoCar(C,x,z,r.ang+Math.PI/2+(zoR(n,11)<0.5?0:Math.PI)+(zoR(n,12)-0.5)*0.08,o.id*7+n); } } }
@@ -3561,7 +3646,7 @@ window.DOPM_READY=window.ZGDOPM?new Promise(res=>{ const D=window.ZGDOPM, im=new
 function gnDopM(x,z){ const R=window.DOPMD; if (!R) return -1; const gx=Math.floor((x-R.x0)/R.c), gz=Math.floor((z-R.z0)/R.c); if (gx<0||gz<0||gx>=R.w||gz>=R.h) return -1; return gz*R.w+gx; }
 /* Acker-Schlag: 0..1 wie früher der Zufallswert je Schlag (unter 0,4 grün, bis 0,75 Stoppel, darüber umgepflügt); mit Luftbild echter Zustand */
 /* 0.25.0: Weltdaten wechseln (Zittau ist im Seitenkopf geladen, Dolomiten kommen bei Bedarf aus data/dolomiten.js). Alle Zwischenspeicher, die an den Weltdaten hängen, werden geleert. */
-const DATA_KEYS=['ZGOBJ','ZGNET','ZGRES','ZGSIDE','ZGBLD','ZGKC','ZGLMB','ZGLC','ZGLCO','ZGPARK','ZGDOPM','ZGDOPW','ZGOW','ZGWAYS','ZGSTEPS','ZGTREES','ZGZT','ZSBD','ZGDB','NO_WAYNET','LCD','PARKD','DOPMD','DLSAT','DLMETA','DEM2','DLDETI'];
+const DATA_KEYS=['ZGOBJ','ZGSPORT','ZGNET','ZGRES','ZGSIDE','ZGBLD','ZGKC','ZGLMB','ZGLC','ZGLCO','ZGPARK','ZGDOPM','ZGDOPW','ZGOW','ZGWAYS','ZGSTEPS','ZGTREES','ZGZT','ZSBD','ZGDB','NO_WAYNET','LCD','PARKD','DOPMD','DLSAT','DLMETA','DEM2','DLDETI'];
 const DATA={cur:'zittau', b:{}, ld:null};
 function dataImg(src){ return new Promise(res=>{ const im=new Image(); im.onload=()=>{ try{ const c=document.createElement('canvas'); c.width=im.width; c.height=im.height; const g=c.getContext('2d',{willReadFrequently:true}); g.drawImage(im,0,0); res({w:im.width,h:im.height,d:g.getImageData(0,0,im.width,im.height).data, im}); }catch(e){ console.warn('img',e); res(null); } }; im.onerror=()=>res(null); im.src=src; }); }
 function dataLoadDolo(){ if (DATA.ld) return DATA.ld; DATA.ld=new Promise((res,rej)=>{ if (window.DLDATA) return res(); const sc=document.createElement('script'); sc.src=window.DL_FILE||'data/dolomiten.js'; sc.onload=()=>res(); sc.onerror=e=>{ DATA.ld=null; rej(e); }; document.head.appendChild(sc); })
@@ -12618,13 +12703,13 @@ function mapLayers(){ if (window.OLD_MAPWAYS || !WORLD || WORLD.id!=='zittau') r
     for (let r=0;r<N;r++){ const c=dv.getUint8(o), fl=dv.getUint8(o+3), n=dv.getUint16(o+4,true); o+=6; const P=new Float32Array(n*2); let x=0,z=0; for (let j=0;j<n;j++){ x+=dv.getInt16(o,true); z+=dv.getInt16(o+2,true); o+=4; P[2*j]=x/2; P[2*j+1]=z/2; }
       if (fl&16) continue; if (window.ZGWAYS && WAYS_ON && (c===8||c===9)) continue; add(P,'sid'); } } }catch(e){ console.warn('karte nebenstr',e); }
   let wat=null; if (ZW.on){ wat=new Path2D(); const W=ZW.W, H=ZW.H, c=ZW.c; for (let j=0;j<H;j++){ let i=0; while (i<W){ if (ZW.lab[j*W+i]<0){ i++; continue; } let e=i; while (e<W && ZW.lab[j*W+e]>=0) e++; wat.rect(ZW.x0+i*c, ZW.z0+j*c, (e-i)*c, c); i=e; } } }
-  const ar={sand:new Path2D(), park:new Path2D(), camp:new Path2D()}; let na=0; try{ const D=window.ZGOBJ; if (D) D.a.forEach(a=>{ const k=a[0], t=k==='strand'?'sand':k==='parking'?'park':k==='camp'?'camp':null; if (!t) return; const P=zoPoly(a[1]); if (P.length<3) return; ar[t].moveTo(P[0][0],P[0][1]); for (let i=1;i<P.length;i++) ar[t].lineTo(P[i][0],P[i][1]); ar[t].closePath(); na++; }); }catch(e){}
+  const ar={sand:new Path2D(), park:new Path2D(), camp:new Path2D(), sport:new Path2D()}; let na=0; try{ const D=window.ZGOBJ; if (D) D.a.concat(window.ZGSPORT&&zsOn()?window.ZGSPORT.t.map(t=>['pitch:bahn',t[2]===2?t[3][0]:t[3]]):[]).forEach(a=>{ const k=a[0], t=k==='strand'?'sand':k==='parking'?'park':k==='camp'?'camp':(zsOn()&&/^pitch:/.test(k)&&!/ski_jumping|shooting/.test(k))?'sport':null; if (!t) return; const P=zoPoly(a[1]); if (P.length<3) return; ar[t].moveTo(P[0][0],P[0][1]); for (let i=1;i<P.length;i++) ar[t].lineTo(P[i][0],P[i][1]); ar[t].closePath(); na++; }); }catch(e){}
   let riv=null, str=null; if (ZF.on){ riv=new Path2D(); str=new Path2D(); ZF.S.forEach(s=>{ const P=s.riv?riv:str; let pen=false; for (let i=0;i<s.n;i+=(s.riv?2:3)){ if (s.FL[i]&4){ pen=false; continue; } if (pen) P.lineTo(s.X[i],s.Z[i]); else { P.moveTo(s.X[i],s.Z[i]); pen=true; } } if (pen) P.lineTo(s.X[s.n-1],s.Z[s.n-1]); }); }   /* 0.71.0 Flüsse und Bäche */
   MAPL.L={C, cells, wat, riv, str, ar, na, lbl:[{t:'Olbersdorfer See', x:2786, z:-4300}].concat(ZF.on?ZF.lbl:[])}; return MAPL.L; }
 /* Ebenen in ein Canvas zeichnen; g hat bereits die Welt→Pixel-Abbildung (sc = Pixel je m), bb = sichtbarer Ausschnitt [x0,x1,z0,z1] */
 function mapPaint(g, L, sc, bb, mini){ if (!L) return; if (L.wat){ g.fillStyle=mini?'rgba(70,140,200,.85)':'rgba(64,132,196,.9)'; g.fill(L.wat); }
   if (L.riv){ g.setLineDash([]); g.lineJoin='round'; g.strokeStyle=mini?'rgba(70,140,200,.9)':'rgba(64,132,196,.95)'; g.lineWidth=Math.max(9,(mini?2.2:2.4)/sc); g.stroke(L.riv); if (sc>(mini?0.12:0.05)){ g.lineWidth=Math.max(1.5,(mini?1:1.2)/sc); g.stroke(L.str); } }
-  if (!mini && sc>0.04){ g.fillStyle='rgba(222,200,140,.85)'; g.fill(L.ar.sand); g.fillStyle='rgba(150,155,162,.55)'; g.fill(L.ar.park); g.fillStyle='rgba(120,170,110,.45)'; g.fill(L.ar.camp); }
+  if (!mini && sc>0.04){ g.fillStyle='rgba(222,200,140,.85)'; g.fill(L.ar.sand); g.fillStyle='rgba(150,155,162,.55)'; g.fill(L.ar.park); g.fillStyle='rgba(120,170,110,.45)'; g.fill(L.ar.camp); if (L.ar.sport){ g.fillStyle='rgba(96,168,84,.7)'; g.fill(L.ar.sport); } }
   const C=L.C, list=[]; for (let i=Math.floor(bb[0]/C); i<=Math.floor(bb[1]/C); i++) for (let j=Math.floor(bb[2]/C); j<=Math.floor(bb[3]/C); j++){ const o=L.cells.get(i+','+j); if (o) list.push(o); }
   const px=v=>v/sc; g.setLineDash([]);
   g.strokeStyle=mini?'rgba(200,205,210,.5)':'rgba(205,210,214,.6)'; g.lineWidth=px(mini?1.6:Math.max(1.4,Math.min(4,sc*5))); list.forEach(o=>g.stroke(o.sid));
@@ -12928,7 +13013,7 @@ function worldStats(def){
 }
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.81.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.82.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();
