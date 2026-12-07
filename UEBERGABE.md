@@ -38,7 +38,7 @@ Alles Ältere (Entscheidungsgeschichte, frühere Versionen, Hardware-Details, As
 
 **Arbeitsweise**
 - Selbstständig abarbeiten, nach jeder Änderung testen, dann veröffentlichen.
-- Neue Version = Versionsnummer im Menü, Commit, Vorschaubilder. Schema 0.x.y (kleine Schritte 0.12.1, größere 0.13.0).
+- Neue Version = Versionsnummer im Menü, Commit, Vorschaubilder. Schema 0.x.y (kleine Schritte 0.12.1, größere 0.13.0). Nach 0.99.0 geht es mit 0.100.0 weiter, nicht 1.0.0 (Heiko 07.12.2026).
 - Riskante Grafikumstellungen **umschaltbar** bauen, alt bleibt erhalten.
 - Modell: Hicore bleibt bei Opus.
 
