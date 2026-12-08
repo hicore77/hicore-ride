@@ -14788,14 +14788,25 @@ function hikeStep(dt){ if (window.NO_HIKE || !WORLD || WORLD.id!=='zittau' || !G
     if (C.length){ const E=C[Math.floor(Math.random()*C.length)]; HIKE.busy=true; hikeFig(W=>{ HIKE.busy=false; if (!S.running){ HIKE.pool.push(W); return; } const H=hikePts(E), h={W, E, H, s:H.L*(0.2+Math.random()*0.6), dir:Math.random()<0.5?1:-1, v:1.1+Math.random()*0.35, off:0, stop:0}; W.v=h.v; worldGroup.add(W.G); HIKE.list.push(h); }); } }
   for (let k=HIKE.list.length-1;k>=0;k--){ const h=HIKE.list[k], G=h.W.G; let q=hikeAt(h.H,h.s); const dR=Math.hypot(q.x-P.x,q.z-P.z);
     if (dR>520){ worldGroup.remove(G); HIKE.pool.push(h.W); HIKE.list.splice(k,1); continue; }
-    /* Fahrer kommt: an den Rand treten und warten */ const near=dR<16 && (S.speed||0)>1, ow=Math.min(2.2,(h.E.w||2)/2+0.7); h.off+=((near?ow:0.25)-h.off)*Math.min(1,dt*2.5); h.stop=near?1.2:Math.max(0,h.stop-dt);
+    /* Fahrer kommt: an den Rand treten und warten */ const CALM=!window.OLD_HIKECALM, sp=S.speed||0, near=CALM?(dR<clamp(sp*3.6,18,60) && sp>1):(dR<16 && sp>1), ow=Math.min(2.2,(h.E.w||2)/2+0.7);
+    /* 0.130.1 (Heiko 08.12.: „die weichen so hektisch aus … ein bisschen langsamer zur Seite und sich umdrehen“): früher erst bei 16 m und in ca. 0,4 s seitlich geschoben, ohne Schritte.
+       Jetzt früher bemerkt (ca. 3,6 s vorher), mit ruhigen Schritten (höchstens 0,7 m/s) schräg zur Seite, dabei Kopf zum Fahrer, dann langsam zum Fahrer umdrehen; nach der Vorbeifahrt 2 s stehen bleiben. Alt: window.OLD_HIKECALM */
+    let sideV=0; if (CALM){ const dOff=(near?ow:0.25)-h.off, m=Math.sign(dOff)*Math.min(Math.abs(dOff),0.7*dt); h.off+=m; if (Math.abs(dOff)>0.04) sideV=Math.sign(dOff); h.stop=near?2.0:Math.max(0,h.stop-dt); }
+    else { h.off+=((near?ow:0.25)-h.off)*Math.min(1,dt*2.5); h.stop=near?1.2:Math.max(0,h.stop-dt); }
     if (h.stop<=0 && dR<220){ h.s+=h.dir*h.v*dt;
       if (h.s<0 || h.s>h.H.L){ const end=h.s<0?h.E.a:h.E.b, nx=(A[end]||[]).filter(e=>e!==h.E.k && D.edges[e].kind==='w' && !D.edges[e].br); if (nx.length && Math.random()<0.85){ const E2=D.edges[nx[Math.floor(Math.random()*nx.length)]]; h.E=E2; h.H=hikePts(E2); if (E2.a===end){ h.dir=1; h.s=0; } else { h.dir=-1; h.s=h.H.L; } } else { h.dir=-h.dir; h.s=clamp(h.s,0,h.H.L); } }
       q=hikeAt(h.H,h.s); }
     const tl=Math.hypot(q.tx,q.tz)||1, tx=q.tx/tl*h.dir, tz=q.tz/tl*h.dir, x=q.x-tz*h.off, z=q.z+tx*h.off;   /* rechts gehen */
     G.position.set(x, Math.max(q.y-0.08, terrainH(x,z))+0.02, z);
-    if (dR<220){ const want=h.stop>0?Math.atan2(P.x-x,P.z-z):Math.atan2(tx,tz); let dy=want-G.rotation.y; dy=Math.atan2(Math.sin(dy),Math.cos(dy)); G.rotation.y+=dy*Math.min(1,dt*4);
-      if (h.stop>0){ h.W.look=new THREE.Vector3(P.x,P.y+1.4,P.z); WALK.idle(h.W, Math.min(dt,0.1)); } else { h.W.look=null; h.W.v=h.v; WALK.step(h.W, Math.min(dt,0.1)); } } } }
+    if (dR<220 && CALM && h.stop>0){ const lk=new THREE.Vector3(P.x,P.y+1.4,P.z);
+      if (sideV){ const lx=-tz*sideV, lz=tx*sideV, want=Math.atan2(lx+tx*0.45, lz+tz*0.45); let dy=want-G.rotation.y; dy=Math.atan2(Math.sin(dy),Math.cos(dy)); G.rotation.y+=Math.sign(dy)*Math.min(Math.abs(dy)*dt*3,dt*1.8); h.W.look=lk; h.W.v=0.75; WALK.step(h.W, Math.min(dt,0.1)); hikeHead(h.W, lk, dt); }
+      else { const want=Math.atan2(P.x-x,P.z-z); let dy=want-G.rotation.y; dy=Math.atan2(Math.sin(dy),Math.cos(dy)); G.rotation.y+=Math.sign(dy)*Math.min(Math.abs(dy),dt*1.6); h.W.look=lk; WALK.idle(h.W, Math.min(dt,0.1)); } }
+    else if (dR<220){ const want=h.stop>0?Math.atan2(P.x-x,P.z-z):Math.atan2(tx,tz); let dy=want-G.rotation.y; dy=Math.atan2(Math.sin(dy),Math.cos(dy)); G.rotation.y+=CALM?Math.sign(dy)*Math.min(Math.abs(dy)*dt*3,dt*1.8):dy*Math.min(1,dt*4);
+      if (h.stop>0){ h.W.look=new THREE.Vector3(P.x,P.y+1.4,P.z); WALK.idle(h.W, Math.min(dt,0.1)); } else { h.W.look=null; h.W.v=CALM&&sideV?0.8:h.v; WALK.step(h.W, Math.min(dt,0.1)); } } } }
+/* 0.130.1: beim Gehen (WALK.step dreht keinen Kopf) den Kopf zum Fahrer drehen, weich, höchstens ca. 60° */
+function hikeHead(W, lk, dt){ try{ const {G,R}=W, B=R.B, H=B&&B.Head; if (!H) return; G.updateMatrixWorld(true); const lp=G.worldToLocal(lk.clone()), a=clamp(Math.atan2(lp.x,lp.z),-1.05,1.05);
+  W.hy=(W.hy==null?0:W.hy)+(a-(W.hy||0))*Math.min(1,dt*2.5); const up=new THREE.Vector3(0,1,0), pq=H.parent.getWorldQuaternion(new THREE.Quaternion()).invert();
+  H.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(up.applyQuaternion(pq).normalize(), W.hy*0.85)); H.updateMatrixWorld(true); }catch(e){} }
 function hikeReset(){ HIKE.list.forEach(h=>{ h.W.G.parent&&h.W.G.parent.remove(h.W.G); HIKE.pool.push(h.W); }); HIKE.list=[]; HIKE.t=6; }
 function eggStep(dt){ if (!WORLD || !WORLD.graph || !GN.d || typeof me==='undefined') return; const P=me.g.position, R=Math.random;
   for (const k in EGG.cd) EGG.cd[k]-=dt;
