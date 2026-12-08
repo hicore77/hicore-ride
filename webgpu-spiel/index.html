@@ -126,7 +126,7 @@ button.on{background:var(--ok);border-color:var(--ok);color:#111}
 }
 .wcard b{display:block}
 #rdBox{margin:6px 0 4px}#rdBox .rdh{font-weight:700;margin:4px 2px 6px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}#rdBox .rdh small{font-weight:400;font-size:12px;color:var(--mut)}#rdBox .rdmap{margin-left:auto;font-size:13px;padding:4px 10px}#rdBox .rdl{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:8px}
-.rdc{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:2px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#0d1117;color:inherit;font:inherit;cursor:pointer}.rdc.sel{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}.rdc span{font-size:12px;color:var(--mut)}.rdc small{font-size:11px;color:var(--mut);opacity:.85}
+.rdc{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:2px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#0d1117;color:inherit;font:inherit;cursor:pointer}.rdc.sel{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}.rdc span{font-size:12px;color:var(--mut)}.rdc small{font-size:11px;color:var(--mut);opacity:.85}.rdz{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:8px 0 2px;font-size:13px}.rdz label{display:flex;align-items:center;gap:6px;margin:0}.rdz select{margin:0;width:auto}.rdz .rdzs{font-size:12px;color:var(--mut)}
 .wcard .meta{font-size:12px;color:var(--mut);margin-top:2px}
 .wcard .d{font-size:13px;color:#c9d1d9;margin-top:3px}
 .live{font-size:13px;color:var(--mut);margin-top:8px}
@@ -8017,7 +8017,7 @@ function rdgBuild(wps,b){ const D=gnRG(); if (!D) return null; const ns=wps.map(
   return list.length>2?list:null; }
 function rdgStat(list){ const D=gnRG(); let len=0, up=0; list.forEach(x=>{ const E=D.edges[x.e], P=x.dir?E.P.slice().reverse():E.P; len+=E.len; for (let j=1;j<P.length;j++){ const d=P[j].y-P[j-1].y; if (d>0) up+=d; } }); return {km:+(len/1000).toFixed(1), up:Math.round(up)}; }
 function rdProfil(b,km,up){ const h=up/Math.max(0.1,km), T=b==='mtb'?[22,38]:b==='gravel'?[14,24]:[12,17]; return h<T[0]?'flach':h<T[1]?'hügelig':'bergig'; }
-function rdList(w){ if (window.OLD_RD) return null; const L0=RD_DEF[w]; if (!L0) return null; if (w==='zittau'){ if (window.OLD_RDZ) return null; return [RD_STD, ...L0.filter(r=>r.b===BIKE)]; } return L0; }
+function rdList(w){ if (window.OLD_RD) return null; const L0=RD_DEF[w]; if (!L0) return null; if (w==='zittau'){ if (window.OLD_RDZ) return null; return window.OLD_RDZUF?[RD_STD, ...L0.filter(r=>r.b===BIKE)]:[RD_STD, rdZDef(), ...L0.filter(r=>r.b===BIKE)]; } return L0; }
 function rdGet(w){ const Ls=rdList(w); if (!Ls) return null; const id=store.get(rdKey(w),null); return Ls.find(r=>r.id===id)||Ls[0]; }
 /* Strecke aus einer Menge Querwege (nach Lage sortiert, die Querwege überlappen nicht) */
 function rdRouteQs(qs){ if (!NET) return null; qs=[...new Set(qs)].filter(k=>XR[k]).sort((a,b)=>XR[a].d1-XR[b].d1); const key='q'+qs.join('.'); NET.rq=NET.rq||{}; if (NET.rq[key]) return NET.rq[key];
@@ -8051,25 +8051,66 @@ function rdApply(def){ RD.act=null; RD.left=false; if (!NET) return; NET.rdBase=
   if (r.rev){ S.dir=-1; meP.dir=-1; } snapCam=true; try{ toast('Runde: '+r.n+' · '+(L/1000).toFixed(1).replace('.',',')+' km'); }catch(e){}
   try{ const k='rdStat_'+def.id, st=store.get(k,{}); let up=0; for (let i=0;i<N;i++){ const a=pts[i], b=pts[(i+1)%N], dy=(b.y-a.y)*(r.rev?-1:1); if (dy>0) up+=dy; } st[r.id]={km:+(L/1000).toFixed(2), up:Math.round(up)}; store.set(k,st); }catch(e){} }
 /* Zittau: feste Runde wird zur Hauptrunde (wie die Startroute bei zgApplyStart), Abbiegen/Wenden/Hinweise laufen wie gewohnt; auf der Runde wählt gMakePend den Plan */
-function rdApplyG(def,r){ if (r.std || !r.w) return; let list=null; try{ list=rdgBuild(r.w, r.b); }catch(e){ console.warn('runde bauen',e); } if (!list){ toast('Runde „'+r.n+'“ konnte nicht gebaut werden, du fährst die Gebirgsrunde'); return; }
+function rdApplyG(def,r){ if (r.zuf && !r.w){ try{ const g=rdZBest(r,12); if (g) r=Object.assign({},r,g); }catch(e){ console.warn('zufallsrunde',e); } } if (r.std || !r.w) return; let list=null; try{ list=rdgBuild(r.w, r.b); }catch(e){ console.warn('runde bauen',e); } if (!list){ toast('Runde „'+r.n+'“ konnte nicht gebaut werden, du fährst die Gebirgsrunde'); return; }
   const R=gRoute(list, 'rd_'+r.id); R.main=true; NET.base=NET.base||NET.main; NET.main=R; NET.rc={'':R}; NET.revMain=null; NET.appl.clear(); NET.pend=null; NET.pick=null; setRoute(R); S.dist=0; S.dir=1; meP.dir=1; RD.act=r; snapCam=true;
-  try{ toast('Runde: '+r.n+' · '+(L/1000).toFixed(1).replace('.',',')+' km · Start '+r.st); }catch(e){}
+  try{ toast('Runde: '+r.n+' · '+(L/1000).toFixed(1).replace('.',',')+' km · Start '+r.st); }catch(e){} if (r.zuf) RD.act=Object.assign({},r,{n:'Zufallsrunde'});
   try{ const k='rdStat_'+def.id, st=store.get(k,{}); st[r.id]=rdgStat(list); store.set(k,st); }catch(e){} }
+/* 0.127.0: Zufallsrunde (Zittau, Heiko 08.12.: „Button für eine zufällige Runde … die Sinn ergibt“, flach/hügelig/bergig, 12:06 Start wählbar). Je Rad eigene Einstellung (hicoreRide.rdZuf_<rad>: Profil, Länge, gewürfelte Wegpunkte).
+   Kandidat = Kreis durch den Start (Mittelpunkt in zufälliger Richtung, Umfang aus Ziellänge und gelerntem Umwegfaktor), 2–3 Wegpunkte darauf mit Streuung, Strecke über rdgBuild.
+   Ab Kandidat 15 meist in der Nähe des bisher besten (Richtung ±40°). Bewertung: Längenfehler über 6 %, Profil (Hm/km gegen rdProfil-Schwellen), doppelt gefahrene Stücke, Spitzkehren je km. 30 Kandidaten, der beste gewinnt. */
+const RD_ZLEN={road:[10,15,20,30,40], gravel:[10,15,20,30], mtb:[8,12,16,20,25]}, RD_ZPROF=['flach','hügelig','bergig'];
+const RDZ={tok:0, busy:false, msg:''};
+function rdZKey(){ return 'rdZuf_'+BIKE; }
+function rdZStart(){ const sp=START_PICK; return sp?{x:sp.x, z:sp.z, n:String(sp.n||'Karte').split(' · ')[0]}:{x:-2650, z:-598, n:'Jonsdorf'}; }
+function rdZDef(){ const z=store.get(rdZKey(),null)||{}, Ls=RD_ZLEN[BIKE]||RD_ZLEN.road, s=rdZStart(), prof=RD_ZPROF.includes(z.prof)?z.prof:'hügelig', len=Ls.includes(z.len)?z.len:Ls[1];
+  const ok=!!(z.w && z.b===BIKE && z.prof===prof && z.len===len && Math.hypot(z.w[0][0]-s.x, z.w[0][1]-s.z)<1);
+  return {id:'zufall', zuf:true, b:BIKE, n:'Zufallsrunde', st:s.n, prof, len, w:ok?z.w:null, km:ok?z.km:len, up:ok?z.up:0, est:!ok, d:ok?'Gewürfelt, neu würfeln unten':'Wird beim Antippen gewürfelt'}; }
+function rdZEval(list,b,prof,len){ const D=gnRG(), st=rdgStat(list), cnt=new Map(); let tot=0, dup=0, zig=0, pd=null;
+  list.forEach(x=>cnt.set(x.e,(cnt.get(x.e)||0)+1));
+  list.forEach(x=>{ const E=D.edges[x.e], l=E.len, P=x.dir?E.P.slice().reverse():E.P; tot+=l; if (cnt.get(x.e)>1) dup+=l; if (P.length<2) return;
+    const a=P[0], a2=P[Math.min(P.length-1,2)], e2=P[Math.max(0,P.length-3)], e=P[P.length-1], sd=Math.atan2(a2.z-a.z,a2.x-a.x);
+    if (pd!=null){ let t=Math.abs(sd-pd); if (t>Math.PI) t=2*Math.PI-t; if (t>2.1) zig++; } pd=Math.atan2(e.z-e2.z,e.x-e2.x); });
+  const h=st.up/Math.max(0.1,st.km), T=b==='mtb'?[22,38]:b==='gravel'?[14,24]:[12,17], band=prof==='flach'?[0,T[0]*0.85]:prof==='hügelig'?[T[0],T[1]]:[T[1],1e9];
+  const pe=h<band[0]?(band[0]-h)/T[0]:h>band[1]?(h-band[1])/T[0]:0, le=Math.max(0,Math.abs(st.km-len)/len-0.06);
+  return {km:st.km, up:st.up, dup:dup/Math.max(1,tot), zig, score:3*le+2.5*pe+4*dup/Math.max(1,tot)+0.25*zig/Math.max(1,st.km)}; }
+function rdZBox(){ const D=gnRG(); if (D._bb) return D._bb; let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9; D.nodes.forEach(n=>{ if (n.x<x0) x0=n.x; if (n.x>x1) x1=n.x; if (n.z<z0) z0=n.z; if (n.z>z1) z1=n.z; }); return (D._bb={x0:x0+300,x1:x1-300,z0:z0+300,z1:z1-300}); }
+function rdZTry(G){ const s=G.s, bb=rdZBox(), loc=G.best && G.n>=15 && Math.random()<0.7, th=loc?G.best.th+(Math.random()-0.5)*1.4:Math.random()*Math.PI*2, rho=G.len*1000/(G.f*2*Math.PI)*(0.8+Math.random()*0.4), cx=s.x+Math.cos(th)*rho, cz=s.z+Math.sin(th)*rho, k=Math.random()<0.5?2:3, w=[[Math.round(s.x),Math.round(s.z)]];
+  for (let i=1;i<=k;i++){ const a=th+Math.PI+2*Math.PI*i/(k+1)+(Math.random()-0.5)*0.5, r=rho*(0.75+Math.random()*0.5); w.push([Math.round(Math.min(bb.x1,Math.max(bb.x0,cx+Math.cos(a)*r))), Math.round(Math.min(bb.z1,Math.max(bb.z0,cz+Math.sin(a)*r)))]); }
+  G.n++; let list=null; try{ list=rdgBuild(w,G.b); }catch(e){} if (!list) return;
+  const ev=rdZEval(list,G.b,G.prof,G.len), geo=2*Math.PI*rho/1000; G.fs.push(Math.min(3,Math.max(0.8,ev.km/geo))); G.f=G.fs.reduce((a,v)=>a+v,0)/G.fs.length; G.ok++;
+  if (!G.best || ev.score<G.best.score) G.best=Object.assign({w,th},ev); }
+function rdZInit(r){ return {s:rdZStart(), b:r.b||BIKE, prof:r.prof, len:r.len, f:1.35, fs:[], n:0, ok:0, best:null}; }
+function rdZSave(G){ const B=G.best; if (!B) return null; const o={b:G.b, prof:G.prof, len:G.len, w:B.w, km:B.km, up:B.up}; try{ const z=store.get('rdZuf_'+G.b,null)||{}; store.set('rdZuf_'+G.b, Object.assign(z,o)); }catch(e){} return o; }
+function rdZBest(r,n){ const G=rdZInit(r); while (G.n<n) rdZTry(G); return rdZSave(G); }
+async function rdZGo(){ if (RDZ.busy) return; RDZ.busy=true; const tok=++RDZ.tok; try{
+    if (DATA.cur!=='zittau') await dataSwitch({graph:true, data:'zittau'}); if (!GN.rg){ RDZ.msg='Wegenetz wird vorbereitet …'; rdZStat(); await new Promise(r=>setTimeout(r,40)); gnRG(); }
+    const r=rdZDef(), G=rdZInit(r); while (G.n<30){ rdZTry(G); if (G.n%2===0){ RDZ.msg='Würfle Runden … '+G.n+'/30'; rdZStat(); await new Promise(q=>setTimeout(q,0)); } if (tok!==RDZ.tok) return; }
+    const o=rdZSave(G); RDZ.msg=o?'':'Hier ließ sich keine Runde bauen, anderen Start wählen'; RDMAP.key='';
+  }catch(e){ console.warn('zufallsrunde',e); RDZ.msg='Würfeln fehlgeschlagen'; } finally{ RDZ.busy=false; } try{ rdRender(); }catch(e){} }
+function rdZStat(){ const el=document.querySelector('#rdBox .rdzs'); if (el) el.textContent=RDZ.msg; }
 /* 0.126.0: Runde in der großen Karte (Menü): gewählte feste Runde einzeichnen, Start als Punkt */
 const RDMAP={key:'', P:null};
-function rdMapGeo(){ const def=WORLDS.find(w=>w.id===selWorld); if (!def || !def.graph) return null; const r=rdGet(def.id); if (!r || r.std || !r.w) return null; const key=r.id+'|'+BIKE; if (RDMAP.key===key) return RDMAP.P;
+function rdMapGeo(){ const def=WORLDS.find(w=>w.id===selWorld); if (!def || !def.graph) return null; const r=rdGet(def.id); if (!r || r.std || !r.w) return null; const key=r.id+'|'+BIKE+'|'+r.w.join(';'); if (RDMAP.key===key) return RDMAP.P;
   RDMAP.key=key; RDMAP.P=null; let list=null; try{ list=gnRG()&&rdgBuild(r.w,r.b); }catch(e){} if (!list) return null; const D=gnRG(), P=[]; list.forEach(x=>{ const E=D.edges[x.e], Q=x.dir?E.P.slice().reverse():E.P; for (let j=0;j<Q.length;j+=2) P.push(Q[j].x,Q[j].z); }); return (RDMAP.P=P); }
 (window.BM_OVERLAY=window.BM_OVERLAY||[]).push((g,tx,tz,sc,B)=>{ if (S.running || B.pick || window.OLD_RD) return; const P=rdMapGeo(); if (!P || P.length<4) return; g.lineJoin='round'; g.lineCap='round';
   g.beginPath(); for (let i=0;i<P.length;i+=2){ const x=tx(P[i]), y=tz(P[i+1]); i?g.lineTo(x,y):g.moveTo(x,y); } g.strokeStyle='rgba(0,0,0,.55)'; g.lineWidth=7; g.stroke(); g.strokeStyle='#ff8a1f'; g.lineWidth=4; g.stroke();
   const x0=tx(P[0]), y0=tz(P[1]); g.fillStyle='#3fb950'; g.strokeStyle='#fff'; g.lineWidth=3; g.beginPath(); g.arc(x0,y0,9,0,7); g.fill(); g.stroke(); });
 /* Menü: Rundenkarten unter den Welten */
-function rdEst(def,r){ const st=(store.get('rdStat_'+def.id,{})||{})[r.id]; if (st) return st; if (r.km) return {km:r.km, up:r.up}; if (r.std){ const w=worldStats(def); return {km:w.km, up:w.up}; } const w=worldStats(def); return {km:w.km*(r.q.length?0.93:1), up:Math.round(w.up*(r.q.length?0.75:1)), est:1}; }
+function rdEst(def,r){ if (r.zuf) return {km:r.km, up:r.up, est:r.est}; const st=(store.get('rdStat_'+def.id,{})||{})[r.id]; if (st) return st; if (r.km) return {km:r.km, up:r.up}; if (r.std){ const w=worldStats(def); return {km:w.km, up:w.up}; } const w=worldStats(def); return {km:w.km*(r.q.length?0.93:1), up:Math.round(w.up*(r.q.length?0.75:1)), est:1}; }
 function rdRender(){ const box=$('rdBox'); if (!box) return; const def=WORLDS.find(w=>w.id===selWorld), Ls=def&&rdList(def.id); if (!Ls){ box.style.display='none'; box.innerHTML=''; return; } box.style.display='';
   const cur=rdGet(def.id), gz=!!def.graph; box.innerHTML='<div class="rdh">Runde'+(gz?' <small>'+BIKES[BIKE].n+' · anderes Rad unten bei „Fahrrad“ wählen</small><button class="rdmap">Auf Karte ansehen</button>':'')+'</div><div class="rdl"></div>'; const l=box.querySelector('.rdl');
-  Ls.forEach(r=>{ const st=rdEst(def,r), el=document.createElement('button'); el.className='rdc'+(r===cur?' sel':''); const prof=gz&&!r.std?' · '+rdProfil(r.b,st.km,st.up):'', dirs=gz?(r.std?'':' · Start '+r.st):' · '+(r.rev?'↺':'↻');
-    el.innerHTML='<b>'+r.n+'</b><span>'+(st.est?'ca. ':'')+st.km.toFixed(1).replace('.',',')+' km · '+st.up+' Hm'+prof+dirs+'</span><small>'+r.d+'</small>';
-    el.onclick=()=>{ store.set(rdKey(def.id), r.id); rdRender(); try{ spRender(); }catch(e){} }; l.appendChild(el); });
-  const mb=box.querySelector('.rdmap'); if (mb){ mb.style.display=cur&&!cur.std?'':'none'; mb.onclick=async()=>{ RDMAP.key=''; bmOpen(false); try{ $('bmTitle').textContent='Runde: '+cur.n; $('bmHint').textContent='Grüner Punkt = Start. Ziehen zum Verschieben, mit zwei Fingern oder + und − zoomen.'; }catch(e){} }; } }
+  Ls.forEach(r=>{ const st=rdEst(def,r), el=document.createElement('button'); el.className='rdc'+(r.id===cur.id?' sel':''); const prof=gz&&!r.std?' · '+rdProfil(r.b,st.km,st.up):'', dirs=gz?(r.std?'':' · Start '+r.st):' · '+(r.rev?'↺':'↻');
+    el.innerHTML='<b>'+r.n+'</b><span>'+(r.zuf&&st.est?'ca. '+r.len+' km · '+r.prof+' · Start '+r.st:(st.est?'ca. ':'')+st.km.toFixed(1).replace('.',',')+' km · '+st.up+' Hm'+prof+dirs)+'</span><small>'+r.d+'</small>';
+    el.onclick=()=>{ store.set(rdKey(def.id), r.id); rdRender(); try{ spRender(); }catch(e){} if (r.zuf && !r.w) rdZGo(); }; l.appendChild(el); });
+  if (cur.zuf) rdZPanel(box,cur);
+  const mb=box.querySelector('.rdmap'); if (mb){ mb.style.display=cur&&!cur.std&&cur.w?'':'none'; mb.onclick=async()=>{ RDMAP.key=''; bmOpen(false); try{ $('bmTitle').textContent='Runde: '+cur.n; $('bmHint').textContent='Grüner Punkt = Start. Ziehen zum Verschieben, mit zwei Fingern oder + und − zoomen.'; }catch(e){} }; } }
+function rdZPanel(box,r){ const d=document.createElement('div'); d.className='rdz'; const Ls=RD_ZLEN[BIKE]||RD_ZLEN.road;
+  d.innerHTML='<label>Profil <select class="rdzp">'+RD_ZPROF.map(p=>'<option'+(p===r.prof?' selected':'')+'>'+p+'</option>').join('')+'</select></label><label>Länge <select class="rdzl">'+Ls.map(v=>'<option value="'+v+'"'+(v===r.len?' selected':'')+'>ca. '+v+' km</option>').join('')+'</select></label><button class="rdzb">🎲 Neu würfeln</button><span class="rdzs"></span>';
+  box.appendChild(d); const set=(k,v)=>{ const z=store.get(rdZKey(),null)||{}; z[k]=v; store.set(rdZKey(),z); RDZ.tok++; RDZ.busy=false; rdRender(); rdZGo(); };
+  d.querySelector('.rdzp').onchange=e=>set('prof',e.target.value); d.querySelector('.rdzl').onchange=e=>set('len',+e.target.value);
+  d.querySelector('.rdzb').onclick=()=>{ RDZ.tok++; RDZ.busy=false; const z=store.get(rdZKey(),null)||{}; z.w=null; store.set(rdZKey(),z); rdRender(); rdZGo(); };
+  if (r.w){ RDZ.msg=RDZ.busy?RDZ.msg:'Gewürfelt: '+r.km.toFixed(1).replace('.',',')+' km · '+r.up+' Hm · '+rdProfil(BIKE,r.km,r.up)+' · Start '+r.st+(rdProfil(BIKE,r.km,r.up)!==r.prof?' (näher an „'+r.prof+'“ ging es von hier nicht)':''); }
+  else if (!RDZ.busy) RDZ.msg='Start: '+r.st+' (oben bei „Start“ auf der Karte wählbar)'; rdZStat(); }
 addEventListener('keydown',e=>{ if (!NET || !NET.pend || /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
   if (NET.graph){ const o=NET.pend.opts, i=Math.max(0,o.findIndex(x=>x.e===NET.pick)); if (e.key==='ArrowLeft'){ NET.pend2v=null; NET.pick=o[Math.max(0,i-1)].e; gJunUI(NET.pend,null); e.preventDefault(); } else if (e.key==='ArrowRight'){ NET.pend2v=null; NET.pick=o[Math.min(o.length-1,i+1)].e; gJunUI(NET.pend,null); e.preventDefault(); } else if (e.key==='ArrowUp'){ NET.pend2v=null; NET.pick=NET.pend.planned; gJunUI(NET.pend,null); e.preventDefault(); } return; } if (e.key==='ArrowLeft'||e.key==='ArrowRight'){ const side=e.key==='ArrowLeft'?'links':'rechts'; junPick(jSide(NET.pend)===side?'turn':'gerade'); e.preventDefault(); } });
 const SIDE_W={0:6.0,1:4.0,2:3.0};
@@ -19752,13 +19793,13 @@ setInterval(()=>{ try{ if (BM.on && !BM.pick) bmDraw(); }catch(e){} }, 500);
   cv.addEventListener('wheel',e=>{ e.preventDefault(); const [mx,my]=rel(e.clientX,e.clientY), wx=BM.cx+mx/BM.sc, wz=BM.cz+my/BM.sc; BM.sc=clamp(BM.sc*(e.deltaY<0?1.2:1/1.2),0.01,2); if (!window.OLD_MAPZOOM){ BM.cx=wx-mx/BM.sc; BM.cz=wz-my/BM.sc; } fastDraw(); },{passive:false});
   $('bmPlus').onclick=()=>{ BM.sc=Math.min(2,BM.sc*1.4); BM.fast=false; bmDraw(); }; $('bmMinus').onclick=()=>{ BM.sc=Math.max(0.01,BM.sc/1.4); BM.fast=false; bmDraw(); };
   $('bmClose').onclick=bmClose; $('mmap').addEventListener('click',()=>bmOpen(false));
-  $('bmGo').onclick=()=>{ if (!BM.sel) return; const sp={x:BM.sel.x,z:BM.sel.z,n:bmPlace(BM.sel.x,BM.sel.z)+(BM.sel.lbl?' · '+BM.sel.lbl:'')}; if (selWorld==='dolo'){ DL_PICK=sp; store.set('dlStart',sp); } else { START_PICK=sp; store.set('zgStart',sp); } bmClose(); spRender(); toast('Start '+sp.n); };
+  $('bmGo').onclick=()=>{ if (!BM.sel) return; const sp={x:BM.sel.x,z:BM.sel.z,n:bmPlace(BM.sel.x,BM.sel.z)+(BM.sel.lbl?' · '+BM.sel.lbl:'')}; if (selWorld==='dolo'){ DL_PICK=sp; store.set('dlStart',sp); } else { START_PICK=sp; store.set('zgStart',sp); } bmClose(); spRender(); try{ rdRender(); }catch(e){} toast('Start '+sp.n); };
   $('bPickStart').onclick=async()=>{ if (selWorld==='dolo' && !(window.DLDATA&&window.DLDATA.ZGNET&&window.DLDATA.DLMETA)){ toast('Karte wird geladen …'); try{ await dataLoadDolo(); }catch(e){ console.warn('karte',e); } }
     /* 0.123.0: Wegenetz (gnRG) beim ersten Öffnen einmal aufbauen (iPad ca. 0,3 s), es wird beim Weltstart wiederverwendet. Nach einer Dolomiten-Fahrt erst die Zittau-Daten zurückholen. */
     if (selWorld==='zittau' && !window.OLD_MAPALL){ try{ if (DATA.cur!=='zittau') await dataSwitch({graph:true, data:'zittau'}); if (!GN.rg){ toast('Karte wird vorbereitet …'); await new Promise(r=>setTimeout(r,40)); gnRG(); } }catch(e){ console.warn('karte wegenetz',e); } }
-    bmOpen(true); }; $('bPickReset').onclick=()=>{ if (selWorld==='dolo'){ DL_PICK=null; store.set('dlStart',null); } else { START_PICK=null; store.set('zgStart',null); } spRender(); };
+    bmOpen(true); }; $('bPickReset').onclick=()=>{ if (selWorld==='dolo'){ DL_PICK=null; store.set('dlStart',null); } else { START_PICK=null; store.set('zgStart',null); } spRender(); try{ rdRender(); }catch(e){} };
   addEventListener('resize',()=>bmDraw()); })();
-function spRender(){ const el=$('startPick'); if (!el) return; const dl=selWorld==='dolo', sp=dl?DL_PICK:START_PICK; el.style.display=((selWorld==='zittau'&&!rdFixed('zittau'))||dl)?'block':'none'; $('spName').textContent=sp?sp.n:(dl?'Cortina (Standard)':'Jonsdorf (Standard)'); $('bPickReset').style.display=sp?'':'none'; }
+function spRender(){ const el=$('startPick'); if (!el) return; const dl=selWorld==='dolo', sp=dl?DL_PICK:START_PICK; el.style.display=((selWorld==='zittau'&&(!rdFixed('zittau')||(rdGet('zittau')||{}).zuf))||dl)?'block':'none'; $('spName').textContent=sp?sp.n:(dl?'Cortina (Standard)':'Jonsdorf (Standard)'); $('bPickReset').style.display=sp?'':'none'; }
 /* Startroute: vom gewählten Punkt auf kürzestem Weg zur Hauptrunde, einmal herum und zurück; wird zur neuen Hauptrunde, damit Abbiegen und Wenden wie gewohnt gehen */
 function zgApplyStart(sp){ if (sp && !window.OLD_MAPALL && WORLD && WORLD.id==='zittau'){ try{ const r=zgApplyStartW(sp); if (r!==null) return r; }catch(e){ console.warn('start weg',e); } }
   const g0=window.GADJ; window.GADJ='R'; try{ return zgApplyStart0(sp); } finally{ window.GADJ=g0; } }   /* 0.15.0: Startrunde nur über Straßen bilden */
@@ -20106,7 +20147,7 @@ function worldStats(def){
 }
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.126.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.127.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();
