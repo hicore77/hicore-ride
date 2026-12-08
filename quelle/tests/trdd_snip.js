@@ -1,0 +1,5 @@
+// 0.128.0 Dolomiten-Runden: Schnipsel für sitzung.js (W=dolo; nach BEREIT nach /tmp/sess/in kopieren). Je Runde bauen, km/Hm, Start, ohne Zeichnen abfahren.
+(()=>{ const out=[], def=WORLDS.find(w=>w.id==='dolo'), T=[], tst=window.toast; window.toast=m=>{ T.push(m); };
+ try{ for (const r of RD_DEF.dolo){ store.set(rdKey('dolo'), r.id); resetRide(); rdApply(def); const o={id:r.id, act:!!RD.act, km:+(L/1000).toFixed(2), d0:Math.round(S.dist), toast:T.slice(-1)[0]}; const p=posAt(S.dist); o.start=[Math.round(p.x),Math.round(p.z)];
+   const st=rdgStat(NET.main.ents); o.up=st.up; o.ents=NET.main.ents.map(e=>e.e+(e.dir?'r':'')).join(','); const main=NET.main; let n=0, ch=0, lap=S.lap; S.running=true; S.ut=null; S.paused=false; while (n<16000 && S.lap===lap){ S.speed=12; S.dist+=5; netStep(); if (NET.cur!==main) ch++; n++; } o.changed=ch; o.lapDone=S.lap>lap; o.stepsKm=+(n*5/1000).toFixed(1); o.left=RD.left; out.push(o); } }catch(e){ out.push({fehler:String(e.stack).slice(0,900)}); }
+ window.toast=tst; return out; })()

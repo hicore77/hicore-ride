@@ -1,0 +1,5 @@
+// 0.128.0 Elbsandstein-Runden: Schnipsel für sitzung.js (W=elbe). Je Runde: Start, Richtung, Höhe am Start, eine Runde ohne Zeichnen (Sprünge?).
+(()=>{ const out=[], def=WORLDS.find(w=>w.id==='elbe'), T=[], tst=window.toast; window.toast=m=>{ T.push(m); };
+ try{ for (const r of RD_DEF.elbe){ store.set(rdKey('elbe'), r.id); resetRide(); S.dir=1; meP.dir=1; rdApply(def); const p=posAt(S.dist), o={id:r.id, act:!!RD.act, dir:S.dir, km:+(L/1000).toFixed(2), d0:Math.round(S.dist), y0:Math.round(p.y), toast:T.slice(-1)[0]};
+   let n=0, mx=0, prev=posAt(S.dist), up=0; S.running=true; S.ut=null; S.paused=false; const lap=S.lap; while (n<4000){ S.speed=9; S.dist+=4*S.dir; if (S.dist<0) S.dist+=L; netStep(); const q=posAt(((S.dist%L)+L)%L); mx=Math.max(mx,Math.hypot(q.x-prev.x,q.z-prev.z)); if (q.y>prev.y) up+=q.y-prev.y; prev=q; n++; if (n*4>=L) break; } o.maxJump=+mx.toFixed(1); o.up=Math.round(up); o.left=RD.left; out.push(o); } }catch(e){ out.push({fehler:String(e.stack).slice(0,900)}); }
+ window.toast=tst; return out; })()
