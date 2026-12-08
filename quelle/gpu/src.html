@@ -353,6 +353,7 @@ body:not(.oldMenu) #tDev .grid{grid-template-columns:repeat(3,1fr)}
         <div><label>Grafikqualität</label><select id="gfx"><option value="1.25">Ultra (volle Auflösung, beste Schatten, weite Baumdetails)</option><option value="1">Hoch (volle Auflösung)</option><option value="0.7" selected>Mittel</option><option value="0.5">Niedrig (Tablet/Laptop)</option><option value="0.35">Smartphone (minimal, läuft auf fast jedem Handy)</option></select></div>
         <div class="admOnly"><label>Texturen komprimiert (gilt nach Neuladen)</label><select id="kzSel"><option value="1">an (weniger Grafikspeicher)</option><option value="0">aus (wie bis 0.38)</option></select></div>
         <div class="admOnly"><label>Neue Technik (alle Welten)</label><select id="vAll"><option value="alt" selected>alt (wie bisher)</option><option value="neu">neu (komprimierte Fotos + feiner Boden; Sonneninsel: Gelände auf dem Grafikchip)</option></select></div>
+        <div class="admOnly"><label>Bäume im Wind Sonneninsel (gilt beim nächsten Start dort)</label><select id="ezwSel"><option value="an" selected>an (Äste und Laub schaukeln leicht)</option><option value="aus">aus (wie bis 0.109)</option></select></div>
         <div class="admOnly"><label>Gras Sonneninsel (FluffyGrass, gilt beim nächsten Start dort)</label><select id="halmeSel"><option value="an" selected>am Straßenrand, 100 m weit</option><option value="mittel">am Straßenrand, 50 m weit</option><option value="nah">am Straßenrand, 25 m weit</option><option value="aus">aus (wie bis 0.99)</option></select></div>
         <div class="admOnly"><label>Laubbäume (alle Welten) (gilt beim nächsten Weltstart)</label><select id="eztSel"><option value="neu" selected>neu (EZ-Tree-Verfahren, Versuch)</option><option value="alt">alt (wie bis 0.95)</option></select></div>
         <div class="admOnly"><label>Autos Sonneninsel (Lack, Scheiben, Felgen; gilt beim nächsten Start dort)</label><select id="lackSel"><option value="neu" selected>neu (Klarlack, Versuch)</option><option value="alt">alt (wie bis 0.102)</option></select></div>
@@ -2082,7 +2083,7 @@ function gpuSetup(){ const lib=renderer.library, orig=lib.fromMaterial.bind(lib)
   /* 0.4.8: WebGPU bildet den Pipeline-Schlüssel aus den Material-Eigenschaften (Funktionen nur als Quelltext). gpuFx baut Texturen fest ein,
      daher teilten z. B. Wertungs-Torbögen die Pipeline samt Start-Tor-Textur. Texturen als Text-Eigenschaft in den Schlüssel bringen. */
   if (!Object.getOwnPropertyDescriptor(THREE.Material.prototype,'gpuTexKey')) Object.defineProperty(THREE.Material.prototype,'gpuTexKey',{enumerable:true, configurable:true, set(v){},
-    get(){ let k=''; for (const n of ['map','alphaMap','normalMap','emissiveMap']){ const t=this[n]; if (t&&t.uuid) k+=t.uuid.slice(0,8); } const lu=this.userData&&this.userData.lu; if (lu) for (const v of Object.values(lu)) if (v&&v.uuid) k+=v.uuid.slice(0,8); const fx=this.userData&&this.userData.fx; if (fx){ for (const n of ['terrain','mask']) if (fx[n]&&fx[n].t&&fx[n].t.uuid) k+=n[0]+fx[n].t.uuid.slice(0,8); if (fx.ways) k+='WAYS'; if (fx.imp) k+='IMP'+fx.imp.t.uuid.slice(0,8); if (fx.dith) k+='d'+fx.dith.mode+(fx.dith.a||'')+'-'+(fx.dith.b||''); if (fx.wind) k+='w'+fx.wind.amp; } const sk=snowKind(this); if (sk) k+='S'+sk; if (this.userData&&this.userData.mini) k+='mini'; return k; } });   /* 0.8.2: auch Überblendung/Wind, sonst bekamen ferne Kronen die Pipeline der Mini-Bäume (dunkle Kugeln neben Detailbäumen) */   /* 0.7.2: Loch-Masken mit in den Schlüssel, sonst teilten Kacheln und Grobgelände eine Maske (Löcher mit Himmel) */
+    get(){ let k=''; for (const n of ['map','alphaMap','normalMap','emissiveMap']){ const t=this[n]; if (t&&t.uuid) k+=t.uuid.slice(0,8); } const lu=this.userData&&this.userData.lu; if (lu) for (const v of Object.values(lu)) if (v&&v.uuid) k+=v.uuid.slice(0,8); const fx=this.userData&&this.userData.fx; if (fx){ for (const n of ['terrain','mask']) if (fx[n]&&fx[n].t&&fx[n].t.uuid) k+=n[0]+fx[n].t.uuid.slice(0,8); if (fx.ways) k+='WAYS'; if (fx.imp) k+='IMP'+fx.imp.t.uuid.slice(0,8); if (fx.dith) k+='d'+fx.dith.mode+(fx.dith.a||'')+'-'+(fx.dith.b||''); if (fx.wind) k+='w'+fx.wind.amp+(fx.wind.tree?'T'+fx.wind.tree.H+'_'+fx.wind.tree.a2:''); } const sk=snowKind(this); if (sk) k+='S'+sk; if (this.userData&&this.userData.mini) k+='mini'; return k; } });   /* 0.8.2: auch Überblendung/Wind, sonst bekamen ferne Kronen die Pipeline der Mini-Bäume (dunkle Kugeln neben Detailbäumen) */   /* 0.7.2: Loch-Masken mit in den Schlüssel, sonst teilten Kacheln und Grobgelände eine Maske (Löcher mit Himmel) */
   /* Farben wie im alten Spiel roh lassen (ColorManagement aus), aber sRGB-Texturen und Bildausgabe trotzdem richtig umrechnen */
   const CSN=THREE.ColorSpaceNode; if (CSN && !CSN._hp){ CSN._hp=1; const o=CSN.prototype.setup; CSN.prototype.setup=function(b){ const CM=THREE.ColorManagement, e=CM.enabled; CM.enabled=true; try{ return o.call(this,b); } finally{ CM.enabled=e; } }; }
   lib.fromMaterial=m=>{ const nm=orig(m); if (nm && !m.isNodeMaterial){ try{ gpuFx(nm, m); }catch(e){ console.warn('GPU-Material',e); } }
@@ -2374,7 +2375,7 @@ function gpuFx(nm, m){ const T=TSL, u=m.userData||{}, fx=u.fx||{}; if (u.posNode
   if (fx.mask){ const t=fx.mask; nm.maskNode=texture(t.t, P.sub(vec2(t.oe.x)).div(t.oe.y)).r.lessThan(0.5); }
   if (fx.dynh){ const d=fx.dynh, k=zfMask(d); nm.maskNode=nm.maskNode?nm.maskNode.and(k):k; }   /* 0.71.0 Randstreifen der Straße über Fluss/Bach ausblenden (gleiche Maske wie das Gelände) */
   /* Wind: Wehen + Fahrtwind (Gras weicht dem Fahrer aus) */
-  if (fx.wind){ const {amp,hRef}=fx.wind, wT=WIND.t, wRP=WIND.rp, wRV=WIND.rv, wRS=WIND.rs;
+  if (fx.wind){ const {amp,hRef}=fx.wind, wT=fx.wind.tree?WIND.tr:WIND.t, wRP=WIND.rp, wRV=WIND.rv, wRS=WIND.rs;
     const wp=T.modelWorldMatrix.mul(vec4(positionLocal,1.0)).xyz;
     const hk0=clamp(positionGeometry.y.div(hRef),0.0,3.0), hk=hk0.mul(hk0);
     const ph=wp.x.mul(0.31).add(wp.z.mul(0.23));
@@ -2384,7 +2385,18 @@ function gpuFx(nm, m){ const T=TSL, u=m.userData||{}, fx=u.fx||{}; if (u.posNode
     const wake=wRS.mul(smoothstep(3.2,0.4,T.abs(dot(dd,vec2(wRV.y.negate(),wRV.x))))).mul(T.select(along.lessThan(0.0),T.exp(along.div(6.0)),smoothstep(2.0,0.0,along)));
     const push=normalize(dd.add(vec2(0.0001))).mul(0.35).add(wRV.mul(0.65));
     const off=sway.mul(amp).add(push.mul(wake).mul(amp*2.2).mul(T.sin(wT.mul(9.0).add(ph)).mul(0.4).add(1.0))).mul(hk);
-    nm.positionNode=positionLocal.add(modelWorldMatrixInverse.mul(vec4(off.x,0.0,off.y,0.0)).xyz); }
+    let offY=null, offT=off;
+    /* 0.110.0 Baum im Wind (Heiko 07.12.: „Bäume ein bisschen im Wind schaukeln, nicht extrem“): Stamm biegt sich mit der Höhe² (unten fest), Äste schwingen mit dem Abstand von der Stammachse, auch leicht auf und ab.
+       Gleiche Formel für Rinde und Zweigkarten (hängt nur von der Lage im Baum ab), deshalb bleiben die Blätter am Ast. Stärke WIND.k nach Wetter. */
+    if (fx.wind.tree){ const TR=fx.wind.tree, pg=positionGeometry, kW=WIND.k;   /* Zeit/Stärke in der Render-Gruppe (GUR + GURtouch): Objekt-Uniformen (GU) kamen bei den Baum-Instanzen nicht an, Bäume standen still */
+      const hN=clamp(pg.y.div(TR.H),0.0,1.3), bend=hN.mul(hN), ph0=wp.x.mul(0.05).add(wp.z.mul(0.04));
+      const s1=T.sin(wT.mul(0.9).add(ph0)).mul(0.6).add(0.35);
+      const rk=clamp(length(pg.xz).sub(TR.r0).div(TR.R),0.0,1.5), ph1=pg.x.mul(0.9).add(pg.z.mul(1.3)).add(pg.y.mul(0.6)).add(ph0.mul(3.0));
+      const s2=T.sin(wT.mul(1.9).add(ph1)).mul(0.6).add(T.sin(wT.mul(3.1).add(ph1.mul(1.7))).mul(0.4));
+      const g2=gust.mul(kW);
+      offT=off.add(vec2(0.82,0.57).mul(bend.mul(TR.a1).mul(s1).add(rk.mul(TR.a2).mul(s2))).mul(g2));
+      offY=rk.mul(TR.a2*0.6).mul(T.sin(wT.mul(1.5).add(ph1.mul(1.3)))).mul(g2); }
+    nm.positionNode=positionLocal.add(modelWorldMatrixInverse.mul(vec4(offT.x,offY||0.0,offT.y,0.0)).xyz); }
   /* Weiche Überblendung (Baum-LOD / Einblenden nach Abstand) */
   if (fx.dith){ const D=fx.dith; let lodP;
     if (D.tree) lodP=null;
@@ -2424,8 +2436,8 @@ const WET={w:GUR(0), s:GUR(0), p:GUR(0), tw:0, ts:0};
 const LACK={R:GUR(60)};   /* 0.103.0 Autolack: Reichweite des Klarlacks (Glanz läuft davor aus) */   /* 0.17.1: p = Pfützenstand (wächst mit der Regendauer, trocknet langsam) */
 /* 0.12.0 Schnee: a Menge (0-1), d Tiefe (0 angezuckert … 1 dicke Decke), m Tauwetter, r festgefahrene Straße, gl Glitzern (Sonne), y0 Höhe über NN bei y=0 */
 const SNOW={a:GUR(0), d:GUR(0), m:GUR(0), r:GUR(0), gl:GUR(0), y0:GUR(300), t:{a:0,d:0,m:0,r:0}};
-const WIND={t:GU(0), rp:GU(new THREE.Vector3(1e6,0,1e6)), rv:GU(new THREE.Vector2(0,1)), rs:GU(0)};
-function windify(mat, amp, hRef){ hRef=hRef||0.4; const ob=mat.onBeforeCompile; mat.userData.fx=Object.assign({},mat.userData.fx,{wind:{amp,hRef}});
+const WIND={t:GU(0), rp:GU(new THREE.Vector3(1e6,0,1e6)), rv:GU(new THREE.Vector2(0,1)), rs:GU(0), k:GUR(0.6), tr:GUR(0)};   /* k: Windstärke für schaukelnde Bäume (0.110.0), nach Wetter */
+function windify(mat, amp, hRef, tree){ hRef=hRef||0.4; const ob=mat.onBeforeCompile; mat.userData.fx=Object.assign({},mat.userData.fx,{wind:{amp,hRef,tree:tree||null}});
   mat.onBeforeCompile=(sh,r)=>{ if (ob && ob!==THREE.Material.prototype.onBeforeCompile) ob.call(mat,sh,r); sh.uniforms.wT=WIND.t; sh.uniforms.wRP=WIND.rp; sh.uniforms.wRV=WIND.rv; sh.uniforms.wRS=WIND.rs;
     sh.vertexShader='uniform float wT; uniform vec3 wRP; uniform vec2 wRV; uniform float wRS;\n'+sh.vertexShader.replace('#include <project_vertex>',
 `vec4 mvPosition = vec4( transformed, 1.0 );
@@ -2724,6 +2736,7 @@ function ezW(def){ return !!def && (def.id==='insel' || (def.id==='zittau' && !w
 function ezOn(def){ if (window.OLD_EZT || !ezW(def)) return false; let v='neu'; try{ v=localStorage.getItem('hicoreRide.ezt')||'neu'; }catch(e){} return v!=='alt'; }
 const EZT=window.EZT={stat:null};
 function ezBOn(def){ if (window.OLD_EZB || !ezW(def)) return false; let v='neu'; try{ v=localStorage.getItem('hicoreRide.ezb')||'neu'; }catch(e){} return v!=='alt'; }   /* 0.97.0 Sträucher Sonneninsel nach EZ-Tree, alt: window.OLD_EZB */
+function ezWOn(def){ if (window.OLD_EZWIND || !def || def.id!=='insel') return false; let v='an'; try{ v=localStorage.getItem('hicoreRide.ezw')||'an'; }catch(e){} return v!=='aus'; }   /* 0.110.0 Bäume/Sträucher schaukeln im Wind, erst nur Sonneninsel */
 function ezLoad(def){ if (!ezOn(def) && !ezBOn(def)) return Promise.resolve(); const F=window.EZT_FILES||{}, ks=Object.keys(F).filter(k=>!photo(k)); if (!ks.length) return Promise.resolve(); const t0=performance.now();
   return new Promise(res=>{ let n=ks.length; const done=()=>{ if (--n<=0){ EZT.loadMs=Math.round(performance.now()-t0); res(); } }; ks.forEach(k=>{ const im=new Image(); im.onload=done; im.onerror=done; im.src=jpgSrc(F[k]); PHOTO[k]=im; }); setTimeout(res,15000); }); }
 function ezLeafTex(k){ const key='ez|'+k; if (LEAF_TC[key]) return LEAF_TC[key]; const ci=photo('ez_'+k), ai=photo('ez_'+k+'_a'); if (!ci || !ai) return null;
@@ -2889,9 +2902,11 @@ function treeKit(def){
   const GT=window.OLD_TREES?genTree:genTree2;
   /* 0.96.0 EZ-Tree-Laubbäume (nur Sonneninsel, siehe ezOn) */
   const ezRed=(p)=>{ const P=JSON.parse(JSON.stringify(p)); P.segments=P.segments.map((v,l)=>Math.max(3,Math.min(v,[6,4,3,3][l]))); P.sections=P.sections.map((v,l)=>Math.max(1,Math.round(v*(l===0?0.75:0.5)))); P.L[1]=Math.max(3,Math.round(P.L[1]*0.4)); P.L[3]*=1.5; P.radius[0]*=0.72; P.start[1]=Math.max(P.start[1],0.55); return P; };   /* Stamm schlanker: EZ-Stämme wirkten im Spielmaßstab zu dick */
-  const ezLeafMats={}; const ezLeafM=(k,tint)=>{ const key=k+'|'+tint; if (ezLeafMats[key]) return ezLeafMats[key]; const t=ezLeafTex(k); if (!t) return null; const col=new THREE.Color(tint); col.r*=1.2; col.g*=1.12; col.b*=1.02;   /* Fotos dunkler als die bisherigen Zweigkarten: etwas heller und wärmer */
-    return ezLeafMats[key]=windify(lam({map:t, color:col, alphaTest:0.45, side:THREE.DoubleSide, vertexColors:true}),0.06,6.0); };
-  const ezT=(pre, seed, Ht, leafK, barkK, tint, coreCol, fb, oo)=>()=>{ const lm=ezLeafM(leafK,tint); if (!lm) return fb(); oo=oo||{};
+  const ezWT=(Ht,bush)=>ezWOn(def)?(bush?{H:+Ht.toFixed(1),a1:0.03,a2:0.05,R:0.8,r0:0.1}:{H:+Ht.toFixed(1),a1:+(0.011*Ht).toFixed(3),a2:0.1,R:3.0,r0:0.4}):null;   /* 0.110.0 Windwerte je Baumhöhe: Wipfel ca. 13 cm, Astspitzen ca. 10 cm bei Stärke 1 */
+  const ezBarkMats={}; const ezBarkM=(bk,wt)=>{ if (!wt) return bk; const key=bk.uuid+'|'+wt.H+'|'+wt.a2; if (ezBarkMats[key]) return ezBarkMats[key]; const m=bk.clone(); m.userData=Object.assign({},bk.userData); return ezBarkMats[key]=windify(m,0,1,wt); };
+  const ezLeafMats={}; const ezLeafM=(k,tint,wt)=>{ const key=k+'|'+tint+(wt?'|'+wt.H+'|'+wt.a2:''); if (ezLeafMats[key]) return ezLeafMats[key]; const t=ezLeafTex(k); if (!t) return null; const col=new THREE.Color(tint); col.r*=1.2; col.g*=1.12; col.b*=1.02;   /* Fotos dunkler als die bisherigen Zweigkarten: etwas heller und wärmer */
+    return ezLeafMats[key]=windify(lam({map:t, color:col, alphaTest:0.45, side:THREE.DoubleSide, vertexColors:true}),wt?0.02:0.06,wt?Math.min(6,wt.H*0.5):6.0,wt); };   /* mit Baumwind nur noch feines Blattzittern obendrauf */
+  const ezT=(pre, seed, Ht, leafK, barkK, tint, coreCol, fb, oo)=>()=>{ oo=oo||{}; const wt=ezWT(Ht,!!oo.minR), lm=ezLeafM(leafK,tint,wt); if (!lm) return fb();
     const t0=performance.now(), P=(oo.red||ezRed)(EZ_P[pre]); let {B,L}=ezGrow(THREE,P,seed);
     if (oo.minR){ let yy=0; for (let i=1;i<L.v.length;i+=3) yy=Math.max(yy,L.v[i]); P.minR=oo.minR*yy/Ht; ({B,L}=ezGrow(THREE,P,seed)); }   /* zweiter Lauf, gleiche Zufallsfolge: Zweige dünner als minR (Meter) ohne Röhre */ let y1=0; for (let i=1;i<L.v.length;i+=3) y1=Math.max(y1,L.v[i]); for (let i=1;i<B.v.length;i+=3) y1=Math.max(y1,B.v[i]); const s=Ht/Math.max(1,y1);
     { const hc=((oo.hc!=null?oo.hc:2.8)+0.3)/s, v=[], uv=[], ix=[]; for (let q=0;q<L.v.length/12;q++){ let lo=1e9; for (let j=0;j<4;j++) lo=Math.min(lo,L.v[q*12+j*3+1]); if (lo<hc) continue; const b=v.length/3; for (let j=0;j<12;j++) v.push(L.v[q*12+j]); for (let j=0;j<8;j++) uv.push(L.uv[q*8+j]); ix.push(b,b+1,b+2,b,b+2,b+3); } L.v=v; L.uv=uv; L.i=ix; }   /* keine Zweigkarten unter 2,8 m: hängende Äste reichten bis zum Boden und über die Straße */
@@ -2903,10 +2918,10 @@ function treeKit(def){
       const o=V3(cx-C.x,cy-C.y,cz-C.z), ol=o.length()||1; o.multiplyScalar(1/ol); const rel=clamp(ol/CR,0,1.2), up=clamp((cy-C.y)/CR*0.5+0.5,0,1);
       const sh=(0.62+0.45*up)*(0.7+0.32*clamp((rel-0.3)/0.6,0,1))*(0.9+r()*0.2), w=r()-0.5; for (let j=0;j<4;j++){ ln.push(o.x,o.y,o.z); lc.push(sh*(1+w*0.2),sh*(1+w*0.07),sh*(1-w*0.24)); } }
     const lg=new THREE.BufferGeometry(); lg.setAttribute('position',new THREE.Float32BufferAttribute(lp,3)); lg.setAttribute('normal',new THREE.Float32BufferAttribute(ln,3)); lg.setAttribute('color',new THREE.Float32BufferAttribute(lc,3)); lg.setAttribute('uv',new THREE.Float32BufferAttribute(L.uv,2)); lg.setIndex(L.i); lg.translate(0,-0.3,0); C.y-=0.3;
-    const bk=trunkM[barkK]||trunkM.oak; const near=(bg.index.count?[[bg,bk]]:[]).concat([[lg,lm,'vary']]); if (oo.extra) oo.extra(near,C,CR);
+    const bk0=trunkM[barkK]||trunkM.oak, bk=ezBarkM(bk0,wt); const near=(bg.index.count?[[bg,bk]]:[]).concat([[lg,lm,'vary']]); if (oo.extra) oo.extra(near,C,CR);
     const T=B.t?B.t.clone().multiplyScalar(s):V3(0,Ht*0.4,0), r0=P.radius[0]*s;
     near.far=oo.far?()=>oo.far(C,CR,lm):()=>{ const ft=limb(V3(0,-0.3,0),V3(T.x,T.y-0.3,T.z),r0,r0*0.6,5); const fc=mergeGeoC([blob(C.x,C.y,C.z,CR*0.6,1.0,seed,true), blob(C.x+CR*0.3,C.y+CR*0.2,C.z-CR*0.2,CR*0.4,1,seed+3,true)]);
-      const f0=[C.x,C.y,C.z,CR*0.9,1]; return [[ft,bk],[fc,coreM(new THREE.Color(coreCol)),'vary'],[cards([f0,[C.x+CR*0.4,C.y+CR*0.3,C.z-CR*0.3,CR*0.6,1],[C.x-CR*0.45,C.y-CR*0.1,C.z+CR*0.35,CR*0.55,1]],12,2.6),lm,'vary']]; };
+      const f0=[C.x,C.y,C.z,CR*0.9,1]; return [[ft,bk0],[fc,coreM(new THREE.Color(coreCol)),'vary'],[cards([f0,[C.x+CR*0.4,C.y+CR*0.3,C.z-CR*0.3,CR*0.6,1],[C.x-CR*0.45,C.y-CR*0.1,C.z+CR*0.35,CR*0.55,1]],12,2.6),lm,'vary']]; };
     const tri=(bg.index.count+lg.index.count)/3; (EZT.stat=EZT.stat||{})[pre+'#'+seed]={tri, ast:bg.index.count/3, blatt:lg.index.count/3, h:+Ht.toFixed(1), ms:Math.round(performance.now()-t0)}; return near; };
   const TYPES={
     oak:GT('oak',1), oak2:GT('oak',2), beech:GT('beech',3), beech2:GT('beech',4), birch:GT('birch',5), birch2:GT('birch',6),
@@ -7121,6 +7136,7 @@ try{ const e=document.getElementById('lackSel'); if (e){ try{ e.value=localStora
 try{ const e=document.getElementById('hzSel'); if (e){ try{ e.value=localStorage.getItem('hicoreRide.hz')||'neu'; }catch(_){} e.addEventListener('change',()=>{ try{ localStorage.setItem('hicoreRide.hz',e.value); }catch(_){} }); } }catch(e){}   /* 0.108.0 */
 try{ const e=document.getElementById('flsSel'); if (e){ try{ e.value=localStorage.getItem('hicoreRide.rk')||'neu'; }catch(_){} e.addEventListener('change',()=>{ try{ localStorage.setItem('hicoreRide.rk',e.value); }catch(_){} }); } }catch(e){}   /* 0.104.0 */
 try{ const e=document.getElementById('ezbSel'); if (e){ try{ e.value=localStorage.getItem('hicoreRide.ezb')||'neu'; }catch(_){} e.addEventListener('change',()=>{ try{ localStorage.setItem('hicoreRide.ezb',e.value); }catch(_){} }); } }catch(e){}   /* 0.97.0 */
+try{ const e=document.getElementById('ezwSel'); if (e){ try{ e.value=localStorage.getItem('hicoreRide.ezw')||'an'; }catch(_){} e.addEventListener('change',()=>{ try{ localStorage.setItem('hicoreRide.ezw',e.value); }catch(_){} }); } }catch(e){}   /* 0.110.0 */
 try{ const e=document.getElementById('halmeSel'); if (e){ try{ e.value=localStorage.getItem('hicoreRide.halme')||'an'; }catch(_){} e.addEventListener('change',()=>{ try{ localStorage.setItem('hicoreRide.halme',e.value); }catch(_){} }); } }catch(e){}   /* 0.100.0 */
 try{ const e=document.getElementById('seeSel'); if (e){ e.value=seeMode(); e.addEventListener('change',()=>{ try{ localStorage.setItem('hicoreRide.see',e.value); }catch(_){} }); } }catch(e){}   /* 0.102.0 */
 try{ const e=document.getElementById('eztSel'); if (e){ try{ e.value=localStorage.getItem('hicoreRide.ezt')||'neu'; }catch(_){} e.addEventListener('change',()=>{ try{ localStorage.setItem('hicoreRide.ezt',e.value); }catch(_){} }); } }catch(e){}   /* 0.96.0 */
@@ -14885,7 +14901,7 @@ function worldStats(def){
 }
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.109.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.110.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();
@@ -15856,7 +15872,7 @@ function frame(now, wd){
   { if (!window._blob){ const c=document.createElement('canvas'); c.width=64; c.height=128; const g=c.getContext('2d'); g.setTransform(1,0,0,2,0,0); const gr=g.createRadialGradient(32,32,1,32,32,31); gr.addColorStop(0,'rgba(0,0,0,0.5)'); gr.addColorStop(0.5,'rgba(0,0,0,0.22)'); gr.addColorStop(1,'rgba(0,0,0,0)'); g.fillStyle=gr; g.fillRect(0,0,64,64);   /* elliptisch, Ränder ganz weich */
       const m=new THREE.Mesh(new THREE.PlaneGeometry(0.9,2.3).rotateX(-Math.PI/2), new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c), transparent:true, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-4, polygonOffsetUnits:-4})); m.renderOrder=2; m.userData.noStd=true; scene.add(m); window._blob=m; }
     const b=window._blob, hb=headingAt(S.dist); b.position.set(me.g.position.x, me.g.position.y+0.03, me.g.position.z); b.rotation.y=hb; b.visible=!!S.running || true; }
-  { if (window.GPU_MODE && scene.fog) WSKY.hor.value.copy(scene.fog.color); WIND.t.value+=dt; if (SEEW.on) seeStep(dt); if (DLWT.t){ DLWT.t.value+=dt; GURtouch(); } if (DL88.m.length) dl88Step(); const hw=headingAt(S.dist)+((S.dir||1)<0?Math.PI:0); WIND.rp.value.copy(me.g.position); updateGrassField(me.g.position); WIND.rv.value.set(Math.sin(hw),Math.cos(hw)); WIND.rs.value+=((active?Math.min(1,S.speed/9):0)-WIND.rs.value)*Math.min(1,dt*2); }
+  { if (window.GPU_MODE && scene.fog) WSKY.hor.value.copy(scene.fog.color); WIND.t.value+=dt; { const ech=ATMO.wx==='echt', wx=ech?(RWX.cat||'sonne'):ATMO.wx; let kt=({sonne:0.6, wolken:0.9, regen:1.2, gewitter:2.0, nebel:0.2, schnee:0.8, graupel:1.3}[wx]); if (kt===undefined) kt=0.8; if (ech) kt=clamp((RWX.windF||1)*0.9,0.2,2.2); if (window.EZW_K!=null) kt=+window.EZW_K; WIND.k.value+=(kt-WIND.k.value)*Math.min(1,dt*0.5); WIND.tr.value+=dt; GURtouch(); } if (SEEW.on) seeStep(dt); if (DLWT.t){ DLWT.t.value+=dt; GURtouch(); } if (DL88.m.length) dl88Step(); const hw=headingAt(S.dist)+((S.dir||1)<0?Math.PI:0); WIND.rp.value.copy(me.g.position); updateGrassField(me.g.position); WIND.rv.value.set(Math.sin(hw),Math.cos(hw)); WIND.rs.value+=((active?Math.min(1,S.speed/9):0)-WIND.rs.value)*Math.min(1,dt*2); }
   AMB.update(dt, S.running, builtWorld||selWorld);   /* Umgebung bleibt hörbar, Fahrgeräusche hängen am Tempo */
   try{ if (!LITE || (LEAVES.im && LEAVES.im.count)) LEAVES.update(dt, active && !LITE); }catch(e){ if(!LEAVES.err){ LEAVES.err=1; console.warn('Blätter',e); } }
   if (!window.NO_COASTPEDAL) try{ const dr=S.dir||1, h0=headingAt(S.dist), h1=headingAt(S.dist+dr*Math.max(14,(S.speed||0)*1.8)); me.turnAhead=Math.atan2(Math.sin(h1-h0),Math.cos(h1-h0)); }catch(e){ me.turnAhead=0; }
