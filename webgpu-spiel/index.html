@@ -14621,8 +14621,8 @@ function vlbDog(o, D, d, dt, P){ const l=o.l, an=D.o.userData.an; let J=D.st[0]=
     else { const st=Math.min(dd,sp*dt); D.u+=du/dd*st; D.v+=dv/dd*st; v=st/Math.max(dt,1e-3); } }
   const [x,z]=vlaLW(l,D.u,D.v); D.x=x; D.z=z; D.y=vlaGH(x,z)+0.03;
   /* Bellen am Zaun: in Salven, solange der Fahrer nah ist; die nächste Salve erst, wenn der Laut zu Ende ist */
-  if (D.st==='fence' && v<0.05 && dR<45 && D.bT<=0){ D.bT=vlbBark(o,true)+0.5+Math.random()*1.8; }
-  else if (D.st!=='fence' && dR<45 && D.bT<=0){ if (D.bT>-1e8 && Math.random()<0.5) vlbBark(o,false); D.bT=40+Math.random()*90; } }   /* Fahrer steht in der Nähe: ab und zu ein Bellen */
+  if (D.st==='fence' && v<0.05 && dR<45 && D.bT<=0){ if (vlbSeen(D,dR)) D.bT=vlbBark(o,true)+0.5+Math.random()*1.8; else D.bT=0.3; }
+  else if (D.st!=='fence' && dR<45 && D.bT<=0){ if (D.bT>-1e8 && Math.random()<0.5 && vlbSeen(D,dR)) vlbBark(o,false); D.bT=40+Math.random()*90; } }   /* Fahrer steht in der Nähe: ab und zu ein Bellen */
   /* Richtung: laufen = Laufrichtung (beim Nebenherrennen = Fahrtrichtung), am Zaun = zum Fahrer */
   let want=D.o.rotation.y; if (fx!=null && v>0.5) want=Math.atan2(fx,fz); else if (v>0.05){ const [ax,az]=J?[tx,tz]:vlaLW(l,D.tu,D.tv); want=Math.atan2(ax-D.x,az-D.z); } else if (D.st==='fence' || dR<25) want=Math.atan2(P.x-D.x,P.z-D.z);
   let dy=want-D.o.rotation.y; dy=Math.atan2(Math.sin(dy),Math.cos(dy)); D.o.rotation.y+=Math.max(-(J?9:5)*dt,Math.min((J?9:5)*dt,dy));
@@ -14649,6 +14649,13 @@ function zgVlbLot(b){ if (!ZGVLB_HC.has(b.hc) || !b.P || b.P.length<3) return nu
     const BI=gtBldIndex(); if (BI){ const L=BI.get(Math.floor(x/GT.S)+','+Math.floor(z/GT.S)); if (L) for (const o of L){ if (o!==b && o.P && bldNearP(o,x,z,0.6)) return null; } }
     const h=terrainH(x,z); h0=Math.min(h0,h); h1=Math.max(h1,h); }
   if (h1-h0>2.6) return null; const [mx,mz]=vlaLW(l,0,sb/2); l.cx=mx; l.cz=mz; l.r2=(W+sb)*(W+sb); return l; }
+/* 0.138.1 (Heiko 08.12. 18:04, Mittelherwigsdorf: „viel zu viele Hunde bellen, gefühlt jedes Haus hat einen Hund … Bellen nur, wenn Hunde zu sehen sind“):
+   Hund nur noch an ca. 5 % der passenden Häuser (vorher 40 %, in Mittelherwigsdorf 49 → 6 von 124): nur in jeder zweiten 100-m-Zelle bis 25 m um die Zellmitte und dort mit 50 %, fest je Haus, Hundehäuser meist über 100 m auseinander;
+   bellen nur, wenn der Hund höchstens 35 m entfernt und im Bild ist (vlbSeen). Alt: window.OLD_ZGHUND (40 %, ohne Abstand/Sicht). */
+function zgVlbDogFree(l){ if (window.OLD_ZGHUND) return true; const C=100, ix=Math.floor(l.cx/C), iz=Math.floor(l.cz/C); if ((ix+iz)&1) return false;   /* fest und unabhängig von der Fahrt: nur jede zweite 100-m-Zelle (Schachbrett), dort nur nahe der Zellmitte */
+  return Math.hypot(l.cx-(ix+0.5)*C, l.cz-(iz+0.5)*C)<25; }
+const _vlbFr=new THREE.Frustum(), _vlbM=new THREE.Matrix4(), _vlbV=new THREE.Vector3();
+function vlbSeen(D,dR){ if (!VLB.zg || window.OLD_ZGHUND) return true; if (dR>35) return false; try{ camera.updateMatrixWorld(); _vlbM.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); _vlbFr.setFromProjectionMatrix(_vlbM); return _vlbFr.containsPoint(_vlbV.set(D.x, D.y+0.4, D.z)); }catch(e){ return true; } }
 function zgVlbScan(dt, P){ const Z=VLB.zg; Z.t-=dt; if (Z.t>0) return; Z.t=0.7; const BI=gtBldIndex(); if (!BI) return; if (Z.seen.size>30000){ Z.seen=new Map(VLB.lots.map(o=>[o.b,true])); } const S0=GT.S, R0=230, st=Z.st;
   /* weit weg: Grundstück freigeben */
   for (let i=VLB.lots.length-1;i>=0;i--){ const o=VLB.lots[i]; if (Math.hypot(o.l.cx-P.x,o.l.cz-P.z)>330){ vlbClear1(o); VLB.lots.splice(i,1); Z.seen.delete(o.b); } }
@@ -14657,7 +14664,7 @@ function zgVlbScan(dt, P){ const Z=VLB.zg; Z.t-=dt; if (Z.t>0) return; Z.t=0.7; 
   for (let i=i0;i<=i1;i++) for (let j=j0;j<=j1;j++){ const L=BI.get(i+','+j); if (!L) continue;
     for (const b of L){ if (Z.seen.has(b) || Math.hypot(b.cx-P.x,b.cz-P.z)>R0) continue; if (n++>60) return; let l=null; try{ l=zgVlbLot(b); }catch(e){} Z.seen.set(b,!!l); st.geprueft++; if (!l) continue; st.passend++;
       const R=flsRnd(l.seed+733), o={l, i:VLB.lots.length+Z.k++, dog:null, pp:null, b}; const rd=R();
-      if (rd<0.4){ const ri=Math.floor(R()*997), r=glb?Object.assign({glb:1}, VLB_GLB[ri%VLB_GLB.length]):VLB_RASSE[ri%VLB_RASSE.length]; o.dog={r, open:true, x:0, z:0, u:l.du*0.4+(R()-0.5)*3, v:1.5+R()*Math.max(0.5,l.sb-3), yaw:R()*6.28, st:'idle', T:2+R()*6, bark:0, bT:0, bq:null, alert:0, away:true, o:null}; st.hunde++; }
+      if (window.OLD_ZGHUND ? rd<0.4 : rd<(window.ZG_HUND_P||0.5) && zgVlbDogFree(l)){ const ri=Math.floor(R()*997), r=glb?Object.assign({glb:1}, VLB_GLB[ri%VLB_GLB.length]):VLB_RASSE[ri%VLB_RASSE.length]; o.dog={r, open:true, x:0, z:0, u:l.du*0.4+(R()-0.5)*3, v:1.5+R()*Math.max(0.5,l.sb-3), yaw:R()*6.28, st:'idle', T:2+R()*6, bark:0, bT:0, bq:null, alert:0, away:true, o:null}; st.hunde++; }
       if (R()<0.45){ const fig=['spaziergaengerin','wanderer_m','wanderer_w'][Math.floor(R()*3)], mode=R()<0.45?'steh':'geh', ry=R(), rz=R(); const path=R()<0.6, lim=l.W/2-1.6;
         const A=path?[l.door,0.9]:[-lim+ry*1.5,Math.min(3,l.sb-1.2)], B=path?[l.door,l.sb-0.7]:[lim-rz*1.5,Math.min(3,l.sb-1.2)], stand=path?[l.door,1.0+ry*Math.min(1.4,l.sb-1.6)]:[(A[0]+B[0])/2+(rz-0.5)*3,A[1]];
         o.pp={fig, mode, A, B, stand, yaw:0, s:R(), dir:1, wait:0, out:false, seen:-1, W:null}; st.menschen++; }
@@ -20456,7 +20463,7 @@ function worldStats(def){
 }
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.138.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.138.1 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();
