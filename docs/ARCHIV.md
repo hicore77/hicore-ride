@@ -1,5 +1,9 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.136.0 (aus UEBERGABE.md verschoben am 08.12.2026)
+
+| **0.136.0** | **Ladeumbau Zittau Schritt 1: weniger Speicher, Ergebnisse bitgleich** (Plan `docs/STREAMING_PLAN.md`). Gewässer-Raster `ZW.lab/lvl/dep/near/sf/lx` als dünnes Blockraster `SGrid` (32×32-Blöcke nur wo Wasser; Zugriff nur noch `ZW.x.g(k)`, `.q4(ix,iz,o)`, `.xz(x,z)`, nie `ZW.x[k]`!), 81 → 12 MB, alt `OLD_ZWSPARSE`. `zsRoad` baut das 200-m-Zellenraster erst bei Abfrage je Zelle (gleiche Reihenfolge), alt `OLD_ZSRLAZY`; Wegpunkte dafür über `rgXZ` statt `E.P` (alt `OLD_ZSRXZ`). Startwahl-Kartenlayer `BM.rl` wird beim Weltstart freigegeben (alt `OLD_BMRL`). Cloud Zittau: JS-Heap nach Start 1.012 → 918 MB, Welt bauen gleich (Rauschen), Prüfsummen Gewässer/Gelände/zsRoad/Wegpunkte/Seen alt = neu (`W=zittau AFTER=tschritt1_snip.js node tstartprobe.js`, alt mit `PRE='window.OLD_ZWSPARSE=1;window.OLD_ZSRXZ=1;window.OLD_BMRL=1;window.OLD_ZSRLAZY=1'`). |
+
 ## Versionsnotiz 0.135.0 (aus UEBERGABE.md verschoben am 08.12.2026)
 
 | **0.135.0** | **Zittau: Menschen und Hunde an passenden Wohnhäusern** (Villen-Logik VLB unverändert). `zgVlbLot` macht aus echten Häusern (Haustyp UMG/FACH/VILLA/ALTHAUS/SIED/NEU, nicht zgPaved, Vorgarten 4,5–22 m frei, nicht steil) ein Grundstück im Villen-Format; fester Zufall aus der Lage: ca. 40 % Hund, 45 % Mensch. `zgVlbScan` nur 230 m um den Fahrer (frei ab 330 m). Hundemodelle laden jetzt auch für Zittau (propNamesFor). Alt `OLD_ZGI_LEBEN`, Test `tests/tzgvlb_snip.js` (AT='[-3529,-188]'; Figuren in der Cloud: webgpu-spiel/figuren nach quelle/gpu kopieren, nicht einchecken). Cloud: Bildzeit gleich, Zeichenaufrufe +6. |
