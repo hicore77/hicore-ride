@@ -3841,8 +3841,10 @@ function gEdgeCrr(E){ const b=bikeIx(); if (!E || E.kind==='r' || E.sf==null) re
   if (E.kind==='w' && (E.c===11||E.c===14) && [7,8,10,12].indexOf(E.sf)>=0) c*=[1.3,1.6,1.2][b];   /* schmaler Pfad: Gravel deutlich langsamer, MTB im Vorteil */
   if (E.kind==='w' && [7,12].indexOf(E.sf)>=0){ if (E.fo==null){ const xz=E.xz||[], m=(xz.length/4|0)*2; E.fo=xz.length?gnForest(xz[m],xz[m+1]):0; } if (E.fo) c*=1.3; }   /* 0.16.1: Waldboden (Laub, Wurzeln, weich) */
   return c; }
-function gAdj(R){ R=R||gnRG(); if (!R) return []; const m=window.GADJ||(BIKE==='road'?'S':'W'); return m==='R'?R.adjR:m==='S'?R.adjS:R.adjW; }
-function gAdjKey(){ return window.GADJ||(BIKE==='road'?'S':'W'); }
+/* 0.123.0 (Heiko 08.12.: „bei Gravelbike die Straßen, die man mit dem Gravelbike fahren kann, und die Wege, beim Mountainbike alles, auch die Trails“): eigenes Gravel-Netz 'G' (ohne Treppen, Trails, weiche Feldwege). Alt: window.OLD_GRAVELADJ (Gravel = alles wie MTB) */
+function gAdjBike(){ return BIKE==='road'?'S':(BIKE==='gravel'&&!window.OLD_GRAVELADJ)?'G':'W'; }
+function gAdj(R){ R=R||gnRG(); if (!R) return []; const m=window.GADJ||gAdjBike(); return m==='R'?R.adjR:m==='S'?R.adjS:(m==='G'&&R.adjG)?R.adjG:R.adjW; }
+function gAdjKey(){ return window.GADJ||gAdjBike(); }
 /* 0.16.1 (Hicore): Wege/Nebenstraßen nahe einer Straße auf Fahrbahnhöhe anheben (über Bankett, Graben und Grasrand bis an die Fahrbahn), nach 9 m wieder Gelände. Gilt für Optik und Fahrlinie. */
 function wayLiftY(x,z,base){ return wayLiftY0(x,z,stairBlend(x,z,base)); }
 function wayLiftY0(x,z,base){ if (window.NO_WAYLIFT || !(WORLD&&WORLD.graph&&GN.d)) return base; const n=gnNear(x,z,14); if (n.k<0) return base; const o=n.d-n.w/2; if (o>=9) return base; const t=smooth01(Math.max(0,o)/9); return Math.max(base, (n.y+0.04)*(1-t)+base*t); }
@@ -3885,8 +3887,10 @@ function gnRG(){ const D=gnData(); if (!D) return null; if (GN.rg && GN.rg.D===D
      und Wirtschaftswege mit angegebenem „befestigt“. Weiter nie: geschätzte Beläge, Betonplatten-Feldwege, Schotter, Treppen, Zufahrten außerorts. E.pv = fester Belag (für gOfferable). Alt: window.OLD_ASPHALL */
   const okS2=E=>{ if (okS1(E)) return true; if (E.kind!=='w' || E.inf) return false; if (E.c===11) return E.sf===0||E.sf===13; if (E.c===10) return E.sf===13; return false; };
   const okS=window.OLD_ROADADJ?okS0:window.OLD_ASPHALL?okS1:okS2;
-  R.adjR=R.nodes.map(()=>[]); R.adjS=R.nodes.map(()=>[]); R.adjW=R.nodes.map(()=>[]);
-  R.edges.forEach(e=>{ if (e.dup!=null) return; const L=[R.adjW]; if (e.kind==='r') L.push(R.adjR); if (okS(e)){ L.push(R.adjS); e.pv=1; } L.forEach(A=>{ A[e.a].push(e.k); if (e.b!==e.a) A[e.b].push(e.k); }); });
+  /* 0.123.0 Gravel: Straßen, Nebenstraßen, Feld-/Waldwege (ohne Grad 4/5, Gras, Sand, Fels), Radwege; Pfade/Fuß-/Reitwege nur mit angegebenem festem Belag (Asphalt bis Schotter, Holz). Nie Treppen. */
+  const okG=E=>{ if (E.kind!=='w') return true; if (E.c===15) return false; const soft=E.sf===8||E.sf===9||E.sf===10; if (E.c===10) return !soft && !(E.tt>=4); if (E.c===13) return !soft; return !E.inf && [0,1,2,3,4,5,6,11,13].indexOf(E.sf)>=0; };
+  R.adjR=R.nodes.map(()=>[]); R.adjS=R.nodes.map(()=>[]); R.adjW=R.nodes.map(()=>[]); R.adjG=R.nodes.map(()=>[]);
+  R.edges.forEach(e=>{ if (e.dup!=null) return; const L=[R.adjW]; if (e.kind==='r') L.push(R.adjR); if (okG(e)) L.push(R.adjG); if (okS(e)){ L.push(R.adjS); e.pv=1; } L.forEach(A=>{ A[e.a].push(e.k); if (e.b!==e.a) A[e.b].push(e.k); }); });
   Object.defineProperty(R,'adj',{get(){ return gAdj(R); }});
   R.canGo=(k,from)=>{ const E=R.edges[k]; if (!E || !E.ow) return true; return E.ow>0 ? E.a===from : E.b===from; };
   R.town=D.town; R.ownAt=D.ownAt; const dc=new Map();
@@ -15070,20 +15074,48 @@ function bmNet(){ const SRC=bmSrc(); if (!SRC) return null; const D=SRC; if (BM.
     const C=SRC.key==='dl'?null:(window.ZGRES&&window.ZGRES.climbs); if (C){ const Q=new Path2D(); C.forEach(c=>c.p.forEach((q,i)=>i?Q.lineTo(q[0],q[1]):Q.moveTo(q[0],q[1]))); BM.cl=Q; } } return D; }
 function bmNearest(x,z){ const SRC=bmSrc(); let best=null, bd=1e9; SRC.E.forEach((EP,k)=>EP.forEach((q,j)=>{ const d=Math.hypot(q.x-x,q.z-z); if (d<bd){ bd=d; best={k,j,x:q.x,z:q.z,d}; } })); return best; }
 function bmPlace(x,z){ const P=(bmSrc()||{}).pois||[]; let b='', bd=1e9; P.forEach(p=>{ if (p[0]!=='village'&&p[0]!=='town'&&p[0]!=='hamlet') return; const d=Math.hypot(p[3]-x,p[4]-z); if (d<bd){ bd=d; b=p[1]; } }); if (!b) return 'Startpunkt'; return (bd<900?'bei ':'nahe ')+b; }
+/* 0.123.0 (Heiko 08.12.: „auf der Karte jeder Weg mit drauf zum Auswählen“, „bei Rennrad nur Asphaltstraßen, bei Gravel was man mit Gravel fahren kann, bei MTB alles, auch die Trails“):
+   Startpunktwahl Zittau zeigt das Routing-Netz gnRG gefiltert nach dem Netz des Rades (gAdj: S/G/W) und rastet auf jede dieser Kanten ein. Straßen weiß (BM.net), Nebenstraßen hellgrau,
+   Feld-/Wald-/Radwege beige, Pfade/Trails gestrichelt. Raster 50 m für die Suche. Dolomiten unverändert (dort gibt es kein Wegenetz). Alt: window.OLD_MAPALL */
+function bmRgOn(){ return !window.OLD_MAPALL && BM.pick && selWorld==='zittau' && DATA.cur==='zittau' && !!GN.rg; }
+function bmRgLayer(){ const R=gnRG(); if (!R) return null; const key=gAdjKey(); if (BM.rl && BM.rl.R===R && BM.rl.key===key) return BM.rl;
+  const A=gAdj(R), on=new Uint8Array(R.edges.length); A.forEach(l=>{ if (l) for (const k of l) on[k]=1; });
+  const C=1000, G=50, cells=new Map(), grid=new Map(), cell=(x,z)=>{ const k=Math.floor(x/C)+','+Math.floor(z/C); let o=cells.get(k); if (!o) cells.set(k,o={sid:new Path2D(), trk:new Path2D(), pth:new Path2D()}); return o; };
+  let nE=0, km=0; R.edges.forEach(E=>{ if (!on[E.k]) return; const xz=E.kind==='r'?null:E.xz; if (E.kind!=='r' && !xz) return; const n=xz?xz.length>>1:E.P.length; if (n<2) return; nE++;
+    const X=i=>xz?xz[2*i]:E.P[i].x, Z=i=>xz?xz[2*i+1]:E.P[i].z;
+    if (xz){ const o=cell(X(0),Z(0)), P=o[E.kind==='s'?'sid':(E.c===10||E.c===13||E.pv)?'trk':'pth']; P.moveTo(X(0),Z(0)); for (let i=1;i<n;i++) P.lineTo(X(i),Z(i)); }
+    for (let i=0;i<n-1;i++){ const ax=X(i), az=Z(i), bx=X(i+1), bz=Z(i+1); km+=Math.hypot(bx-ax,bz-az); for (let gx=Math.floor(Math.min(ax,bx)/G); gx<=Math.floor(Math.max(ax,bx)/G); gx++) for (let gz=Math.floor(Math.min(az,bz)/G); gz<=Math.floor(Math.max(az,bz)/G); gz++){ const k=gx+','+gz; let l=grid.get(k); if (!l) grid.set(k,l=[]); l.push(E.k,ax,az,bx,bz); } } });
+  return (BM.rl={R, key, on, C, G, cells, grid, nE, km:km/1000}); }
+function bmRgPaint(g, L, sc, bb){ const C=L.C, list=[]; for (let i=Math.floor(bb[0]/C); i<=Math.floor(bb[1]/C); i++) for (let j=Math.floor(bb[2]/C); j<=Math.floor(bb[3]/C); j++){ const o=L.cells.get(i+','+j); if (o) list.push(o); }
+  const px=v=>v/sc; g.setLineDash([]);
+  g.strokeStyle='rgba(175,182,188,.75)'; g.lineWidth=px(Math.max(1.2,Math.min(3.5,sc*4))); list.forEach(o=>g.stroke(o.sid));
+  g.strokeStyle='rgba(226,198,140,.9)'; g.lineWidth=px(Math.max(1.3,Math.min(3.5,sc*4))); list.forEach(o=>g.stroke(o.trk));
+  if (sc>0.05) g.setLineDash([px(4), px(3)]); g.strokeStyle='rgba(236,176,120,.85)'; g.lineWidth=px(Math.max(1.1,Math.min(2.6,sc*3))); list.forEach(o=>g.stroke(o.pth)); g.setLineDash([]); }
+/* nächste Kante des Radnetzes (bis rad m): {k (Kante in gnRG), x, z, d} */
+function bmNearestAll(x,z,rad){ const L=bmRgLayer(); if (!L) return null; const G=L.G, r=Math.ceil(rad/G), cx=Math.floor(x/G), cz=Math.floor(z/G); let best=null, bd=rad;
+  for (let a=-r;a<=r;a++) for (let b=-r;b<=r;b++){ const l=L.grid.get((cx+a)+','+(cz+b)); if (!l) continue; for (let i=0;i<l.length;i+=5){ const ax=l[i+1], az=l[i+2], dx=l[i+3]-ax, dz=l[i+4]-az, t=clamp(((x-ax)*dx+(z-az)*dz)/((dx*dx+dz*dz)||1),0,1), px=ax+dx*t, pz=az+dz*t, d=Math.hypot(x-px,z-pz); if (d<bd){ bd=d; best={k:l[i], x:px, z:pz, d}; } } }
+  return best; }
+const BM_WAYN={10:'Feld-/Waldweg',11:'Pfad',12:'Fußweg',13:'Radweg',14:'Reitweg',15:'Treppe'};
+function bmEdgeLbl(E){ if (!E) return ''; if (E.kind==='r') return E.nm||''; if (E.kind==='s') return E.c===27?'Zufahrt':'Nebenstraße'; return (BM_WAYN[E.c]||'Weg')+(E.inf||SURF_DE[E.sf]==null?'':', '+SURF_DE[E.sf]); }
+function bmPickAt(x,z){ if (bmRgOn()){ const n=bmNearestAll(x,z,Math.min(400,45/BM.sc)); return n&&{x:n.x, z:n.z, d:n.d, lbl:bmEdgeLbl(GN.rg.edges[n.k])}; } const n=bmNearest(x,z); return n&&{x:n.x, z:n.z, d:n.d, lbl:''}; }
+function bmDrawSoon(){ clearTimeout(BM.tSoon); BM.tSoon=setTimeout(()=>{ BM.fast=false; try{ bmDraw(); }catch(e){} },160); }
 function bmOpen(pick){ BM.pick=!!pick; if (!bmNet()){ BM.pick=false; return; } BM.on=true; const SP0=selWorld==='dolo'?DL_PICK:START_PICK; BM.pick=!!pick; BM.sel=pick&&SP0?{x:SP0.x,z:SP0.z}:null; const cv=$('bmCv');
   if (S.running && !pick && pts.length>1){ const a=posAt(S.dist); BM.cx=a.x; BM.cz=a.z; BM.sc=0.25; } else { const b=BM.bb; BM.cx=(b[0]+b[1])/2; BM.cz=(b[2]+b[3])/2; BM.sc=Math.min(innerWidth/(b[1]-b[0]),innerHeight/(b[3]-b[2]))*0.9; if (BM.sel){ BM.cx=BM.sel.x; BM.cz=BM.sel.z; BM.sc*=2.2; } }
   $('bigmap').classList.add('on'); $('bmTitle').textContent=pick?'Startpunkt wählen':'Karte'; $('bmGo').style.display=pick&&BM.sel?'':'none';
-  $('bmHint').textContent=pick?'Tippe auf eine Straße, dort startest du. Ziehen zum Verschieben, + und − zum Zoomen.':'Das Spiel läuft weiter. Ziehen zum Verschieben, + und − zum Zoomen.'; bmDraw(); }
+  $('bmHint').textContent=pick?(bmRgOn()?'Tippe auf eine Straße oder einen Weg, dort startest du. Gezeigt wird, was dein '+BIKES[BIKE].n+' fahren kann. Ziehen zum Verschieben, mit zwei Fingern oder + und − zoomen.':'Tippe auf eine Straße, dort startest du. Ziehen zum Verschieben, mit zwei Fingern oder + und − zoomen.'):'Das Spiel läuft weiter. Ziehen zum Verschieben, mit zwei Fingern oder + und − zoomen.'; bmDraw(); }
 function bmClose(){ BM.on=false; $('bigmap').classList.remove('on'); }
 function bmDraw(){ if (!BM.on) return; const cv=$('bmCv'), dpr=Math.min(2,devicePixelRatio||1), W=cv.clientWidth, H=cv.clientHeight; if (cv.width!==Math.round(W*dpr)){ cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr); }
-  const sc=BM.sc, tx=x=>W/2+(x-BM.cx)*sc, tz=z=>H/2+(z-BM.cz)*sc, SRCd=bmSrc()||{}, ML=BM.pick&&selWorld!=='zittau'?null:mapLayers();
+  const sc=BM.sc, tx=x=>W/2+(x-BM.cx)*sc, tz=z=>H/2+(z-BM.cz)*sc, SRCd=bmSrc()||{}, ML=BM.pick&&selWorld!=='zittau'?null:mapLayers(), RL=bmRgOn()?bmRgLayer():null;
   /* 0.30.1: Kartengrund (Satellit, Wasser, Wege, Straßen, Bergwertungen, Namen) nur bei Verschieben/Zoomen neu zeichnen, der 500-ms-Takt malt nur Strecke und Pfeil darüber */
-  const bk=[BM.cx,BM.cz,sc,cv.width,cv.height,SRCd.key,MAPL.key,BM.sel?1:0].join('|'); let base=BM.base; if (!base){ base=BM.base=document.createElement('canvas'); }
-  if (BM.bk!==bk || window.OLD_MAPWAYS){ BM.bk=bk; if (base.width!==cv.width||base.height!==cv.height){ base.width=cv.width; base.height=cv.height; } const g=base.getContext('2d');
+  const bk=[BM.cx,BM.cz,sc,cv.width,cv.height,SRCd.key,MAPL.key,BM.sel?1:0,RL?RL.key:''].join('|'); let base=BM.base; if (!base){ base=BM.base=document.createElement('canvas'); }
+  /* 0.123.0: während Ziehen/Pinch nur das fertige Grundbild verschieben/skalieren, neu gezeichnet wird kurz nach der Geste (bmDrawSoon). Alt: window.OLD_MAPZOOM */
+  const fast=BM.fast && BM.bv && BM.bv.w===cv.width && BM.bv.h===cv.height && BM.bv.key===(SRCd.key+'|'+(RL?RL.key:'')) && !window.OLD_MAPZOOM;
+  if ((BM.bk!==bk || window.OLD_MAPWAYS) && !fast){ BM.bk=bk; BM.bv={cx:BM.cx, cz:BM.cz, sc, w:cv.width, h:cv.height, key:SRCd.key+'|'+(RL?RL.key:'')}; if (base.width!==cv.width||base.height!==cv.height){ base.width=cv.width; base.height=cv.height; } const g=base.getContext('2d');
   g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,W,H); g.fillStyle='rgba(28,40,30,.9)'; g.fillRect(0,0,W,H);
   g.save(); g.setTransform(dpr*sc,0,0,dpr*sc,dpr*(W/2-BM.cx*sc),dpr*(H/2-BM.cz*sc)); g.lineJoin='round'; g.lineCap='round';
   if (SRCd.sat){ const S2=SRCd.sat; [S2.f,S2.n].forEach(I=>{ if (I&&I.im) try{ g.drawImage(I.im, I.x0, I.z0, I.w*I.c, I.h*I.c); }catch(e){} }); }   /* 0.25.0: Satellitenbild als Kartengrund */
-  if (ML) mapPaint(g, ML, sc, [BM.cx-W/2/sc, BM.cx+W/2/sc, BM.cz-H/2/sc, BM.cz+H/2/sc], false);
+  if (ML) mapPaint(g, ML, sc, [BM.cx-W/2/sc, BM.cx+W/2/sc, BM.cz-H/2/sc, BM.cz+H/2/sc], false, !!RL);
+  if (RL) bmRgPaint(g, RL, sc, [BM.cx-W/2/sc, BM.cx+W/2/sc, BM.cz-H/2/sc, BM.cz+H/2/sc]);
   g.strokeStyle='rgba(235,238,240,.75)'; g.lineWidth=Math.max(2.2/sc,6); g.stroke(BM.net);
   if (BM.cl){ g.strokeStyle='rgba(255,70,70,.85)'; g.lineWidth=Math.max(3.2/sc,8); g.stroke(BM.cl); }
   g.restore();
@@ -15091,35 +15123,60 @@ function bmDraw(){ if (!BM.on) return; const cv=$('bmCv'), dpr=Math.min(2,device
   g.font='600 13px system-ui'; g.textAlign='center'; (SRCd.pois||[]).forEach(p=>{ const big=p[0]==='town'||p[0]==='village'; if (!big && !(p[0]==='peak'&&sc>0.12) && !(p[0]==='hamlet'&&sc>0.1)) return; const x=tx(p[3]), y=tz(p[4]); if (x<-50||y<-20||x>W+50||y>H+20) return;
     g.fillStyle=p[0]==='peak'?'rgba(200,230,200,.9)':'#fff'; g.strokeStyle='rgba(0,0,0,.75)'; g.lineWidth=3; const t=(p[0]==='peak'?'▲ ':'')+p[1]; g.strokeText(t,x,y); g.fillText(t,x,y); });
   BM.nb=(BM.nb||0)+1; }
-  const g=cv.getContext('2d'); g.setTransform(1,0,0,1,0,0); g.clearRect(0,0,cv.width,cv.height); g.drawImage(base,0,0); g.setTransform(dpr,0,0,dpr,0,0);
+  const g=cv.getContext('2d'); g.setTransform(1,0,0,1,0,0); g.clearRect(0,0,cv.width,cv.height);
+  if (BM.bk!==bk && BM.bv){ const v=BM.bv, k=sc/v.sc; g.fillStyle='rgba(28,40,30,.9)'; g.fillRect(0,0,cv.width,cv.height); g.setTransform(k,0,0,k,dpr*(W/2*(1-k)+sc*(v.cx-BM.cx)),dpr*(H/2*(1-k)+sc*(v.cz-BM.cz))); g.drawImage(base,0,0); g.setTransform(1,0,0,1,0,0); }
+  else g.drawImage(base,0,0);
+  g.setTransform(dpr,0,0,dpr,0,0);
   g.save(); g.setTransform(dpr*sc,0,0,dpr*sc,dpr*(W/2-BM.cx*sc),dpr*(H/2-BM.cz*sc)); g.lineJoin='round'; g.lineCap='round';
   if (S.running && pts.length>1 && !BM.pick){ const P=new Path2D(); for (let i=0;i<pts.length;i+=2) i?P.lineTo(pts[i].x,pts[i].z):P.moveTo(pts[i].x,pts[i].z); g.strokeStyle='#ff8a1f'; g.lineWidth=Math.max(3/sc,8); g.stroke(P); }
   g.restore();
   if (BM.sel){ const x=tx(BM.sel.x), y=tz(BM.sel.z); g.fillStyle='#3fb950'; g.strokeStyle='#fff'; g.lineWidth=3; g.beginPath(); g.arc(x,y,9,0,7); g.fill(); g.stroke(); }
+  /* 0.123.0: Haken für weitere Einzeichnungen (z. B. Runden): window.BM_OVERLAY=[fn(g, tx, tz, sc, BM)], g in CSS-Pixeln */
+  if (window.BM_OVERLAY) window.BM_OVERLAY.forEach(f=>{ try{ g.save(); f(g,tx,tz,sc,BM); g.restore(); }catch(e){ console.warn('karte overlay',e); } });
   if (S.running && pts.length>1 && !BM.pick){ const a=posAt(S.dist), b=posAt(S.dist+6*((S.dir||1)<0?-1:1)), x=tx(a.x), y=tz(a.z); g.save(); g.translate(x,y); g.rotate(Math.atan2(b.x-a.x,-(b.z-a.z))); g.fillStyle='#fff'; g.strokeStyle='#111'; g.lineWidth=2; g.beginPath(); g.moveTo(0,-13); g.lineTo(9,10); g.lineTo(0,5); g.lineTo(-9,10); g.closePath(); g.fill(); g.stroke(); g.restore(); }
   g.fillStyle='rgba(255,255,255,.85)'; g.font='bold 16px system-ui'; g.textAlign='left'; g.fillText('N ↑',14,H-40); }
 setInterval(()=>{ try{ if (BM.on && !BM.pick) bmDraw(); }catch(e){} }, 500);
-(function(){ const cv=$('bmCv'); if (!cv) return; let moved=0;
-  cv.addEventListener('pointerdown',e=>{ BM.drag={x:e.clientX,y:e.clientY,cx:BM.cx,cz:BM.cz}; moved=0; cv.setPointerCapture(e.pointerId); });
-  cv.addEventListener('pointermove',e=>{ if (!BM.drag) return; const dx=e.clientX-BM.drag.x, dy=e.clientY-BM.drag.y; moved=Math.max(moved,Math.hypot(dx,dy)); BM.cx=BM.drag.cx-dx/BM.sc; BM.cz=BM.drag.cz-dy/BM.sc; bmDraw(); });
-  cv.addEventListener('pointerup',e=>{ const d=BM.drag; BM.drag=null; if (!d || moved>8 || !BM.pick) return; const r=cv.getBoundingClientRect(), x=BM.cx+(e.clientX-r.left-r.width/2)/BM.sc, z=BM.cz+(e.clientY-r.top-r.height/2)/BM.sc, n=bmNearest(x,z);
-    if (!n || n.d*BM.sc>40){ toast('Bitte direkt auf eine Straße tippen'); return; } BM.sel={x:n.x,z:n.z}; $('bmGo').style.display=''; $('bmTitle').textContent='Start '+bmPlace(n.x,n.z); bmDraw(); });
-  cv.addEventListener('wheel',e=>{ e.preventDefault(); BM.sc=clamp(BM.sc*(e.deltaY<0?1.2:1/1.2),0.01,2); bmDraw(); },{passive:false});
-  $('bmPlus').onclick=()=>{ BM.sc=Math.min(2,BM.sc*1.4); bmDraw(); }; $('bmMinus').onclick=()=>{ BM.sc=Math.max(0.01,BM.sc/1.4); bmDraw(); };
+(function(){ const cv=$('bmCv'); if (!cv) return; let moved=0; const PT=new Map(); let pin=null;
+  /* 0.123.0 (Heiko 08.12.: „die Karte mit Pinch to Zoom“): zwei Finger zoomen um ihren Mittelpunkt und verschieben zugleich, Mausrad zoomt um den Zeiger. Alt: window.OLD_MAPZOOM */
+  const rel=(px,py)=>{ const r=cv.getBoundingClientRect(); return [px-r.left-r.width/2, py-r.top-r.height/2]; };
+  const two=()=>{ const v=[...PT.values()]; return {d:Math.max(10,Math.hypot(v[0].x-v[1].x,v[0].y-v[1].y)), x:(v[0].x+v[1].x)/2, y:(v[0].y+v[1].y)/2}; };
+  const fastDraw=()=>{ BM.fast=true; bmDraw(); bmDrawSoon(); };
+  cv.addEventListener('pointerdown',e=>{ PT.set(e.pointerId,{x:e.clientX,y:e.clientY}); try{ cv.setPointerCapture(e.pointerId); }catch(err){}
+    if (PT.size===1){ BM.drag={x:e.clientX,y:e.clientY,cx:BM.cx,cz:BM.cz}; moved=0; }
+    else if (PT.size===2 && !window.OLD_MAPZOOM){ const t=two(); pin={d:t.d, x:t.x, y:t.y, sc:BM.sc, cx:BM.cx, cz:BM.cz}; BM.drag=null; moved=99; } });
+  cv.addEventListener('pointermove',e=>{ if (!PT.has(e.pointerId)) return; PT.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if (pin && PT.size>=2){ const t=two(), [m0x,m0y]=rel(pin.x,pin.y), [m1x,m1y]=rel(t.x,t.y), wx=pin.cx+m0x/pin.sc, wz=pin.cz+m0y/pin.sc; BM.sc=clamp(pin.sc*t.d/pin.d,0.01,2); BM.cx=wx-m1x/BM.sc; BM.cz=wz-m1y/BM.sc; fastDraw(); return; }
+    if (!BM.drag) return; const dx=e.clientX-BM.drag.x, dy=e.clientY-BM.drag.y; moved=Math.max(moved,Math.hypot(dx,dy)); BM.cx=BM.drag.cx-dx/BM.sc; BM.cz=BM.drag.cz-dy/BM.sc; fastDraw(); });
+  const up=e=>{ const had=PT.delete(e.pointerId), wasPin=!!pin; if (PT.size<2) pin=null;
+    if (wasPin){ if (PT.size===1){ const v=[...PT.values()][0]; BM.drag={x:v.x,y:v.y,cx:BM.cx,cz:BM.cz}; } else BM.drag=null; moved=99; return; }
+    const d=BM.drag; if (PT.size===0) BM.drag=null; if (!had || e.type==='pointercancel' || !d || moved>8 || !BM.pick) return; const [mx,my]=rel(e.clientX,e.clientY), x=BM.cx+mx/BM.sc, z=BM.cz+my/BM.sc, n=bmPickAt(x,z);
+    if (!n || n.d*BM.sc>40){ toast(bmRgOn()?'Bitte direkt auf eine Straße oder einen Weg tippen':'Bitte direkt auf eine Straße tippen'); return; } BM.sel={x:n.x,z:n.z,lbl:n.lbl}; $('bmGo').style.display=''; $('bmTitle').textContent='Start '+bmPlace(n.x,n.z)+(n.lbl?' · '+n.lbl:''); BM.fast=false; bmDraw(); };
+  cv.addEventListener('pointerup',up); cv.addEventListener('pointercancel',up);
+  cv.addEventListener('wheel',e=>{ e.preventDefault(); const [mx,my]=rel(e.clientX,e.clientY), wx=BM.cx+mx/BM.sc, wz=BM.cz+my/BM.sc; BM.sc=clamp(BM.sc*(e.deltaY<0?1.2:1/1.2),0.01,2); if (!window.OLD_MAPZOOM){ BM.cx=wx-mx/BM.sc; BM.cz=wz-my/BM.sc; } fastDraw(); },{passive:false});
+  $('bmPlus').onclick=()=>{ BM.sc=Math.min(2,BM.sc*1.4); BM.fast=false; bmDraw(); }; $('bmMinus').onclick=()=>{ BM.sc=Math.max(0.01,BM.sc/1.4); BM.fast=false; bmDraw(); };
   $('bmClose').onclick=bmClose; $('mmap').addEventListener('click',()=>bmOpen(false));
-  $('bmGo').onclick=()=>{ if (!BM.sel) return; const sp={x:BM.sel.x,z:BM.sel.z,n:bmPlace(BM.sel.x,BM.sel.z)}; if (selWorld==='dolo'){ DL_PICK=sp; store.set('dlStart',sp); } else { START_PICK=sp; store.set('zgStart',sp); } bmClose(); spRender(); toast('Start '+sp.n); };
-  $('bPickStart').onclick=async()=>{ if (selWorld==='dolo' && !(window.DLDATA&&window.DLDATA.ZGNET&&window.DLDATA.DLMETA)){ toast('Karte wird geladen …'); try{ await dataLoadDolo(); }catch(e){ console.warn('karte',e); } } bmOpen(true); }; $('bPickReset').onclick=()=>{ if (selWorld==='dolo'){ DL_PICK=null; store.set('dlStart',null); } else { START_PICK=null; store.set('zgStart',null); } spRender(); };
+  $('bmGo').onclick=()=>{ if (!BM.sel) return; const sp={x:BM.sel.x,z:BM.sel.z,n:bmPlace(BM.sel.x,BM.sel.z)+(BM.sel.lbl?' · '+BM.sel.lbl:'')}; if (selWorld==='dolo'){ DL_PICK=sp; store.set('dlStart',sp); } else { START_PICK=sp; store.set('zgStart',sp); } bmClose(); spRender(); toast('Start '+sp.n); };
+  $('bPickStart').onclick=async()=>{ if (selWorld==='dolo' && !(window.DLDATA&&window.DLDATA.ZGNET&&window.DLDATA.DLMETA)){ toast('Karte wird geladen …'); try{ await dataLoadDolo(); }catch(e){ console.warn('karte',e); } }
+    /* 0.123.0: Wegenetz (gnRG) beim ersten Öffnen einmal aufbauen (iPad ca. 0,3 s), es wird beim Weltstart wiederverwendet. Nach einer Dolomiten-Fahrt erst die Zittau-Daten zurückholen. */
+    if (selWorld==='zittau' && !window.OLD_MAPALL){ try{ if (DATA.cur!=='zittau') await dataSwitch({graph:true, data:'zittau'}); if (!GN.rg){ toast('Karte wird vorbereitet …'); await new Promise(r=>setTimeout(r,40)); gnRG(); } }catch(e){ console.warn('karte wegenetz',e); } }
+    bmOpen(true); }; $('bPickReset').onclick=()=>{ if (selWorld==='dolo'){ DL_PICK=null; store.set('dlStart',null); } else { START_PICK=null; store.set('zgStart',null); } spRender(); };
   addEventListener('resize',()=>bmDraw()); })();
 function spRender(){ const el=$('startPick'); if (!el) return; const dl=selWorld==='dolo', sp=dl?DL_PICK:START_PICK; el.style.display=(selWorld==='zittau'||dl)?'block':'none'; $('spName').textContent=sp?sp.n:(dl?'Cortina (Standard)':'Jonsdorf (Standard)'); $('bPickReset').style.display=sp?'':'none'; }
 /* Startroute: vom gewählten Punkt auf kürzestem Weg zur Hauptrunde, einmal herum und zurück; wird zur neuen Hauptrunde, damit Abbiegen und Wenden wie gewohnt gehen */
-function zgApplyStart(sp){ const g0=window.GADJ; window.GADJ='R'; try{ return zgApplyStart0(sp); } finally{ window.GADJ=g0; } }   /* 0.15.0: Startrunde nur über Straßen bilden */
-function zgApplyStart0(sp){ if (!sp || !NET || !NET.graph) return false; const D=gnRG(), M=NET.base||NET.main; NET.base=M; let bi=0, bd=1e9; for (let i=0;i<M.pts.length;i++){ const d=Math.hypot(M.pts[i].x-sp.x,M.pts[i].z-sp.z); if (d<bd){ bd=d; bi=i; } }
-  if (bd<25){ if (NET.main!==M){ NET.main=M; NET.rc={'':M}; NET.revMain=null; } setRoute(M); S.dist=M.cum[bi]; return true; }
-  const n0=bmNearest(sp.x,sp.z); if (!n0) return false; const n={k:D.pieceOf(n0.k,n0.j)}, E=D.edges[n.k], idx=new Map(); M.ents.forEach((en,j)=>{ if (!idx.has(en.n0)) idx.set(en.n0,j); });
+function zgApplyStart(sp){ if (sp && !window.OLD_MAPALL && WORLD && WORLD.id==='zittau'){ try{ const r=zgApplyStartW(sp); if (r!==null) return r; }catch(e){ console.warn('start weg',e); } }
+  const g0=window.GADJ; window.GADJ='R'; try{ return zgApplyStart0(sp); } finally{ window.GADJ=g0; } }   /* 0.15.0: Startrunde nur über Straßen bilden */
+/* 0.123.0: Startpunkt auf einer Nebenstraße oder einem Weg. Liegt der Punkt auf einer Straße (Hauptnetz), bleibt alles wie bisher (null = alter Weg).
+   Sonst Startkante = nächste Kante des ganzen Netzes; Weg zur Hauptrunde zuerst über das Netz des Rades, notfalls über alle Wege. */
+function zgApplyStartW(sp){ const R=gnRG(); if (!R || !NET || !NET.graph) return null; const g0=window.GADJ; try{ window.GADJ='W'; const n=bmNearestAll(sp.x,sp.z,30); if (!n || R.edges[n.k].kind==='r') return null;
+    for (const key of [gAdjBike0(g0),'W']){ window.GADJ=key; if (zgApplyStart0(sp,n.k)){ R.stat.startW={k:n.k, key, kind:R.edges[n.k].kind, c:R.edges[n.k].c}; return true; } } return null; } finally{ window.GADJ=g0; } }
+function gAdjBike0(g0){ return g0||gAdjBike(); }
+function zgApplyStart0(sp, kPre){ if (!sp || !NET || !NET.graph) return false; const D=gnRG(), M=NET.base||NET.main; NET.base=M; let bi=0, bd=1e9; for (let i=0;i<M.pts.length;i++){ const d=Math.hypot(M.pts[i].x-sp.x,M.pts[i].z-sp.z); if (d<bd){ bd=d; bi=i; } }
+  if (bd<25 && kPre==null){ if (NET.main!==M){ NET.main=M; NET.rc={'':M}; NET.revMain=null; } setRoute(M); S.dist=M.cum[bi]; return true; }
+  const n0=kPre!=null?{}:bmNearest(sp.x,sp.z); if (!n0) return false; const n={k:kPre!=null?kPre:D.pieceOf(n0.k,n0.j)}, E=D.edges[n.k], idx=new Map(); M.ents.forEach((en,j)=>{ if (!idx.has(en.n0)) idx.set(en.n0,j); });
   const MN=new Set(idx.keys()), toMain=(nd,ban)=>idx.has(nd)?{node:nd,path:[]}:gPath(nd,MN,ban), rev=p=>p.slice().reverse().map(x=>({e:x.e,dir:x.dir?0:1}));
   /* 0.10.19 (Hicore, Windgasse): echter Rundkurs ohne Kehrtwende. Vom Startpunkt in eine Richtung zur Runde, Runde ein Stück entlang, auf anderem Weg zurück zum Startpunkt.
      Nur wenn das nicht geht (Startpunkt in einer Sackgasse), wie bisher hin und am Ende denselben Weg zurück. */
-  let seq=null, best=-1; for (const dir of [0,1]){ const s0=dir?E.b:E.a, s1=dir?E.a:E.b, back=toMain(s1,new Set([n.k])); if (!back) continue; const ban=new Set([n.k, ...back.path.map(x=>x.e)]), fw=toMain(s0,ban); if (!fw) continue;
+  let seq=null, best=-1; for (const dir of [0,1]){ const s0=dir?E.b:E.a, s1=dir?E.a:E.b; if (kPre!=null && !D.canGo(n.k,s0)) continue; const back=toMain(s1,new Set([n.k])); if (!back) continue; const ban=new Set([n.k, ...back.path.map(x=>x.e)]), fw=toMain(s0,ban); if (!fw) continue;
     const jB=idx.get(back.node), part=[]; let len=0; for (let t=0;t<M.ents.length;t++){ const en=M.ents[(jB+t)%M.ents.length]; if (t>0 && en.n0===fw.node) break; if (t===0 && fw.node===back.node && part.length) break; part.push({e:en.e,dir:en.dir}); len+=en.r1-en.r0; if (t>0 && en.n1===fw.node) break; }
     if (fw.node===back.node){ part.length=0; len=0; M.ents.forEach(en=>{ part.push({e:en.e,dir:en.dir}); len+=en.r1-en.r0; }); const j0=jB; part.push(...part.splice(0,j0)); }
     if (len>best){ best=len; seq=[{e:n.k,dir}, ...back.path, ...part, ...rev(fw.path)]; } }
@@ -15145,9 +15202,10 @@ function mapLayers(){ if (window.OLD_MAPWAYS || !WORLD || WORLD.id!=='zittau') r
   let riv=null, str=null; if (ZF.on){ riv=new Path2D(); str=new Path2D(); ZF.S.forEach(s=>{ const P=s.riv?riv:str; let pen=false; for (let i=0;i<s.n;i+=(s.riv?2:3)){ if (s.FL[i]&4){ pen=false; continue; } if (pen) P.lineTo(s.X[i],s.Z[i]); else { P.moveTo(s.X[i],s.Z[i]); pen=true; } } if (pen) P.lineTo(s.X[s.n-1],s.Z[s.n-1]); }); }   /* 0.71.0 Flüsse und Bäche */
   MAPL.L={C, cells, wat, riv, str, ar, na, lbl:[{t:'Olbersdorfer See', x:2786, z:-4300}].concat(ZF.on?ZF.lbl:[])}; return MAPL.L; }
 /* Ebenen in ein Canvas zeichnen; g hat bereits die Welt→Pixel-Abbildung (sc = Pixel je m), bb = sichtbarer Ausschnitt [x0,x1,z0,z1] */
-function mapPaint(g, L, sc, bb, mini){ if (!L) return; if (L.wat){ g.fillStyle=mini?'rgba(70,140,200,.85)':'rgba(64,132,196,.9)'; g.fill(L.wat); }
+function mapPaint(g, L, sc, bb, mini, noWays){ if (!L) return; if (L.wat){ g.fillStyle=mini?'rgba(70,140,200,.85)':'rgba(64,132,196,.9)'; g.fill(L.wat); }
   if (L.riv){ g.setLineDash([]); g.lineJoin='round'; g.strokeStyle=mini?'rgba(70,140,200,.9)':'rgba(64,132,196,.95)'; g.lineWidth=Math.max(9,(mini?2.2:2.4)/sc); g.stroke(L.riv); if (sc>(mini?0.12:0.05)){ g.lineWidth=Math.max(1.5,(mini?1:1.2)/sc); g.stroke(L.str); } }
   if (!mini && sc>0.04){ g.fillStyle='rgba(222,200,140,.85)'; g.fill(L.ar.sand); g.fillStyle='rgba(150,155,162,.55)'; g.fill(L.ar.park); g.fillStyle='rgba(120,170,110,.45)'; g.fill(L.ar.camp); if (L.ar.sport){ g.fillStyle='rgba(96,168,84,.7)'; g.fill(L.ar.sport); } }
+  if (noWays) return;   /* 0.123.0: Startpunktwahl zeichnet die Wege selbst, je Rad gefiltert (bmRgPaint) */
   const C=L.C, list=[]; for (let i=Math.floor(bb[0]/C); i<=Math.floor(bb[1]/C); i++) for (let j=Math.floor(bb[2]/C); j<=Math.floor(bb[3]/C); j++){ const o=L.cells.get(i+','+j); if (o) list.push(o); }
   const px=v=>v/sc; g.setLineDash([]);
   g.strokeStyle=mini?'rgba(200,205,210,.5)':'rgba(205,210,214,.6)'; g.lineWidth=px(mini?1.6:Math.max(1.4,Math.min(4,sc*5))); list.forEach(o=>g.stroke(o.sid));
