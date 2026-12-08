@@ -1,0 +1,3 @@
+// 0.135.0 Menschen/Hunde an Wohnhäusern Zittau: Zählung, Haustypen im Umkreis, Hunde mit Abstand. AT='[-3529,-188]' (Dorf) node sitzung.js. Figuren: webgpu-spiel/figuren nach quelle/gpu/figuren kopieren (nur lokal). Alt: PRE='window.OLD_ZGI_LEBEN=1'
+(async()=>{ await new Promise(r=>setTimeout(r,6000)); const hc={}; const BI=gtBldIndex(); const P=me.g.position; BI.forEach(L=>L.forEach(b=>{ if (Math.hypot(b.cx-P.x,b.cz-P.z)<400) hc[b.hc]=(hc[b.hc]||0)+1; }));
+ return {on:VLB.on, zg:VLB.zg&&VLB.zg.st, nD:VLB.nD, nP:VLB.nP, lots:VLB.lots.length, hc, dogs:VLB.lots.filter(o=>o.dog).map(o=>[o.dog.r.n, Math.round(Math.hypot(o.l.cx-P.x,o.l.cz-P.z)), !!o.dog.o]).slice(0,10), glbLoaded:VLB_GLB.map(b=>!!PROP_LIB[b.n])}; })()
