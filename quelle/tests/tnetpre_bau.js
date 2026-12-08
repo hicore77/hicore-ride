@@ -1,0 +1,13 @@
+// 0.137.0 Ladeumbau Zittau Schritt 2: vorberechnetes Wegenetz erzeugen (quelle/zg2/netpre.bin). Nach jeder Änderung an Netz-Code (rgBuildWays, gtSideIdx, gnNear, mk85J, jpBuild …)
+// oder Zittau-Daten (ZGNET/ZGSIDE/ZGWAYS/ZGSTEPS/ZGLC …): cd quelle && python3 build_gpu.py && cd tests && node tnetpre_bau.js && cd .. && python3 build_gpu.py
+// Ohne neue Datei rechnet das Spiel einfach live (Ladeprotokoll „Netz vorberechnet: veraltet“). Prüfen: W=zittau AFTER=tnetpre_snip.js node tstartprobe.js (alt mit PRE='window.OLD_NETPRE=1;window.OLD_ZWGROW=1').
+const {chromium}=require('playwright'); const serve=require('./serve'); const fs=require('fs'), zlib=require('zlib'), path=require('path');
+(async()=>{ const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']});
+ const ctx=await b.newContext({viewport:{width:480,height:270},userAgent:'Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1', hasTouch:true}); await serve(ctx); const p=await ctx.newPage(); const errs=[]; p.on('pageerror',e=>errs.push(String(e.stack||e).slice(0,400)));
+ await p.addInitScript(()=>{ window.NETPRE_REC=1; try{ localStorage.setItem('hicoreRide.gfx','0.7'); localStorage.setItem('hicoreRide.gfxUser','1'); }catch(e){} });
+ await p.goto('http://127.0.0.1:8765/index.html?gl=1'); await p.waitForFunction(()=>window.glbRiderReady,null,{timeout:800000}); await p.evaluate(async()=>{ await (window.PROPS_READY||0); await (window.KZ_READY||0); }); await p.waitForTimeout(1000);
+ await p.evaluate(()=>{ selWorld='zittau'; $('bots').value='0'; BIKE='road'; $('bSim').click(); }); await p.waitForFunction(()=>S.running,null,{timeout:1500000,polling:200});
+ const r=await p.evaluate(()=>{ const sec=Object.fromEntries(Object.entries(NETPRE.rec||{}).map(([k,A])=>[k,Object.fromEntries(['u8','u16','i32','f32','f64'].map(t=>[t,A[t].length]))])); const u=NETPRE.pack(); let s=''; for (let i=0;i<u.length;i+=32768) s+=String.fromCharCode.apply(null,u.subarray(i,i+32768)); return {key:NETPRE.key(), sec, b64:btoa(s)}; });
+ if (!r.sec.rg || !r.sec.side) { console.log('FEHLT', JSON.stringify(r.sec), errs.join('\n')); process.exit(1); }
+ const raw=Buffer.from(r.b64,'base64'), gz=zlib.gzipSync(raw,{level:9}); const out=path.join(__dirname,'..','zg2','netpre.bin'); fs.writeFileSync(out,gz);
+ console.log('Schlüssel', r.key, 'Abschnitte', JSON.stringify(r.sec)); console.log('roh', (raw.length/1048576).toFixed(2), 'MB, gzip', (gz.length/1048576).toFixed(2), 'MB ->', out); if (errs.length) console.log(errs.slice(0,5).join('\n')); await b.close(); })();
