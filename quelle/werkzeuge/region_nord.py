@@ -1,0 +1,477 @@
+#!/usr/bin/env python3
+# 0.148.0 Region Nord (Löbau, Görlitz, Bautzen und alles dazwischen; Heiko 08.12.2026): Daten fürs Spiel in Zittau-Koordinaten.
+# Projektion wie Zittau (lat0 50.85 / lon0 14.74, x = Ost, z = Süd, Meter, y = Höhe über NN - 300).
+# Aufruf: python3 region_nord.py dem HGT_DIR | lc WORLDCOVER_DIR | ...   Ausgabe nach quelle/regionen/nord/
+import sys, os, math, gzip, json, struct, numpy as np
+LAT0, LON0, Y0 = 50.85, 14.74, 300.0
+KX = 111320 * math.cos(math.radians(LAT0)); KZ = 111320
+BB = (50.795, 14.28, 51.27, 15.06)             # s, w, n, e (Rechteck ohne das Zittau-Rechteck ZREG)
+def xz(lon, lat): return ((lon - LON0) * KX, (LAT0 - lat) * KZ)
+def ll(x, z): return (LON0 + x / KX, LAT0 - z / KZ)
+X0, Z0, X1, Z1 = -32400, -46800, 22600, 6100   # Rechteck der Region; innen liegt Zittau (ZREG), dort gilt weiter alles aus Zittau
+OD = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'regionen', 'nord'); os.makedirs(OD, exist_ok=True)
+# Zittau-Rechteck (Straßennetz zg_net.json reg) und Höhenmodell: dort gilt weiter alles aus Zittau
+ZREG = (-8568, -12781, 5248, 6028); ZDEM = (-10393, -14506, -10393 + 840 * 25, -14506 + 901 * 25)
+
+def gauss2(a, sig):
+    r = int(sig * 3); k = np.exp(-0.5 * (np.arange(-r, r + 1) / sig) ** 2); k /= k.sum()
+    a = np.apply_along_axis(lambda v: np.convolve(np.pad(v, r, mode='edge'), k, 'valid'), 0, a)
+    return np.apply_along_axis(lambda v: np.convolve(np.pad(v, r, mode='edge'), k, 'valid'), 1, a)
+
+def dem(hd):
+    # SRTM 1" Mosaik lat 50..52, lon 14..16, wie zgfull.py mit sigma 1,6 geglättet
+    M = np.full((7201, 7201), np.nan)
+    for la, lo in [(50, 14), (51, 14), (50, 15), (51, 15)]:
+        f = os.path.join(hd, 'N%02dE%03d.hgt.gz' % (la, lo)); S = np.frombuffer(gzip.open(f).read(), '>i2').reshape(3601, 3601).astype(np.float64)
+        r0 = (52 - (la + 1)) * 3600; c0 = (lo - 14) * 3600; M[r0:r0 + 3601, c0:c0 + 3601] = S
+    M[M < -100] = np.nan; M = np.where(np.isnan(M), np.nanmean(M), M)
+    lon_a, lat_b = ll(X0 - 2000, Z0 - 2000); lon_b, lat_a = ll(X1 + 2000, Z1 + 2000)
+    r0, r1 = int((52 - lat_b) * 3600), int((52 - lat_a) * 3600) + 2; c0, c1 = int((lon_a - 14) * 3600), int((lon_b - 14) * 3600) + 2
+    SUB = gauss2(M[r0:r1, c0:c1], 1.6)
+    G = 25.0; nx = int((X1 - X0) / G) + 1; nz = int((Z1 - Z0) / G) + 1
+    xs = X0 + np.arange(nx) * G; zs = Z0 + np.arange(nz) * G
+    lon = LON0 + xs / KX; lat = LAT0 - zs / KZ
+    fx = (lon - 14) * 3600 - c0; fy = (52 - lat) * 3600 - r0
+    ix = np.floor(fx).astype(int); iy = np.floor(fy).astype(int); tx = fx - ix; ty = fy - iy
+    A = SUB[iy][:, ix] * (1 - tx) + SUB[iy][:, ix + 1] * tx; B = SUB[iy + 1][:, ix] * (1 - tx) + SUB[iy + 1][:, ix + 1] * tx
+    H = A * (1 - ty[:, None]) + B * ty[:, None]
+    q = np.round((H - Y0) * 10).astype(np.int64); q = np.diff(np.concatenate([np.zeros((q.shape[0], 1), np.int64), q], axis=1), axis=1).astype('<i2')   # Zeilen-Deltas wie zg_net.json
+    open(os.path.join(OD, 'dem.bin'), 'wb').write(gzip.compress(struct.pack('<4sffiii', b'RDM2', X0, Z0, int(G), nx, nz) + q.tobytes(), 9))
+    np.save('/tmp/rn_dem.npy', H)
+    print('dem', nx, nz, 'Höhe', round(H.min()), round(H.max()), 'Datei', os.path.getsize(os.path.join(OD, 'dem.bin')))
+
+def lc(wd):
+    # ESA WorldCover 10 m -> Klassen wie lc10.png im Spiel: 1 Baum, 2 Wiese, 3 Acker, 4 Siedlung, 5 Wasser (0 = nichts)
+    import tifffile
+    MAP = np.zeros(256, 'u1'); MAP[10] = 1; MAP[20] = 2; MAP[30] = 2; MAP[40] = 3; MAP[50] = 4; MAP[60] = 2; MAP[80] = 5; MAP[90] = 2; MAP[100] = 2
+    C = 20.0; nx = int((X1 - X0) / C); nz = int((Z1 - Z0) / C)
+    xs = X0 + (np.arange(nx) + 0.5) * C; zs = Z0 + (np.arange(nz) + 0.5) * C
+    lon = LON0 + xs / KX; lat = LAT0 - zs / KZ; out = np.zeros((nz, nx), 'u1')
+    for t, (la0, lo0) in {'N48E012': (48, 12), 'N51E012': (51, 12), 'N48E015': (48, 15), 'N51E015': (51, 15)}.items():
+        A = tifffile.imread(os.path.join(wd, t + '.tif'))
+        res = 1 / 12000; row = np.floor((la0 + 3 - lat) / res).astype(int); col = np.floor((lon - lo0) / res).astype(int)
+        mr = (row >= 0) & (row < A.shape[0]); mc = (col >= 0) & (col < A.shape[1])
+        if not mr.any() or not mc.any(): continue
+        R = np.where(mr)[0]; Cc = np.where(mc)[0]
+        sub = A[row[R]][:, col[Cc]]; out[np.ix_(R, Cc)] = MAP[sub]; del A
+        print(t, len(R), len(Cc))
+    open(os.path.join(OD, 'lc.bin'), 'wb').write(gzip.compress(struct.pack('<4sffiii', b'RLC1', X0, Z0, int(C), nx, nz) + out.tobytes(), 9))
+    np.save('/tmp/rn_lc.npy', out)
+    print('lc', nx, nz, np.bincount(out.ravel(), minlength=6), os.path.getsize(os.path.join(OD, 'lc.bin')))
+
+
+# ======================= Netz (befahrbar) =======================
+# Quelle Overture Maps (OSM-abgeleitet, transportation/segment), vorher mit ov_holen (siehe unten) nach /tmp/ov geladen.
+ZKA = (-10400, -14500, 10600, 8000)   # Zittau-Datenrechteck (Kacheln, Landbedeckung, Nebenstraßen): Häuser/Boden dort kommen aus Zittau
+FAHRK = {'trunk': 0, 'primary': 0, 'secondary': 1, 'tertiary': 2, 'unclassified': 4}
+WDEF = {0: 7.0, 1: 6.5, 2: 5.8, 3: 4.8, 4: 5.0}
+STEP = 5.0
+RSTEP = 10.0   # Regionskanten alle 10 m (Landstraßen; halbiert Punkte, Raster und Speicher gegenüber 5 m)
+ZQ = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'zg2')
+
+def zittau_roads():
+    """Zittau-Hauptnetz (Kanten mit Punkten) und Nebenstraßen als Punktwolke für den Abgleich (Raster 10 m)."""
+    import base64
+    d = json.load(open(os.path.join(ZQ, 'zg_net.json')))
+    def dec(s, x0, z0):
+        a = struct.unpack('<%dh' % (len(base64.b64decode(s)) // 2), base64.b64decode(s)); x, z, y = x0, z0, 0; o = []
+        for i in range(0, len(a), 3): x += a[i]; z += a[i + 1]; y += a[i + 2]; o.append((x / 4, z / 4, y / 10))
+        return o
+    E = [dec(e[5], e[7], e[8]) for e in d['edges']]
+    u = open(os.path.join(ZQ, 'side2.bin'), 'rb').read(); N = struct.unpack('<I', u[:4])[0]; o = 4; S = []; SFI = []   # SFI: Index in side2.bin je Eintrag von S
+    for r in range(N):
+        c, w, sf, fl, n = struct.unpack('<BBBBH', u[o:o + 6]); o += 6; x = z = 0; P = []
+        for j in range(n):
+            dx, dz = struct.unpack('<hh', u[o:o + 4]); o += 4; x += dx; z += dz; P.append((x / 2, z / 2))
+        if not fl & 16: S.append((c, P)); SFI.append(r)
+    G = {}
+    def put(x, z, v):
+        G.setdefault((int(x // 10), int(z // 10)), []).append(v)
+    def dens(P, tag):
+        for a, b in zip(P, P[1:]):
+            L = math.dist(a[:2], b[:2]); m = max(1, int(L / 3))
+            for s in range(m + 1): f = s / m; put(a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, tag)
+    for k, P in enumerate(E): dens(P, ('E', k))
+    for k, (c, P) in enumerate(S): dens(P, ('S', k))
+    zittau_roads.SFI = SFI
+    return d, E, S, G
+
+def netz(ovd='/tmp/ov'):
+    import pyarrow.parquet as pq, shapely, collections
+    d, ZE, ZS, ZG = zittau_roads()
+    Hd = np.load('/tmp/rn_dem.npy')   # Region 25 m (vor Delta-Kodierung), Zittau-Höhen über dessen eigenes Raster
+    zd = d['dem']; import base64
+    raw = np.frombuffer(base64.b64decode(zd['d']), '<i2').astype(np.int64).reshape(zd['nz'], zd['nx']); ZH = np.cumsum(raw, axis=1) / 10.0
+    def H(x, z):   # wie gdemH0 im Spiel (Zittau-Raster, außerhalb Region-Raster), Höhe über NN
+        if ZDEM[0] <= x <= ZDEM[2] - 25 and ZDEM[1] <= z <= ZDEM[3] - 25:
+            gx = (x - zd['x0']) / 25; gz = (z - zd['z0']) / 25; i = int(gx); j = int(gz); fx = gx - i; fz = gz - j
+            return (ZH[j, i] * (1 - fx) + ZH[j, i + 1] * fx) * (1 - fz) + (ZH[j + 1, i] * (1 - fx) + ZH[j + 1, i + 1] * fx) * fz + Y0
+        gx = min(max((x - X0) / 25, 0), Hd.shape[1] - 1.001); gz = min(max((z - Z0) / 25, 0), Hd.shape[0] - 1.001); i = int(gx); j = int(gz); fx = gx - i; fz = gz - j
+        return (Hd[j, i] * (1 - fx) + Hd[j, i + 1] * fx) * (1 - fz) + (Hd[j + 1, i] * (1 - fx) + Hd[j + 1, i + 1] * fx) * fz
+    def zitt_near(x, z, r=7.0, kinds=('E', 'S')):
+        best = None
+        for a in (-1, 0, 1):
+            for b in (-1, 0, 1):
+                for v in ZG.get((int(x // 10) + a, int(z // 10) + b), ()):
+                    pass
+        # genauer Abstand über die Linienstücke
+        cand = set()
+        for a in (-1, 0, 1):
+            for b in (-1, 0, 1):
+                cand.update(ZG.get((int(x // 10) + a, int(z // 10) + b), ()))
+        for t, k in cand:
+            if t not in kinds: continue
+            P = ZE[k] if t == 'E' else ZS[k][1]
+            for p, q in zip(P, P[1:]):
+                vx, vz = q[0] - p[0], q[1] - p[1]; L2 = vx * vx + vz * vz or 1e-9
+                f = max(0, min(1, ((x - p[0]) * vx + (z - p[1]) * vz) / L2)); dd = math.hypot(p[0] + vx * f - x, p[1] + vz * f - z)
+                if dd < r and (best is None or dd < best[0]): best = (dd, t, k)
+        return best
+    T = pq.read_table(os.path.join(ovd, 'seg.parquet'), columns=['id', 'subtype', 'class', 'subclass', 'names', 'routes', 'road_flags', 'geometry', 'sources'])
+    ways = []; drawn = []; st = collections.Counter()
+    for r in T.to_pylist():
+        if r['subtype'] != 'road': continue
+        cl = r['class']; sub = r['subclass']
+        g = shapely.from_wkb(r['geometry'])
+        if g.geom_type != 'LineString': continue
+        P = [xz(lo, la) for lo, la in g.coords]
+        if not any(X0 <= x <= X1 and Z0 <= z <= Z1 for x, z in P): continue
+        # Brücke/Tunnel je Stück (between = Anteil der Länge)
+        cum = [0.0]
+        for a, b in zip(P, P[1:]): cum.append(cum[-1] + math.dist(a, b))
+        Lt = cum[-1] or 1; fl = [0] * len(P)
+        for f in (r['road_flags'] or []):
+            v = set(f['values'] or []); bt = f['between'] or [0, 1]
+            if v & {'is_bridge', 'is_tunnel'}:
+                for i in range(len(P)):
+                    if bt[0] - 1e-6 <= cum[i] / Lt <= bt[1] + 1e-6: fl[i] |= (1 if 'is_bridge' in v else 2)
+        ref = ''
+        for rt in (r['routes'] or []):
+            if rt.get('ref') and (not ref or len(rt['ref']) < len(ref)): ref = rt['ref']
+        nm = (r['names'] or {}).get('primary') or ''
+        osm = ''
+        for s in (r['sources'] or []):
+            if s.get('dataset') == 'OpenStreetMap' and s.get('record_id'): osm = s['record_id'].split('@')[0]
+        o = {'cl': cl, 'sub': sub, 'P': P, 'fl': fl, 'ref': ref, 'nm': nm, 'osm': osm}
+        if cl in FAHRK and sub != 'driveway': ways.append(o); st['fahr ' + cl] += 1
+        elif cl in ('motorway', 'residential', 'living_street', 'pedestrian', 'service', 'track', 'unknown', 'trunk', 'primary', 'secondary', 'tertiary', 'unclassified'):
+            drawn.append(o); st['zeichnen ' + cl] += 1
+    print(dict(st))
+    # --- Abgleich mit Zittau: Stützpunkte, die auf einer Zittauer Straße liegen, fallen weg (dort gilt Zittau) ---
+    import collections as _c
+    _deg = _c.Counter()
+    for e in d['edges']: _deg[e[0]] += 1; _deg[e[1]] += 1
+    BN = [(n[0], n[1]) for i, n in enumerate(d['nodes']) if _deg[i] == 1 and min(n[0] - ZREG[0], ZREG[2] - n[0], n[1] - ZREG[1], ZREG[3] - n[1]) < 400]   # Enden des Zittauer Hauptnetzes: dort dürfen Regionsstraßen ins Zittau-Rechteck hinein bis ans Hauptnetz
+    def dens5(o):
+        P = o['P']; F = o['fl']; Q = [P[0]]; G = [F[0]]
+        for i in range(len(P) - 1):
+            a, b = P[i], P[i + 1]; m = max(1, int(math.dist(a, b) / 5))
+            for s_ in range(1, m + 1): f = s_ / m; Q.append((a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f)); G.append(F[i + 1] if s_ == m else F[i] & F[i + 1])
+        return dict(o, P=Q, fl=G)
+    def zcut(o, r=6.0, kinds=('E', 'S')):
+        if kinds == ('E',): o = dens5(o)
+        P = o['P']; keep = []
+        for (x, z) in P:
+            inz = ZKA[0] - 400 <= x <= ZKA[2] + 400 and ZKA[1] - 400 <= z <= ZKA[3] + 400
+            inreg = ZREG[0] < x < ZREG[2] and ZREG[1] < z < ZREG[3]
+            if inreg and kinds == ('E',) and min(math.hypot(x - a, z - b) for a, b in BN) < 700: inreg = False
+            keep.append(not inreg and not (inz and zitt_near(x, z, r, kinds)))
+        runs = []; cur = None
+        for i, k in enumerate(keep):
+            if k:
+                if cur is None: cur = [i]
+                else: cur.append(i)
+            elif cur is not None: runs.append(cur); cur = None
+        if cur is not None: runs.append(cur)
+        out = []
+        for R_ in runs:
+            a, b = R_[0], R_[-1]
+            # an den Schnittstellen den Zittauer Anschluss suchen: Nachbarpunkt einbeziehen, wenn er auf einer Zittauer Straße liegt
+            Q = list(range(max(0, a - 1), min(len(P), b + 2)))
+            out.append(dict(o, P=[P[i] for i in Q], fl=[o['fl'][i] for i in Q], ja=a > 0, jb=b < len(P) - 1))
+        return out
+    W2 = []
+    for o in ways: W2 += zcut(o, 6.0, ('E',))
+    print('befahrbar Stücke nach Zittau-Abgleich', len(W2))
+    # Zittauer Nebenstraßen, die jetzt unter einer befahrbaren Regionsstraße liegen (≥ 60 % der Punkte in 8 m): im Spiel abschalten
+    RG_ = {}
+    for i, o in enumerate(W2):
+        P = o['P']
+        for a, b in zip(P, P[1:]):
+            L = math.dist(a, b); m = max(1, int(L / 4))
+            for s_ in range(m + 1): f = s_ / m; RG_.setdefault((int((a[0] + (b[0] - a[0]) * f) // 10), int((a[1] + (b[1] - a[1]) * f) // 10)), set()).add(i)
+    def rnear(x, z, r=8.0):
+        for ii in (-1, 0, 1):
+            for jj in (-1, 0, 1):
+                for i in RG_.get((int(x // 10) + ii, int(z // 10) + jj), ()):
+                    P = W2[i]['P']
+                    for p, q in zip(P, P[1:]):
+                        vx, vz = q[0] - p[0], q[1] - p[1]; L2 = vx * vx + vz * vz or 1e-9
+                        f = max(0, min(1, ((x - p[0]) * vx + (z - p[1]) * vz) / L2))
+                        if math.hypot(p[0] + vx * f - x, p[1] + vz * f - z) < r: return True
+        return False
+    off = []
+    for k, (c, P) in enumerate(ZS):
+        if c > 4: continue   # Fuß-/Radwege und Wirtschaftswege neben der Straße bleiben
+        D = []
+        for a, b in zip(P, P[1:]):
+            L = math.dist(a, b); m = max(1, int(L / 5))
+            for s_ in range(m): f = s_ / m; D.append((a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f))
+        D.append(P[-1])
+        if sum(rnear(x, z) for x, z in D) >= 0.6 * len(D): off.append(zittau_roads.SFI[k])
+    print('Zittauer Nebenstraßen unter Regionsstraßen (abgeschaltet)', len(off))
+    json.dump(off, open('/tmp/rn_sideoff.json', 'w'))
+    json.dump({'ways': [[o['cl'], o['sub'], o['ref'], o['nm'], o['osm'], [round(c, 2) for p in o['P'] for c in p], o['fl'], o['ja'], o['jb']] for o in W2]}, open('/tmp/rn_ways.json', 'w'))
+    D2 = []
+    for o in drawn: D2 += zcut(o, 5.0)
+    json.dump({'ways': [[o['cl'], o['sub'], o['ref'], o['nm'], o['osm'], [round(c, 2) for p in o['P'] for c in p], o['fl']] for o in D2]}, open('/tmp/rn_drawn.json', 'w'))
+    print('gezeichnet Stücke', len(D2))
+
+if __name__ == '__main__' and len(sys.argv) > 1 and sys.argv[1] in ('netz',):
+    netz(*sys.argv[2:])
+
+if __name__ == '__main__' and len(sys.argv) > 1 and sys.argv[1] in ('dem', 'lc'):
+    {'dem': dem, 'lc': lc}[sys.argv[1]](*sys.argv[2:])
+
+def graph():
+    import collections, base64
+    d, ZE, ZS, ZG = zittau_roads()
+    W = json.load(open('/tmp/rn_ways.json'))['ways']
+    ZN = d['nodes']; deg = collections.Counter()
+    for e in d['edges']: deg[e[0]] += 1; deg[e[1]] += 1
+    # Anschlusspunkte in Zittau: Knoten des Hauptnetzes (alle) und Enden der Nebenstraßen
+    OFF = set(json.load(open('/tmp/rn_sideoff.json'))) if os.path.exists('/tmp/rn_sideoff.json') else set(); SFI = zittau_roads.SFI
+    AN = [('N', i, n[0], n[1]) for i, n in enumerate(ZN)] + [('S', k, P[0][0], P[0][1]) for k, (c, P) in enumerate(ZS) if SFI[k] not in OFF] + [('S', k, P[-1][0], P[-1][1]) for k, (c, P) in enumerate(ZS) if SFI[k] not in OFF]
+    AG = {}
+    for a in AN: AG.setdefault((int(a[2] // 50), int(a[3] // 50)), []).append(a)
+    def anschl(x, z, r):
+        best = None
+        for i in (-1, 0, 1):
+            for j in (-1, 0, 1):
+                for a in AG.get((int(x // 50) + i, int(z // 50) + j), ()):
+                    dd = math.hypot(a[2] - x, a[3] - z)
+                    if dd < r and (best is None or dd < best[0] or (a[0] == 'N' and best[1][0] != 'N' and dd < best[0] + 8)): best = (dd, a)
+        return best
+    st = collections.Counter(); ways = []
+    for cl, sub, ref, nm, osm, flat, fl, ja, jb in W:
+        P = [(flat[i], flat[i + 1]) for i in range(0, len(flat), 2)]
+        if len(P) < 2: continue
+        for end, flag in ((0, ja), (-1, jb)):
+            if not flag: continue
+            b = anschl(P[end][0], P[end][1], 30)
+            if b: P[end] = (b[1][2], b[1][3]); st['Anschluss ' + b[1][0]] += 1
+            else: st['Anschluss fehlt'] += 1
+        ways.append(dict(c=FAHRK[cl], ref=ref, nm=nm, osm=osm, p=P, f=fl[:len(P) - 1] or [0], sub=sub))
+    print(dict(st))
+    json.dump(ways, open('/tmp/rn_w2.json', 'w'))
+
+if __name__ == '__main__' and len(sys.argv) > 1 and sys.argv[1] == 'graph': graph()
+
+def graph2():
+    """Wege -> Graph wie zgfull.py (Knoten an gemeinsamen Punkten, 2er-Knoten zusammenlegen, kurze Stücke zusammenziehen, Höhen), Ausgabe net.json zum Anhängen an zg_net.json."""
+    import collections, base64
+    d = json.load(open(os.path.join(ZQ, 'zg_net.json'))); NZ = len(d['nodes'])
+    ways = json.load(open('/tmp/rn_w2.json'))
+    RBW = set(json.load(open('/tmp/rn_rb.json'))) if os.path.exists('/tmp/rn_rb.json') else set()   # OSM-Kreisel (Weg-IDs)
+    key = lambda p: (round(p[0] * 4), round(p[1] * 4))
+    # Anschlusspunkte an Zittau merken (Ende liegt genau auf einer Zittauer Nebenstraßen-Ende/Knoten)
+    W0 = json.load(open('/tmp/rn_ways.json'))['ways']
+    # --- Kreisel: Ringe aus OSM-Kreiselwegen zu einem Mittelknoten zusammenfassen ---
+    rbs = []
+    rw = [w for w in ways if w['osm'] in RBW]
+    if rw:
+        pts = collections.defaultdict(list)   # Kreisel-Teile nach Nähe gruppieren
+        grp = []
+        for w in rw:
+            cx = sum(p[0] for p in w['p']) / len(w['p']); cz = sum(p[1] for p in w['p']) / len(w['p'])
+            for g in grp:
+                if any(math.dist(q, p) < 2 for q in g['ends'] for p in (w['p'][0], w['p'][-1])): g['w'].append(w); g['ends'] += [w['p'][0], w['p'][-1]]; break
+            else: grp.append({'w': [w], 'ends': [w['p'][0], w['p'][-1]]})
+        for g in grp:
+            P = [p for w in g['w'] for p in w['p']]; cx = sum(p[0] for p in P) / len(P); cz = sum(p[1] for p in P) / len(P)
+            r = sum(math.dist(p, (cx, cz)) for p in P) / len(P)
+            if r > 40: continue
+            rbs.append([round(cx, 1), round(cz, 1), round(r, 1)])
+            ck = (cx, cz)
+            ring = set(id(w) for w in g['w'])
+            # alle Wege, die am Ring enden, auf den Mittelpunkt führen
+            ringpts = set(key(p) for w in g['w'] for p in w['p'])
+            for w in ways:
+                if id(w) in ring: continue
+                for end in (0, -1):
+                    if key(w['p'][end]) in ringpts: w['p'][end] = ck
+            for w in g['w']: w['drop'] = True
+        ways = [w for w in ways if not w.get('drop')]
+    print('Kreisel', len(rbs))
+    # --- Knoten ---
+    cnt = collections.Counter()
+    for w in ways:
+        for q in w['p']: cnt[key(q)] += 1
+    ends = set()
+    for w in ways: ends.add(key(w['p'][0])); ends.add(key(w['p'][-1]))
+    nodekeys = {k for k, c in cnt.items() if c >= 2} | ends
+    E = []
+    for w in ways:
+        cur = [w['p'][0]]; cf = []
+        for j, q in enumerate(w['p'][1:]):
+            cur.append(q); cf.append(w['f'][min(j, len(w['f']) - 1)] if w['f'] else 0)
+            if key(q) in nodekeys:
+                E.append({'a': key(cur[0]), 'b': key(q), 'p': cur, 'c': w['c'], 'nm': (w['ref'] + '|' + w['nm']), 'f': cf, 'w': WDEF[w['c']]}); cur = [q]; cf = []
+    # Anschlussknoten (an Zittauer Nebenstraßen): Enden der Stücke, die beim Zittau-Abgleich abgeschnitten wurden
+    anch = set()
+    for cl, sub, ref, nm, osm, flat, fl, ja, jb in W0:
+        pass
+    import re
+    def adj():
+        A = collections.defaultdict(list)
+        for i, e in enumerate(E):
+            if e is None: continue
+            A[e['a']].append(i); A[e['b']].append(i)
+        return A
+    # Anschlüsse = Endpunkte, die genau auf einem Zittauer Nebenstraßen-Ende liegen
+    _, ZE, ZS, _ = zittau_roads()
+    zend = set(key(P[0]) for c, P in ZS) | set(key(P[-1]) for c, P in ZS) | set(key((n[0], n[1])) for n in d['nodes'])
+    anch = {k for k in nodekeys if k in zend}
+    print('Anschlüsse an Zittau', len(anch))
+    def elen(e): return sum(math.dist(e['p'][j], e['p'][j + 1]) for j in range(len(e['p']) - 1))
+    # 2er-Knoten zusammenlegen
+    A = adj(); changed = True
+    while changed:
+        changed = False
+        for k, L in list(A.items()):
+            L = [i for i in L if E[i] is not None]
+            if len(L) != 2 or L[0] == L[1] or k in anch: continue
+            e1, e2 = E[L[0]], E[L[1]]
+            p1 = e1['p'] if e1['b'] == k else e1['p'][::-1]; a1 = e1['a'] if e1['b'] == k else e1['b']; f1 = e1['f'] if e1['b'] == k else e1['f'][::-1]
+            p2 = e2['p'] if e2['a'] == k else e2['p'][::-1]; b2 = e2['b'] if e2['a'] == k else e2['a']; f2 = e2['f'] if e2['a'] == k else e2['f'][::-1]
+            if a1 == k or b2 == k: continue
+            l1, l2 = elen(e1), elen(e2)
+            E[L[0]] = {'a': a1, 'b': b2, 'p': p1 + p2[1:], 'c': min(e1['c'], e2['c']), 'nm': e1['nm'] if l1 >= l2 else e2['nm'], 'f': f1 + f2, 'w': (e1['w'] * l1 + e2['w'] * l2) / max(1, l1 + l2)}
+            E[L[1]] = None; A = adj(); changed = True; break
+    E = [e for e in E if e is not None and len(e['p']) >= 2]
+    # Sackgassen (nicht an Zittau angeschlossen) wiederholt entfernen; Heikos Regel: nur Straßen von Ort zu Ort befahrbar
+    for it in range(200):
+        A = adj(); deg = {k: len(v) for k, v in A.items()}
+        n0 = len(E); E = [e for e in E if not ((deg[e['a']] == 1 and e['a'] not in anch) or (deg[e['b']] == 1 and e['b'] not in anch))]
+        if len(E) == n0: break
+    # nur Teile, die mit Zittau verbunden sind
+    A = adj(); seen = {}; comp = 0
+    for k in A:
+        if k in seen: continue
+        stck = [k]; seen[k] = comp
+        while stck:
+            u = stck.pop()
+            for i in A[u]:
+                for v in (E[i]['a'], E[i]['b']):
+                    if v not in seen: seen[v] = comp; stck.append(v)
+        comp += 1
+    okc = {seen[k] for k in anch if k in seen}
+    E = [e for e in E if seen[e['a']] in okc]
+    # nochmal 2er-Knoten nach dem Kürzen
+    A = adj(); changed = True
+    while changed:
+        changed = False
+        for k, L in list(A.items()):
+            L = [i for i in L if E[i] is not None]
+            if len(L) != 2 or L[0] == L[1] or k in anch: continue
+            e1, e2 = E[L[0]], E[L[1]]
+            p1 = e1['p'] if e1['b'] == k else e1['p'][::-1]; a1 = e1['a'] if e1['b'] == k else e1['b']; f1 = e1['f'] if e1['b'] == k else e1['f'][::-1]
+            p2 = e2['p'] if e2['a'] == k else e2['p'][::-1]; b2 = e2['b'] if e2['a'] == k else e2['a']; f2 = e2['f'] if e2['a'] == k else e2['f'][::-1]
+            if a1 == k or b2 == k: continue
+            l1, l2 = elen(e1), elen(e2)
+            E[L[0]] = {'a': a1, 'b': b2, 'p': p1 + p2[1:], 'c': min(e1['c'], e2['c']), 'nm': e1['nm'] if l1 >= l2 else e2['nm'], 'f': f1 + f2, 'w': (e1['w'] * l1 + e2['w'] * l2) / max(1, l1 + l2)}
+            E[L[1]] = None; A = adj(); changed = True; break
+    E = [e for e in E if e is not None]
+    # sehr kurze Verbindungsstücke (< 30 m) zusammenziehen (nicht an Anschlüssen)
+    for it in range(2000):
+        sh = [e for e in E if e['a'] != e['b'] and elen(e) < 30 and e['a'] not in anch and e['b'] not in anch]
+        if not sh: break
+        e0 = sh[0]; a, b = e0['a'], e0['b']; E.remove(e0)
+        m = ((a[0] + b[0]) / 8, (a[1] + b[1]) / 8); mk = key(m)
+        for e in E:
+            for end in ('a', 'b'):
+                if e[end] in (a, b):
+                    e[end] = mk
+                    if end == 'a': e['p'][0] = m
+                    else: e['p'][-1] = m
+    E = [e for e in E if not (e['a'] == e['b'] and elen(e) < 60)]
+    tot = sum(elen(e) for e in E)
+    print('Kanten', len(E), 'km', round(tot / 1000, 1), 'nach Klasse', {c: round(sum(elen(e) for e in E if e['c'] == c) / 1000) for c in (0, 1, 2, 4)})
+    json.dump({'E': [{**e, 'a': list(e['a']), 'b': list(e['b'])} for e in E], 'rb': rbs, 'anch': [list(k) for k in anch]}, open('/tmp/rn_g.json', 'w'))
+
+if __name__ == '__main__' and len(sys.argv) > 1 and sys.argv[1] == 'graph2': graph2()
+
+def export():
+    """Höhen wie zgfull.py, Ausgabe quelle/regionen/nord/net.json (Knoten/Kanten zum Anhängen an zg_net.json)."""
+    import base64
+    G = json.load(open('/tmp/rn_g.json')); E = G['E']
+    for e in E: e['a'] = tuple(e['a']); e['b'] = tuple(e['b'])
+    d = json.load(open(os.path.join(ZQ, 'zg_net.json'))); NZ = len(d['nodes'])
+    Hd = np.load('/tmp/rn_dem.npy'); zd = d['dem']
+    raw = np.frombuffer(base64.b64decode(zd['d']), '<i2').astype(np.int64).reshape(zd['nz'], zd['nx']); ZH = np.cumsum(raw, axis=1) / 10.0
+    def H(x, z):
+        if zd['x0'] <= x <= zd['x0'] + (zd['nx'] - 1.001) * 25 and zd['z0'] <= z <= zd['z0'] + (zd['nz'] - 1.001) * 25:
+            gx = (x - zd['x0']) / 25; gz = (z - zd['z0']) / 25; i = int(gx); j = int(gz); fx = gx - i; fz = gz - j
+            return (ZH[j, i] * (1 - fx) + ZH[j, i + 1] * fx) * (1 - fz) + (ZH[j + 1, i] * (1 - fx) + ZH[j + 1, i + 1] * fx) * fz + Y0
+        gx = min(max((x - X0) / 25, 0), Hd.shape[1] - 1.001); gz = min(max((z - Z0) / 25, 0), Hd.shape[0] - 1.001); i = int(gx); j = int(gz); fx = gx - i; fz = gz - j
+        return (Hd[j, i] * (1 - fx) + Hd[j, i + 1] * fx) * (1 - fz) + (Hd[j + 1, i] * (1 - fx) + Hd[j + 1, i + 1] * fx) * fz
+    def resample(p, f):
+        seg = [0.0]
+        for j in range(len(p) - 1): seg.append(seg[-1] + math.dist(p[j], p[j + 1]))
+        L = seg[-1]; n = max(2, int(round(L / RSTEP)) + 1); out = []; fl = []; j = 0
+        for i in range(n):
+            s = L * i / (n - 1)
+            while j < len(p) - 2 and seg[j + 1] < s: j += 1
+            t = (s - seg[j]) / max(1e-9, seg[j + 1] - seg[j]); out.append((p[j][0] + (p[j + 1][0] - p[j][0]) * t, p[j][1] + (p[j + 1][1] - p[j][1]) * t)); fl.append(f[min(j, len(f) - 1)] if f else 0)
+        return out, fl, L
+    def smooth1(v, sig):
+        r = max(1, int(sig * 3)); k = np.exp(-0.5 * (np.arange(-r, r + 1) / sig) ** 2); k /= k.sum()
+        return np.convolve(np.pad(v, r, mode='edge'), k, 'valid')
+    nodes = {}
+    for e in E: e['P'], e['F'], e['L'] = resample(e['p'], e['f'])
+    for k in {e['a'] for e in E} | {e['b'] for e in E}:
+        x, z = k[0] / 4, k[1] / 4
+        hs = [H(x + 25 * math.cos(a), z + 25 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 9)[:-1]] + [H(x, z)] * 4
+        nodes[k] = {'x': x, 'z': z, 'y': float(np.mean(hs))}
+    MAXG = 0.30
+    for e in E:
+        P = e['P']; h = np.array([H(x, z) for x, z in P]); F = e['F']; i = 0
+        while i < len(F):
+            if F[i]:
+                j = i
+                while j < len(F) and F[j]: j += 1
+                a, b = max(0, i - 1), min(len(h) - 1, j + 1); h[a:b + 1] = np.linspace(h[a], h[b], b - a + 1); i = j
+            else: i += 1
+        h = smooth1(h, 35 / RSTEP); ya, yb = nodes[e['a']]['y'], nodes[e['b']]['y']; n = len(h); s = np.arange(n) * e['L'] / max(1, n - 1)
+        ra = min(e['L'] * 0.5, 160.0)
+        wa = np.clip(1 - s / ra, 0, 1); wa = wa * wa * (3 - 2 * wa); wb = np.clip(1 - (e['L'] - s) / ra, 0, 1); wb = wb * wb * (3 - 2 * wb)
+        h = h + (ya - h[0]) * wa + (yb - h[-1]) * wb; h[0], h[-1] = ya, yb
+        for it in range(40):
+            g = np.diff(h) / RSTEP
+            if np.abs(g).max() <= MAXG: break
+            h2 = smooth1(h, 3); bad = np.zeros(n, bool)
+            for q in np.where(np.abs(g) > MAXG)[0]: bad[max(1, q - 4):min(n - 1, q + 6)] = True
+            h = np.where(bad, h2, h); h[0], h[-1] = ya, yb
+        e['H'] = h
+    ZK = {(round(n[0] * 4), round(n[1] * 4)): i for i, n in enumerate(d['nodes'])}   # Anschluss genau auf Zittauer Hauptknoten: dessen Index und Höhe
+    for k in nodes:
+        if k in ZK: nodes[k]['y'] = d['nodes'][ZK[k]][2] + Y0
+    nk = [k for k in nodes if k not in ZK]; NI = {k: NZ + i for i, k in enumerate(nk)}; NI.update({k: ZK[k] for k in nodes if k in ZK})
+    print('gemeinsame Knoten mit Zittau', sum(1 for k in nodes if k in ZK))
+    def encp(P, Hh):
+        out = []; px, pz = round(P[0][0] * 4), round(P[0][1] * 4); py = 0
+        for (x, z), y in zip(P, Hh):
+            ix, iz, iy = round(x * 4), round(z * 4), round((y - Y0) * 10); out += [ix - px, iz - pz, iy - py]; px, pz, py = ix, iz, iy
+        return base64.b64encode(struct.pack('<%dh' % len(out), *out)).decode()
+    # Brücken je Kante (für spätere Bauwerke): Anteil
+    out = {'nodes': [[round(nodes[k]['x'], 2), round(nodes[k]['z'], 2), round(nodes[k]['y'] - Y0, 2)] for k in nk],
+           'edges': [[NI[e['a']], NI[e['b']], e['c'], e['nm'], round(e['L'], 1), encp(e['P'], e['H']), round(e['w'], 1), round(e['P'][0][0] * 4), round(e['P'][0][1] * 4)] for e in E],
+           'rb': G['rb'], 'nz': NZ, 'reg': [X0, Z0, X1, Z1],
+           'sideOff': json.load(open('/tmp/rn_sideoff.json')) if os.path.exists('/tmp/rn_sideoff.json') else []}
+    pl = []
+    import pyarrow.parquet as pq
+    gm = max(float(np.abs(np.diff(e['H']) / RSTEP).max()) for e in E)
+    json.dump(out, open(os.path.join(OD, 'net.json'), 'w'), separators=(',', ':'), ensure_ascii=False)
+    print('Knoten', len(nodes), 'Kanten', len(E), 'max Steigung', round(gm * 100, 1), '% Datei', os.path.getsize(os.path.join(OD, 'net.json')))
+
+if __name__ == '__main__' and len(sys.argv) > 1 and sys.argv[1] == 'export': export()

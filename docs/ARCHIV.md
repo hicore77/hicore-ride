@@ -1,5 +1,9 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.146.0 (aus UEBERGABE.md verschoben am 08.12.2026)
+
+| **0.146.0** | **Fernwald Zittau detailreicher (Heiko 08.12., Screenshot Lückendorf von Eichgraben: ferne Wälder „zu gemalt“, große gleichförmige Laubkugeln).** Nur Zittau, Admin-Schalter Einstellungen › Grafik › „Fernwald Zittau“ (`hicoreRide.fwald`, **Standard alt** bis Heikos Urteil, gilt beim nächsten Weltstart; erzwingen `window.FWALD=1`, alt `window.OLD_FWALD`). Neu: Minikronen ab 280 m (`gtMiniU`) Laub = `fwKrone` (Ikosaeder mit 8 Beulen, 66 statt 36 Dreiecke), Nadel = `fwNadel` (zweistufig, gezackt, 40 statt 20); Fernsicht ab 1,75 km (`fvInit`) Laub ebenfalls `fwKrone`. Shader `fx.fwald` in `gpuFx`: Blattballen (3 Projektionen, ca. 1,4 m, bis 950 m, dahinter 6-m-Flecken bis 4,5 km), unten dunkler/oben hell, Bestandsfarben (`vnz` 220 m/60 m), Faktor `m` dunkler wie die Nahbäume; Schnee wie Baumlaub (`b`). Bestände: `fwConB` Nadelholz-Gewicht 0,25×–4× (dlVN 210 m), Waldrand (`fwEdge`, 14 m) Laubholz, Kronenhöhe je Bestand `fwHgt` 0,84–1,16; gleiche Baumzahl, rnd-Folge unverändert. Cloud Lückendorf: Dreiecke Szene ca. 7,2 Mio. +0,6 Mio. (+8 %), Instanzen gleich. Bilder `vorschau/582`–`584`, `/mnt/project-files/fernwald/`. Test: `AT='[700,1650]' PRE='window.FWALD=1' node sitzung.js`, Blicke `window._camFix`. **Heikos iPad-Urteil offen** (Optik, FPS Mittel alt/neu). |
+
 ## Versionsnotiz 0.145.1 (aus UEBERGABE.md verschoben am 08.12.2026)
 
 | Version | Inhalt |
