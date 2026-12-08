@@ -27,9 +27,12 @@ const {chromium}=require('playwright');
          if (al>T.len && I.vPass!=null) I.passed=true;
          if (c.lat>0.3) for (const d2 of cars){ if (d2===c) continue; const q2=d2.o.position, dd=Math.hypot(q2.x-q.x,q2.z-q.z); const hd=Math.cos((d2.hd||0)-(c.hd||0)); if (hd<-0.5 && dd<I.oppNear) I.oppNear=Math.round(dd); }
        }
+       if (window.__DBGR && c.ras){ for (const d2 of TRAFFIC.act){ if (d2===c||d2.cd!==c.cd) continue; const dd=((d2.d-c.d)*c.cd%L+L)%L; if (dd<60 && (ev.dbg=ev.dbg||[]).length<120) ev.dbg.push([+t.toFixed(2), +dd.toFixed(1), +c.v.toFixed(1), +d2.v.toFixed(1), c.mode, +c.lat.toFixed(1), +c.latT.toFixed(1), +d2.lat.toFixed(1), c.ov?1:0, TRAFFIC.types[d2.ti].m]); } }
+       if (c.ov && !c._ovS){ c._ovS=1; ev.ovN=(ev.ovN||0)+1; } if (!c.ov) c._ovS=0;
+       if ((c.lat||0)>0.6) for (const d2 of cars){ if (d2===c) continue; const q2=d2.o.position, dd=Math.hypot(q2.x-q.x,q2.z-q.z); if (Math.cos((d2.hd||0)-(c.hd||0))<-0.5 && dd<(ev.oppMin||1e9)){ ev.oppMin=Math.round(dd); ev.oppInfo={t:+t.toFixed(1), a:TRAFFIC.types[c.ti].m, ov:!!c.ov, ras:!!c.ras, av:+c.v.toFixed(1), bv:+d2.v.toFixed(1)}; } }
        if (c.ampW!=null && c.ampW<0.5 && c.v>3) ev.red++;
-       const dR=Math.hypot(q.x-mp.x,q.z-mp.z); if (dR<1.6){ ev.riderHit++; (ev.hit=ev.hit||[]).length<5 && ev.hit.push({t:+t.toFixed(1), m:TRAFFIC.types[c.ti].m, ras:!!c.ras, v:+c.v.toFixed(1), lat:+(c.lat||0).toFixed(1), rl:+TRAFFIC.rLane.toFixed(1), x:Math.round(q.x), z:Math.round(q.z)}); }
-       for (const d2 of cars){ if (d2===c) continue; const q2=d2.o.position; if (Math.hypot(q2.x-q.x,q2.z-q.z)<2.0){ ev.collide++; if (ev.colInfo.length<6) ev.colInfo.push({t:+t.toFixed(1), a:TRAFFIC.types[c.ti].m, ar:!!c.ras, av:+c.v.toFixed(1), b:TRAFFIC.types[d2.ti].m, bv:+d2.v.toFixed(1)}); } }
+       const dR=Math.hypot(q.x-mp.x,q.z-mp.z); if (dR<1.6){ ev.riderHit++; (ev.hit=ev.hit||[]).length<5 && ev.hit.push({t:+t.toFixed(1), m:TRAFFIC.types[c.ti].m, ras:!!c.ras, v:+c.v.toFixed(1), lat:+(c.lat||0).toFixed(1), rl:+TRAFFIC.rLane.toFixed(1), x:Math.round(q.x), z:Math.round(q.z), ps:!!c.passing, ov:c.ov||0, ab:+(c.abort||0).toFixed(1), md:c.mode}); }
+       for (const d2 of cars){ if (d2===c) continue; const q2=d2.o.position; if (Math.hypot(q2.x-q.x,q2.z-q.z)<2.0){ ev.collide++; if (ev.colInfo.length<6) ev.colInfo.push({t:+t.toFixed(1), a:TRAFFIC.types[c.ti].m, ar:!!c.ras, av:+c.v.toFixed(1), b:TRAFFIC.types[d2.ti].m, bv:+d2.v.toFixed(1), aov:!!c.ov, bov:!!d2.ov, alat:+(c.lat||0).toFixed(1), blat:+(d2.lat||0).toFixed(1), tw:TRAFFIC.town(q.x,q.z), x:Math.round(q.x), z:Math.round(q.z)}); } }
      }
      if (steps%400===1) ev.tl.push([Math.round(t), cars.length, TRAFFIC.town(mp.x,mp.z)?'ort':'land', Math.round(mp.x), Math.round(mp.z)]);
    }
