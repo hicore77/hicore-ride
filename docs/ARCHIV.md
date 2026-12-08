@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.119.0 (aus UEBERGABE.md verschoben am 08.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.119.0** | **Sonneninsel: Feldtraktor mit Egge (Heiko 08.12. 08:53: „Traktor am Feld realistischer, unser Traktor-Modell, in der Ferne klein, besseres Geräusch“ + 08:54 „hinten etwas, das Furchen zieht“).** Block `0.119.0` vor `addFarmLife` (`FTR`, `ftrPlan`, `ftrBuild`, `ftrStep1`, `ftrAudio`). Modell über `TRAFFIC.make0` (veh_n_traktor, sonst veh_traktor; Räder drehen/lenken über `c.wh`). Feld: `ftrPlan` (am Anfang von `addProps`, vor Deko/Tieren) legt es genau auf eine LU-Zelle Typ 2–5 (dort keine Bäume außer am Rand), macht sie zum Stoppelfeld (Typ 3), Bahnen entlang der langen Zellseite, 10 × 5 m, Länge bis 62 m, zuerst Felder ≤ 40 m von der Straße; `roadside` meidet die Fläche (`ftrIn`). Weg `ftrPath`: Bahnen hin/zurück, Halbkreis am Vorgewende; Scheibenegge `ftrEgge` (prozedural, 3 Netze) hängt gelenkig an der Anhängung, beim Wenden ausgehoben; Streifen `ftrSoil` (ein Netz je Feld, `setDrawRange` wächst hinter der Egge, Canvas-Furchen, Materialien `userData.lin`, sonst doppelt abgedunkelt). Staub (10 Sprites) nur trocken. Fertig → Neustart, wenn Fahrer > 260 m weg. Nachts/Schnee steht er. Klang `sfx/traktor_feld.mp3`: Freesound 718409 (CC0, Renault-Traktor bei der Feldarbeit, Stück 54–75 s, 1 s Überblendung, −22 LUFS, 40 kbit/s, 100 KB), räumlich mit Tiefpass nach Entfernung (`ftrAudio`, Lautstärke `sndTraffic`), auch für den Verkehrstraktor auf der Insel (`engKey`). Alt: Schalter Admin „Traktor Sonneninsel“ (`hicoreRide.ftr`) bzw. `window.OLD_FTR` = altes kleines Modell mit `traktorloop`. Kosten: ca. +30 Tsd. Dreiecke, ~20 Draw Calls, Dateien +0,1 MB. Test `W=insel node tests/sitzung.js; cp tests/tftr_snip.js /tmp/sess/in/x.js` (Felder, Zeitraffer übers ganze Feld: Egge immer hinter dem Traktor, Streifen schrumpft nie, Abstand Straße). Vorschau 543 (Bild + Hörprobe). |
+
 ## Versionsnotizen 0.111.0–0.113.0 (aus UEBERGABE.md verschoben am 08.12.2026)
 
 | Version | Inhalt |
