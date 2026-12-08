@@ -1,0 +1,2 @@
+// 0.134.0 Feldtraktor Zittau: Zustand der Feldsuche (zgFtrTry). AT='[3409,-6646]' (Äcker) node sitzung.js; danach tests/tftr_snip.js für den Zeitraffer. Alt: PRE='window.OLD_ZGI_TRAKTOR=1'
+(async()=>{ await new Promise(r=>setTimeout(r,4000)); const Z=FTR.zg; return {on:FTR.on, zg:Z&&{n:Z.n,tries:Z.tries,why:Z.why,last:Z.last,drop:Z.drop}, list:FTR.list.length, dist:S.dist, L, dir:S.dir, me:[me.g.position.x|0, me.g.position.z|0], oldTr:critters.filter(c=>c.kind==='traktor').length}; })()
