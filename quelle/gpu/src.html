@@ -1020,6 +1020,19 @@ function terrainH(x,z){
 /* 0.26.1 (Heiko: Olbersdorfer See wölbt sich wie ein blauer Hügel): im Zittauer Gebirge waren Seen nur blau gefärbtes Gelände (Landbedeckung Klasse 5), das dem Höhenmodell folgte.
    Jetzt: jede Wasserfläche (zusammenhängende Wasserzellen) bekommt einen Wasserspiegel, Seen eine einzige Höhe (15-%-Wert der Uferhöhen), lange Flüsse einen örtlichen Spiegel (Ufer im Umkreis von 120 m).
    Das Gelände darunter wird zur Mulde abgesenkt, flache Uferstellen werden leicht angehoben, damit das Wasser nie über das Ufer läuft. Die Wasserfläche ist ein eigenes Netz. Alt: window.OLD_ZGLAKE */
+/* 0.13x Schritt 1 Umbau Zittau (Heiko 08.12.: alles Nicht-Nötige aus dem Speicher): die sechs 10-m-Raster der Gewässer (je 2100 × 2250 Zellen, zusammen 91 MB) lagen ganz im Speicher,
+   obwohl fast alle Zellen den Grundwert haben (kein Wasser, nicht in Ufernähe). Jetzt nur 32 × 32-Blöcke mit abweichenden Werten, Werte bitgleich (gleiche Typed-Array-Art). Zugriff ZW.x.g(k). Alt: window.OLD_ZWSPARSE */
+class SGrid{ constructor(A,W,H,d){ this.W=W; this.H=H; this.def=d; const BW=this.BW=(W+31)>>5, BH=(H+31)>>5, nan=Number.isNaN(d), T=A.constructor; this.b=new Array(BW*BH).fill(null); let nb=0;
+    for (let bz=0;bz<BH;bz++) for (let bx=0;bx<BW;bx++){ let any=false; const z1=Math.min(H,(bz+1)<<5), x1=Math.min(W,(bx+1)<<5);
+      for (let z=bz<<5; z<z1 && !any; z++) for (let x=bx<<5; x<x1; x++){ const v=A[z*W+x]; if (nan?!Number.isNaN(v):v!==d){ any=true; break; } }
+      if (!any) continue; const B=new T(1024).fill(d); for (let z=bz<<5; z<z1; z++) for (let x=bx<<5; x<x1; x++) B[((z&31)<<5)|(x&31)]=A[z*W+x]; this.b[bz*BW+bx]=B; nb++; }
+    this.nb=nb; this.bytes=nb*1024*A.BYTES_PER_ELEMENT; }
+  g(k){ const W=this.W, z=(k/W)|0, x=k-z*W, B=this.b[(z>>5)*this.BW+(x>>5)]; return B?B[((z&31)<<5)|(x&31)]:this.def; }
+  xz(x,z){ const B=this.b[(z>>5)*this.BW+(x>>5)]; return B?B[((z&31)<<5)|(x&31)]:this.def; }
+  q4(x,z,o){ if ((x&31)!==31 && (z&31)!==31){ const B=this.b[(z>>5)*this.BW+(x>>5)]; if (!B){ o[0]=o[1]=o[2]=o[3]=this.def; return o; } const i=((z&31)<<5)|(x&31); o[0]=B[i]; o[1]=B[i+1]; o[2]=B[i+32]; o[3]=B[i+33]; return o; }
+    o[0]=this.xz(x,z); o[1]=this.xz(x+1,z); o[2]=this.xz(x,z+1); o[3]=this.xz(x+1,z+1); return o; } }
+class FGrid{ constructor(A,W){ this.a=A; this.W=W; this.bytes=A.byteLength; } g(k){ return this.a[k]; } xz(x,z){ return this.a[z*this.W+x]; } q4(x,z,o){ const a=this.a, k=z*this.W+x, W=this.W; o[0]=a[k]; o[1]=a[k+1]; o[2]=a[k+W]; o[3]=a[k+W+1]; return o; } }
+const ZWQ=[new Float64Array(4),new Float64Array(4),new Float64Array(4)];
 const ZW={key:null, on:false};
 function zwInit(){ const R=window.LCD; if (ZW.wd===WORLD && ZW.lcd===R && ZW.gd===GN.d) return ZW.on; ZW.wd=WORLD; ZW.lcd=R; ZW.gd=GN.d; ZW.on=false;
   if (window.OLD_ZGLAKE || !R || !WORLD || WORLD.id!=='zittau' || !GN.d) return false;
@@ -1053,7 +1066,7 @@ function zwInit(){ const R=window.LCD; if (ZW.wd===WORLD && ZW.lcd===R && ZW.gd=
     for (let d=2; d<=5 && fr.length; d++){ const nf=[]; fr.forEach(k=>{ const x=k%W, z=(k/W)|0; for (const [dx,dz] of N4){ const X=x+dx, Z=z+dz; if (X<0||Z<0||X>=W||Z>=H) continue; const q=Z*W+X; if (lab[q]<0 && !ld[q]){ ld[q]=d; nf.push(q); } } }); fr=nf; }
     for (let k=0;k<W*H;k++) SF[k]=lab[k]>=0 ? -(dep[k]-0.5)*c : ld[k] ? (ld[k]-0.5)*c : 5.5*c;
     for (let pass=0;pass<6;pass++){ const add=[]; for (let k=0;k<W*H;k++){ if (!isNaN(LX[k])) continue; const x=k%W, z=(k/W)|0; let m=1e9; for (let dz=-1;dz<=1;dz++) for (let dx=-1;dx<=1;dx++){ const X=x+dx, Z=z+dz; if (X<0||Z<0||X>=W||Z>=H) continue; const v=LX[Z*W+X]; if (!isNaN(v) && v<m) m=v; } if (m<1e9) add.push(k,m); } for (let i=0;i<add.length;i+=2) LX[add[i]]=add[i+1]; } }
-  Object.assign(ZW,{on:true, W, H, c, x0:R.x0, z0:R.z0, lab, lvl, dep, near, ex, nL, nR, ws:WS, sf:SF, lx:LX}); window.ZGLAKES={lakes:nL, rivers:nR, waySeg:nWS}; return true; }
+  const G=(A,d)=>window.OLD_ZWSPARSE?new FGrid(A,W):new SGrid(A,W,H,d); Object.assign(ZW,{on:true, W, H, c, x0:R.x0, z0:R.z0, lab:G(lab,-1), lvl:G(lvl,NaN), dep:G(dep,0), near:G(near,0), ex, nL, nR, ws:WS, sf:G(SF,5.5*c), lx:G(LX,NaN)}); window.ZGLAKES={lakes:nL, rivers:nR, waySeg:nWS}; return true; }
 /* 0.30.1: Abstand zum Rand des nächsten Wegs in Wassernähe (m), 1e9 = keiner im Umkreis von ca. 20 m */
 function zwWayD(x,z){ const WS=ZW.ws; if (!WS || !WS.size) return 1e9; const cx=Math.floor(x/20), cz=Math.floor(z/20); let best=1e9;
   for (let a=-1;a<=1;a++) for (let b=-1;b<=1;b++){ const l=WS.get((cx+a)+','+(cz+b)); if (!l) continue; for (let i=0;i<l.length;i+=5){ const ax=l[i], az=l[i+1], dx=l[i+2]-ax, dz=l[i+3]-az, ll=dx*dx+dz*dz||1, t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/ll)), d=Math.hypot(x-ax-dx*t,z-az-dz*t)-l[i+4]; if (d<best) best=d; } }
@@ -1064,13 +1077,13 @@ function zwWet(x,z,m){ if (UF.on && ufFloor(x,z,undefined,(m||0)+1.2)!==null) re
   if (one(x,z)) return true; if (!m) return false; return one(x+m,z)||one(x-m,z)||one(x,z+m)||one(x,z-m); }
 /* Wasseranteil, Spiegel und Tiefe an (x,z), bilinear über die 4 nächsten Zellmitten; null = kein Wasser in der Nähe */
 function zwAt(x,z){ const gx=(x-ZW.x0)/ZW.c-0.5, gz=(z-ZW.z0)/ZW.c-0.5, ix=Math.floor(gx), iz=Math.floor(gz); if (ix<0||iz<0||ix>=ZW.W-1||iz>=ZW.H-1) return null; const fx=gx-ix, fz=gz-iz, W=ZW.W, k=iz*W+ix;
-  const L=ZW.lvl; if (isNaN(L[k])||isNaN(L[k+1])||isNaN(L[k+W])||isNaN(L[k+W+1])) return null; const wa=[ZW.lab[k]>=0?1:0, ZW.lab[k+1]>=0?1:0, ZW.lab[k+W]>=0?1:0, ZW.lab[k+W+1]>=0?1:0]; if (!(wa[0]||wa[1]||wa[2]||wa[3])) return null;
+  const Lq=ZW.lvl.q4(ix,iz,ZWQ[0]), L0=Lq[0], L1=Lq[1], L2=Lq[2], L3=Lq[3]; if (isNaN(L0)||isNaN(L1)||isNaN(L2)||isNaN(L3)) return null; const wa=[ZW.lab.g(k)>=0?1:0, ZW.lab.g(k+1)>=0?1:0, ZW.lab.g(k+W)>=0?1:0, ZW.lab.g(k+W+1)>=0?1:0]; if (!(wa[0]||wa[1]||wa[2]||wa[3])) return null;
   const w00=(1-fx)*(1-fz), w10=fx*(1-fz), w01=(1-fx)*fz, w11=fx*fz, D=ZW.dep;
-  return {wf:wa[0]*w00+wa[1]*w10+wa[2]*w01+wa[3]*w11, L:L[k]*w00+L[k+1]*w10+L[k+W]*w01+L[k+W+1]*w11, d:D[k]*w00+D[k+1]*w10+D[k+W]*w01+D[k+W+1]*w11}; }
+  return {wf:wa[0]*w00+wa[1]*w10+wa[2]*w01+wa[3]*w11, L:L0*w00+L1*w10+L2*w01+L3*w11, d:D.g(k)*w00+D.g(k+1)*w10+D.g(k+W)*w01+D.g(k+W+1)*w11}; }
 /* 0.34.3: Uferabstand s (m, Wasser negativ) und Spiegel L an (x,z), bilinear; null = weit weg vom Wasser */
-function zwSD(x,z){ if (!ZW.sf) return null; const gx=(x-ZW.x0)/ZW.c-0.5, gz=(z-ZW.z0)/ZW.c-0.5, ix=Math.floor(gx), iz=Math.floor(gz); if (ix<0||iz<0||ix>=ZW.W-1||iz>=ZW.H-1) return null; const W=ZW.W, k=iz*W+ix, X=ZW.lx, F=ZW.sf;
-  if (isNaN(X[k])||isNaN(X[k+1])||isNaN(X[k+W])||isNaN(X[k+W+1])) return null; const fx=gx-ix, fz=gz-iz, w00=(1-fx)*(1-fz), w10=fx*(1-fz), w01=(1-fx)*fz, w11=fx*fz;
-  return {s:F[k]*w00+F[k+1]*w10+F[k+W]*w01+F[k+W+1]*w11, L:X[k]*w00+X[k+1]*w10+X[k+W]*w01+X[k+W+1]*w11}; }
+function zwSD(x,z){ if (!ZW.sf) return null; const gx=(x-ZW.x0)/ZW.c-0.5, gz=(z-ZW.z0)/ZW.c-0.5, ix=Math.floor(gx), iz=Math.floor(gz); if (ix<0||iz<0||ix>=ZW.W-1||iz>=ZW.H-1) return null; const Xq=ZW.lx.q4(ix,iz,ZWQ[0]), X0=Xq[0], X1=Xq[1], X2=Xq[2], X3=Xq[3];
+  if (isNaN(X0)||isNaN(X1)||isNaN(X2)||isNaN(X3)) return null; const F=ZW.sf.q4(ix,iz,ZWQ[1]), fx=gx-ix, fz=gz-iz, w00=(1-fx)*(1-fz), w10=fx*(1-fz), w01=(1-fx)*fz, w11=fx*fz;
+  return {s:F[0]*w00+F[1]*w10+F[2]*w01+F[3]*w11, L:X0*w00+X1*w10+X2*w01+X3*w11}; }
 /* Uferform: Land höchstens ca. 32° (0,62 m je m) zum Wasser hin (gemessen danach max. 43° statt 75°), unter Wasser flacher, bis 3,5 m Tiefe; ab 28 m vom Ufer ausgeblendet. Straßen wie bisher ausgenommen. Alt: window.OLD_ZWSOFT */
 function zwHsoft(x,z,h){ const g=zwSD(x,z); if (!g) return h; const s=g.s, L=g.L; if (s>42) return h; const n=gnNear(x,z,30), rd=smooth01(((n.k>=0?n.d-(n.w||6)/2:30)-6)/12); if (rd<=0) return h;
   let t; const SL=window.ZW_SLOPE||0.62; if (s<0) t=L-Math.min(3.5, 0.06-s*SL*0.7); else { const hi=L+0.15+s*SL, lo=L+0.06+s*0.04; t=Math.max(lo,Math.min(h,hi)); t=h+(t-h)*(1-smooth01((s-28)/14)); }
@@ -1087,10 +1100,10 @@ function zwH(x,z,h){ if (!window.OLD_ZWSOFT && ZW.sf) return zwHsoft(x,z,h); con
 /* 0.133.0 (Heiko 08.12.: „Olbersdorfer See soll das Wasser haben wie auf der Sonneninsel“): Seen (kompakte Wasserflächen ab 150 Zellen) bekommen das Gerstner-Wasser der Sonneninsel
    (seeWaterMat: Wellen nach Wetter/Wind, Schaum, Himmelsspiegelung). Netz feiner als das 10-m-Raster (Olbersdorfer See 3,3 m, übrige Seen 5 m), in 320-m-Blöcke geteilt (nur sichtbare zeichnen, wenige Zeichenaufrufe),
    Attribut dep = Tiefe (Spiegel − Gelände, für Uferschaum/Farbe), wk = Wellenstärke (Olbersdorfer See 1, kleinere Seen 0,45). Flüsse und kleine Teiche bleiben wie bisher. Alt: window.OLD_ZGI_SEE */
-function zgLakeId(k){ const W=ZW.W, l=ZW.lab[k]; if (l>=0) return l; const X=k%W, Z=(k/W)|0; for (const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]]){ const q=(Z+dz)*W+X+dx; if (q>=0 && q<ZW.W*ZW.H && ZW.lab[q]>=0) return ZW.lab[q]; } return -1; }
+function zgLakeId(k){ const W=ZW.W, l=ZW.lab.g(k); if (l>=0) return l; const X=k%W, Z=(k/W)|0; for (const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]]){ const q=(Z+dz)*W+X+dx; if (q>=0 && q<ZW.W*ZW.H && ZW.lab.g(q)>=0) return ZW.lab.g(q); } return -1; }
 function zgLakeFine(grp, FW){ const W=ZW.W, c=ZW.c; let big=null; FW.forEach((L,id)=>{ if (!big || ZW.ex[id].n>ZW.ex[big].n) big=id; }); const blocks=new Map(); let tri=0, ncell=0;
   FW.forEach((cells,id)=>{ const L0=ZW.ex[id], gr=L0.n>=150, sub=id===big?3:gr?2:L0.n>=40?2:1, wk=id===big?1:gr?0.45:0.3, sh=gr?5:7; cells.forEach(k=>{ const X=k%W, Z=(k/W)|0, bk=(gr?'g':'t')+(X>>sh)+','+(Z>>sh);   /* 0.134.0 (Heiko 08.12.: alle stehenden Gewässer wie am Olbersdorfer See): auch Teiche, ruhiger (wk 0,3), gröber, Blöcke 1280 m (weniger Zeichenaufrufe) */ let B=blocks.get(bk); if (!B) blocks.set(bk,B={p:[], d:[], w:[], i:[], m:new Map()}); ncell++;
-    const L=ZW.lvl[k], vid=(i,j)=>{ const gx=X*sub+i, gz=Z*sub+j, key=gx+','+gz+','+sub; let q=B.m.get(key); if (q===undefined){ const x=ZW.x0+gx*c/sub, z=ZW.z0+gz*c/sub; q=B.p.length/3; B.m.set(key,q); B.p.push(x,L+0.02,z); B.d.push(Math.max(0,Math.min(4,L-terrainH(x,z)))); B.w.push(wk); } return q; };
+    const L=ZW.lvl.g(k), vid=(i,j)=>{ const gx=X*sub+i, gz=Z*sub+j, key=gx+','+gz+','+sub; let q=B.m.get(key); if (q===undefined){ const x=ZW.x0+gx*c/sub, z=ZW.z0+gz*c/sub; q=B.p.length/3; B.m.set(key,q); B.p.push(x,L+0.02,z); B.d.push(Math.max(0,Math.min(4,L-terrainH(x,z)))); B.w.push(wk); } return q; };
     for (let j=0;j<sub;j++) for (let i=0;i<sub;i++){ const a=vid(i,j), b=vid(i+1,j), cc=vid(i+1,j+1), d=vid(i,j+1); B.i.push(a,d,b, b,d,cc); } }); });
   const mat=seeWaterMat(true); SEEW.t=SEEW.t; let nm=0;
   blocks.forEach(B=>{ const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(B.p,3)); g.setAttribute('dep',new THREE.Float32BufferAttribute(B.d,1)); g.setAttribute('wk',new THREE.Float32BufferAttribute(B.w,1));
@@ -1098,10 +1111,10 @@ function zgLakeFine(grp, FW){ const W=ZW.W, c=ZW.c; let big=null; FW.forEach((L,
     const m=new THREE.Mesh(g,mat); m.name='zgseeWellen'; m.receiveShadow=true; m.frustumCulled=true; grp.add(m); tri+=B.i.length/3; nm++; });
   SEEW.on=true; SEEW.st={zg:1, seen:FW.size, teiche:[...FW.keys()].filter(id=>ZW.ex[id].n<150).length, zellen:ncell, bloecke:nm, tri}; }
 function buildZgLakes(grp){ if (!zwInit()) return; const W=ZW.W, H=ZW.H, c=ZW.c, v=[], uv=[], idx=[]; let n=0;
-  const FW=(WORLD && zgIns(WORLD,'SEE') && window.GPU_MODE && typeof TSL!=='undefined')?new Map(Object.entries(ZW.ex).filter(([id,e])=>e.lake && (e.n>=150 || !window.OLD_ZGI_TEICH)).map(([id])=>[+id,[]])):null; const lv=(X,Z)=>{ let s=0, m=0; for (const [a,b] of [[X-1,Z-1],[X,Z-1],[X-1,Z],[X,Z]]){ if (a<0||b<0||a>=W||b>=H) continue; const l=ZW.lvl[b*W+a]; if (!isNaN(l)){ s+=l; m++; } } return m?s/m:NaN; };
+  const FW=(WORLD && zgIns(WORLD,'SEE') && window.GPU_MODE && typeof TSL!=='undefined')?new Map(Object.entries(ZW.ex).filter(([id,e])=>e.lake && (e.n>=150 || !window.OLD_ZGI_TEICH)).map(([id])=>[+id,[]])):null; const lv=(X,Z)=>{ let s=0, m=0; for (const [a,b] of [[X-1,Z-1],[X,Z-1],[X-1,Z],[X,Z]]){ if (a<0||b<0||a>=W||b>=H) continue; const l=ZW.lvl.g(b*W+a); if (!isNaN(l)){ s+=l; m++; } } return m?s/m:NaN; };
   const vm=new Map(), vid=(X,Z)=>{ const key=Z*(W+1)+X; let i=vm.get(key); if (i===undefined){ const y=lv(X,Z); i=n++; vm.set(key,i); const x=ZW.x0+X*c, z=ZW.z0+Z*c; v.push(x,y+0.02,z); uv.push(x/9,z/9); } return i; };
-  for (let k=0;k<W*H;k++){ if (isNaN(ZW.lvl[k])) continue; const X=k%W, Z=(k/W)|0; if (ZW.lab[k]<0){ let w=false; for (const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]]){ const q=(Z+dz)*W+X+dx; if (q>=0 && q<W*H && ZW.lab[q]>=0){ w=true; break; } } if (!w) continue; }
-    const px=ZW.x0+(X+0.5)*c, pz=ZW.z0+(Z+0.5)*c, L=ZW.lvl[k]; if (ZW.lab[k]<0 && terrainH(px,pz)<L-0.02) continue; const nr=gnNear(px,pz,20); if (nr.k>=0 && nr.d<(nr.w||6)/2+3 && nr.y<L+0.4) continue;   /* nie über Land oder Straße */
+  for (let k=0;k<W*H;k++){ if (isNaN(ZW.lvl.g(k))) continue; const X=k%W, Z=(k/W)|0; if (ZW.lab.g(k)<0){ let w=false; for (const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]]){ const q=(Z+dz)*W+X+dx; if (q>=0 && q<W*H && ZW.lab.g(q)>=0){ w=true; break; } } if (!w) continue; }
+    const px=ZW.x0+(X+0.5)*c, pz=ZW.z0+(Z+0.5)*c, L=ZW.lvl.g(k); if (ZW.lab.g(k)<0 && terrainH(px,pz)<L-0.02) continue; const nr=gnNear(px,pz,20); if (nr.k>=0 && nr.d<(nr.w||6)/2+3 && nr.y<L+0.4) continue;   /* nie über Land oder Straße */
     if (FW){ const id=zgLakeId(k); if (id>=0 && FW.has(id)){ FW.get(id).push(k); continue; } }   /* 0.133.0: Seen mit Wellenwasser in eigenes feines Netz */
     const a=vid(X,Z), b=vid(X+1,Z), cc=vid(X+1,Z+1), d=vid(X,Z+1); idx.push(a,d,b, b,d,cc); }
   if (FW && FW.size) try{ zgLakeFine(grp, FW); }catch(e){ console.warn('zittau-seewellen',e); SEEW.on=false; FW.forEach(cells=>cells.forEach(k=>{ const X=k%W, Z=(k/W)|0, a=vid(X,Z), b=vid(X+1,Z), cc=vid(X+1,Z+1), d=vid(X,Z+1); idx.push(a,d,b, b,d,cc); })); }   /* Rückfall: altes Wasser */
@@ -1517,9 +1530,17 @@ function zsSeg(B,x0,z0,x1,z1,w,col,off){ const L=Math.hypot(x1-x0,z1-z0); if (L<
   for (let i=0;i<=n;i++){ const x=x0+(x1-x0)*i/n, z=z0+(z1-z0)*i/n, y=gtMeshH(x,z)+off, q=[[x-nx,y,z-nz],[x+nx,y,z+nz]]; if (pa && !zsRoad((pa[0][0]+q[1][0])/2,(pa[0][2]+q[1][2])/2,0.35)){ zsTri(B,pa[0],q[0],q[1],col); zsTri(B,pa[0],q[1],pa[1],col); } pa=q; } }
 const ZSR={g:null, src:null};
 function zsRoad(x,z,m){ let R; try{ R=gnRG(); }catch(e){ return false; } if (!R) return false; const C=200;
-  if (ZSR.src!==R){ ZSR.src=R; ZSR.g=new Map(); for (const e of R.edges){ if (!e.P || (e.w||3)<=2) continue; const P=e.P, hw=(e.w||3)/2+2; for (let i=1;i<P.length;i++){ const A=P[i-1], B=P[i], a0=Math.floor((Math.min(A.x,B.x)-hw)/C), a1=Math.floor((Math.max(A.x,B.x)+hw)/C), b0=Math.floor((Math.min(A.z,B.z)-hw)/C), b1=Math.floor((Math.max(A.z,B.z)+hw)/C);
-    for (let a=a0;a<=a1;a++) for (let b=b0;b<=b1;b++){ const k=a*65536+b; let l=ZSR.g.get(k); if (!l) ZSR.g.set(k,l=[]); l.push(A.x,A.z,B.x,B.z,hw-2); } } } }
-  const l=ZSR.g.get(Math.floor(x/C)*65536+Math.floor(z/C)); if (!l) return false; for (let i=0;i<l.length;i+=5){ const ax=l[i], az=l[i+1], dx=l[i+2]-ax, dz=l[i+3]-az, r=l[i+4]+m; if (Math.abs(x-ax-dx/2)>Math.abs(dx)/2+r || Math.abs(z-az-dz/2)>Math.abs(dz)/2+r) continue; const l2=dx*dx+dz*dz||1, t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/l2)); if (Math.hypot(x-ax-dx*t,z-az-dz*t)<r) return true; } return false; }   /* alle Fahrbahnen (auch Zufahrten/Fahrgassen), nicht nur das Hauptnetz; Raster 200 m, einmal je Netz */
+  const segs=(e,fn)=>{ if ((e.w||3)<=2) return; const lz=!window.OLD_ZSRXZ && e instanceof RGE && !e._P && e.xz; if (!lz && !e.P) return; const P=lz?rgXZ(e):e.P, hw=(e.w||3)/2+2; for (let i=1;i<P.length;i++){ const A=P[i-1], B=P[i], a0=Math.floor((Math.min(A.x,B.x)-hw)/C), a1=Math.floor((Math.max(A.x,B.x)+hw)/C), b0=Math.floor((Math.min(A.z,B.z)-hw)/C), b1=Math.floor((Math.max(A.z,B.z)+hw)/C); fn(A,B,hw,a0,a1,b0,b1); } };
+  /* Schritt 1 Umbau Zittau: das 200-m-Raster aller Fahrbahnsegmente der ganzen Karte (ca. 34 MB) wird nur noch für die Felder gebaut, die wirklich abgefragt werden (Zeltplatz/Badestellen am See).
+     Je Feld dieselbe Schleife in derselben Reihenfolge wie vorher, also dieselbe Liste. Kantengrenzen (Kasten je Kante) einmal je Netz. Alt: window.OLD_ZSRLAZY */
+  if (ZSR.src!==R){ ZSR.src=R; ZSR.g=new Map(); ZSR.bb=null;
+    if (window.OLD_ZSRLAZY) for (const e of R.edges) segs(e,(A,B,hw,a0,a1,b0,b1)=>{ for (let a=a0;a<=a1;a++) for (let b=b0;b<=b1;b++){ const k=a*65536+b; let l=ZSR.g.get(k); if (!l) ZSR.g.set(k,l=[]); l.push(A.x,A.z,B.x,B.z,hw-2); } });
+    else { const n=R.edges.length, bb=new Float64Array(4*n).fill(NaN); R.edges.forEach((e,i)=>{ if ((e.w||3)<=2) return; const hw=(e.w||3)/2+2, lz=!window.OLD_ZSRXZ && e instanceof RGE && !e._P && e.xz; let x0=1e9, x1=-1e9, z0=1e9, z1=-1e9;
+        if (lz){ const q=e.xz; for (let j=0;j<q.length;j+=2){ if (q[j]<x0) x0=q[j]; if (q[j]>x1) x1=q[j]; if (q[j+1]<z0) z0=q[j+1]; if (q[j+1]>z1) z1=q[j+1]; } } else { if (!e.P) return; for (const p of e.P){ if (p.x<x0) x0=p.x; if (p.x>x1) x1=p.x; if (p.z<z0) z0=p.z; if (p.z>z1) z1=p.z; } }
+        bb[4*i]=Math.floor((x0-hw)/C); bb[4*i+1]=Math.floor((x1+hw)/C); bb[4*i+2]=Math.floor((z0-hw)/C); bb[4*i+3]=Math.floor((z1+hw)/C); }); ZSR.bb=bb; } }
+  const ca=Math.floor(x/C), cb=Math.floor(z/C), ck=ca*65536+cb; let l=ZSR.g.get(ck);
+  if (l===undefined && ZSR.bb){ l=[]; const bb=ZSR.bb; R.edges.forEach((e,i)=>{ if (!(bb[4*i]<=ca && bb[4*i+1]>=ca && bb[4*i+2]<=cb && bb[4*i+3]>=cb)) return; segs(e,(A,B,hw,a0,a1,b0,b1)=>{ if (a0<=ca && a1>=ca && b0<=cb && b1>=cb) l.push(A.x,A.z,B.x,B.z,hw-2); }); }); ZSR.g.set(ck,l); }
+  if (!l) return false; for (let i=0;i<l.length;i+=5){ const ax=l[i], az=l[i+1], dx=l[i+2]-ax, dz=l[i+3]-az, r=l[i+4]+m; if (Math.abs(x-ax-dx/2)>Math.abs(dx)/2+r || Math.abs(z-az-dz/2)>Math.abs(dz)/2+r) continue; const l2=dx*dx+dz*dz||1, t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/l2)); if (Math.hypot(x-ax-dx*t,z-az-dz*t)<r) return true; } return false; }   /* alle Fahrbahnen (auch Zufahrten/Fahrgassen), nicht nur das Hauptnetz; Raster 200 m, einmal je Netz */
 function zsLine(B,r,u0,v0,u1,v1,w,col,off){ const a=zsW(r,u0,v0), b=zsW(r,u1,v1); zsSeg(B,a[0],a[1],b[0],b[1],w,col,off); }
 function zsArc(B,r,cu,cv,rad,a0,a1,w,col,off){ const n=Math.max(6,Math.ceil(Math.abs(a1-a0)*rad/1.6)); let p=null; for (let i=0;i<=n;i++){ const a=a0+(a1-a0)*i/n, q=zsW(r,cu+Math.cos(a)*rad,cv+Math.sin(a)*rad); if (p) zsSeg(B,p[0],p[1],q[0],q[1],w,col,off); p=q; } }
 function zsBox(B,r,u0,u1,v0,v1,w,col,off){ if (u0>u1){ const t=u0; u0=u1; u1=t; } zsLine(B,r,u0,v0,u1,v0,w,col,off); zsLine(B,r,u0,v1,u1,v1,w,col,off); zsLine(B,r,u0,v0-w/2,u0,v1+w/2,w,col,off); zsLine(B,r,u1,v0-w/2,u1,v1+w/2,w,col,off); }
@@ -4071,6 +4092,9 @@ function wayLiftY0(x,z,base){ if (window.NO_WAYLIFT || !(WORLD&&WORLD.graph&&GN.
 /* 0.129.2: Wegknoten auf dieselbe Geländefläche wie die Wegpunkte (terrMeshY), vorher exakte Höhe: an steilen Stellen bis 5,8 m Buckel am Knoten (z. B. -4212,-8848). Alt: window.OLD_WAYYFIX */
 function gNodeY(n){ if (n.y==null) n.y=wayLiftY(n.x,n.z,(window.OLD_WAYYFIX?terrainH(n.x,n.z):terrMeshY(n.x,n.z))+0.08); return n.y; }
 /* Punkte eines Weg-Stücks erst bei Bedarf (Höhe aus dem Gelände wie das Wege-Netz, an Straßen auf Fahrbahnhöhe übergeblendet, Brücken gerade) */
+/* Schritt 1 Umbau Zittau: nur die Lage (x,z) der 6-m-Punkte von rgPts, ohne Höhen (gleiche Rechnung, bitgleich). zsRoad brauchte für sein Fahrbahn-Raster nur x/z, rief aber e.P auf
+   und berechnete so beim Start für jeden Weg der ganzen Karte Höhen (Gelände, Treppen, Wegdamm) und hielt sie als Vector3 im Speicher. Jetzt entstehen die Höhen erst, wenn ein Weg sie braucht. Alt: window.OLD_ZSRXZ */
+function rgXZ(E){ const xz=E.xz, n=xz.length/2, Q=[]; for (let i=0;i<n;i++){ const x=xz[2*i], z=xz[2*i+1]; if (i){ const px=xz[2*i-2], pz=xz[2*i-1], l=Math.hypot(x-px,z-pz), m=Math.ceil(l/6); for (let k=1;k<m;k++) Q.push({x:px+(x-px)*k/m, z:pz+(z-pz)*k/m}); } Q.push({x,z}); } return Q; }
 function rgPts(E){ const R=GN.rg, xz=E.xz, n=xz.length/2, Q=[]; for (let i=0;i<n;i++){ const x=xz[2*i], z=xz[2*i+1]; if (i){ const px=xz[2*i-2], pz=xz[2*i-1], l=Math.hypot(x-px,z-pz), m=Math.ceil(l/6); for (let k=1;k<m;k++) Q.push([px+(x-px)*k/m, pz+(z-pz)*k/m]); } Q.push([x,z]); }
   const na=R.nodes[E.a], nb=R.nodes[E.b], ya=gNodeY(na), yb=gNodeY(nb), s=[0]; for (let i=1;i<Q.length;i++) s.push(s[i-1]+Math.hypot(Q[i][0]-Q[i-1][0],Q[i][1]-Q[i-1][1])); const T=s[s.length-1]||1;
   const P=Q.map(([x,z],i)=>new THREE.Vector3(x, E.st?stairY(E.st,E.stS0+(E.stS1-E.stS0)*s[i]/T):E.br?ya+(yb-ya)*s[i]/T:terrMeshY(x,z)+0.08, z));
@@ -15585,7 +15609,7 @@ function mapLayers(){ if (window.OLD_MAPWAYS || !WORLD || WORLD.id!=='zittau') r
   try{ if (window.ZGSIDE){ const bin=atob(window.ZGSIDE), u=new Uint8Array(bin.length); for (let i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i); const dv=new DataView(u.buffer), N=dv.getUint32(0,true); let o=4;
     for (let r=0;r<N;r++){ const c=dv.getUint8(o), fl=dv.getUint8(o+3), n=dv.getUint16(o+4,true); o+=6; const P=new Float32Array(n*2); let x=0,z=0; for (let j=0;j<n;j++){ x+=dv.getInt16(o,true); z+=dv.getInt16(o+2,true); o+=4; P[2*j]=x/2; P[2*j+1]=z/2; }
       if (fl&16) continue; if (window.ZGWAYS && WAYS_ON && (c===8||c===9)) continue; add(P,'sid'); } } }catch(e){ console.warn('karte nebenstr',e); }
-  let wat=null; if (ZW.on){ wat=new Path2D(); const W=ZW.W, H=ZW.H, c=ZW.c; for (let j=0;j<H;j++){ let i=0; while (i<W){ if (ZW.lab[j*W+i]<0){ i++; continue; } let e=i; while (e<W && ZW.lab[j*W+e]>=0) e++; wat.rect(ZW.x0+i*c, ZW.z0+j*c, (e-i)*c, c); i=e; } } }
+  let wat=null; if (ZW.on){ wat=new Path2D(); const W=ZW.W, H=ZW.H, c=ZW.c; for (let j=0;j<H;j++){ let i=0; while (i<W){ if (ZW.lab.g(j*W+i)<0){ i++; continue; } let e=i; while (e<W && ZW.lab.g(j*W+e)>=0) e++; wat.rect(ZW.x0+i*c, ZW.z0+j*c, (e-i)*c, c); i=e; } } }
   const ar={sand:new Path2D(), park:new Path2D(), camp:new Path2D(), sport:new Path2D()}; let na=0; try{ const D=window.ZGOBJ; if (D) D.a.concat(window.ZGSPORT&&zsOn()?window.ZGSPORT.t.map(t=>['pitch:bahn',t[2]===2?t[3][0]:t[3]]):[]).forEach(a=>{ const k=a[0], t=k==='strand'?'sand':k==='parking'?'park':k==='camp'?'camp':(zsOn()&&/^pitch:/.test(k)&&!/ski_jumping|shooting/.test(k))?'sport':null; if (!t) return; const P=zoPoly(a[1]); if (P.length<3) return; ar[t].moveTo(P[0][0],P[0][1]); for (let i=1;i<P.length;i++) ar[t].lineTo(P[i][0],P[i][1]); ar[t].closePath(); na++; }); }catch(e){}
   let riv=null, str=null; if (ZF.on){ riv=new Path2D(); str=new Path2D(); ZF.S.forEach(s=>{ const P=s.riv?riv:str; let pen=false; for (let i=0;i<s.n;i+=(s.riv?2:3)){ if (s.FL[i]&4){ pen=false; continue; } if (pen) P.lineTo(s.X[i],s.Z[i]); else { P.moveTo(s.X[i],s.Z[i]); pen=true; } } if (pen) P.lineTo(s.X[s.n-1],s.Z[s.n-1]); }); }   /* 0.71.0 Flüsse und Bäche */
   MAPL.L={C, cells, wat, riv, str, ar, na, lbl:[{t:'Olbersdorfer See', x:2786, z:-4300}].concat(ZF.on?ZF.lbl:[])}; return MAPL.L; }
@@ -15933,7 +15957,7 @@ function worldStats(def){
 }
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.135.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.136.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();
@@ -16350,6 +16374,7 @@ async function start(){
           { const tA0=performance.now(); try{ TRAFFIC.prebuild(true); }catch(e){ console.warn('autos',e); } if (window.LOADT) LOADT.a=performance.now()-tA0; }
           { const tV0=performance.now(); try{ const n=await warmShaders(); if (window.LOADT){ LOADT.v=performance.now()-tV0; LOADT.vn=n; } }catch(e){ console.warn('warm',e); } } const tW0=performance.now(); try{ POST.render(); }catch(e){ try{ gfxErrNote(e,'Ladeende'); }catch(_){} } await paint(); if (window.LOADT){ LOADT.w=performance.now()-tW0; LOADT.ff=1; } } else try{ stageCompile(); renderer.compile(scene,camera); }catch(e){} $('world').style.visibility='visible'; await paint(); }
       finally{ lb.style.display='none'; window.LOADING=false; } }
+    if (!window.OLD_BMRL) BM.rl=null;   /* Schritt 1 Umbau Zittau: Kartenlayer der Startwahl (Zittau ca. 21 MB) wird nur im Menü gebraucht, beim Öffnen der Startwahl neu gebaut. Alt: window.OLD_BMRL */
     resetRide(); if (def.id==='dolo' && !rdFixed('dolo')){ try{ zgApplyStart(DL_PICK||{x:5877.5, z:-5542.8, n:'Cortina'}); }catch(e){ console.warn('start',e); } } if (def.id==='zittau' && !rdFixed('zittau')){ try{ if (START_PICK) zgApplyStart(START_PICK); else if (NET && NET.base && NET.main!==NET.base) zgApplyStart({x:NET.base.pts[0].x,z:NET.base.pts[0].z}); }catch(e){ console.warn('start',e); } } try{ rdApply(def); }catch(e){ console.warn('runde',e); } setupBots(+$('bots').value);
     if (window.__resume){ const r=window.__resume; window.__resume=null; try{ Object.assign(S,r.S); track=r.track||[]; rideStart=r.rs||null; lastLapDist=r.ll||0; if (S.dist>=L) S.dist=0; snapCam=true; toast('Fahrt fortgesetzt: '+((S.odo||S.dist)/1000).toFixed(2)+' km'); }catch(e){ console.warn('resume',e); } }
   }

@@ -1,5 +1,9 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.130.0–0.133.0 (aus UEBERGABE.md verschoben am 08.12.2026)
+
+| **0.130.0–0.133.0** | **Zittau übernimmt die Sonneninsel-Neuerungen** (Heiko 08.12. 13:28; Villen bewusst nicht). Helfer `zgIns(def,k)`, alt `OLD_ZGINSEL` (alles) oder `OLD_ZGI_<k>`: WIND, RINDE, AUTO (0.130), FELS + ZAUN (0.131, Felsen in gtRockMesh, Holzzäune zgHzTile), GRAS (0.132, Streckenfenster zgStrip* statt GPU-Höhenkarte), SEE (0.133, zgLakeFine Gerstner). 0.133.0 hatte die Versionszeile vergessen (0.134.0 korrigiert). |
+
 ## Versionsnotiz 0.130.1 (aus UEBERGABE.md verschoben am 08.12.2026)
 
 | **0.130.1** | **Wanderer weichen ruhig aus (Heiko 08.12. 14:42: „die weichen so hektisch aus … ein kleines bisschen langsamer weggehen zur Seite und sich umdrehen“).** `hikeStep`: früher erst bei 16 m bemerkt und in ca. 0,4 s seitlich geschoben, ohne Schritte (4,4 m/s seitlich, Drehen 12,5 rad/s). Jetzt bemerkt bei `clamp(Tempo·3,6 s, 18, 60 m)`, gehen mit Schritten (`WALK.step`, v 0,75) schräg an den Rand, höchstens 0,7 m/s seitlich, Kopf dabei zum Fahrer (`hikeHead`, weil `WALK.pose` keinen Kopf dreht), am Rand langsam zum Fahrer umdrehen (höchstens 1,8 rad/s), nach der Vorbeifahrt 2 s stehen, dann ruhig zurück auf den Weg. Simulation `tests/thike_snip.js` in `sitzung.js` (`AT='[-1957,-4694]'`, braucht `cp -r webgpu-spiel/figuren quelle/gpu/`, sonst lädt die Figur nicht): neu reagiert bei 32 m, 0,7 m/s, 1,8 rad/s. Alt `window.OLD_HIKECALM`. |
