@@ -63,7 +63,7 @@ def lc(wd):
 # ======================= Netz (befahrbar) =======================
 # Quelle Overture Maps (OSM-abgeleitet, transportation/segment), vorher mit ov_holen (siehe unten) nach /tmp/ov geladen.
 ZKA = (-10400, -14500, 10600, 8000)   # Zittau-Datenrechteck (Kacheln, Landbedeckung, Nebenstraßen): Häuser/Boden dort kommen aus Zittau
-FAHRK = {'trunk': 0, 'primary': 0, 'secondary': 1, 'tertiary': 2, 'unclassified': 4}
+FAHRK = {'trunk': 0, 'primary': 0, 'secondary': 1, 'tertiary': 2}   # Heiko 08.12. 22:41: befahrbar nur B/S/K (PL DK/DW/DP) und Ortsdurchfahrten; unclassified/residential nur gezeichnet
 WDEF = {0: 7.0, 1: 6.5, 2: 5.8, 3: 4.8, 4: 5.0}
 STEP = 5.0
 RSTEP = 10.0   # Regionskanten alle 10 m (Landstraßen; halbiert Punkte, Raster und Speicher gegenüber 5 m)
@@ -475,3 +475,153 @@ def export():
     print('Knoten', len(nodes), 'Kanten', len(E), 'max Steigung', round(gm * 100, 1), '% Datei', os.path.getsize(os.path.join(OD, 'net.json')))
 
 if __name__ == '__main__' and len(sys.argv) > 1 and sys.argv[1] == 'export': export()
+
+def side():
+    """Gezeichnete Straßen (nicht befahrbar, Heiko 08.12.): Ortsstraßen, kleine Ortsverbindungen, verkehrsberuhigt, Gassen, Autobahn.
+    Enden an befahrbaren Regionsstraßen 0,3 m im Fahrbahnrand, Stücke je 500-m-Geländekachel (wie SIDE_IDX im Spiel), Mündungen für das Bankett.
+    Ausgabe regionen/nord/side.bin (gzip): b'RSD1', nT, nM; Mündungen nM×(x,z,hw) float32; Kacheln nT×(i int16, j int16, off u32, cnt u16); Stücke: c u8, w*10 u8, n u16, n×(dx,dz) int16 (Meter*20 ab Kachelecke)."""
+    import shapely, collections, base64
+    from shapely.strtree import STRtree
+    G = json.load(open(os.path.join(OD, 'net.json')))
+    d = json.load(open(os.path.join(ZQ, 'zg_net.json')))
+    def dec(s, x0, z0):
+        a = struct.unpack('<%dh' % (len(base64.b64decode(s)) // 2), base64.b64decode(s)); x, z = x0, z0; o = []
+        for i in range(0, len(a), 3): x += a[i]; z += a[i + 1]; o.append((x / 4, z / 4))
+        return o
+    polys = []
+    for e in G['edges']:
+        P = dec(e[5], e[7], e[8])
+        if len(P) >= 2: polys.append(shapely.LineString(P).buffer(e[6] / 2 - 0.3, cap_style='flat'))
+    for e in d['edges']:   # Zittauer Hauptstraßen am Rand ebenso
+        P = dec(e[5], e[7], e[8])
+        if len(P) >= 2: polys.append(shapely.LineString(P).buffer((e[6] or 6.5) / 2 - 0.3, cap_style='flat'))
+    T = STRtree(polys)
+    KL = {'residential': (4, 5.5), 'unclassified': (4, 5.0), 'living_street': (5, 4.0), 'motorway': (0, 8.0)}
+    D = json.load(open('/tmp/rn_drawn.json'))['ways']
+    tiles = collections.defaultdict(list); mouths = []; st = collections.Counter(); S = 500.0; SEG = 6.0
+    def emit(c, w, P):
+        # auf 6 m teilen, an Kachelgrenzen teilen (letzter Punkt gehört noch dazu, wie cut() im Spiel)
+        Q = []
+        for a, b in zip(P, P[1:]):
+            m = max(1, math.ceil(math.dist(a, b) / SEG))
+            for t in range(m): Q.append((a[0] + (b[0] - a[0]) * t / m, a[1] + (b[1] - a[1]) * t / m))
+        Q.append(P[-1]); run = []; tk = None
+        for q in Q:
+            k = (math.floor(q[0] / S), math.floor(q[1] / S))
+            if run and k != tk: run.append(q); tiles[tk].append((c, w, run)); run = [run[-2]]
+            run.append(q); tk = k
+        if len(run) >= 2: tiles[tk].append((c, w, run))
+    for cl, sub, ref, nm, osm, flat, fl in D:
+        if cl not in KL or (cl == 'motorway' and sub not in (None, 'link')): continue
+        if cl == 'service': continue
+        c, w = KL[cl]
+        if cl == 'motorway' and sub == 'link': w = 5.0
+        P = [(flat[i], flat[i + 1]) for i in range(0, len(flat), 2)]
+        # Brücken/Tunnel auslassen (dort passt das Gelände nicht)
+        runs = []; cur = []
+        for i, p in enumerate(P):
+            if fl[i] if i < len(fl) else 0:
+                if len(cur) >= 2: runs.append(cur)
+                cur = []
+            else: cur.append(p)
+        if len(cur) >= 2: runs.append(cur)
+        for R in runs:
+            L = shapely.LineString(R); hit = T.query(L)
+            if len(hit):
+                U = shapely.union_all([polys[h] for h in hit]); L2 = L.difference(U)
+                parts = [g for g in getattr(L2, 'geoms', [L2]) if g.geom_type == 'LineString' and not g.is_empty and g.length > 2.0]
+                for g in parts:
+                    co = list(g.coords)
+                    for e in (co[0], co[-1]):
+                        if U.distance(shapely.Point(e)) < 0.05: mouths.append((e[0], e[1], w / 2))
+                    emit(c, w, co); st[cl] += g.length
+            else:
+                emit(c, w, R); st[cl] += L.length
+    out = bytearray(); tab = []
+    for (i, j), L in sorted(tiles.items()):
+        off = len(out); ox, oz = i * S, j * S
+        for c, w, run in L:
+            out += struct.pack('<BBH', c, min(255, int(round(w * 10))), len(run))
+            for x, z in run: out += struct.pack('<hh', int(round((x - ox) * 20)), int(round((z - oz) * 20)))
+        tab.append((i, j, off, len(L)))
+    hdr = struct.pack('<4sII', b'RSD1', len(tab), len(mouths)) + b''.join(struct.pack('<fff', *m) for m in mouths) + b''.join(struct.pack('<hhIH', *t) for t in tab)
+    open(os.path.join(OD, 'side.bin'), 'wb').write(gzip.compress(hdr + bytes(out), 9))
+    print('gezeichnet km', {k: round(v / 1000) for k, v in st.items()}, 'Kacheln', len(tab), 'Mündungen', len(mouths), 'Datei', os.path.getsize(os.path.join(OD, 'side.bin')))
+
+if __name__ == '__main__' and len(sys.argv) > 1 and sys.argv[1] == 'side': side()
+
+# Orte mit Altstadt (Mittelpunkt lon, lat, Radius Altstadt m, Radius Gründerzeit m)
+STADT = {'Görlitz': (14.9869, 51.1556, 650, 2200), 'Bautzen': (14.4250, 51.1810, 550, 1900), 'Löbau': (14.6667, 51.0993, 350, 1100),
+         'Zgorzelec': (15.0060, 51.1500, 300, 1500), 'Ebersbach': (14.5890, 51.0110, 200, 700), 'Neugersdorf': (14.6090, 50.9790, 200, 700),
+         'Herrnhut': (14.7420, 51.0170, 220, 500), 'Ostritz': (14.9320, 51.0140, 200, 450), 'Reichenbach': (14.8000, 51.1430, 200, 450),
+         'Bernstadt': (14.8280, 51.0430, 180, 400), 'Weißenberg': (14.6600, 51.1960, 180, 400), 'Wilthen': (14.3930, 51.0970, 200, 600),
+         'Neusalza-Spremberg': (14.5360, 51.0400, 180, 450), 'Schirgiswalde': (14.4290, 51.0790, 200, 500), 'Bogatynia': (14.9580, 50.9060, 300, 900)}
+
+def haeuser(ovd='/tmp/ov'):
+    """Häuser der Region als Pakete (2 km wie Zittau-Kacheln, Koordinaten je Paket): regionen/nord/kc/r_i_j.bin + kc.json.
+    Klasse k wie werkzeuge/kacheln.py (0 Haus, 1 klein, 2 groß, 3 Landwirtschaft, 4 Kirche, 5 Halle), Haustyp (HCODE, Bits 4-8) aus Lage/Dichte/Größe gewürfelt
+    (Baukasten: Altstadt, Gründerzeit, Villa, Umgebinde, Fachwerk, Siedlung, DDR-Block, Platte, Neubau, Scheune, Stall, Halle, Garage, Schuppen, Gasthof)."""
+    import pyarrow.parquet as pq, shapely, collections, hashlib
+    HC = {n: i for i, n in enumerate(['', 'UMG', 'FACH', 'GZ', 'VILLA', 'BLOCK', 'PLATTE', 'ALTHAUS', 'SIED', 'DDR58', 'DDR65', 'NEU', 'SCHEUNE', 'HALLE', 'FAKTOR', 'GASTHOF', 'MFH', 'GARAGE', 'SCHUPPEN', 'STALL'])}
+    ST = {k: (xz(lo, la), r1, r2) for k, (lo, la, r1, r2) in STADT.items()}
+    def area(P): return abs(sum(x1 * z2 - x2 * z1 for (x1, z1), (x2, z2) in zip(P, P[1:] + P[:1]))) / 2
+    def rnd(cx, cz, s=0):
+        v = math.sin(cx * 12.9898 + cz * 78.233 + s * 37.719) * 43758.5453; return v - math.floor(v)
+    t = pq.read_table(os.path.join(ovd, 'bld.parquet'), columns=['geometry', 'subtype', 'class', 'height', 'num_floors', 'is_underground'])
+    B = []
+    for g, s, c, hh, nf, ug in zip(*[t.column(n).to_pylist() for n in ['geometry', 'subtype', 'class', 'height', 'num_floors', 'is_underground']]):
+        if ug: continue
+        g = shapely.from_wkb(g)
+        if g.geom_type == 'MultiPolygon': g = max(g.geoms, key=lambda q: q.area)
+        if g.geom_type != 'Polygon': continue
+        g = g.simplify(0.000004); P = [xz(lo, la) for lo, la in list(g.exterior.coords)[:-1]]
+        if len(P) < 3 or len(P) > 200: continue
+        cx = sum(p[0] for p in P) / len(P); cz = sum(p[1] for p in P) / len(P)
+        if not (X0 < cx < X1 and Z0 < cz < Z1): continue
+        if ZKA[0] < cx < ZKA[2] and ZKA[1] < cz < ZKA[3]: continue   # Zittau-Datenrechteck: dort Zittauer Häuser
+        A = area(P)
+        if A < 6: continue
+        B.append([P, cx, cz, A, s, c, hh, nf])
+    # Dichte (Gebäude je 100-m-Zelle, Mittel über 3×3)
+    cnt = collections.Counter((int(cx // 100), int(cz // 100)) for _, cx, cz, *_ in B)
+    def dens(cx, cz): i, j = int(cx // 100), int(cz // 100); return sum(cnt.get((i + a, j + b), 0) for a in (-1, 0, 1) for b in (-1, 0, 1)) / 9
+    tiles = collections.defaultdict(list); stat = collections.Counter(); S = 2000
+    for P, cx, cz, A, s, c, hh, nf in B:
+        k = 4 if s == 'religious' and c in ('church', 'chapel', 'religious', None) and A > 80 else 3 if s == 'agricultural' or c in ('barn', 'farm_auxiliary', 'greenhouse', 'stable', 'cowshed') else \
+            1 if A < 30 or c in ('garage', 'garages', 'shed', 'allotment_house', 'carport', 'roof', 'hut', 'shelter') else \
+            2 if c in ('apartments', 'industrial', 'warehouse', 'retail', 'office', 'school', 'hotel') or s in ('industrial', 'education') or A > 600 else 0
+        dn = dens(cx, cz); r = rnd(cx, cz)
+        dst = min(((math.hypot(cx - p[0], cz - p[1]), r1, r2) for p, r1, r2 in ST.values()), key=lambda q: q[0])
+        alt = dst[0] < dst[1]; gz = dst[0] < dst[2]; sued = cz > -26000   # Süden (Oberland): Umgebindeland
+        L = max(math.dist(P[i], P[(i + 1) % len(P)]) for i in range(len(P)))
+        if k == 1: ty = 'GARAGE' if (c in ('garage', 'garages', 'carport') or (A < 40 and r < 0.5)) else 'SCHUPPEN'
+        elif k == 3: ty = 'STALL' if A > 400 and r < 0.5 else 'SCHEUNE'
+        elif k == 5 or (k == 2 and (c in ('industrial', 'warehouse') or s == 'industrial' or A > 1500)): ty = 'HALLE'; k = 5 if k != 2 else 2
+        elif k == 2: ty = 'PLATTE' if (L > 45 and A > 500 and not alt) else 'BLOCK' if not alt else 'ALTHAUS'
+        elif k == 4: ty = ''
+        else:
+            if alt: ty = 'ALTHAUS'
+            elif gz and dn > 2.5: ty = 'GZ' if r < 0.55 else 'MFH' if r < 0.8 else 'VILLA'
+            elif dn > 3.5: ty = 'MFH' if r < 0.18 else 'DDR58' if r < 0.3 else 'SIED' if r < 0.65 else 'NEU'
+            else:   # Dorf
+                if A > 140 and r < 0.12: ty = 'GASTHOF' if rnd(cx, cz, 2) < 0.3 else 'FACH'
+                elif sued: ty = 'UMG' if r < 0.35 else 'FACH' if r < 0.5 else 'SIED' if r < 0.7 else 'NEU'
+                else: ty = 'FACH' if r < 0.3 else 'SIED' if r < 0.55 else 'NEU' if r < 0.8 else 'DDR65'
+        stat[ty or 'Kirche'] += 1
+        hd = int(round(hh * 10)) if hh else int(nf * 30) if nf else 0
+        kk = k | (HC.get(ty, 0) << 4)
+        I, J = math.floor(cx / S), math.floor(cz / S); ox, oz = I * S, J * S
+        X = int(round((P[0][0] - ox) * 4)); Z = int(round((P[0][1] - oz) * 4)); arr = [len(P), kk, min(hd, 800), X, Z]; qx, qz = X, Z
+        for x, z in P[1:]:
+            nx_ = int(round((x - ox) * 4)); nz_ = int(round((z - oz) * 4)); arr += [nx_ - qx, nz_ - qz]; qx, qz = nx_, nz_
+        if max(abs(v) for v in arr[3:]) > 32000: continue
+        tiles[(I, J)].append(arr)
+    KD = os.path.join(OD, 'kc'); import shutil; shutil.rmtree(KD, ignore_errors=True); os.makedirs(KD)
+    idx = {}; tot = 0
+    for (I, J), L in sorted(tiles.items()):
+        b = np.array([v for a in L for v in a], '<i2').tobytes(); data = b'RKC1' + struct.pack('<II', len(L), len(b)) + b
+        open(os.path.join(KD, 'r_%d_%d.bin' % (I, J)), 'wb').write(data); idx['%d,%d' % (I, J)] = hashlib.md5(data).hexdigest()[:8]; tot += len(data)
+    json.dump({'S': S, 't': idx}, open(os.path.join(OD, 'kc.json'), 'w'))
+    print('Häuser', len(B), 'Pakete', len(idx), 'MB', round(tot / 1e6, 1), dict(stat.most_common()))
+
+if __name__ == '__main__' and len(sys.argv) > 1 and sys.argv[1] == 'haeuser': haeuser()
