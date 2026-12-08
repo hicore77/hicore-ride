@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.145.1 (aus UEBERGABE.md verschoben am 08.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.145.1** | **Parkautos: Räder wie fahrende Autos (Heiko 08.12. 21:27: keine Lackreste auf Rädern/Felgen).** Bei den neuen Parkformen schneidet `zpkCut` den Radbereich (gleiche Regel wie `TRAFFIC.split`, Zone `zpkWZone`) aus der Karosserie (nah/mittel); `zpkWheels` setzt je Typ dieselben Räder (`wheelGeo`/`wheelMat`, Alufelge) und Radhausschalen (`linerGeo`) als InstancedMesh (+6 Zeichenaufrufe), Matrizen in `zpkStep` mit dem Auto. Fern: Radbereich dunkel statt Lack. Alt `window.OLD_PKRAD`. Bilder `vorschau/585`, `586`. **Heikos iPad-Urteil offen.** |
+
 ## Versionsnotiz 0.145.0 (aus UEBERGABE.md verschoben am 08.12.2026)
 
 | Version | Inhalt |
