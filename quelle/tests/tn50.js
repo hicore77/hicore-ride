@@ -1,4 +1,4 @@
-// 0.105.0 neue Fahrzeugmodelle: je Typ ein Bild von vorn links und hinten rechts, Lichter und Blinker an (Lampenlage prüfen). OUT=Ordner, I0/I1 = Typbereich, COLS=hex,…, PRE, W=Welt (insel)
+// 0.112.0 neue Fahrzeugmodelle: je Typ ein Bild von vorn links und hinten rechts, Lichter und Blinker an (Lampenlage prüfen). OUT=Ordner, I0/I1 = Typbereich, COLS=hex,…, PRE, W=Welt (insel)
 const {chromium}=require('playwright'); const serve=require('./serve');
 (async()=>{ const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']}); const ctx=await b.newContext({viewport:{width:+(process.env.VW||640),height:+(process.env.VH||400)}}); await serve(ctx);
  if (process.env.PRE) await ctx.addInitScript(process.env.PRE);
