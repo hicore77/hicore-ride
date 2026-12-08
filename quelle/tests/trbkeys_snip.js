@@ -1,0 +1,7 @@
+/* 0.141.0 Bauplatz-Tabelle der Ring-/Wahrzeichen-Bauten (RB_KEYS in src.html) neu erzeugen und prüfen: je Schlüssel RB_GEO(TH, key) einzeln,
+   Umriss aus allen Punkten. Prüft auch, dass die Summe der Einzelbauten = Gesamtbau ist (Dreiecke je Farbtopf). Aufruf in sitzung.js, Ergebnis .tab in src.html übernehmen. */
+(()=>{ const src=String(RB_GEN), keys=[...new Set([...src.matchAll(/!only \|\| only==='([A-Za-z0-9_]+)'/g)].map(m=>m[1]))]; const tab={}, cnt={w:0,g:0,s:0};
+ const tri=O=>{ const c={w:0,g:0,s:0}; O.forEach(F=>{ c.w+=F.w.p.length/9; c.g+=F.g.p.length/9; c.s+=F.s2.p.length/9+(F.s3?F.s3.p.length/9:0)+(F.s4?F.s4.p.length/9:0); }); return c; };
+ const MS={}; keys.forEach(k=>{ let O; const tq=performance.now(); try{ O=RB_GEO(terrainH,k); MS[k]=Math.round(performance.now()-tq); }catch(e){ tab[k]='FEHLER '+e.message; return; } let b=[1e9,1e9,-1e9,-1e9]; O.forEach(F=>['w','g','s2','s3','s4'].forEach(q=>{ const P=F[q]&&F[q].p; if (!P) return; for (let i=0;i<P.length;i+=3){ const x=P[i], z=P[i+2]; if (x<b[0]) b[0]=x; if (x>b[2]) b[2]=x; if (z<b[1]) b[1]=z; if (z>b[3]) b[3]=z; } }));
+   if (b[0]>b[2]) { tab[k]=null; return; } tab[k]=b.map(v=>Math.round(v)); const c=tri(O); cnt.w+=c.w; cnt.g+=c.g; cnt.s+=c.s; });
+ const all=tri(RB_GEO(terrainH)); return {ms:MS, keys:keys.length, gleich:all.w===cnt.w&&all.g===cnt.g&&all.s===cnt.s, gesamt:all, einzeln:cnt, tab:'const RB_KEYS='+JSON.stringify(tab)+';'}; })()
