@@ -1,7 +1,7 @@
-// 0.128.2 Wegehöhen: werden Weg-Punkte (lazy E.P) schon im Menü berechnet (z. B. Runde auf der großen Karte), dürfen sie nach dem Weltstart nicht mit falscher Höhe übrig bleiben.
+// 0.129.2 Wegehöhen: werden Weg-Punkte (lazy E.P) schon im Menü berechnet (z. B. Runde auf der großen Karte), dürfen sie nach dem Weltstart nicht mit falscher Höhe übrig bleiben.
 // Ablauf: Menü, Zittau + Rad + feste Runde wählen, rdMapGeo() (wie „Auf Karte ansehen“), dann Welt starten und jede Kante der Runde + alle zwischengespeicherten Wege gegen das Gelände prüfen.
 // Aufruf: [RD=g_breite] [B=gravel] [PRE='window.OLD_WAYYFIX=1'] node tmenuh.js
-// Grenze 5 m: an Straßen werden Wege auf Fahrbahnhöhe angehoben (wayLiftY, bis ca. 4 m an Dämmen); der Fehler lag bei 15-470 m. Stand 0.128.2: Runde 0, alle Wege max 4,1 m.
+// Grenze 5 m: an Straßen werden Wege auf Fahrbahnhöhe angehoben (wayLiftY, bis ca. 4 m an Dämmen); der Fehler lag bei 15-470 m. Stand 0.129.2: Runde 0, alle Wege max 4,1 m.
 const {chromium}=require('playwright'); const serve=require('./serve');
 (async()=>{ const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']});
  const ctx=await b.newContext({viewport:{width:1180,height:682}}); await serve(ctx); const p=await ctx.newPage();
