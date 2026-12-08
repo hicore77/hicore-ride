@@ -1392,6 +1392,9 @@ function zoObj2(o, PB, TB, F0, G){ const k=o.k, y=gtMeshH(o.x,o.z), at={x:o.x, z
   if (k==='umspann'){ if (zoBld(o.x,o.z,1.5)) return true; const f=F0(o,1.5), F={...f}; zoPart(PB,F,G.box,0,1.25,0,2.4,2.5,2.0,[0.78,0.76,0.7]); zoPart(PB,F,G.box,0,2.55,0,2.6,0.12,2.2,[0.35,0.33,0.32]); zoPart(PB,F,G.box,0,1.0,1.01,0.9,2.0,0.02,[0.4,0.42,0.42]); return true; }
   if (k==='funkmast'){ const F={...at}; zoPart(TB,F,G.cyl,0,15,0,1.1,30,1.1,[0.62,0.63,0.62]); zoPart(TB,F,G.cyl,0,31,0,0.4,4,0.4,[0.62,0.63,0.62]); for (const a of [0,2.1,4.2]) zoPart(TB,F,G.box,Math.sin(a)*0.65,27,Math.cos(a)*0.65,0.3,1.6,0.12,WE,0,a,0); return true; }
   return false; }
+/* 0.131.0: OSM-Stein liegt fast immer auch in den Kachel-Felsen (GT.rk, 55 von 75); dort zeichnet der neue Fels, das alte Modell fels_1 umschloss ihn. Alt: window.OLD_ZGI_FELS */
+function zoSteinDup(o){ if (!WORLD || !zgIns(WORLD,'FELS') || !GT.rk || !GT.S) return false; const S=GT.S, i=Math.floor(o.x/S), j=Math.floor(o.z/S);
+  for (let a=-1;a<=1;a++) for (let b=-1;b<=1;b++){ const L=GT.rk.get((i+a)+','+(j+b)); if (L) for (const r of L) if (Math.abs(r[0]-o.x)<3 && Math.abs(r[1]-o.z)<3) return true; } return false; }
 /* Abschnitt einer Leitung oder Stützmauer */
 function zoSeg(o, PB, TB, G){ const [x0,z0,x1,z1]=o.f, L=Math.hypot(x1-x0,z1-z0); if (L<0.5 || L>400) return; const yaw=Math.atan2(x1-x0,z1-z0), y0=gtMeshH(x0,z0), y1=gtMeshH(x1,z1);
   if (o.k==='stuetzmauer'){ const F={x:(x0+x1)/2, z:(z0+z1)/2, y:(y0+y1)/2, yaw}; zoPart(PB,F,G.box,0,0.35,0,0.45,1.5,L+0.2,ZOC.stein,-Math.atan2(y1-y0,L)); return; }
@@ -1429,7 +1432,7 @@ function* zoBuildGen(c){ const L=ZO.idx.get(c.key)||[], G=zoGeo(), M=zoMats(), P
       else if (k==='bildstock'){ const f=face(o,1.2), F={...f}; zoPart(PB,F,G.box,0,0.9,0,0.45,1.8,0.45,ZOC.stein); zoPart(PB,F,G.box,0,1.95,0,0.6,0.3,0.6,ZOC.dach); }
       else if (k==='denkmal'){ const f=face(o,1.5), F={...f}; zoPart(PB,F,G.box,0,0.15,0,1.4,0.3,0.8,ZOC.stein); zoPart(PB,F,G.box,0,0.95,0,1.0,1.3,0.38,ZOC.granit); }
       else if (k==='grenzstein'){ const f=face(o,0.6), F={...f}; zoPart(PB,F,G.box,0,0.22,0,0.26,0.44,0.18,[0.66,0.64,0.6]); }
-      else if (k==='stein'){ const f=face(o,1.2); inst('fels_1',f.x,f.y-0.2,f.z,f.yaw,0.9+zoR(o.id,2)*0.6); }
+      else if (k==='stein'){ if (zoSteinDup(o)) continue; const f=face(o,1.2); inst('fels_1',f.x,f.y-0.2,f.z,f.yaw,0.9+zoR(o.id,2)*0.6); }
       else if (k==='feuer'){ const f=face(o,2), F={...f}; for (let i=0;i<9;i++){ const a=i/9*6.28; zoPart(PB,F,G.ico,Math.cos(a)*0.6,0.1,Math.sin(a)*0.6,0.28,0.22,0.28,ZOC.granit); } zoPart(PB,F,G.cyl,0,0.02,0,0.9,0.04,0.9,[0.12,0.1,0.09]); }
       else if (k==='spielplatz'){ zoSpiel(PB, face(o,4)); }
       else if (k==='sehensw' && /schaufelrad/i.test(o.nm)){ const f=face(o,6); if (PROP_LIB.zs_schaufelrad) inst('zs_schaufelrad',f.x,f.y-0.1,f.z,f.yaw+Math.PI/2,1,true); else needM=true; }
@@ -5037,20 +5040,25 @@ function gtRockList(i,j,BL){ const L=GT.rk&&GT.rk.get(i+','+j); if (!L || !L.len
     if (ZG_NOTREE.some(q=>{ const u=(x-q.x)/(q.ax*1.12), v=(z-q.z)/(q.az*1.12); return u*u+v*v<1; }) || Math.hypot(x-113,z-1880)<40) continue;
     let inB=false; for (const o of BL){ const dx=x-o.cx, dz=z-o.cz, RR=o.r+R; if (dx*dx+dz*dz<RR*RR){ inB=true; break; } } if (inB) continue; out.push(r); }
   return out.length?out:null; }
-function gtRockMesh(RL, grp, bs, rnd){ const K=rockKit(), by=new Map(), m=new THREE.Matrix4(), q=new THREE.Quaternion(), e=new THREE.Euler(), sc=new THREE.Vector3(), p=new THREE.Vector3(), col=new THREE.Color();
-  for (const [x,z,ty,w,h,ang] of RL){ const cliff=ty===0||(ty===3&&h>=4), g=cliff?K.blk[Math.floor(rnd()*3)]:K.bou[Math.floor(rnd()*2)], d=cliff?(ty===0?Math.max(2.2,w*0.75)+rnd()*1.5:w*(0.7+rnd()*0.4)):w*(0.75+rnd()*0.4), rot=ty===0?Math.PI/2-ang:ang;
+/* 0.131.0 (Heiko 08.12.: Sonneninsel-Neuerungen auch ins Zittauer Gebirge): Einzelfelsen, Geröll und Felsblöcke (keine Felswände) bekommen die Felsen der Sonneninsel
+   (flsGeo/flsMat 0.104.0: Spaltflächen, Moos, Flechten, Foto-Struktur), auf Einheitsbox normiert wie die alten Brocken. Alt: window.OLD_ZGI_FELS */
+function zgFlsKit(){ if (GT.rkF) return GT.rkF; const mk=det=>[[0,1],[1,2],[0,3],[3,4],[1,5],[2,6]].map(([a,sd])=>{ const g=flsGeo(a,sd,det); g.computeBoundingBox(); const b=g.boundingBox, h=b.max.y-b.min.y;
+    g.translate(-(b.min.x+b.max.x)/2, -b.min.y-0.12*h, -(b.min.z+b.max.z)/2); g.scale(1/(b.max.x-b.min.x), 1/h, 1/(b.max.z-b.min.z)); g.computeBoundingSphere(); return g; });
+  return GT.rkF={geo:mk(3), geo2:mk(2), geo1:mk(1), mat:flsMat()}; }   /* Feinheit: Einzelfels 1280, Felsblock 320, Geröll 80 Dreiecke (bis 220 Felsen je Kachel) */
+function gtRockMesh(RL, grp, bs, rnd){ const K=rockKit(), by=new Map(), FK=(WORLD && zgIns(WORLD,'FELS') && typeof flsGeo==='function')?zgFlsKit():null, gm=new Map(), m=new THREE.Matrix4(), q=new THREE.Quaternion(), e=new THREE.Euler(), sc=new THREE.Vector3(), p=new THREE.Vector3(), col=new THREE.Color();
+  for (const [x,z,ty,w,h,ang] of RL){ const cliff=ty===0||(ty===3&&h>=4), fz=!!FK && !cliff, g=fz?(ty===1?FK.geo:ty===2?FK.geo1:FK.geo2)[Math.floor(rnd()*6)]:cliff?K.blk[Math.floor(rnd()*3)]:K.bou[Math.floor(rnd()*2)], d=cliff?(ty===0?Math.max(2.2,w*0.75)+rnd()*1.5:w*(0.7+rnd()*0.4)):w*(0.75+rnd()*0.4), rot=ty===0?Math.PI/2-ang:ang;
     const cs=Math.cos(rot), sn=Math.sin(rot); let lo=1e9, hi=-1e9; for (const [a,b] of [[0,0],[0.5,0.5],[-0.5,0.5],[0.5,-0.5],[-0.5,-0.5]]){ const ax=a*w, bz=b*d, hh=terrainH(x+ax*cs+bz*sn, z-ax*sn+bz*cs); lo=Math.min(lo,hh); hi=Math.max(hi,hh); }
     const base=lo-(cliff?0.9:Math.min(0.35*h,0.6)), H=cliff?Math.max(h, hi-base+0.8+rnd()*1.2):h;
     e.set((rnd()-0.5)*(cliff?0.06:0.3), rot, (rnd()-0.5)*(cliff?0.06:0.3)); q.setFromEuler(e); sc.set(w,H,d); p.set(x,base,z); m.compose(p,q,sc);
-    const f=0.72+rnd()*0.3, gr=rnd()<0.35?0.92:1; col.setRGB(f*gr*0.98, f*gr*0.95, f*(gr<1?0.95:0.86)); let l=by.get(g); if (!l) by.set(g,l=[]); l.push(m.clone(), col.clone()); }
-  by.forEach((L,g)=>{ const c=L.length/2, im=mkIM(g,K.mat,c); im.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(c*3),3); for (let k=0;k<c;k++){ im.setMatrixAt(k,L[2*k]); im.setColorAt(k,L[2*k+1]); } im.count=c; im.castShadow=false; im.receiveShadow=true; im.frustumCulled=true; im.boundingSphere=bs; im.userData.rock=true; grp.add(im); }); }
+    const f=0.72+rnd()*0.3, gr=rnd()<0.35?0.92:1; if (fz){ const t=0.88+f*0.25; col.setRGB(t,t*0.99,t*0.96); gm.set(g,FK.mat); } else col.setRGB(f*gr*0.98, f*gr*0.95, f*(gr<1?0.95:0.86)); let l=by.get(g); if (!l) by.set(g,l=[]); l.push(m.clone(), col.clone()); }
+  by.forEach((L,g)=>{ const c=L.length/2, im=mkIM(g,gm.get(g)||K.mat,c); im.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(c*3),3); for (let k=0;k<c;k++){ im.setMatrixAt(k,L[2*k]); im.setColorAt(k,L[2*k+1]); } im.count=c; im.castShadow=false; im.receiveShadow=true; im.frustumCulled=true; im.boundingSphere=bs; im.userData.rock=true; grp.add(im); }); }
 /* Hash der Felsen, damit keine Bäume in Felsen wachsen */
 function gtRockHash(RL){ const M=new Map(); for (const r of RL){ const R=r[2]===2?0:r[3]*0.6+0.8; if (!R) continue; const k=Math.floor(r[0]/10)+','+Math.floor(r[1]/10); let l=M.get(k); if (!l) M.set(k,l=[]); l.push(r[0],r[1],R); }
   return (x,z)=>{ const cx=Math.floor(x/10), cz=Math.floor(z/10); for (let a=-1;a<=1;a++) for (let b=-1;b<=1;b++){ const l=M.get((cx+a)+','+(cz+b)); if (!l) continue; for (let k=0;k<l.length;k+=3){ const dx=x-l[k], dz=z-l[k+1]; if (dx*dx+dz*dz<l[k+2]*l[k+2]) return true; } } return false; }; }
 /* ---------- Zäune und Mauern (OSM barrier). Typen: 0 Industriezaun 2 m, 1 Holzzaun 1,1 m, 2 Mauer 1,4 m, 3 Stützmauer 1 m ---------- */
 function gtFenceMesh(i,j,grp,bs){ const g=gtFenceGen(i,j,grp,bs); while (!g.next().done); }
 /* 0.36.0: Zäune in Scheiben (Zittau bis 12 ms am Stück) */
-function* gtFenceGen(i,j,grp,bs){ const L=GT.fn&&GT.fn.get(i+','+j); if (!L || !L.length || MINI) return; const V={post:[], mesh:[], wood:[], wall:[], rail:[]}; let fc=0;
+function* gtFenceGen(i,j,grp,bs){ const L=GT.fn&&GT.fn.get(i+','+j); if (!L || !L.length || MINI) return; const V={post:[], mesh:[], wood:[], wall:[], rail:[]}; let fc=0; const HF=(WORLD && zgIns(WORLD,'ZAUN'))?[]:null;   /* 0.131.0 Holzzäune wie Sonneninsel */
   const box=(arr,ax,az,bx,bz,y0,y1,t)=>{ const dx=bx-ax, dz=bz-az, l=Math.hypot(dx,dz)||1, nx=-dz/l*t/2, nz=dx/l*t/2; const c=[[ax+nx,az+nz],[bx+nx,bz+nz],[bx-nx,bz-nz],[ax-nx,az-nz]], ya=[terrainH(ax,az),terrainH(bx,bz)];
     const yb=k=>ya[k===0||k===3?0:1]; const P=(k,top)=>[c[k][0], yb(k)+(top?y1:y0), c[k][1]];
     for (let s=0;s<4;s++){ const k0=s, k1=(s+1)%4; arr.push(...P(k0,0),...P(k1,0),...P(k1,1), ...P(k0,0),...P(k1,1),...P(k0,1)); } arr.push(...P(0,1),...P(1,1),...P(2,1), ...P(0,1),...P(2,1),...P(3,1)); };
@@ -5058,9 +5066,11 @@ function* gtFenceGen(i,j,grp,bs){ const L=GT.fn&&GT.fn.get(i+','+j); if (!L || !
   for (const {ty,P} of L){ if (++fc%3===0) yield 0; for (let k=0;k+3<P.length;k+=2){ const ax=P[k], az=P[k+1], bx=P[k+2], bz=P[k+3], sl=Math.hypot(bx-ax,bz-az); if (sl<0.3) continue; if (UF.on && (ufFloor(ax,az,undefined,1.6)!==null || ufFloor(bx,bz,undefined,1.6)!==null || ufFloor((ax+bx)/2,(az+bz)/2,undefined,1.6)!==null)) continue;   /* 0.73.0: kein Zaun quer durch den Einschnitt */ const n=Math.max(1,Math.round(sl/(ty===0?2.6:2.2)));
       for (let s=0;s<n;s++){ const x0=ax+(bx-ax)*s/n, z0=az+(bz-az)*s/n, x1=ax+(bx-ax)*(s+1)/n, z1=az+(bz-az)*(s+1)/n, mx=(x0+x1)/2, mz=(z0+z1)/2; { let hit=false; for (let q=0;q<=4 && !hit;q++){ const px=x0+(x1-x0)*q/4, pz=z0+(z1-z0)*q/4, g=gnNear(px,pz,30); if ((g.k>=0 && g.d<g.w/2+(ty===4?0.25:1.2)) || waysNear(px,pz,ty===4?0.3:0.9)) hit=true; } if (hit || fenceHit(x0,z0,x1,z1,1.0)) continue; } fenceLog('osm'+ty,x0,z0,x1,z1);   /* 0.19.0 (Hicore, Treppe Oybin): Zaunfeld an 5 Punkten prüfen, kein Zaun quer über Weg/Treppe */
         if (ty===0){ box(V.post,x0,z0,x0+0.06*(x1-x0)/sl*n,z0+0.06*(z1-z0)/sl*n,-0.2,2.05,0.06); quad(V.mesh,x0,z0,x1,z1,0.05,2.0); }
+        else if (ty===1 && HF){ HF.push([x0,z0,x1,z1]); }
         else if (ty===1){ box(V.wood,x0,z0,x0+0.1*(x1-x0)/sl*n,z0+0.1*(z1-z0)/sl*n,-0.2,1.1,0.1); box(V.wood,x0,z0,x1,z1,0.42,0.5,0.04); box(V.wood,x0,z0,x1,z1,0.85,0.93,0.04); }
         else if (ty===4){ box(V.rail,x0,z0,x0+0.1*(x1-x0)/sl*n,z0+0.1*(z1-z0)/sl*n,-0.2,0.72,0.1); box(V.rail,x0,z0,x1,z1,0.42,0.72,0.06); }   /* 0.43.0: Leitplanke (OSM barrier=guard_rail) */
         else box(V.wall,x0,z0,x1,z1,-0.4,ty===2?1.4:1.0,ty===2?0.35:0.45); } } }
+  if (HF && HF.length) try{ zgHzTile(HF, grp, bs); }catch(e){ console.warn('holzzaun zittau',e); }
   const K=GT.fnKit||(GT.fnKit={post:new THREE.MeshLambertMaterial({color:0x6f757a, side:THREE.DoubleSide}), mesh:new THREE.MeshLambertMaterial({color:0x4a5056, transparent:true, opacity:0.42, side:THREE.DoubleSide, depthWrite:false}), wood:new THREE.MeshLambertMaterial({color:0x7a5a3c, side:THREE.DoubleSide}), rail:new THREE.MeshStandardMaterial({color:0xa9adb0, roughness:0.45, metalness:0.6, side:THREE.DoubleSide}), wall:(()=>{ const m=new THREE.MeshLambertMaterial({color:0xb5aea3, side:THREE.DoubleSide}); try{ m.map=sandstoneTexture(); }catch(e){} return m; })()});
   for (const k in V){ if (!V[k].length) continue; const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(V[k],3)); if (k==='wall'){ const n=V[k].length/3, uv=new Float32Array(n*2); for (let q=0;q<n;q++){ uv[q*2]=(V[k][q*3]+V[k][q*3+2])*0.25; uv[q*2+1]=V[k][q*3+1]*0.25; } g.setAttribute('uv',new THREE.BufferAttribute(uv,2)); } g.computeVertexNormals(); g.boundingSphere=bs;
     const me=new THREE.Mesh(g,K[k]); me.receiveShadow=true; me.castShadow=k!=='mesh' && !LITE; me.userData.fence=true; grp.add(me); } }
@@ -10205,6 +10215,21 @@ function hzPlace(group, segs, def){ const t0=performance.now(); HZ.v=[]; HZ.on=f
 function hzUpdate(force){ if (!HZ.on) return; if (!force && (++HZ.k%20)) return; const c=window._camFix?{x:window._camFix[0],z:window._camFix[2]}:camera.position, n2=HZ.near*HZ.near; let nn=0;
   HZ.v.forEach(g=>{ if (!g.imN) return; let a=0, b=0; g.L.forEach(q=>{ const dx=q.x-c.x, dz=q.z-c.z; if (dx*dx+dz*dz<n2){ g.imN.setMatrixAt(a,q.M); g.imN.setColorAt(a++,q.C); } else { g.imF.setMatrixAt(b,q.M); g.imF.setColorAt(b++,q.C); } });
     if (a!==g.imN.count || a){ g.imN.count=a; g.imN.instanceMatrix.needsUpdate=true; if (g.imN.instanceColor) g.imN.instanceColor.needsUpdate=true; } if (b!==g.imF.count || b){ g.imF.count=b; g.imF.instanceMatrix.needsUpdate=true; if (g.imF.instanceColor) g.imF.instanceColor.needsUpdate=true; } nn+=a; }); HZ.st.nah=nn; }
+/* 0.131.0 Holzzäune Zittau (OSM barrier=fence, Holz): Felder aus gtFenceGen je Kachel als Instanzen der Sonneninsel-Zaunfelder (hzSeg, nah fein/fern grob),
+   Endpfahl, wo die Kette abreißt. Geometrien einmal für alle Kacheln (HZ.zg), Wechsel nah/fern in zgHzUpdate über alle geladenen Kacheln. */
+function zgHzGeos(){ if (HZ.zg) return HZ.zg; const NV=3, v=[]; for (let i=0;i<=NV;i++) v.push({near:hzSeg(101+i*7, true, i===NV), far:hzSeg(101+i*7, false, i===NV)}); return HZ.zg={v, NV, T:[], k:0}; }
+function zgHzTile(HF, grp, bs){ const Z=zgHzGeos(), mat=hzMat(), R=flsRnd(Math.round(HF[0][0]*7)^Math.round(HF[0][1]*13)), Ls=Z.v.map(()=>[]), key=(x,z)=>Math.round(x*20)+','+Math.round(z*20), st=new Set(), en=[];
+  for (const [x0,z0,x1,z1] of HF){ const A=[x0,terrainH(x0,z0),z0], B=[x1,terrainH(x1,z1),z1], X=[(B[0]-A[0])/3.05,(B[1]-A[1])/3.05,(B[2]-A[2])/3.05], l=Math.hypot(X[0],X[2])||1, Zv=[-X[2]/l,0,X[0]/l];
+    const M=new THREE.Matrix4().set(X[0],0,Zv[0],(A[0]+B[0])/2, X[1],1,Zv[1],(A[1]+B[1])/2, X[2],0,Zv[2],(A[2]+B[2])/2, 0,0,0,1), tn=0.86+R()*0.24;
+    Ls[Math.floor(R()*Z.NV)%Z.NV].push({x:(A[0]+B[0])/2, z:(A[2]+B[2])/2, M, C:new THREE.Color(tn*(1+(R()-0.5)*0.05),tn,tn*(1+(R()-0.5)*0.06))}); st.add(key(x0,z0)); en.push([x1,z1,B[1],X,l]); }
+  for (const [x,z,y,X,l] of en){ if (st.has(key(x,z))) continue; st.add(key(x,z)); const dx=X[0]*3.05/ (l*3.05), dz=X[2]*3.05/(l*3.05), tn=0.88+R()*0.2;
+    Ls[Z.NV].push({x, z, M:new THREE.Matrix4().set(dx,0,-dz,x, 0,1,0,y, dz,0,dx,z, 0,0,0,1), C:new THREE.Color(tn,tn,tn)}); }
+  const T={grp, parts:[], t0:performance.now()}; Z.v.forEach((g,i)=>{ const L=Ls[i]; if (!L.length) return; const mk=geo=>{ const im=mkIM(geo, mat, L.length); im.count=0; im.castShadow=!LITE; im.receiveShadow=true; im.name='holzzaun'; im.boundingSphere=bs; im.frustumCulled=true; im.userData.hzz=true; grp.add(im); return im; };
+    T.parts.push({L, imN:mk(g.near), imF:mk(g.far)}); }); Z.T.push(T); zgHzUpdate(true); }
+function zgHzUpdate(force){ const Z=HZ.zg; if (!Z || !Z.T.length) return; if (!force && (++Z.k%20)) return; const now=performance.now(); Z.T=Z.T.filter(T=>{ if (T.grp.parent){ T.seen=1; return true; } return !T.seen && now-T.t0<60000; });   /* Kachel wird erst nach dem Bau eingehängt */
+  const c=window._camFix?{x:window._camFix[0],z:window._camFix[2]}:camera.position, n2=HZ.near*HZ.near;
+  for (const T of Z.T) for (const g of T.parts){ let a=0, b=0; for (const q of g.L){ const dx=q.x-c.x, dz=q.z-c.z; if (dx*dx+dz*dz<n2){ g.imN.setMatrixAt(a,q.M); g.imN.setColorAt(a++,q.C); } else { g.imF.setMatrixAt(b,q.M); g.imF.setColorAt(b++,q.C); } }
+    if (a!==g.imN.count || a){ g.imN.count=a; g.imN.instanceMatrix.needsUpdate=true; if (g.imN.instanceColor) g.imN.instanceColor.needsUpdate=true; } if (b!==g.imF.count || b){ g.imF.count=b; g.imF.instanceMatrix.needsUpdate=true; if (g.imF.instanceColor) g.imF.instanceColor.needsUpdate=true; } } }
 function addProps(def){ window.HOUSE_PTS=[]; FLS.on=false; FLS.v=[]; HZ.on=false; HZ.v=[]; FTR.on=false; FTR.list=[]; try{ ftrAuOff(); }catch(e){} try{ vlbClear(); }catch(e){}
   critters=[];
   let plan=PROP_PLAN[def.id]; if (!plan || !Object.keys(PROP_LIB).length) return;
@@ -15810,7 +15835,7 @@ function worldStats(def){
 }
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.130.1 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.131.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();
@@ -16855,6 +16880,7 @@ function frame(now, wd){
   if (GTX.on) try{ gtxUpdate(); }catch(e){ console.warn('gpu-gelaende',e); gtxShow(false); GTX.on=false; }
   if (FLS.on) try{ flsUpdate(); }catch(e){ console.warn('felsen',e); FLS.on=false; }
   if (HZ.on) try{ hzUpdate(); }catch(e){ console.warn('holzzaun',e); HZ.on=false; }
+  if (HZ.zg) try{ zgHzUpdate(); }catch(e){ console.warn('holzzaun zittau',e); HZ.zg=null; }
   if (HALME.on) try{ halmeUpdate(); }catch(e){ console.warn('grashalme',e); HALME.on=false; if (HALME.mesh) HALME.mesh.visible=false; }
   if (!wd && !GFXR.busy){ rk0=performance.now(); try{ lateWarm(); }catch(e){ console.warn('nachkompilieren',e); } RK.c.Vorkompilieren=performance.now()-rk0; rkMem(0); rk0=performance.now(); try{ POST.render(); GFXR.rerr=0; }catch(e){ if (++GFXR.rerr===1){ console.warn('Zeichnen',e); try{ gfxErrNote(e,'Bild'); }catch(_){} } if (GFXR.rerr===60) gfxLost('Fehler beim Zeichnen: '+(e&&e.message)); } }
   if (!wd && !GFXR.busy){ RK.c.Zeichnen=performance.now()-rk0; rkMem(1); } try{ rkEnd(performance.now()-fcpu0); }catch(e){}
