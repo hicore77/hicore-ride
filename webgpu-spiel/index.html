@@ -5083,7 +5083,7 @@ function gpuLostMark(m){ if (window.OLD_DIAGBAR){ STG('GPU verloren: '+m); retur
    In der Cloud nicht nachstellbar (tests/tstack.js: Zeichnen und Shader-Übersetzen brauchen weniger als ein Zehntel des Stapels, auch nach Weltwechsel). Deshalb wird beim
    ersten Zeichenfehler einer Serie der Aufrufstapel gekürzt gemerkt (Name@Zeile:Spalte der index.html dieser Version, sich wiederholendes Muster nur einmal) samt Lage
    (Welt, km, Sekunden seit Fahrtbeginn, Zeichenziel, laufende Übersetzungen). Steht im Leistungstest unter „Letzter GPU-Verlust“ und in localStorage hicoreRide.gfxErr. */
-const HR_VER='0.143.0';   /* 0.137.0: stand seit 0.67.0 still (Ladeprotokoll und Schlüssel der Geländehülle). Bei jeder Version mit „Version 0.x.y Beta“ zusammen ändern */ try{ if (!(Error.stackTraceLimit>=60)) Error.stackTraceLimit=60; }catch(e){}   /* Chrome merkt sonst nur 10 Zeilen */
+const HR_VER='0.144.0';   /* 0.137.0: stand seit 0.67.0 still (Ladeprotokoll und Schlüssel der Geländehülle). Bei jeder Version mit „Version 0.x.y Beta“ zusammen ändern */ try{ if (!(Error.stackTraceLimit>=60)) Error.stackTraceLimit=60; }catch(e){}   /* Chrome merkt sonst nur 10 Zeilen */
 function gfxStackTxt(e){ const L=String(e&&e.stack||'').split('\n').map(l=>l.trim()).filter(l=>l && /:\d+:\d+\)?$|\[native code\]/.test(l)).map(l=>{ const m=l.match(/([^\/\s()@]*):(\d+):(\d+)\)?$/);
     const nm=(/^at /.test(l)?((l.match(/^at (?:async )?(?:new )?(.*?) \(/)||[])[1]||''):(l.indexOf('@')>=0?l.split('@')[0]:'')).slice(0,22); if (!m) return (nm||'?')+'@nativ';
     const f=m[1].split('?')[0]; return (nm||'?')+'@'+(/^index\.html$|^$/.test(f)?'':f.slice(0,10)+':')+m[2]+':'+m[3]; });
@@ -10325,7 +10325,7 @@ function gtRootMesh(i,j){ const R=GN.rg; if (!R || !R.roots.size) return null; c
   if (!ROOT_MAT) ROOT_MAT=new THREE.MeshStandardMaterial({color:0x3e2c1d, roughness:0.85}); const m=new THREE.Mesh(g,ROOT_MAT); m.name='wurzeln'; m.receiveShadow=true; return m; }
 /* 0.15.0: Brücken auf Wegen und Nebenstraßen (OSM bridge): gerades Deck zwischen den Brückenenden, Holz oder Beton, mit Geländer. Je 1-km-Feld ein Netz. */
 function buildWayBridges(){ const grp=new THREE.Group(); grp.name='wegbruecken'; const R=gnRG(); if (!R) return grp; const cells=new Map();
-  R.edges.forEach(E=>{ if (E.kind==='r' || !E.br || E.len<1.5) return; const P=E.P, CK=window.OLD_WBMERGE?1000:4000, ck=Math.floor(P[0].x/CK)+','+Math.floor(P[0].z/CK);   /* 0.28.0: 4-km- statt 1-km-Zellen (ca. 21 → 4 Zeichenaufrufe). Alt: window.OLD_WBMERGE */ let C=cells.get(ck); if (!C) cells.set(ck,C={v:[],c:[]});
+  const wbE=(E,C)=>{ const P=E.P;
     const wood=E.sf===11 || (E.kind==='w' && E.c!==13 && E.sf!==0 && E.sf!==3), col=wood?[0.42,0.31,0.21]:[0.58,0.57,0.55], rc=wood?[0.33,0.24,0.16]:[0.36,0.37,0.39], hw=Math.max(0.9,(E.w||2)/2+0.25), v=C.v, cc=C.c;
     const quad=(a,b,c2,d,cl)=>{ v.push(...a,...b,...c2, ...a,...c2,...d); for (let k=0;k<6;k++) cc.push(...cl); };
     /* 0.32.1 (Heiko 29.11., Olbersdorf: Brücken bzw. Geländer ragen bis auf die Straße, eine liegt quer darüber): seit 0.29.1 reichen angebundene Wegbrücken bis zum Straßenknoten.
@@ -10337,9 +10337,15 @@ function buildWayBridges(){ const grp=new THREE.Group(); grp.name='wegbruecken';
       quad(R1,L1,L2,R2,col); quad(L1,[L1[0],yp-0.35,L1[2]],[L2[0],yq-0.35,L2[2]],L2,col.map(x=>x*0.8)); quad(R2,[R2[0],yq-0.35,R2[2]],[R1[0],yp-0.35,R1[2]],R1,col.map(x=>x*0.8));
       [1,-1].forEach(sg=>{ const ax=p.x+nx*sg, az=p.z+nz*sg, bx=q.x+nx*sg, bz=q.z+nz*sg; quad([ax,yp+0.95,az],[ax,yp+1.05,az],[bx,yq+1.05,bz],[bx,yq+0.95,bz],rc);
         for (let s2=(2.2-acc%2.2)%2.2; s2<=l; s2+=2.2){ const x=ax+(bx-ax)*s2/l, z=az+(bz-az)*s2/l, y=yp+(yq-yp)*s2/l, ex=dx/l*0.05, ez=dz/l*0.05;
-          quad([x-ex,y,z-ez],[x-ex,y+1.05,z-ez],[x+ex,y+1.05,z+ez],[x+ex,y,z+ez],rc); } }); acc+=l; } });
-  const mat=new THREE.MeshStandardMaterial({vertexColors:true, roughness:0.85, side:THREE.DoubleSide});
-  cells.forEach(C=>{ if (!C.v.length) return; const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(C.v,3)); g.setAttribute('color',new THREE.Float32BufferAttribute(C.c,3)); g.computeVertexNormals(); const m=new THREE.Mesh(g,mat); m.castShadow=true; m.receiveShadow=true; grp.add(m); });
+          quad([x-ex,y,z-ez],[x-ex,y+1.05,z-ez],[x+ex,y+1.05,z+ez],[x+ex,y,z+ez],rc); } }); acc+=l; } };
+  const ZB=zkOn() && !window.OLD_ZKWB, mat=(ZB?zkMat:(k,f)=>f())('wegbr',()=>new THREE.MeshStandardMaterial({vertexColors:true, roughness:0.85, side:THREE.DoubleSide}));
+  const mkM=(C,G)=>{ if (!C.v.length) return; const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(C.v,3)); g.setAttribute('color',new THREE.Float32BufferAttribute(C.c,3)); g.computeVertexNormals(); const m=new THREE.Mesh(g,mat); m.castShadow=true; m.receiveShadow=true; G.add(m); };
+  const use=E=>!(E.kind==='r' || !E.br || E.len<1.5);
+  /* 0.144.0: Wegbrücken als Kacheln (Kachel-Verwalter, Art wegbruecken, 1 km je Brückenmitte, Umkreis ZK_WB=2500 m). Alt: window.OLD_ZKWB */
+  if (ZB){ const items=[]; R.edges.forEach(E=>{ if (!use(E)) return; let x0=1e9,z0=1e9,x1=-1e9,z1=-1e9; for (const p of E.P){ if (p.x<x0) x0=p.x; if (p.x>x1) x1=p.x; if (p.z<z0) z0=p.z; if (p.z>z1) z1=p.z; } items.push({E, bb:[x0-3,z0-3,x1+3,z1+3]}); });
+    const RS=+(window.ZK_WB||2500); ZK.kind('wegbruecken', {items, rin:RS, rout:RS+500, build:function*(Q,cg){ const C={v:[],c:[]}; for (const q of Q){ wbE(q.E,C); yield; } mkM(C,cg); }}); return grp; }
+  R.edges.forEach(E=>{ if (!use(E)) return; const P=E.P, CK=window.OLD_WBMERGE?1000:4000, ck=Math.floor(P[0].x/CK)+','+Math.floor(P[0].z/CK);   /* 0.28.0: 4-km- statt 1-km-Zellen (ca. 21 → 4 Zeichenaufrufe). Alt: window.OLD_WBMERGE */ let C=cells.get(ck); if (!C) cells.set(ck,C={v:[],c:[]}); wbE(E,C); });
+  cells.forEach(C=>mkM(C,grp));
   return grp; }
 function gtBuild(i,j){ const J=gtStart(i,j); gtStep(J,0); return gtFinish(J); }
 function gtMask(){ if (GT.m8 && GT.tex){ const A=GT.m8, N=Math.round(Math.sqrt(A.length)), px=EXT/N; A.fill(0);   /* wie fillRect auf der Leinwand: Randpixel nach Abdeckung */
@@ -19494,8 +19500,10 @@ const ZSB={ lines:null, grid:null, C:25, grp:null, chunks:[], train:null, nextT:
   build(){ const g=new THREE.Group(); g.name='zsb'; this.grp=g; this.chunks=[]; if (!this.init()) return g; this.heights();
     const mB=new THREE.MeshLambertMaterial({color:0x8d8578}), mR=new THREE.MeshLambertMaterial({color:0x5b4a3e}), mS=new THREE.MeshLambertMaterial({color:0x4a3a2c});
     const sg=new THREE.BoxGeometry(1.5,0.12,0.22), CH=180, sgS=new THREE.BoxGeometry(2.6,0.16,0.26), mSS=new THREE.MeshLambertMaterial({color:0x8e8b84}), mRS=new THREE.MeshLambertMaterial({color:0x5e544c}), mBS=new THREE.MeshLambertMaterial({color:0x8a8379});
-    this.lines.forEach(l=>{ const P=l.P, NG=l.g!=='s', GW=NG?0.4:0.7175, TOP=NG?1.4:1.9, BOT=NG?3.0:3.7, SP=NG?0.9:0.7;
-      for (let c0=0;c0<P.length-1;c0+=CH/5){ const c1=Math.min(P.length-1,c0+CH/5+1), bp=[], bi=[], rp=[], ri=[]; let vb=0, vr=0;
+    /* 0.144.0: Gleisstücke (180 m) als Kacheln (Kachel-Verwalter, Art bahn, Umkreis ZK_BAHN=1200 m; sichtbar ohnehin nur bis 450/700 m). Alt: window.OLD_ZKBAHN */
+    const ZKB=zkOn() && !window.OLD_ZKBAHN, items=[]; if (ZKB){ sg.userData.zkKeep=true; sgS.userData.zkKeep=true; }
+    const mkCh=(l,c0,g)=>{ const P=l.P, NG=l.g!=='s', GW=NG?0.4:0.7175, TOP=NG?1.4:1.9, BOT=NG?3.0:3.7, SP=NG?0.9:0.7;
+      { const c1=Math.min(P.length-1,c0+CH/5+1), bp=[], bi=[], rp=[], ri=[]; let vb=0, vr=0;
         for (let i=c0;i<=c1;i++){ const p=P[i], q=P[Math.min(P.length-1,i+1)], o=P[Math.max(0,i-1)]; let tx=q.x-o.x, tz=q.z-o.z; const ll=Math.hypot(tx,tz)||1; tx/=ll; tz/=ll; const nx=-tz, nz=tx;
           const top=p.road?0.0:TOP, bot=p.road?0.0:(p.deck?TOP+0.05:BOT), dy=p.road?0:(p.deck?0.3:(p.zt==='ov'&&p.zw>0.05?Math.max(1.6,p.y-terrainH(p.x,p.z)+0.4):1.6)); /* Schotterbett mit Böschung */
           bp.push(p.x-nx*bot, p.y-0.12-dy, p.z-nz*bot,  p.x-nx*top, p.y-0.02, p.z-nz*top,  p.x+nx*top, p.y-0.02, p.z+nz*top,  p.x+nx*bot, p.y-0.12-dy, p.z+nz*bot);
@@ -19506,7 +19514,9 @@ const ZSB={ lines:null, grid:null, C:25, grp:null, chunks:[], train:null, nextT:
         /* Schwellen alle 0,9 m */
         const s0=l.cum[c0], s1=l.cum[c1], n=Math.floor((s1-s0)/SP), im=new THREE.InstancedMesh(NG?sg:sgS,NG?mS:mSS,n), M4=new THREE.Matrix4(), Q=new THREE.Quaternion(), V=new THREE.Vector3(), Y=new THREE.Vector3(0,1,0);
         for (let k=0;k<n;k++){ const f=this.at(l,s0+k*SP); Q.setFromAxisAngle(Y,Math.atan2(f.tx,f.tz)); M4.compose(V.set(f.x,f.y+0.0,f.z),Q,new THREE.Vector3(1,1,1)); im.setMatrixAt(k,M4); } im.receiveShadow=true; ch.add(im);
-        const cp=P[(c0+c1)>>1]; ch.userData.c=cp; g.add(ch); this.chunks.push(ch); } });
+        const cp=P[(c0+c1)>>1]; ch.userData.c=cp; g.add(ch); this.chunks.push(ch); } };
+    this.lines.forEach(l=>{ const P=l.P; for (let c0=0;c0<P.length-1;c0+=CH/5){ if (!ZKB){ mkCh(l,c0,g); continue; } const c1=Math.min(P.length-1,c0+CH/5+1); let x0=1e9,z0=1e9,x1=-1e9,z1=-1e9; for (let i=c0;i<=c1;i++){ const p=P[i]; if (p.x<x0) x0=p.x; if (p.x>x1) x1=p.x; if (p.z<z0) z0=p.z; if (p.z>z1) z1=p.z; } items.push({l,c0,bb:[x0-4,z0-4,x1+4,z1+4]}); } });
+    this._mkCh=mkCh; if (ZKB){ const RS=+(window.ZK_BAHN||1200), self=this; ZK.kind('bahn', {items, rin:RS, rout:RS+400, build:function*(Q,cg){ for (const q of Q){ mkCh(q.l,q.c0,cg); yield; } self.chunks=self.chunks.filter(c=>c.parent===cg || (c.parent && c.parent.parent)); }}); }
     try{ this.dbBridges(g); }catch(e){ console.warn('db brücken',e); }
     this.crosses(g); this._tr=false; try{ if (GT.mat) this.trench(); }catch(e){ this._tr=true; console.warn('zsb trench',e); } try{ this.bridges(g); }catch(e){ console.warn('zsb br',e); } return g; },
   at(l,s){ const P=l.P, cum=l.cum; s=Math.max(0,Math.min(l.L-0.01,s)); let lo=0, hi=cum.length-1; while (hi-lo>1){ const m=(lo+hi)>>1; if (cum[m]<=s) lo=m; else hi=m; } const p=P[lo], q=P[Math.min(P.length-1,lo+1)], t=(s-cum[lo])/((cum[lo+1]-cum[lo])||1); let tx=q.x-p.x, tz=q.z-p.z; const ll=Math.hypot(tx,tz)||1;
@@ -20728,7 +20738,7 @@ function worldStats(def){
 }
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.143.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.144.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();
