@@ -5083,7 +5083,7 @@ function gpuLostMark(m){ if (window.OLD_DIAGBAR){ STG('GPU verloren: '+m); retur
    In der Cloud nicht nachstellbar (tests/tstack.js: Zeichnen und Shader-Übersetzen brauchen weniger als ein Zehntel des Stapels, auch nach Weltwechsel). Deshalb wird beim
    ersten Zeichenfehler einer Serie der Aufrufstapel gekürzt gemerkt (Name@Zeile:Spalte der index.html dieser Version, sich wiederholendes Muster nur einmal) samt Lage
    (Welt, km, Sekunden seit Fahrtbeginn, Zeichenziel, laufende Übersetzungen). Steht im Leistungstest unter „Letzter GPU-Verlust“ und in localStorage hicoreRide.gfxErr. */
-const HR_VER='0.139.0';   /* 0.137.0: stand seit 0.67.0 still (Ladeprotokoll und Schlüssel der Geländehülle). Bei jeder Version mit „Version 0.x.y Beta“ zusammen ändern */ try{ if (!(Error.stackTraceLimit>=60)) Error.stackTraceLimit=60; }catch(e){}   /* Chrome merkt sonst nur 10 Zeilen */
+const HR_VER='0.139.1';   /* 0.137.0: stand seit 0.67.0 still (Ladeprotokoll und Schlüssel der Geländehülle). Bei jeder Version mit „Version 0.x.y Beta“ zusammen ändern */ try{ if (!(Error.stackTraceLimit>=60)) Error.stackTraceLimit=60; }catch(e){}   /* Chrome merkt sonst nur 10 Zeilen */
 function gfxStackTxt(e){ const L=String(e&&e.stack||'').split('\n').map(l=>l.trim()).filter(l=>l && /:\d+:\d+\)?$|\[native code\]/.test(l)).map(l=>{ const m=l.match(/([^\/\s()@]*):(\d+):(\d+)\)?$/);
     const nm=(/^at /.test(l)?((l.match(/^at (?:async )?(?:new )?(.*?) \(/)||[])[1]||''):(l.indexOf('@')>=0?l.split('@')[0]:'')).slice(0,22); if (!m) return (nm||'?')+'@nativ';
     const f=m[1].split('?')[0]; return (nm||'?')+'@'+(/^index\.html$|^$/.test(f)?'':f.slice(0,10)+':')+m[2]+':'+m[3]; });
@@ -6519,6 +6519,7 @@ function buildCorridor(def, grp, W){
           if (def.real && j>0 && (fold || (()=>{ const cn=courseNear(x,z,10); return cn.i>=0 && cn.d<off-0.3 && cn.d<ROADW[cn.i]/2+0.3; })())){ fold=true; x=fx; z=fz; }   // Innenseite enger Kurven: nicht über die eigene Fahrbahn klappen
           const Tm=terrainMeshH(x,z); let h=fold?fh:corrH(o,p.y,Tm,dd,jw,Si);
           if (SEE && seeBrD(cum[i])) h=Math.min(h, Tm-0.05);   /* 0.102.0: auf der Seebrücke folgt der Randstreifen dem Seegrund */
+          if (gravel && !window.OLD_MOUTH && sideMouth(x,z,10)) h-=0.05;   /* 0.139.1: Kies-Bankett an Einmündungen unter dem Band der Nebenstraße */
           if (JP){ const jr=jpLook(x,z,0); if (jr) h=Math.min(h, jr.y-0.12); }   /* 0.54.0: Bankett/Böschung unter die Kreuzungsfläche */
           if (def.real){ const op=otherPassNear(x,z,ii,10,-1); if (op.i>=0){ const Wo=ROADW[op.i]; h=Math.min(h, op.y-0.1+Math.max(0,op.d-(Wo/2-0.25))*0.9); } }   // nie über einer Fahrbahn (enge Kurven, doppelt befahrene Stücke)
           fx=x; fz=z; fh=h; v.push(x,h,z);
@@ -7897,11 +7898,17 @@ let _rbSign=null; function rbSignTex(){ if (_rbSign) return _rbSign; const c=doc
   _rbSign=new THREE.CanvasTexture(c); _rbSign.colorSpace=THREE.SRGBColorSpace; return _rbSign; }
 /* 0.10.18 (Hicore): innerorts kein Grasstreifen, sondern Pflaster (Zittau, Ortskerne) oder Splitt. Texturen: Poly Haven (CC0) cobblestone_floor_08 / gravel_floor_02.
    Flacher Streifen 2,5 cm über Fahrbahnhöhe neben der Fahrbahn, außen kleine Kante wie ein Bordstein. */
+/* 0.139.1 (Heiko 08.12.: „der Asphalt soll durchgängig auf die Hauptstraße sein und nicht durch den Seitenstreifen von Schotter oder Stein unterbrochen werden“):
+   Enden der Nebenstraßen-/Wegbänder (SIDE_IDX), die an einer Fahrbahn enden, in einem 20-m-Raster. sideMouth(x,z,R): liegt ein solches Ende näher als R?
+   Pflaster-/Splittstreifen (orBuilder) und Kies-Bankett (buildCorridor) werden dort 5,5 cm abgesenkt, das Band liegt dann sicher obenauf. Alt: window.OLD_MOUTH */
+let MOUTH=null;
+function sideMouth(x,z,R){ if (!MOUTH){ MOUTH=new Map(); try{ const SI=(WORLD&&WORLD.graph&&window.ZGSIDE)?gtSideIdx():null; if (SI) SI.forEach(L=>L.forEach(r=>{ const P=r.P; if (!P || P.length<2) return; [P[0],P[P.length-1]].forEach(e=>{ const n=gnNear(e[0],e[1],14); if (n.k<0 || n.d>n.w/2+0.6) return; const k=Math.floor(e[0]/20)+','+Math.floor(e[1]/20); let l=MOUTH.get(k); if (!l) MOUTH.set(k,l=[]); l.push(e[0],e[1],r.w/2); }); })); }catch(e){ console.warn('einmündungen',e); } MOUTH.wd=WORLD; }
+  const cx=Math.floor(x/20), cz=Math.floor(z/20), m=Math.ceil(R/20); for (let a=-m;a<=m;a++) for (let b=-m;b<=m;b++){ const l=MOUTH.get((cx+a)+','+(cz+b)); if (l) for (let i=0;i<l.length;i+=3) if (Math.hypot(l[i]-x,l[i+1]-z)<R+l[i+2]) return true; } return false; }
 function orKind(x,z){ if (!WORLD || !WORLD.graph || !gnInner(x,z)) return 0; let st=0; for (const [a,b] of [[14,0],[-14,0],[0,14],[0,-14],[10,10],[-10,-10],[10,-10],[-10,10]]) if (gnLC(x+a,z+b)===4) st++; if (st<3) return 0;   /* nur wo laut Satellitenkarte (WorldCover) wirklich bebaut ist */ if (x>2600 && x<6600 && z>-7200 && z<-3300) return 1;
   const f=Math.sin(Math.floor(x/90)*12.9898+Math.floor(z/90)*78.233)*43758.5453, v=f-Math.floor(f); return v<0.55?1:2; }
 function orBuilder(){ const B={1:{v:[],uv:[],idx:[]},2:{v:[],uv:[],idx:[]}}, seq={};
   /* id: Streifen-Kennung (je Straße und Seite), p: Punkt auf Fahrbahnmitte, nx/nz: Seitenvektor, hw: halbe Fahrbahnbreite, acc: Länge, sg: Seite */
-  B.pt=(id,p,nx,nz,hw,acc,sg,kind)=>{ const st=seq[id]; if (!kind){ seq[id]=null; return; } const T=B[kind], wd=kind===1?(p.x>2600&&p.x<6600&&p.z>-7200&&p.z<-3300?2.2:1.7):1.3, y=p.y+0.025;
+  B.pt=(id,p,nx,nz,hw,acc,sg,kind)=>{ const st=seq[id]; if (!kind){ seq[id]=null; return; } const T=B[kind], wd=kind===1?(p.x>2600&&p.x<6600&&p.z>-7200&&p.z<-3300?2.2:1.7):1.3, y=p.y+((!window.OLD_MOUTH && sideMouth(p.x+nx*(hw+wd/2)*sg, p.z+nz*(hw+wd/2)*sg, 10))?-0.03:0.025);   /* 0.139.1: an Einmündungen liegt der Pflaster-/Splittstreifen unter dem Band der Nebenstraße (Asphalt durchgehend bis zur Fahrbahn) */
     const o1=(hw+0.02)*sg, o2=(hw+wd)*sg, x1=p.x+nx*o1, z1=p.z+nz*o1, x2=p.x+nx*o2, z2=p.z+nz*o2, b=T.v.length/3, ts=kind===1?1.25:1.6;
     T.v.push(x1,y,z1, x2,y,z2); T.uv.push(0,acc/ts, wd/ts,acc/ts);
     if (st && st.k===kind){ const a=st.b; if (sg>0) T.idx.push(a,b,a+1, a+1,b,b+1); else T.idx.push(a,a+1,b, a+1,b+1,b); }
@@ -8849,7 +8856,7 @@ function dataLoadDolo(){ if (DATA.ld) return DATA.ld; DATA.ld=new Promise((res,r
     /* 0.25.8: Detailkarte (Normale + Himmelssicht/Wölbung in 10 m) für Licht und Schatten im Fels, siehe werkzeuge/dolo_detail.py */
     if (D.det10 && M.dem2 && !window.NO_DLDET){ const im=await new Promise(res=>{ const i=new Image(); i.onload=()=>res(i); i.onerror=()=>res(null); i.src=D.det10; }); if (im) D.DLDETI={im, x0:M.dem2[0], z0:M.dem2[1], c:M.dem2[2], n:im.width}; }
     D.DLMETA=M; D.NO_WAYNET=1; }); return DATA.ld; }
-function dataReset(){ GT.hm=undefined; GN.bed=undefined; GT.mh=undefined; GN.d=null; GN.dem=null; GN.rg=null; GN.res=null; GN.fo=null; GN.mainEnts=null; window.WAYS=undefined; window.STAIRS=undefined; SIDE_IDX=null; WAYS_H.clear(); STAIR_END=null; RAILSEG=null;
+function dataReset(){ MOUTH=null; GT.hm=undefined; GN.bed=undefined; GT.mh=undefined; GN.d=null; GN.dem=null; GN.rg=null; GN.res=null; GN.fo=null; GN.mainEnts=null; window.WAYS=undefined; window.STAIRS=undefined; SIDE_IDX=null; WAYS_H.clear(); STAIR_END=null; RAILSEG=null;
   ZSB.lines=null; ZSB.grid=null; GT.bi=undefined; GT.ot=undefined; GT.rk=undefined; GT.fn=undefined; KC.st.clear(); MM.key=null; MM.net=null; try{ BM.net=null; BM.cl=null; }catch(e){} }
 async function dataSwitch(def){ const want=def.data||'zittau'; if (!def.graph || want===DATA.cur) return;
   await Promise.all([window.LC_READY, window.PARK_READY, window.DOPM_READY].map(p=>p||Promise.resolve()));   /* Zittau-Raster erst fertig dekodieren, sonst überschreiben sie später die Dolomiten */
@@ -10101,15 +10108,19 @@ function gtSideMesh(i,j,fineOnly){ const L=gtSideIdx().get(i+','+j); if (!L || !
   const wm=WAYS_ON && window.GPU_MODE ? waysMat() : null;
   if (!wm && fineOnly) return null;
   if (!wm && !SIDE_MAT) SIDE_MAT=new THREE.MeshStandardMaterial({vertexColors:true, roughness:0.95, polygonOffset:true, polygonOffsetFactor:-2, polygonOffsetUnits:-2});
-  const DOL=WORLD&&WORLD.id==='dolo'&&!window.OLD_SIDECLIP; const pos=[], col=[], idx=[], uv=[], wl=[]; let rs=(i*7919+j*104729)%1000; const C=[[0.33,0.335,0.345],[0.43,0.40,0.37],[0.60,0.56,0.49]];
+  /* 0.139.1 (Heiko 08.12.: von weitem ragt bei schrägen Einmündungen eine Ecke der Nebenstraße über die Hauptstraße, nah verschwindet sie): das Bandende stand quer zur Nebenstraße,
+     bei schräger Einmündung lag eine Ecke bis gut 3 m auf der Fahrbahn (385 Stellen), aber unter der gewölbten Fahrbahn; fern gewann die Tiefenverschiebung des Bands, nah die Fahrbahn.
+     Jetzt wie in den Dolomiten (0.25.9/0.26.1): Ende entlang des Fahrbahnrands abschneiden, keine Ecke auf der Fahrbahn. Alt: window.OLD_SIDEEND2 */
+  const DOL=WORLD&&(WORLD.id==='dolo'||(WORLD.id==='zittau'&&!window.OLD_SIDEEND2))&&!window.OLD_SIDECLIP; const pos=[], col=[], idx=[], uv=[], wl=[]; let rs=(i*7919+j*104729)%1000; const C=[[0.33,0.335,0.345],[0.43,0.40,0.37],[0.60,0.56,0.49]];
   L.forEach(({P,w,sf,ly,rut,fine})=>{ if (!!fine!==!!fineOnly) return; if (!wm && fine) return; const cc=C[sf]||C[0], b0=pos.length/3; let along=0; rs=(rs*9301+49297)%233280; const ro=rs/233280;
     const SK=[]; let skMax=0;   /* 0.23.1: Böschung, wo der Weg über dem sichtbaren Gelände liegt (an Straßen angehoben, Treppenenden) */
     for (let k=0;k<P.length;k++){ const a=P[Math.max(0,k-1)], b=P[Math.min(P.length-1,k+1)]; let tx=b[0]-a[0], tz=b[1]-a[1]; const l=Math.hypot(tx,tz)||1; tx/=l; tz/=l; const nx=-tz*w/2, nz=tx*w/2;
       if (k) along+=Math.hypot(P[k][0]-P[k-1][0],P[k][1]-P[k-1][1]);
       const EN=DOL && !window.OLD_SIDEEND && (k===0||k===P.length-1) ? gnNear(P[k][0],P[k][1],14) : null, enOk=EN && EN.k>=0 && EN.px!==undefined && EN.d<EN.w/2+0.8 && EN.d>0.02;
-      [[P[k][0]+nx,P[k][1]+nz,0],[P[k][0]-nx,P[k][1]-nz,1]].forEach(([x,z,s])=>{ if (enOk){ const rx=(P[k][0]-EN.px)/EN.d, rz=(P[k][1]-EN.pz)/EN.d, lim=EN.w/2-0.1, dn=tx*rx+tz*rz, base=(x-EN.px)*rx+(z-EN.pz)*rz; if (Math.abs(dn)>0.25){ const t=clamp((lim-base)/dn,-w*1.6,w*1.6); x+=tx*t; z+=tz*t; } }   /* 0.26.1: Ende der Einfahrt genau entlang des Fahrbahnrands abschneiden (keine Pfeilspitzen, nichts auf der Fahrbahn). Alt: OLD_SIDEEND */
+      [[P[k][0]+nx,P[k][1]+nz,0],[P[k][0]-nx,P[k][1]-nz,1]].forEach(([x,z,s])=>{ if (enOk){ const rx=(P[k][0]-EN.px)/EN.d, rz=(P[k][1]-EN.pz)/EN.d, lim=EN.w/2-0.1, dn=tx*rx+tz*rz, base=(x-EN.px)*rx+(z-EN.pz)*rz; if (Math.abs(dn)>0.25){ const t=clamp((lim-base)/dn,-w*1.6,w*1.6); if (!(JP && WORLD.id==='zittau' && !window.OLD_SIDEEND2 && t*dn>0 && jpLook(x+tx*t,z+tz*t,0))){ x+=tx*t; z+=tz*t; } } }
+        if (JP && WORLD.id==='zittau' && !window.OLD_SIDEEND2 && (k===0||k===P.length-1)){ const sg2=k===0?1:-1; for (let q=0;q<40 && jpLook(x,z,0);q++){ x+=tx*sg2*0.25; z+=tz*sg2*0.25; } }   /* 0.139.1: Bandende nicht in der Kreuzungsfläche einer Hauptstraße (dort lag es 3–4 cm unter der Fläche: nah Fläche, fern Band) */   /* 0.26.1: Ende der Einfahrt genau entlang des Fahrbahnrands abschneiden (keine Pfeilspitzen, nichts auf der Fahrbahn). Alt: OLD_SIDEEND */
         if (DOL){ const nr=gnNear(x,z,14), lim=nr.w/2-0.25; if (nr.k>=0 && nr.px!==undefined && nr.d<lim && nr.d>0.05){ const f=lim/nr.d; x=nr.px+(x-nr.px)*f; z=nr.pz+(z-nr.pz)*f; } }   /* 0.25.9: Ecken von Einfahrten ragen nicht mehr als Keil in die Fahrbahn, sie enden am Fahrbahnrand */ const y=wayLiftY(x,z,terrMeshY(x,z)+(fine?0.07:0.09)); pos.push(x,y,z); if (wm){ uv.push(s,along); wl.push(ly,rut,w,ro); } else { const f=0.94+Math.random()*0.08; col.push(cc[0]*f,cc[1]*f,cc[2]*f); }
-        if (wm && !window.OLD_WAYSKIRT){ const sg=s?-1:1; let fl=Math.max(0,y-terrMeshY(x,z)-0.06); if (fl>0 && WORLD.id==='dolo' && !window.OLD_SKIRTRD){ const nr=gnNear(x,z,14); if (nr.k>=0 && nr.d-nr.w/2<4.2) fl=0; }   /* 0.25.9: keine Böschung über dem Pflaster-/Grasstreifen der Hauptstraße (lag als Keil auf dem Randstreifen) */ SK.push([x,z,y,nx/(w/2)*sg,nz/(w/2)*sg,fl,along]); if (fl>skMax) skMax=fl; } });
+        if (wm && !window.OLD_WAYSKIRT){ const sg=s?-1:1; let fl=Math.max(0,y-terrMeshY(x,z)-0.06); if (fl>0 && (WORLD.id==='dolo'||(WORLD.id==='zittau'&&!window.OLD_SIDEEND2)) && !window.OLD_SKIRTRD){ const nr=gnNear(x,z,14); if (nr.k>=0 && nr.d-nr.w/2<4.2) fl=0; }   /* 0.25.9: keine Böschung über dem Pflaster-/Grasstreifen der Hauptstraße (lag als Keil auf dem Randstreifen) */ SK.push([x,z,y,nx/(w/2)*sg,nz/(w/2)*sg,fl,along]); if (fl>skMax) skMax=fl; } });
       if (k){ const v=b0+k*2; idx.push(v-2,v,v-1, v-1,v,v+1); } }
     if (skMax>0.1){ const fo=gnForest(P[0][0],P[0][1])?7:6;
       for (let side=0;side<2;side++){ const s0=pos.length/3; let n=0;
@@ -20509,7 +20520,7 @@ function worldStats(def){
 }
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.139.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.139.1 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();
