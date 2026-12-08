@@ -1,4 +1,4 @@
-// 0.106.0 Bäume im Wind (Sonneninsel): zwei Bilder im Abstand (Bewegung sichtbar?), Bildzeit im Software-Renderer alt gegen neu.
+// 0.110.0 Bäume im Wind (Sonneninsel): zwei Bilder im Abstand (Bewegung sichtbar?), Bildzeit im Software-Renderer alt gegen neu.
 // Aufruf: OUT=/ordner TAG=neu [PRE='window.OLD_EZWIND=1'] [K=2] node tezwind.js
 const {chromium}=require('playwright'); const serve=require('./serve');
 (async()=>{ const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']});
