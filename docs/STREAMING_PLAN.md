@@ -74,3 +74,14 @@ Ohne Umbau wächst alles Globale mit der Fläche: `zittau.js` ≈18 MB, Welt bau
 2. Global → Kachel: Ring-Gebäude/Wahrzeichen, Treppen, Kreuzungen, Straßen-Netze, Parkautos, Raster. Nutzen: ≈−3 s, ≈−200 MB. Risiko mittel (Aufpoppen, Nähte an Kachelgrenzen), deshalb mit Schalter alt/neu.
 3. `zittau.js` wie Dolomiten erst bei Wahl Zittau laden, Zittau-Daten beim Weltwechsel freigeben.
 4. Erweiterung: Datenpipeline (OSM-Netz, Höhen, LoD2, Landbedeckung, Bäume) für das neue Gebiet, Netz verbinden, dann Gebiet für Gebiet.
+
+## Langfristig: Oberlausitz + Liberec/Ještěd, später Deutschland (08.12.2026)
+
+Ausführlich im Claude Doc, Reiter „Oberlausitz und Deutschland“. Kurzfassung:
+- Heikos Ausschnitt lat 50,70–51,45 / lon 14,20–15,10 = 5.250 km² (20× heute). OSM (gleiche Abfrage, maps.mail.ru): Gebäude 393.000 (heute 33.200), Haupt-/Kreisstraßen inkl. Autobahn 4.000 km (227), Neben-/Wirtschaftswege 24.100 km (1.590), Rad/Fuß 6.100 km (620).
+- Nur mit Streaming machbar. Ziel: Speicher wie Zittau nach Umbau (0,65–0,8 GB) + wenige MB Grobnetz; Server ca. 150–300 MB, Deutschland 10–20 GB (≈25 KB/km²).
+- Bausteine: alles in Kacheln mit Detailstufen; Grobnetz (nur Kreuzungen, Länge, Hm) für Planung, Feinnetz nur nahe/entlang der Runde; Werkzeug „Region → Kacheln“; UTM Zone 33 + verschiebbarer Ursprung (heute flache Umrechnung um 14,74/50,85, am Ausschnittsrand >1 % Fehler O-W); Auslieferung über Cloudflare R2; Handarbeit nur für Wahrzeichen.
+- Netzstufen in neuen Gebieten (Heiko 08.12.): befahrbar nur primary/secondary/tertiary, Ortsverbindungen (unclassified zwischen Orten), Ortsdurchfahrten; Ortsstraßen, Sackgassen, Autobahn nur gezeichnet (Autobahn mit Brücken/Unterführungen). Zittau bleibt voll befahrbar. Gravel/MTB später.
+- Häuser-Baukasten: Form aus LoD2 (alle 16 Länder frei, BKG Stand 06/2026 58,6 Mio. Gebäude) bzw. OSM+RÚIAN in CZ; Stil aus Hauslandschaft + Zensus-Baujahr + OSM-Gebäudeart, 12–15 Stile; Landschaft aus WorldCover + Kronenhöhen Meta/WRI.
+- Ještěd 1.012 m: ab Křižany 10,6 km/578 Hm/5,4 % (climbfinder); ab Kryštofovo Údolí ca. 640 Hm (Strava-Segment ungeprüft). Braucht DMR 5G (ČÚZK, 2 m) statt Copernicus 30 m und Turm-Modell.
+- Reihenfolge: Übertragung → Zittau-Umbau (4–6 Versionen) → Vorbereitung UTM/R2/Netzstufen/Stile (3–4) → Löbau/Görlitz → Liberec/Ještěd → Norden (je 3–4). Gesamt 16–22 Versionen.
