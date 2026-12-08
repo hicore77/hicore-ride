@@ -9,7 +9,7 @@ const {chromium}=require('playwright'); const serve=require('./serve');
  await p.goto('http://127.0.0.1:8765/index.html?gl=1'+(process.env.QS||'')); await p.waitForFunction(()=>window.glbRiderReady,null,{timeout:800000}); await p.evaluate(async()=>{ await (window.PROPS_READY||0); await (window.KZ_READY||0); }); await p.waitForTimeout(3000);
  const cdp=await ctx.newCDPSession(p); await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval',{interval:500}); await cdp.send('Profiler.start');
  const t0=Date.now(); await p.evaluate(w=>{ selWorld=w; $('bots').value='0'; BIKE='road'; $('bSim').click(); },process.env.W||'dolo'); await p.waitForFunction(()=>S.running,null,{timeout:1500000,polling:100});
- const {profile}=await cdp.send('Profiler.stop'); const wall=Date.now()-t0;
+ const {profile}=await cdp.send('Profiler.stop'); const wall=Date.now()-t0; if (process.env.PROF_OUT) require('fs').writeFileSync(process.env.PROF_OUT, JSON.stringify(profile));
  const lt=await p.evaluate(()=>({L:window.LOADT?Object.fromEntries(Object.entries(LOADT).filter(e=>typeof e[1]==='number').map(e=>[e[0],Math.round(e[1])])):null, vor:window.PREROLL||null}));
  const N=new Map(); profile.nodes.forEach(n=>N.set(n.id,n)); const par=new Map(); profile.nodes.forEach(n=>(n.children||[]).forEach(c=>par.set(c,n.id)));
  const self=new Map(), tot=new Map(); const dts=profile.timeDeltas, sm=profile.samples; const key=n=>{ const c=n.callFrame; return (c.functionName||'(anonym)')+':'+(c.lineNumber+1); };

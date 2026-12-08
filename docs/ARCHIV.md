@@ -1,5 +1,9 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.134.0 (aus UEBERGABE.md verschoben am 08.12.2026)
+
+| **0.134.0** | **Zittau: Feldtraktor mit Egge + Wellenwasser auf allen Seen/Teichen** (Heiko 08.12. 15:39 „alle stehenden Gewässer wie am Olbersdorfer See“). Traktor: `zgFtrTry` sucht 250–600 m voraus einen echten Acker (gnLC 3) neben der Strecke, frei von Straße/Weg/Wasser/Haus/Luftbild- und Einzelbäumen (`zgFtrTree` über gtOsmTrees), max. 1, Abbau ab 800 m; ftrBuild/ftrStep1/ftrAudio der Insel. Äcker gibt es an der Startrunde kaum (2 %), Test AT='[3409,-6646]'. Wasser: alle 586 ZW-Seen in zgLakeFine, Teiche <150 Zellen wk 0,3, Blöcke 1280 m. Alt `OLD_ZGI_TRAKTOR`, `OLD_ZGI_TEICH`. Cloud: Zeichenaufrufe 202→214, Wasser 186→262 Tsd. Dreiecke, Bildzeit gleich. |
+
 ## Versionsnotiz 0.130.0–0.133.0 (aus UEBERGABE.md verschoben am 08.12.2026)
 
 | **0.130.0–0.133.0** | **Zittau übernimmt die Sonneninsel-Neuerungen** (Heiko 08.12. 13:28; Villen bewusst nicht). Helfer `zgIns(def,k)`, alt `OLD_ZGINSEL` (alles) oder `OLD_ZGI_<k>`: WIND, RINDE, AUTO (0.130), FELS + ZAUN (0.131, Felsen in gtRockMesh, Holzzäune zgHzTile), GRAS (0.132, Streckenfenster zgStrip* statt GPU-Höhenkarte), SEE (0.133, zgLakeFine Gerstner). 0.133.0 hatte die Versionszeile vergessen (0.134.0 korrigiert). |

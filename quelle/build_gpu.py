@@ -102,6 +102,11 @@ sj+=('window.ZGOBJ='+open(D+'zg2/osm_obj.json').read()+';') if os.path.exists(D+
 sj+=('window.ZGSPORT='+open(D+'zg2/sport.json').read()+';') if os.path.exists(D+'zg2/sport.json') else ''   # 0.82.0 Laufbahnen (werkzeuge/osm_sport.py)
 sj+=('window.ZGSCH='+open(D+'zg2/schilder.json').read()+';') if os.path.exists(D+'zg2/schilder.json') else ''   # 0.78.0 Schilder, Ortstafeln, Wegweiser-Ziele, Orte (werkzeuge/osm_schilder.py)   # 0.27.0 OSM-Objekte (werkzeuge/osm_objekte.py)
 zs=wfile('zittau.js', sj)
+# 0.137.0 Ladeumbau Zittau Schritt 2: vorberechnetes Wegenetz (quelle/zg2/netpre.bin, gzip, erzeugt von tests/tnetpre_bau.js nach einem Bau). Fehlt oder veraltet: Spiel rechnet live.
+NPJS=''
+if os.path.exists(D+'zg2/netpre.bin'):
+    _nb=open(D+'zg2/netpre.bin','rb').read(); open(D+'gpu/data/netpre.bin','wb').write(_nb); NPJS='<script>window.NETPRE_FILE="data/netpre.bin?h='+hashlib.md5(_nb).hexdigest()[:8]+'";</script>'
+elif os.path.exists(D+'gpu/data/netpre.bin'): os.remove(D+'gpu/data/netpre.bin')
 # 0.25.0: Dolomiten-Welt als eigene Datei, wird erst bei Wahl der Welt geladen (werkzeuge/dolo_bau.py erzeugt quelle/dolo/)
 dlj=''
 if os.path.exists(D+'dolo/net.json'):
@@ -116,7 +121,7 @@ if os.path.exists(D+'dolo/net.json'):
     dd='window.DLDATA={ZGNET:'+open(D+'dolo/net.json').read()+',ZGRES:'+open(D+'dolo/res.json').read()+',ZGSIDE:"'+base64.b64encode(open(D+'dolo/side.bin','rb').read()).decode()+'",ZGBLD:"'+open(D+'dolo/bld.b64').read().strip()+'",'+('ZGOBJ:'+dlobj()+',' if os.path.exists(D+'dolo/osm_obj.json') else '')+'ZGLC:"'+base64.b64encode(open(D+'dolo/lc.png','rb').read()).decode()+'",ZGLCO:['+str(dm['lc'][0])+','+str(dm['lc'][1])+'],meta:'+json.dumps(dm,ensure_ascii=False)+',satN:'+json.dumps(imgf(D+'dolo/sat_near.jpg','dolo_sat_near.jpg'))+',satF:'+json.dumps(imgf(D+'dolo/sat_far.jpg','dolo_sat_far.jpg'))+(',dem10:'+json.dumps(imgf(D+'dolo/dem10.png','dolo_dem10.png')) if os.path.exists(D+'dolo/dem10.png') else '')+(',det10:'+json.dumps(imgf(D+'dolo/det10.jpg','dolo_det10.jpg')) if os.path.exists(D+'dolo/det10.jpg') else '')+'};'
     dlj='<script>window.DL_FILE="data/'+wfile('dolomiten.js', dd)+'";</script>'
 t=t.replace('<script>/*SPK*/</script>',dlj+'<script>/*SPK*/</script>',1)
-t=t.replace('<script>/*SPK*/</script>','<script src="data/'+zs+'"></script>',1)
+t=t.replace('<script>/*SPK*/</script>',NPJS+'<script src="data/'+zs+'"></script>',1)
 supa=open(D+'sbtest/package/dist/umd/supabase.js').read().replace('</script','<\\/script')
 full=t.replace('<script>/*SUPA*/</script>','<script>'+supa+'</script>',1).replace('<script>/*THREE*/</script>','<script>'+three+'</script>',1).replace('<script>/*GLTF*/</script>','<script>'+gltf+'</script>',1).replace('<script>/*PROPS*/</script>','<script>'+pj+'</script>',1).replace('<script>/*RIDER*/</script>','<script src="data/'+wfile('media.js',rj)+'"></script>',1)
 open(D+'gpu/index.html','w').write(full)
