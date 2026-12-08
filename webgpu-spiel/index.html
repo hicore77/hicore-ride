@@ -14394,7 +14394,7 @@ function vlaBuild(g, def){ if (!VLA.on) return; const t0=performance.now(); let 
    Höchstens 3 Menschen und 4 Hunde gleichzeitig (nächste zum Fahrer), außerhalb 160 m ausgeblendet. Ab Grafikstufe Mittel (gfxQ>=0.5), nicht MINI.
    Schalter Admin „Leben an den Villen“ (hicoreRide.vlb neu/alt, gilt sofort), alt window.OLD_VLB. Test tests/tvlb_snip.js in sitzung.js. */
 const VLB={on:false, lots:[], dogs:[], ppl:[], pool:{}, busy:{}, st:null, t:0};
-function vlbOn(){ if (window.OLD_VLB || !VLA.on || MINI || gfxQ()<0.5) return false; return true; } /* 0.122.0: fest an, Schalter weg (Heiko 08.12.) */
+function vlbOn(){ if (window.OLD_VLB || MINI || gfxQ()<0.5) return false; return VLA.on || !!VLB.zg; } /* 0.122.0: fest an, Schalter weg (Heiko 08.12.) */
 /* Hund aus Grundformen, Blick +z, Pfoten auf y=0, Maße eines mittelgroßen Hundes (Schulterhöhe ca. 0,6 m). Farben: f=Fell, d=Sattel/dunkel, b=Bauch/hell */
 const VLB_RASSE=[ {n:'hund_sch', f:0xa8743e, d:0x1e1a17, b:0xc89a62, ohr:'steh', s:1.0},   /* Schäferhund schwarz-braun */
   {n:'hund_gold', f:0xd2a35c, d:0xbf8d47, b:0xe3c08a, ohr:'haeng', s:0.95},   /* Golden Retriever */
@@ -14433,7 +14433,7 @@ function vlbDogObj(r){ if (r.glb){ const o=animObject(r.n); if (o){ o.traverse(m
   const o=animObject(r.n); if (!o) return null; const an=o.userData.an, body=an.b[1], bp=an.R.bp[1].p, t=new THREE.Mesh(hundTail(r),VLB_MAT); t.castShadow=true;
   t.position.set(0-bp[0], 0.555*r.s-bp[1], -0.4*r.s-bp[2]); body.add(t); an.tail=t; o.traverse(m=>{ if (m.isMesh){ m.castShadow=true; m.receiveShadow=true; } }); o.name='vlb_hund'; return o; }
 /* Grundstücke festlegen: wer hat Hund, wer ist (manchmal) draußen; Zufall je Grundstück, unabhängig vom Weltzufall */
-function vlbPlan(){ vlbClear(); VLB.on=vlbOn(); VLB.lots=[]; if (!VLB.on) return; let nd=0, np=0;
+function vlbPlan(){ vlbClear(); VLB.on=vlbOn(); VLB.lots=[]; if (!VLB.on) return; if (VLB.zg){ VLB.zg.seen=new Map(); VLB.zg.t=0; VLB.st={zg:VLB.zg.st}; if (VLB.jc==null) VLB.jc=2+Math.floor(Math.random()*6); return; } let nd=0, np=0;
   /* Hundehäuser fest (Heiko 08.12.: „nur in jedem zweiten oder dritten Haus … immer beim selben Haus“): fester Zufall, Abstand 2–3 Grundstücke, Rassen der Reihe nach */
   const RH=flsRnd(0x4d06), hasDog=new Set(); let nxt=Math.floor(RH()*2); while (nxt<VLA.lots.length){ hasDog.add(nxt); nxt+=2+(RH()<0.55?1:0); }
   const glb=!window.OLD_VLBGLB && VLB_GLB.every(b=>PROP_LIB[b.n] && ANIM_CFG[b.n]); let kd=0;
@@ -14450,7 +14450,8 @@ function vlbPlan(){ vlbClear(); VLB.on=vlbOn(); VLB.lots=[]; if (!VLB.on) return
       o.pp={fig, mode, A, B, stand, yaw:0, s:R(), dir:1, wait:0, out:false, seen:-1, W:null}; np++; }
     VLB.lots.push(o); });
   VLB.st={hunde:nd, menschen:np, n:VLB.lots.length, glb:glb?1:0, rassen:VLB.lots.filter(o=>o.dog).map(o=>o.i+':'+o.dog.r.n).join(' ')}; if (VLB.jc==null) VLB.jc=2+Math.floor(Math.random()*6); }
-function vlbClear(){ VLB.lots.forEach(o=>{ if (o.dog && o.dog.o){ if (o.dog.o.parent) o.dog.o.parent.remove(o.dog.o); const t=o.dog.o.userData.an&&o.dog.o.userData.an.tail; if (t) t.geometry.dispose(); } if (o.pp && o.pp.W) vlbFree(o.pp); }); VLB.lots=[]; VLB.on=false; }
+function vlbClear(){ VLB.lots.forEach(o=>vlbClear1(o)); VLB.lots=[]; VLB.on=false; }
+function vlbClear1(o){ { if (o.dog && o.dog.o){ if (o.dog.o.parent) o.dog.o.parent.remove(o.dog.o); const t=o.dog.o.userData.an&&o.dog.o.userData.an.tail; if (t) t.geometry.dispose(); } if (o.pp && o.pp.W) vlbFree(o.pp); } }
 function vlbFree(p){ const W=p.W; p.W=null; if (!W) return; if (W.G.parent) W.G.parent.remove(W.G); (VLB.pool[p.fig]=VLB.pool[p.fig]||[]).push(W); }
 function vlbFig(p){ const q=VLB.pool[p.fig]; if (q && q.length){ p.W=q.pop(); return; } if (VLB.busy[p.fig]) return; VLB.busy[p.fig]=1;
   try{ WALK.make(W=>{ VLB.busy[p.fig]=0; W.G.traverse(m=>{ if (m.isMesh){ m.castShadow=true; } }); W.G.name='vlb_mensch'; (VLB.pool[p.fig]=VLB.pool[p.fig]||[]).push(W); }, {fig:p.fig, v:1.15, idle:true}); }catch(e){ VLB.busy[p.fig]=0; } }
@@ -14473,7 +14474,7 @@ function vlbBark(o, near, pan){ const D=o.dog, rt=(D.r.rt||1)*(0.96+Math.random(
 function vlbPulse(D){ if (!D.bq) return 0; const now=D.bc==='a'?vlbClk():VLB.t; if (now==null){ D.bq=null; return 0; } let p=0;
   for (const t of D.bq){ const x=now-t; if (x>-0.03 && x<0.26) p=Math.max(p, x<0.03?(x+0.03)/0.06:Math.pow(1-(x-0.03)/0.23,1.5)); }
   if (now>D.bq[D.bq.length-1]+0.3) D.bq=null; return p; }
-function vlbStep(dt){ if (!VLA.on || !S.running || typeof me==='undefined') return; const on=vlbOn(); if (on!==VLB.on){ if (on) vlbPlan(); else vlbClear(); if (typeof AMB!=='undefined') AMB.pw=null; } if (!VLB.on) return; VLB.t+=dt; const P=me.g.position, T=VLB.t, R=Math.random, g=worldGroup;
+function vlbStep(dt){ if (!(VLA.on || VLB.zg) || !S.running || typeof me==='undefined') return; const on=vlbOn(); if (on!==VLB.on){ if (on) vlbPlan(); else vlbClear(); if (typeof AMB!=='undefined') AMB.pw=null; } if (!VLB.on) return; VLB.t+=dt; const P=me.g.position, T=VLB.t, R=Math.random, g=worldGroup; if (VLB.zg) zgVlbScan(dt, P);
   /* Fahrerbewegung (für den Spitz, der nebenher rennt) */
   if (VLB.px!=null && dt>0){ const vx=(P.x-VLB.px)/dt, vz=(P.z-VLB.pz)/dt, a=Math.min(1,dt*4); if (Math.hypot(vx,vz)<40){ VLB.vx+=(vx-VLB.vx)*a; VLB.vz+=(vz-VLB.vz)*a; } } else { VLB.vx=0; VLB.vz=0; } VLB.px=P.x; VLB.pz=P.z;
   /* Abstand je Grundstück; nächste Hunde/Menschen bekommen ein Modell */
@@ -14534,6 +14535,39 @@ function vlbDog(o, D, d, dt, P){ const l=o.l, an=D.o.userData.an; let J=D.st[0]=
   D.o.position.set(D.x,D.y+hop,D.z);
   animUpdate(an, dt, v, {look:0, peck:-0.32*pulse-(D.st==='fence'&&still?0.12:0)});
   if (an.tail){ D.wag=(D.wag||0)+dt*(D.st==='fence'||v>1?13:5); an.tail.rotation.z=Math.sin(D.wag)*(D.st==='fence'?0.55:0.3); an.tail.rotation.x=D.st==='fence'?0.75:0; } }
+/* 0.135.0 (Heiko 08.12.2026: Sonneninsel-Neuerungen ins Zittauer Gebirge; Koordinator: Menschen und Hunde nur an passenden Wohnhäusern, nicht an jedem Haus, Hunde fest je Haus).
+   Zittau hat keine Villengrundstücke, darum baut zgVlbLot aus echten Häusern (Grundriss aus OSM/LoD2) ein Grundstück im Format der Villen (Ursprung am Straßenrand, u längs, v zum Haus),
+   und die Villen-Logik (vlbStep/vlbMan/vlbDog/vlbBark) läuft unverändert. Passend: Wohnhaus-Typ (Umgebinde, Fachwerk, Villa, Altbau, Siedlungshaus, Neubau), außerhalb der befestigten Innenstadt,
+   Vorgarten 4,5–22 m tief und frei (keine Straße, kein Weg, kein Wasser, kein anderes Gebäude), nicht steil. Je Haus fester Zufall aus der Lage: ca. 40 % Hund (Rassen der Reihe nach über die Lage),
+   ca. 45 % jemand, der manchmal draußen ist. Grundstücke nur im Umkreis von 230 m um den Fahrer, ab 330 m wieder frei. Alt: window.OLD_ZGI_LEBEN. Test tests/tzgvlb_snip.js. */
+const ZGVLB_HC=new Set([1,2,4,7,8,11]);
+function zgVlbLot(b){ if (!ZGVLB_HC.has(b.hc) || !b.P || b.P.length<3) return null; const cx=b.cx, cz=b.cz;
+  if (zgPaved(cx,cz)) return null; const g=gnNear(cx,cz,40); if (g.k<0 || g.px==null) return null;
+  let nx=cx-g.px, nz=cz-g.pz; const dl=Math.hypot(nx,nz); if (dl<3) return null; nx/=dl; nz/=dl; const fo=g.w/2+1.4;
+  const l={ox:g.px+nx*fo, oz:g.pz+nz*fo, ux:nz, uz:-nx, nx, nz, ang:Math.atan2(-nx,nz), fo};
+  let sb=1e9, u0=1e9, u1=-1e9, v1=-1e9; for (const p of b.P){ const [u,v]=vlaUV(l,p[0],p[1]); sb=Math.min(sb,v); v1=Math.max(v1,v); u0=Math.min(u0,u); u1=Math.max(u1,u); }
+  if (sb<4.5 || sb>22 || u1-u0>30) return null; const W=Math.max(10, Math.min(22, u1-u0+4)), hsh=Math.round(cx*7.3)*73856093^Math.round(cz*7.3)*19349663;
+  const R=flsRnd(hsh), side=R()<0.5?-1:1; Object.assign(l,{W, D:v1, sb, rv:sb, du:side*(W/2-1.6), door:Math.max(-W/2+2.2,Math.min(W/2-2.2,(u0+u1)/2)), st:0, seed:hsh&0x7fffffff});
+  /* Vorgarten frei? */ let h0=1e9, h1=-1e9;
+  for (let u=-W/2+1; u<=W/2-0.99; u+=(W-2)/4) for (let v=0.6; v<=sb-0.6; v+=Math.max(1,(sb-1.2)/4)){ const [x,z]=vlaLW(l,u,v), q=gnNear(x,z,30);
+    if (q.k>=0 && q.d<q.w/2+0.9) return null; if (waysNear(x,z,0.8) || inPond(x,z,1.5) || zgPaved(x,z)) return null;
+    const BI=gtBldIndex(); if (BI){ const L=BI.get(Math.floor(x/GT.S)+','+Math.floor(z/GT.S)); if (L) for (const o of L){ if (o!==b && o.P && bldNearP(o,x,z,0.6)) return null; } }
+    const h=terrainH(x,z); h0=Math.min(h0,h); h1=Math.max(h1,h); }
+  if (h1-h0>2.6) return null; const [mx,mz]=vlaLW(l,0,sb/2); l.cx=mx; l.cz=mz; l.r2=(W+sb)*(W+sb); return l; }
+function zgVlbScan(dt, P){ const Z=VLB.zg; Z.t-=dt; if (Z.t>0) return; Z.t=0.7; const BI=gtBldIndex(); if (!BI) return; if (Z.seen.size>30000){ Z.seen=new Map(VLB.lots.map(o=>[o.b,true])); } const S0=GT.S, R0=230, st=Z.st;
+  /* weit weg: Grundstück freigeben */
+  for (let i=VLB.lots.length-1;i>=0;i--){ const o=VLB.lots[i]; if (Math.hypot(o.l.cx-P.x,o.l.cz-P.z)>330){ vlbClear1(o); VLB.lots.splice(i,1); Z.seen.delete(o.b); } }
+  const glb=!window.OLD_VLBGLB && VLB_GLB.every(b=>PROP_LIB[b.n] && ANIM_CFG[b.n]); let n=0;
+  const i0=Math.floor((P.x-R0)/S0), i1=Math.floor((P.x+R0)/S0), j0=Math.floor((P.z-R0)/S0), j1=Math.floor((P.z+R0)/S0);
+  for (let i=i0;i<=i1;i++) for (let j=j0;j<=j1;j++){ const L=BI.get(i+','+j); if (!L) continue;
+    for (const b of L){ if (Z.seen.has(b) || Math.hypot(b.cx-P.x,b.cz-P.z)>R0) continue; if (n++>60) return; let l=null; try{ l=zgVlbLot(b); }catch(e){} Z.seen.set(b,!!l); st.geprueft++; if (!l) continue; st.passend++;
+      const R=flsRnd(l.seed+733), o={l, i:VLB.lots.length+Z.k++, dog:null, pp:null, b}; const rd=R();
+      if (rd<0.4){ const ri=Math.floor(R()*997), r=glb?Object.assign({glb:1}, VLB_GLB[ri%VLB_GLB.length]):VLB_RASSE[ri%VLB_RASSE.length]; o.dog={r, open:true, x:0, z:0, u:l.du*0.4+(R()-0.5)*3, v:1.5+R()*Math.max(0.5,l.sb-3), yaw:R()*6.28, st:'idle', T:2+R()*6, bark:0, bT:0, bq:null, alert:0, away:true, o:null}; st.hunde++; }
+      if (R()<0.45){ const fig=['spaziergaengerin','wanderer_m','wanderer_w'][Math.floor(R()*3)], mode=R()<0.45?'steh':'geh', ry=R(), rz=R(); const path=R()<0.6, lim=l.W/2-1.6;
+        const A=path?[l.door,0.9]:[-lim+ry*1.5,Math.min(3,l.sb-1.2)], B=path?[l.door,l.sb-0.7]:[lim-rz*1.5,Math.min(3,l.sb-1.2)], stand=path?[l.door,1.0+ry*Math.min(1.4,l.sb-1.6)]:[(A[0]+B[0])/2+(rz-0.5)*3,A[1]];
+        o.pp={fig, mode, A, B, stand, yaw:0, s:R(), dir:1, wait:0, out:false, seen:-1, W:null}; st.menschen++; }
+      if (o.dog || o.pp) VLB.lots.push(o); } }
+  st.aktiv=VLB.lots.length; }
 function flsOn(def){ if (window.OLD_RK || !def || def.id!=='insel') return false; return true; } /* 0.122.0: fest an, Schalter weg (Heiko 08.12.) */
 function flsRnd(a){ return ()=>{ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
 function flsNz(seed){ const h=(x,y,z)=>{ let n=Math.imul(x,374761393)+Math.imul(y,668265263)+Math.imul(z,1274126177)+Math.imul(seed,2246822519); n=Math.imul(n^(n>>>13),1274126177); return ((n^(n>>>16))>>>0)/4294967296; }, f=t=>t*t*(3-2*t), l=(a,b,t)=>a+(b-a)*t;
@@ -14693,7 +14727,7 @@ function zgHzUpdate(force){ const Z=HZ.zg; if (!Z || !Z.T.length) return; if (!f
   const c=window._camFix?{x:window._camFix[0],z:window._camFix[2]}:camera.position, n2=HZ.near*HZ.near;
   for (const T of Z.T) for (const g of T.parts){ let a=0, b=0; for (const q of g.L){ const dx=q.x-c.x, dz=q.z-c.z; if (dx*dx+dz*dz<n2){ g.imN.setMatrixAt(a,q.M); g.imN.setColorAt(a++,q.C); } else { g.imF.setMatrixAt(b,q.M); g.imF.setColorAt(b++,q.C); } }
     if (a!==g.imN.count || a){ g.imN.count=a; g.imN.instanceMatrix.needsUpdate=true; if (g.imN.instanceColor) g.imN.instanceColor.needsUpdate=true; } if (b!==g.imF.count || b){ g.imF.count=b; g.imF.instanceMatrix.needsUpdate=true; if (g.imF.instanceColor) g.imF.instanceColor.needsUpdate=true; } } }
-function addProps(def){ window.HOUSE_PTS=[]; FLS.on=false; FLS.v=[]; HZ.on=false; HZ.v=[]; FTR.on=false; FTR.list=[]; FTR.zg=null; try{ ftrAuOff(); }catch(e){} try{ vlbClear(); }catch(e){}
+function addProps(def){ window.HOUSE_PTS=[]; FLS.on=false; FLS.v=[]; HZ.on=false; HZ.v=[]; FTR.on=false; FTR.list=[]; FTR.zg=null; try{ ftrAuOff(); }catch(e){} try{ vlbClear(); }catch(e){} VLB.zg=zgIns(def,'LEBEN')?{t:0, k:0, seen:new Map(), st:{geprueft:0, passend:0, hunde:0, menschen:0, aktiv:0}}:null; if (VLB.zg) try{ vlbPlan(); }catch(e){ console.warn('zg-leben',e); VLB.zg=null; }
   critters=[];
   let plan=PROP_PLAN[def.id]; if (!plan || !Object.keys(PROP_LIB).length) return;
   if (def.id==='zittau' && window.ZGOBJ && !window.NO_ZGOBJ && !window.OLD_ZGPROPS) plan={...plan, extra:[], fence:0};   /* 0.27.0: keine zufälligen Bänke, Schilder, Steine, Heuballen, Blumenbüsche und Zäune mehr, echte Objekte aus OSM (zoInit) */
@@ -20325,7 +20359,7 @@ function worldStats(def){
 }
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.134.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.135.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();
@@ -21482,7 +21516,7 @@ function propNamesFor(id){ const def=WORLDS.find(w=>w.id===id)||{}; const all=[.
   if (window.OLD_PROPALL) return all;
   /* 0.112.0: neue Fahrzeugmodelle (veh_n_*) nur dort laden, wo sie fahren; dort dafür die alten nicht (Speicher, Download) */
   const cn=(()=>{ try{ return TRAFFIC.carsNew(id); }catch(e){ return false; } })(), vN=/^veh_n_/, vO=/^(veh_|polizeiauto$)/;
-  return all.filter(n=>vN.test(n)?cn:vO.test(n)?!cn:true).filter(n=>PROP_WORLD.zittau.includes(n)?id==='zittau':PROP_WORLD.dolo.includes(n)?id==='dolo':PROP_WORLD.graph.includes(n)?!!def.graph:PROP_WORLD.insel.includes(n)?id==='insel':true); }
+  return all.filter(n=>vN.test(n)?cn:vO.test(n)?!cn:true).filter(n=>PROP_WORLD.zittau.includes(n)?id==='zittau':PROP_WORLD.dolo.includes(n)?id==='dolo':PROP_WORLD.graph.includes(n)?!!def.graph:PROP_WORLD.insel.includes(n)?(id==='insel' || (/^hund_/.test(n) && zgIns(id,'LEBEN'))):true); }
 function propsFor(id){ const names=propNamesFor(id), want=names.filter(n=>!PROPS_REQ.has(n)); if (want.length){ const p=loadProps(want).catch(e=>console.warn('Props',e)); want.forEach(n=>PROPS_REQ.set(n,p)); }
   return Promise.all(names.map(n=>PROPS_REQ.get(n))); }
 window.PROPS_READY=propsFor(selWorld).then(()=>{ LDP.props=performance.now(); });
