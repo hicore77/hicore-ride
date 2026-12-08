@@ -1,5 +1,9 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.121.0 (aus UEBERGABE.md verschoben am 08.12.2026)
+
+| **0.121.0** | **Sonneninsel: Leben an den Villen (Heiko 08.12. 09:55: „vor den Häusern ab und zu ein Mensch, der dort steht oder hin und her läuft … und ein Hund am Zaun, das Bellen hört man ja schon“).** Block `VLB` vor `flsOn`: `vlbPlan` (nach `vlaBuild` in addProps) legt je Grundstück fest (Zufall `l.seed+733`): Hund ca. 34 %, Mensch ca. 50 %. Hund = eigenes Modell aus Grundformen (`hundGeo`, 4 Rassen `VLB_RASSE`, Schwanz extra am Rumpfknochen), Skelett/Gang über `animRig`/`animUpdate` wie die Weidetiere (`ANIM_CFG[hund_*]` wird beim ersten Hund angelegt). `vlbDog`: Vorgarten idle/roam; Fahrer < 55 m und fährt → rennt an die offene Zufahrt (bzw. bei Gitterzaun st 0 mitlaufend an den Zaun), bellt in Salven (`vlbBark` → `AMB.village('dog')` an seiner Stelle), Kopf hoch, Hüpfer, Wedeln. Menschen = WALK-Figuren `spaziergaengerin`/`wanderer_m`/`wanderer_w` (Pool, max. 3, Hunde max. 4, < 160 m), `vlbMan`: stehen oder gehen auf Plattenweg/Querlinie v=3 (zwischen den Blumenbüschen), hinter Mauer+Hecke (Zaun 2) in der offenen Zufahrt; `vlbOut` würfelt alle 2–4 min, nachts nie. AMB: an den Villen `h.dog/h.kids=false`, Stimmen nur bei sichtbarer Figur und von ihrer Stelle. Schalter Admin „Leben an den Villen“ (`hicoreRide.vlb`, gilt sofort), alt `window.OLD_VLB`. Kosten Cloud: `vlbStep` 0,45 ms/Bild (p95 0,8) mit 2 Hunden + 1 Mensch, ca. 43.000 Dreiecke nah, Figuren je ca. 1,6 MB erst bei Bedarf. Test `tests/tvlb_snip.js` in `sitzung.js`, Vorschau 547. Keine Higgsfield-Credits (Bildmodell-Aufruf vom Auto-Modus gesperrt). |
+
 ## Versionsnotiz 0.119.0 (aus UEBERGABE.md verschoben am 08.12.2026)
 
 | Version | Inhalt |

@@ -113,7 +113,7 @@ button.on{background:var(--ok);border-color:var(--ok);color:#111}
   #worlds{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:10px;margin:6px 0}
   #worlds .wcard{margin:0;align-items:flex-start}
   #tWorld:not([style*="none"]){display:grid;grid-template-columns:1fr 1fr;column-gap:12px}
-  #tWorld>p,#tWorld>#worlds{grid-column:1/-1}
+  #tWorld>p,#tWorld>#worlds,#tWorld>#rdBox{grid-column:1/-1}
   #tWorld .mpbox{margin-top:10px}
   #menu .card .grid{grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
 }
@@ -125,6 +125,8 @@ button.on{background:var(--ok);border-color:var(--ok);color:#111}
   .wcard .d{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 }
 .wcard b{display:block}
+#rdBox{margin:6px 0 4px}#rdBox .rdh{font-weight:700;margin:4px 2px 6px}#rdBox .rdl{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:8px}
+.rdc{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:2px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#0d1117;color:inherit;font:inherit;cursor:pointer}.rdc.sel{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}.rdc span{font-size:12px;color:var(--mut)}.rdc small{font-size:11px;color:var(--mut);opacity:.85}
 .wcard .meta{font-size:12px;color:var(--mut);margin-top:2px}
 .wcard .d{font-size:13px;color:#c9d1d9;margin-top:3px}
 .live{font-size:13px;color:var(--mut);margin-top:8px}
@@ -278,6 +280,7 @@ body:not(.oldMenu) #tDev .grid{grid-template-columns:repeat(3,1fr)}
     <div class="pane" id="tWorld">
       <p>Wähle deine Welt.</p>
       <div id="worlds"></div>
+      <div id="rdBox" style="display:none"></div>
       <details id="srcInfo" style="margin-top:10px;font-size:13px;opacity:.9"><summary>Datenquellen und Lizenzen</summary><div class="accTx" style="font-size:12px;line-height:1.45">
         Karten: © OpenStreetMap-Mitwirkende (ODbL), Overture Maps.<br>
         Höhen Dolomiten: TINITALY 1.1, Tarquini S. et al. (2023), INGV, doi 10.13127/tinitaly/1.1 (CC BY 4.0).<br>
@@ -3497,7 +3500,7 @@ function buildCrossRoads(grp, tex, rmat){ if (!XR.length) return;
     const g=new THREE.CircleGeometry(9.5,36).rotateX(-Math.PI/2), m=new THREE.Mesh(g,dm); m.position.set(T.x+hx/hl*7, T.y+0.04, T.z+hz/hl*7); m.receiveShadow=true; grp.add(m); }); }
 }
 function setRoute(r){ useCourse(r); NET.cur=r; profImg=null; try{ SEG.prev=null; SEG.act.length=0; }catch(e){} }
-function netStep(){ if (!NET) return; if (NET.graph) return gNetStep(); const C=NET;
+function netStep(){ if (!NET) return; if (NET.graph) return gNetStep(); if (!window.OLD_RD) return rdNetStep(); const C=NET;
   if (S.dist>=L){ S.dist-=L; if ((S.dir||1)>0){ lastLapDist=S.odo||0; S.lap++; toast('Runde '+(S.lap-1)+' geschafft!'); } C.appl.clear(); if (C.cur!==C.main) setRoute(C.main); }
   if ((S.dir||1)<0 || S.ut || !S.running){ junUI(null); return; }
   let best=null; for (const j of C.junc){ if (C.appl.has(j.k)) continue; const rd=routeD(C.cur,j.d1); if (rd==null) continue; const ah=rd-S.dist; if (ah>-2 && (!best || ah<best.ah)) best={j,ah,rd}; }
@@ -3511,12 +3514,67 @@ function junUI(j, ah){ let el=$('junc'); if (!el){ el=document.createElement('di
     el.innerHTML='<div class="jt"></div><div class="jb"><button data-v="turn"></button><button data-v="gerade">⬆ Geradeaus<small>Küstenrunde</small></button></div>';
     el.querySelectorAll('button').forEach(b=>b.onclick=()=>junPick(b.dataset.v)); }
   if (!j){ el.style.display='none'; el.dataset.g=''; return; } if (el.dataset.g || !el.querySelector('[data-v=turn]')){ /* 0.24.5: nach Zittau (gJunUI) fehlte sonst der Abbiege-Knopf */ el.dataset.g=''; el.innerHTML='<div class="jt"></div><div class="jb"><button data-v="turn"></button><button data-v="gerade">⬆ Geradeaus<small>Küstenrunde</small></button></div>'; el.querySelectorAll('button').forEach(b=>b.onclick=()=>junPick(b.dataset.v)); } el.style.display=jDisp();
-  const bt=el.querySelector('[data-v=turn]'), left=j.turn==='links'; if (!bt) return; bt.innerHTML=(left?'⬅ Links':'Rechts ➡')+'<small>'+j.name+' · '+(j.len/1000).toFixed(1).replace('.',',')+' km</small>';
+  const bt=el.querySelector('[data-v=turn]'), left=jSide(j)==='links'; if (!bt) return; bt.innerHTML=(left?'⬅ Links':'Rechts ➡')+'<small>'+j.name+' · '+(j.len/1000).toFixed(1).replace('.',',')+' km'+rdHint('turn')+'</small>';
+  { const bg=el.querySelector('[data-v=gerade]'); if (bg && !window.OLD_RD) bg.innerHTML='⬆ Geradeaus<small>Küste'+rdHint('gerade')+'</small>'; }
   el.querySelector('.jb').style.flexDirection=left?'row':'row-reverse';
   if (ah!=null) el.querySelector('.jt').textContent='Kreuzung in '+Math.max(0,Math.round(ah))+' m';
   el.querySelectorAll('button').forEach(b=>b.classList.toggle('on', b.dataset.v===NET.pick)); }
+/* 0.124.0 Runden je Welt (Heiko 08.12.: „verschiedene Runden anbieten … Sonneninsel 4 Runden: wie jetzt, entgegengesetzt, mit Inselquerung in die eine und die andere Richtung“;
+   „man muss nicht immer selbst abbiegen, kann die Strecke aber jederzeit verlassen, dann Hinweis, dass man die Runde verlässt“; „verschiedene Startpunkte“).
+   Auswahl im Reiter Welt unter den Weltkarten (rdRender), gemerkt je Welt (hicoreRide.runde_<welt>). Beim Start setzt rdApply die Strecke der Runde (NET.rdBase), Richtung und Startpunkt.
+   Sonneninsel (Netz ohne Graph): eine Strecke ist durch die Menge der genommenen Querwege bestimmt (rdRouteQs, R.qs). rdNetStep ersetzt dort netStep: Kreuzungen auch in Gegenrichtung
+   (Querweg vom anderen Ende her), vorgewählt ist, was die Runde vorsieht; wer anders wählt, sieht am Knopf „verlässt Runde“ und danach den Hinweis, ab da freie Fahrt.
+   Zittau/Dolomiten folgen in eigenen Versionen (feste Runden je Radtyp, Zufallsrunde). Alt: window.OLD_RD */
+const RD={act:null, left:false};
+const RD_DEF={
+  insel:[
+    {id:'kueste',   n:'Küstenrunde',                q:[],  rev:false, s:0,    d:'Einmal um die Insel, im Uhrzeigersinn'},
+    {id:'kueste_g', n:'Küstenrunde gegenläufig',    q:[],  rev:true,  s:0.52, d:'Einmal um die Insel, gegen den Uhrzeigersinn'},
+    {id:'nord',     n:'Inselquerung Nord',          q:[0], rev:false, s:0.62, d:'Rechts in den Querweg Nord, Rest an der Küste'},
+    {id:'nord_g',   n:'Inselquerung Nord gegenläufig', q:[0], rev:true, s:0.80, d:'Links in den Querweg Nord, Rest an der Küste'},
+    {id:'sued',     n:'Inselquerung Süd',           q:[1], rev:false, s:0.30, d:'Rechts in den Querweg Süd, Rest an der Küste'},
+    {id:'sued_g',   n:'Inselquerung Süd gegenläufig', q:[1], rev:true, s:0.18, d:'Links in den Querweg Süd, Rest an der Küste'} ] };
+function rdList(w){ return window.OLD_RD?null:(RD_DEF[w]||null); }
+function rdGet(w){ const Ls=rdList(w); if (!Ls) return null; const id=store.get('runde_'+w,null); return Ls.find(r=>r.id===id)||Ls[0]; }
+/* Strecke aus einer Menge Querwege (nach Lage sortiert, die Querwege überlappen nicht) */
+function rdRouteQs(qs){ if (!NET) return null; qs=[...new Set(qs)].filter(k=>XR[k]).sort((a,b)=>XR[a].d1-XR[b].d1); const key='q'+qs.join('.'); NET.rq=NET.rq||{}; if (NET.rq[key]) return NET.rq[key];
+  let cur=NET.main; if (!cur.qs) cur.qs=[]; for (const k of qs){ const j=XR[k], rd=routeD(cur,j.d1); if (rd==null) continue; const nq=[...(cur.qs||[]), k]; cur=buildRoute(cur,rd,j); cur.qs=nq; }
+  return (NET.rq[key]=cur); }
+/* Fahrtrichtung-abhängige Abbiegeseite: vorwärts j.turn (am Anfang A des Querwegs), rückwärts am Ende B in den Querweg = Gegenseite */
+function jSide(j){ if (!j) return 'rechts'; return (NET && NET.pendRev && !window.OLD_RD)?(j.turn==='links'?'rechts':'links'):j.turn; }
+function rdPlanTurn(j){ const cur=NET.cur, inR=!!(cur.qs&&cur.qs.includes(j.k)); if (RD.act && !RD.left && NET.rdBase) return RD.act.q.includes(j.k); return inR; }
+function rdHint(kind){ if (window.OLD_RD || !NET || !NET.pend || !RD.act || RD.left) return ''; const t=rdPlanTurn(NET.pend); return (kind==='turn')===t?' · Runde':' · verlässt Runde'; }
+/* nächster Punkt der Strecke zu p (ganze Strecke, dann fein) */
+function rdSnap(p){ let bi=0, bd=1e18; for (let i=0;i<N;i++){ const q=pts[i], d=(q.x-p.x)*(q.x-p.x)+(q.z-p.z)*(q.z-p.z); if (d<bd){ bd=d; bi=i; } } return gSnapDist(p, cum[bi]); }
+function rdNetStep(){ const C=NET, dir=(S.dir||1)>0?1:-1;
+  /* Rundenwechsel: vorwärts über das Ende, rückwärts über den Anfang (S.dist springt um fast L) */
+  if (S.dist>=L){ S.dist-=L; if (dir>0){ lastLapDist=S.odo||0; S.lap++; toast('Runde '+(S.lap-1)+' geschafft!'); } C.appl.clear(); const base=C.rdBase||C.main; if (C.cur!==base){ const old=posAt(S.dist); setRoute(base); S.dist=rdSnap(old); } }
+  if (C.lastD!=null && Math.abs(S.dist-C.lastD)>L*0.5) C.appl.clear(); C.lastD=S.dist;
+  if (S.ut || !S.running){ junUI(null); return; }
+  const cur=C.cur, qs=cur.qs||[]; let best=null;
+  for (const j of C.junc){ const inR=qs.includes(j.k); let rd=null; if (inR){ const sg=cur.segs.find(s=>s.k===j.k); if (sg) rd=dir>0?sg.r0:sg.r0+sg.len; } else rd=routeD(cur, dir>0?j.d1:j.d2); if (rd==null) continue;
+    const tag=j.k+':'+dir; if (C.appl.has(tag)) continue; let ah=dir>0?rd-S.dist:S.dist-rd; if (ah<-2) ah+=L; if (!best || ah<best.ah) best={j,ah,rd,inR,tag}; }
+  const lead=Math.max(140, S.speed*12);
+  if (!best || best.ah>lead){ junUI(null); C.pend=null; return; }
+  if (C.pend!==best.j || C.pendRev!==(dir<0)){ C.pend=best.j; C.pendRev=dir<0; C.pick=rdPlanTurn(best.j)?'turn':'gerade'; }
+  if (best.ah<10){ C.appl.add(best.tag); const want=C.pick==='turn', plan=rdPlanTurn(best.j), j=best.j;
+    if (want!==best.inR){ const nq=want?[...qs, j.k]:qs.filter(k=>k!==j.k), old=posAt(S.dist), nr=rdRouteQs(nq); if (nr){ setRoute(nr); S.dist=rdSnap(old); C.lastD=S.dist; } if (want) toast('Abgebogen: '+j.name); }
+    if (RD.act && !RD.left && want!==plan){ RD.left=true; C.rdBase=null; toast('Runde „'+RD.act.n+'“ verlassen. Freie Fahrt, neue Runde im Menü wählen.'); }
+    junUI(null); C.pend=null; return; }
+  junUI(best.j, best.ah); }
+/* beim Start: Strecke, Richtung, Startpunkt der gewählten Runde */
+function rdApply(def){ RD.act=null; RD.left=false; if (!NET) return; NET.rdBase=null; NET.lastD=null; const r=rdGet(def.id); if (!r || NET.graph) return;
+  const R=rdRouteQs(r.q); if (!R) return; RD.act=r; NET.rdBase=R; const p0=withCourse(NET.main,()=>posAt((r.s||0)*NET.main.L)); setRoute(R); NET.appl.clear(); NET.pend=null; S.dist=rdSnap(p0); NET.lastD=S.dist;
+  if (r.rev){ S.dir=-1; meP.dir=-1; } snapCam=true; try{ toast('Runde: '+r.n+' · '+(L/1000).toFixed(1).replace('.',',')+' km'); }catch(e){}
+  try{ const k='rdStat_'+def.id, st=store.get(k,{}); let up=0; for (let i=0;i<N;i++){ const a=pts[i], b=pts[(i+1)%N], dy=(b.y-a.y)*(r.rev?-1:1); if (dy>0) up+=dy; } st[r.id]={km:+(L/1000).toFixed(2), up:Math.round(up)}; store.set(k,st); }catch(e){} }
+/* Menü: Rundenkarten unter den Welten */
+function rdEst(def,r){ const st=(store.get('rdStat_'+def.id,{})||{})[r.id]; if (st) return st; const w=worldStats(def); return {km:w.km*(r.q.length?0.93:1), up:Math.round(w.up*(r.q.length?0.75:1)), est:1}; }
+function rdRender(){ const box=$('rdBox'); if (!box) return; const def=WORLDS.find(w=>w.id===selWorld), Ls=def&&rdList(def.id); if (!Ls){ box.style.display='none'; box.innerHTML=''; return; } box.style.display='';
+  const cur=rdGet(def.id); box.innerHTML='<div class="rdh">Runde</div><div class="rdl"></div>'; const l=box.querySelector('.rdl');
+  Ls.forEach(r=>{ const st=rdEst(def,r), el=document.createElement('button'); el.className='rdc'+(r===cur?' sel':''); el.innerHTML='<b>'+r.n+'</b><span>'+(st.est?'ca. ':'')+st.km.toFixed(1).replace('.',',')+' km · '+st.up+' Hm · '+(r.rev?'↺':'↻')+'</span><small>'+r.d+'</small>';
+    el.onclick=()=>{ store.set('runde_'+def.id, r.id); rdRender(); }; l.appendChild(el); }); }
 addEventListener('keydown',e=>{ if (!NET || !NET.pend || /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
-  if (NET.graph){ const o=NET.pend.opts, i=Math.max(0,o.findIndex(x=>x.e===NET.pick)); if (e.key==='ArrowLeft'){ NET.pend2v=null; NET.pick=o[Math.max(0,i-1)].e; gJunUI(NET.pend,null); e.preventDefault(); } else if (e.key==='ArrowRight'){ NET.pend2v=null; NET.pick=o[Math.min(o.length-1,i+1)].e; gJunUI(NET.pend,null); e.preventDefault(); } else if (e.key==='ArrowUp'){ NET.pend2v=null; NET.pick=NET.pend.planned; gJunUI(NET.pend,null); e.preventDefault(); } return; } if (e.key==='ArrowLeft'||e.key==='ArrowRight'){ const side=e.key==='ArrowLeft'?'links':'rechts'; junPick(NET.pend.turn===side?'turn':'gerade'); e.preventDefault(); } });
+  if (NET.graph){ const o=NET.pend.opts, i=Math.max(0,o.findIndex(x=>x.e===NET.pick)); if (e.key==='ArrowLeft'){ NET.pend2v=null; NET.pick=o[Math.max(0,i-1)].e; gJunUI(NET.pend,null); e.preventDefault(); } else if (e.key==='ArrowRight'){ NET.pend2v=null; NET.pick=o[Math.min(o.length-1,i+1)].e; gJunUI(NET.pend,null); e.preventDefault(); } else if (e.key==='ArrowUp'){ NET.pend2v=null; NET.pick=NET.pend.planned; gJunUI(NET.pend,null); e.preventDefault(); } return; } if (e.key==='ArrowLeft'||e.key==='ArrowRight'){ const side=e.key==='ArrowLeft'?'links':'rechts'; junPick(jSide(NET.pend)===side?'turn':'gerade'); e.preventDefault(); } });
 const SIDE_W={0:6.0,1:4.0,2:3.0};
 function smoothArr(a, r, it){ for (let k=0;k<it;k++){ const b=Float32Array.from(a); for (let i=0;i<N;i++){ let s=0; for (let o=-r;o<=r;o++) s+=b[(i+o+N)%N]; a[i]=s/(2*r+1); } } return a; }
 // Straßennetz vorbereiten (vor dem Gelände): Breiten/Markierung je Kurspunkt, Nebenstraßen kappen, Kreuzungszonen
@@ -15383,14 +15441,14 @@ const CMP={ sb:null, ch:null, on:false, code:'', phone:0, sendT:0, want:null, wa
   ack(id, ok, msg){ if (this.ch && this.on) this.ch.send({type:'broadcast', event:'ack', payload:{id, ok, msg}}).catch(()=>{}); if (msg) toast('📱 '+msg); },
   /* Abbiegen: L/R/S wählt an der anstehenden Kreuzung; ohne Kreuzung gilt der Wunsch für die nächste (60 s) */
   turn(a){ if (!NET) return [false,'Hier gibt es keine Kreuzungen']; const p=NET.pend;
-    if (!p || (S.dir||1)<0){ if ((S.dir||1)<0) return [false,'In Gegenrichtung gibt es keine Abzweige']; this.want={a, t:performance.now()}; this.wantTag=''; return [true,'Vorgewählt: '+({L:'links',R:'rechts',S:'geradeaus'})[a]+' an der nächsten Kreuzung']; }
+    if (!p || ((S.dir||1)<0 && (NET.graph||window.OLD_RD))){ if ((S.dir||1)<0 && (NET.graph||window.OLD_RD)) return [false,'In Gegenrichtung gibt es keine Abzweige']; this.want={a, t:performance.now()}; this.wantTag=''; return [true,'Vorgewählt: '+({L:'links',R:'rechts',S:'geradeaus'})[a]+' an der nächsten Kreuzung']; }
     if (NET.graph){ const o=p.opts, cur=o.find(x=>x.e===NET.pick); let c=null;
       if (a==='S'){ c=o.filter(x=>Math.abs(x.a)<28).sort((x,y)=>Math.abs(x.a)-Math.abs(y.a))[0]; }
       else { const side=o.filter(x=>a==='L'?x.a<=-28:x.a>=28).sort((x,y)=>Math.abs(x.a)-Math.abs(y.a)); const i=cur?side.indexOf(cur):-1; c=side.length?side[(i+1)%side.length]:null; }
       if (!c) return [false,'Kein Abzweig '+({L:'nach links',R:'nach rechts',S:'geradeaus'})[a]];
       NET.pend2v=null; NET.pick=c.e; gJunUI(p,null); return [true, c.label+': '+(c.dest||c.name||'Straße')]; }
     if (a==='S'){ junPick('gerade'); return [true,'Geradeaus']; }
-    if (p.turn===(a==='L'?'links':'rechts')){ junPick('turn'); return [true,(a==='L'?'Links':'Rechts')+': '+p.name]; }
+    if (jSide(p)===(a==='L'?'links':'rechts')){ junPick('turn'); return [true,(a==='L'?'Links':'Rechts')+': '+p.name]; }
     return [false,'Kein Abzweig '+(a==='L'?'nach links':'nach rechts')]; },
   rx(p){ if (!p || typeof p.a!=='string') return; const a=p.a; let r=[true,''];
     try{ if (!S.running && a!=='ping') r=[false,'Erst eine Fahrt starten'];
@@ -15492,7 +15550,7 @@ function worldStats(def){
 }
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.123.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.124.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();
@@ -15507,6 +15565,7 @@ function renderWorlds(){
   });
   if (WORLDS.some(w=>!w.hidden && !wVis(w))){ const n=document.createElement('div'); n.className='meta'; n.style.cssText='opacity:.7;padding:4px 2px'; n.textContent='Weitere Welten sind in Vorbereitung.'; box.appendChild(n); }
   try{ spRender(); }catch(e){}
+  try{ rdRender(); }catch(e){ console.warn('runden',e); }
 }
 renderWorlds(); WA.load();
 
@@ -15908,7 +15967,7 @@ async function start(){
           { const tA0=performance.now(); try{ TRAFFIC.prebuild(true); }catch(e){ console.warn('autos',e); } if (window.LOADT) LOADT.a=performance.now()-tA0; }
           { const tV0=performance.now(); try{ const n=await warmShaders(); if (window.LOADT){ LOADT.v=performance.now()-tV0; LOADT.vn=n; } }catch(e){ console.warn('warm',e); } } const tW0=performance.now(); try{ POST.render(); }catch(e){ try{ gfxErrNote(e,'Ladeende'); }catch(_){} } await paint(); if (window.LOADT){ LOADT.w=performance.now()-tW0; LOADT.ff=1; } } else try{ stageCompile(); renderer.compile(scene,camera); }catch(e){} $('world').style.visibility='visible'; await paint(); }
       finally{ lb.style.display='none'; window.LOADING=false; } }
-    resetRide(); if (def.id==='dolo'){ try{ zgApplyStart(DL_PICK||{x:5877.5, z:-5542.8, n:'Cortina'}); }catch(e){ console.warn('start',e); } } if (def.id==='zittau'){ try{ if (START_PICK) zgApplyStart(START_PICK); else if (NET && NET.base && NET.main!==NET.base) zgApplyStart({x:NET.base.pts[0].x,z:NET.base.pts[0].z}); }catch(e){ console.warn('start',e); } } setupBots(+$('bots').value);
+    resetRide(); if (def.id==='dolo'){ try{ zgApplyStart(DL_PICK||{x:5877.5, z:-5542.8, n:'Cortina'}); }catch(e){ console.warn('start',e); } } if (def.id==='zittau'){ try{ if (START_PICK) zgApplyStart(START_PICK); else if (NET && NET.base && NET.main!==NET.base) zgApplyStart({x:NET.base.pts[0].x,z:NET.base.pts[0].z}); }catch(e){ console.warn('start',e); } } try{ rdApply(def); }catch(e){ console.warn('runde',e); } setupBots(+$('bots').value);
     if (window.__resume){ const r=window.__resume; window.__resume=null; try{ Object.assign(S,r.S); track=r.track||[]; rideStart=r.rs||null; lastLapDist=r.ll||0; if (S.dist>=L) S.dist=0; snapCam=true; toast('Fahrt fortgesetzt: '+((S.odo||S.dist)/1000).toFixed(2)+' km'); }catch(e){ console.warn('resume',e); } }
   }
   /* 0.66.0: Verkehr vor dem Startvorlauf zurücksetzen und vorbauen, damit seine Geometrie noch hinter dem Ladebild hochgeladen wird (erstes Fahrtbild hatte sonst „Geometrie +82“, 78 ms). Alt: window.OLD_TRAFPRE */
