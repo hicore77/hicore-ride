@@ -1,6 +1,6 @@
 # Hicore Ride: Übergabe (aktueller Stand)
 
-Stand: 08.12.2026. Online (main): **0.129.0** (Zufallsrunde bis 120 km mit Bergzielen, unter den festen Runden; davor 0.128.1 eigene Karte je Welt, 0.128.0 Runden Dolomiten/Elbsandstein).
+Stand: 08.12.2026. Online (main): **0.129.1** (Menükarten aller Welten gezeichnet mit Schummerung; davor 0.129.0 Zufallsrunde bis 120 km mit Bergzielen, unter den festen Runden; davor 0.128.1 eigene Karte je Welt, 0.128.0 Runden Dolomiten/Elbsandstein).
 Diese Datei ist bewusst kurz und enthält nur, was ein neuer Thread zum Weiterarbeiten braucht.
 Alles Ältere (Entscheidungsgeschichte, frühere Versionen, Hardware-Details, Asset-Herkunft) steht in **`docs/ARCHIV.md`**. Nur bei Bedarf gezielt darin suchen (`grep`), nicht ganz lesen.
 
@@ -159,6 +159,7 @@ rm -rf webgpu-spiel/data webgpu-spiel/props && cp -r quelle/gpu/data quelle/gpu/
 
 ## 6. Nächste Schritte
 
+0. 0.129.1 (Heiko 08.12.: Menükarten alle gezeichnet wie Zittau, „mit Höhenprofil“): `tests/twmap_snip.js` zeichnet jetzt Flächen (Wiese/Wald/Wasser wie die alte Zittau-Kachel, Graph-Welten über `gnLC`/`gnForest`, sonst `landUse`/`terrainH`) + Schummerung aus `gdemH`/`terrainH` (Formelwelten 2× geglättet, sonst Streifen) für alle 6 Welten, auch Zittau (Bild statt live, Zahlen bleiben live). Kein Satellit mehr. Bei Weltänderungen Kacheln neu erzeugen (Weg siehe 0.128.1). Heikos iPad-Urteil offen.
 0. 0.128.1 am iPad: Weltkacheln im Menü (jede Welt eigene Karte), in Sonneninsel/Elbsandstein auf die Minikarte tippen (Karte der Welt statt Zittau). 
 0. 0.125.0 am iPad (Bluefy, Zittau): Startpunkt wählen mit Rennrad/Gravel/MTB, mit zwei Fingern zoomen (flüssig?), auf einem Weg starten (Startrunde sinnvoll?). Gravel: werden beim Fahren jetzt die richtigen Wege angeboten, fehlt etwas Fahrbares (Ort melden)? Stellschraube `okG` in `gnRG`.
 
