@@ -844,32 +844,47 @@ function seeMode(){ let v='neu'; try{ v=localStorage.getItem('hicoreRide.see')||
 function seeLoc(x,z){ const S=SEE, dx=x-S.x, dz=z-S.z; return [dx*S.ux+dz*S.uz, dx*S.nx+dz*S.nz]; }
 function seeQ(x,z){ const S=SEE, [u,v]=seeLoc(x,z), A=v>=0?S.A1:S.A2, a=Math.atan2(v/A,u/S.B), w=clamp(Math.abs(v)/28,0,1);
   return Math.hypot(u/S.B, v/A)*(1+w*(0.1*Math.sin(2*a+0.7)+0.07*Math.sin(3*a+1.1)+0.045*Math.sin(5*a+2.3)+0.025*Math.sin(9*a+0.4))); }
-function seeIn(x,z,m){ if (!SEE || SEE.w!==WORLD) return false; const dx=x-SEE.x, dz=z-SEE.z; if (dx*dx+dz*dz>SEE.R2) return false; return seeQ(x,z)<1+(m||0)/SEE.B*0.6; }
+function seeIn(x,z,m){ if (!SEE || SEE.w!==WORLD) return false; const dx=x-SEE.x, dz=z-SEE.z; if (dx*dx+dz*dz>SEE.R2) return false; const q=seeQ(x,z), q0=1+(m||0)/SEE.B*0.6; if (q<q0) return true; if (!SEE.zs || q>=q0+0.3) return false; const zw=seeZw(x,z); return !!zw && Math.max(zw[0],zw[1])>0.3; }   /* 0.120.0: Stein-/Strandufer frei von Bäumen, Gras, Zäunen */
 function seeH(x,z,h){ const S=SEE; if (S.w!==WORLD) return h; const dx=x-S.x, dz=z-S.z; if (dx*dx+dz*dz>S.R2) return h; const q=seeQ(x,z); if (q>=1.42) return h;
-  const lv=S.y-0.3; if (q<1) return Math.min(h, lv-S.dep*Math.pow(clamp(1-q*q,0,1),0.6));
-  const k=(q-1)/0.42, sm=k*k*(3-2*k); return Math.min(h, lv*(1-sm)+h*sm); }
+  const zw=S.zs?seeZw(x,z):null, ws=zw?zw[0]:0, wb=zw?zw[1]:0;
+  const lv=S.y-0.3; if (q<1) return Math.min(h, lv-S.dep*Math.pow(clamp(1-q*q,0,1),0.6-0.25*ws+0.9*wb));   /* Steinufer steiler, Strand flach auslaufend */
+  const k=(q-1)/0.42, sm=k*k*(3-2*k); let r=lv*(1-sm)+h*sm;
+  if (wb>0){ const yb=S.y+0.3; let bh; if (k<0.4) bh=lv+(yb-lv)*(k/0.4); else { const t=(k-0.4)/0.6, s2=t*t*(3-2*t); bh=yb+(Math.max(h,yb)-yb)*s2; } r=r*(1-wb)+bh*wb; }   /* Strand: flacher Sandstreifen knapp über dem Wasser */
+  return Math.min(h, r); }
+/* 0.120.0 Uferzonen (Heiko 08.12.: „ringsrum immer mal Steinufer“, „irgendwo ein Sandstrand“): Bögen im Ellipsenwinkel, k=1 Stein, k=2 Strand, h = halbe Bogenlänge (rad) */
+function seeAng(u,v){ const S=SEE, A=v>=0?S.A1:S.A2; return Math.atan2(v/A,u/S.B); }
+function seeZones(S){ const Z=[], add=(a,k,len)=>{ const A=Math.sin(a)>=0?S.A1:S.A2, ds=Math.hypot(S.B*Math.sin(a),A*Math.cos(a)); Z.push({a,k,h:len/ds}); };
+  [0.33,1.45,2.45,-0.8,-1.75].forEach(a=>add(a,1,19));   /* erstes Steinufer nah an der Brücke: dort sitzt der Angler (von der Straße aus sichtbar) */ add(-2.6,2,24); return Z; }
+function seeZw(x,z){ const S=SEE; if (!S.zs) return null; const [u,v]=seeLoc(x,z), a=seeAng(u,v); let ws=0, wb=0;
+  for (const o of S.zs){ let e=a-o.a; e-=Math.round(e/6.283185)*6.283185; e=Math.abs(e); if (e>=o.h) continue; const t=clamp((o.h-e)/(o.h*0.35),0,1), w=t*t*(3-2*t); if (o.k===1) ws=Math.max(ws,w); else wb=Math.max(wb,w); }
+  return (ws||wb)?[ws,wb]:null; }
+/* Bodenfarbe der Uferzonen (gtxBake und altes Geländenetz): Sand bzw. graues Geröll */
+function seeTint(x,z,C){ const S=SEE; if (!S || S.w!==WORLD || !S.zs) return false; const dx=x-S.x, dz=z-S.z; if (dx*dx+dz*dz>S.R2) return false; const q=seeQ(x,z); if (q<0.7 || q>1.4) return false;
+  const zw=seeZw(x,z); if (!zw) return false; const [ws,wb]=zw, n=0.5+0.5*Math.sin(x*1.7+Math.sin(z*1.3)*2)*Math.sin(z*1.9+x*0.4);
+  if (wb>0.35 && q<1.28+0.05*n){ C.setHSL(0.115, 0.42, 0.63+0.05*n-(q<0.99?0.13:0)); return true; }
+  if (ws>0.35 && q<1.1+0.08*n){ C.setHSL(0.08, 0.07, 0.3+0.13*n); return true; }
+  return false; }
 function seeBrD(d){ if (!SEE || SEE.w!==WORLD) return false; let e=d-SEE.d0; e-=Math.round(e/L)*L; return Math.abs(e)<SEE.Lb; }
 function seePlan(def){ SEE=null; SEEW.on=false; if (window.OLD_SEE || !def || def.id!=='insel' || def.graph || def.real || typeof posAt!=='function') return null;
-  const ban=[0,0.08,0.28,0.47,0.58,0.95].map(f=>f*L), cyc=(a,b)=>{ let e=a-b; e-=Math.round(e/L)*L; return Math.abs(e); }, B=34, A0=92;
+  const ban=[0,0.08,0.28,0.47,0.58,0.95].map(f=>f*L), cyc=(a,b)=>{ let e=a-b; e-=Math.round(e/L)*L; return Math.abs(e); }, B=window.SEE_B||46, A0=window.SEE_AMAX||190;   /* 0.120.0 (Heiko 08.12.: „eher kleiner Teich“): B 34→46, A bis 190 statt 92 */
   let best=null;
   for (let d0=0; d0<L; d0+=10){ if (ban.some(b=>cyc(d0,b)<230)) continue;
     const h0=headingAt(d0-70), h1=headingAt(d0+70); let dh=h1-h0; dh-=Math.round(dh/(2*Math.PI))*2*Math.PI; if (Math.abs(dh)>0.3) continue;
     let ylo=1e9, yhi=-1e9; for (let e=-B*1.45; e<=B*1.45; e+=4){ const y=posAt(d0+e).y; ylo=Math.min(ylo,y); yhi=Math.max(yhi,y); } if (yhi-ylo>1.6) continue;
     const p=posAt(d0), hd=headingAt(d0), ux=Math.sin(hd), uz=Math.cos(hd), nx=Math.cos(hd), nz=-Math.sin(hd);
     /* Platz je Seite: bis andere Straßenteile/Querwege 40 m Abstand halten */
-    const room=sg=>{ let a=A0; for (; a>=48; a-=6){ let ok=true; for (let s=-1.42; s<=1.42 && ok; s+=0.2) for (let r=0; r<=1.42 && ok; r+=0.2){ const u=s*B, v=sg*r*a; if (Math.hypot(u/B,v/a)>1.42) continue; const x=p.x+ux*u+nx*v, z=p.z+uz*u+nz*v;
-          if (xrNear(x,z,45).d<40) ok=false; else { const c=courseNear(x,z,45); if (c.i>=0 && c.d<40 && cyc(cum[c.i],d0)>B*1.5+20) ok=false; } if (ok && Math.abs(v)>30 && terrainH(x,z)<waterY0()+4) ok=false; }
-        if (ok) return a; } return 0; };
+    const room=sg=>{ let a=A0; for (let s=-1.4; s<=1.4001; s+=0.2){ const rm=Math.sqrt(Math.max(0.02,1.42*1.42-s*s)), u=s*B; for (let v=6; v<=a*rm; v+=6){ const x=p.x+ux*u+nx*v*sg, z=p.z+uz*u+nz*v*sg; let bad=xrNear(x,z,45).d<40; if (!bad){ const c=courseNear(x,z,45); bad=c.i>=0 && c.d<40 && cyc(cum[c.i],d0)>B*1.5+20; } if (!bad && v>30 && terrainH(x,z)<Math.max(waterY0()+4, ylo-2.0)) bad=true;   /* Ufer muss über dem Seespiegel bleiben (sonst Wasser über tiefe Wiesen) */ if (bad){ a=Math.min(a,(v-6)/rm); break; } } if (a<48) return 0; } return Math.floor(a); };   /* je Querschnitt nach außen laufen bis Hindernis (0.120.0, schneller als ganze Ellipsen testen) */
     const a1=room(1), a2=room(-1); if (a1<48 || a2<48) continue;
     const sc=(a1+a2)*0.5-Math.abs(dh)*60-(yhi-ylo)*12+Math.min(...ban.map(b=>cyc(d0,b)))*0.05; if (!best || sc>best.sc) best={sc,d0,a1,a2,ylo,yhi,p,ux,uz,nx,nz}; }
   if (!best) return null; const b=best, y=b.ylo-2.9;
-  SEE={w:def, d0:b.d0, x:b.p.x, z:b.p.z, ux:b.ux, uz:b.uz, nx:b.nx, nz:b.nz, B, A1:b.a1, A2:b.a2, y, dep:2.6, Lb:B*1.42, R2:Math.pow(Math.max(b.a1,b.a2)*1.55,2), yr:[b.ylo,b.yhi]};
+  SEE={w:def, d0:b.d0, x:b.p.x, z:b.p.z, ux:b.ux, uz:b.uz, nx:b.nx, nz:b.nz, B, A1:b.a1, A2:b.a2, y, dep:b.a1+b.a2>260?3.6:2.6, Lb:B*1.42, R2:Math.pow(Math.max(b.a1,b.a2)*1.55,2), yr:[b.ylo,b.yhi]};
+  if (!window.OLD_SEEUFER) SEE.zs=seeZones(SEE);   /* 0.120.0 Uferzonen, alt: window.OLD_SEEUFER */
   return SEE; }
 function waterY0(){ return (WORLD&&WORLD.terrain==='island')?minY-2.2:-1e9; }
 /* Wasser: Gitter ca. 1,1 m im Seerahmen, nur Felder, die nass sein können; Attribut dep = Wassertiefe */
-function seeWaterGeo(){ const S=SEE, du=1.1, dv=1.25, U=Math.ceil(S.B*1.5/du), V1=Math.ceil(S.A1*1.5/dv), V2=Math.ceil(S.A2*1.5/dv), nu=2*U+1, nv=V1+V2+1;
+function seeWaterGeo(){ const S=SEE, big=S.A1+S.A2>260, du=big?1.25:1.1, dv=big?1.5:1.25, U=Math.ceil(S.B*1.5/du), V1=Math.ceil(S.A1*1.5/dv), V2=Math.ceil(S.A2*1.5/dv), nu=2*U+1, nv=V1+V2+1;
   const P=new Float32Array(nu*nv*3), Dp=new Float32Array(nu*nv), wet=new Uint8Array(nu*nv);
-  for (let j=0;j<nv;j++) for (let i=0;i<nu;i++){ const u=(i-U)*du, v=(j-V2)*dv, x=S.x+S.ux*u+S.nx*v, z=S.z+S.uz*u+S.nz*v, k=j*nu+i, h=terrainH(x,z); P[k*3]=x; P[k*3+1]=S.y; P[k*3+2]=z; Dp[k]=Math.max(0,S.y-h); wet[k]=h<S.y+0.5?1:0; }
+  for (let j=0;j<nv;j++) for (let i=0;i<nu;i++){ const u=(i-U)*du, v=(j-V2)*dv, x=S.x+S.ux*u+S.nx*v, z=S.z+S.uz*u+S.nz*v, k=j*nu+i, h=terrainH(x,z); P[k*3]=x; P[k*3+1]=S.y; P[k*3+2]=z; Dp[k]=Math.max(0,S.y-h); wet[k]=h<S.y+0.5 && seeQ(x,z)<1.45?1:0; }   /* 0.120.0: nur im Seerahmen (sonst lief das Wasser über tiefe Küstenwiesen bis ans Meer) */
   const fl=(S.ux*S.nz-S.uz*S.nx)>0;   /* Umlaufsinn so, dass die Fläche nach oben zeigt (sonst weggeschnitten) */
   const idx=[]; for (let j=0;j<nv-1;j++) for (let i=0;i<nu-1;i++){ const a=j*nu+i, b=a+1, c=a+nu, d=c+1; if (!(wet[a]|wet[b]|wet[c]|wet[d])) continue; if (fl) idx.push(a,c,b, b,c,d); else idx.push(a,b,c, b,d,c); }
   const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(P,3)); g.setAttribute('dep',new THREE.BufferAttribute(Dp,1)); const n=new Float32Array(nu*nv*3); for (let k=0;k<nu*nv;k++) n[k*3+1]=1; g.setAttribute('normal',new THREE.BufferAttribute(n,3));
@@ -892,7 +907,7 @@ function seeWaterMat(){ const T=TSL, {vec2,vec3,vec4,float,attribute,positionGeo
   const hor=WSKY.hor, zen=hor.mul(vec3(0.5,0.66,0.95)), sky=mix(hor.mul(vec3(0.78,0.86,0.94)),zen,smoothstep(0.0,0.35,max(R.y,0.0)));
   const sd=max(dot(R,SUNU),0.0), glint=pow(sd,500.0).mul(7.0).add(pow(sd,50.0).mul(0.3));
   const deep=vec3(0.03,0.095,0.11), shal=vec3(0.15,0.26,0.19), body=mix(shal,deep,smoothstep(0.2,2.2,dep)).mul(float(0.85).add(fsn.dy.mul(0.9)));   /* Kämme leicht heller (Licht scheint durch) */
-  const crest=smoothstep(0.32,0.62,fsn.ny.div(S.add(0.05))).mul(smoothstep(0.25,0.6,S)), shore=float(1.0).sub(smoothstep(0.05,0.45,dep)).mul(smoothstep(0.35,0.8,sin(fsn.dy.mul(14.0).add(t.mul(1.7)).add(dep.mul(9.0))).mul(0.5).add(0.5))).mul(S.mul(0.7).add(0.3));
+  const crest=smoothstep(0.32,0.62,fsn.ny.div(S.add(0.05))).mul(smoothstep(0.25,0.6,S)), shore=float(1.0).sub(smoothstep(0.02,0.16,dep)).mul(0.7).mul(smoothstep(0.35,0.8,sin(fsn.dy.mul(14.0).add(t.mul(1.7)).add(dep.mul(9.0))).mul(0.5).add(0.5))).mul(S.mul(0.7).add(0.3));
   const foam=clamp(crest.mul(0.85).add(shore.mul(0.85)),0.0,1.0);
   m.colorNode=vec4(mix(body,vec3(0.92,0.95,0.96),foam),1.0);
   m.emissiveNode=sky.mul(F.mul(float(0.75).mul(float(1.0).sub(foam)))).add(vec3(1.0,0.92,0.75).mul(glint).mul(float(1.0).sub(foam)));
@@ -902,7 +917,7 @@ function seeStep(dt){ if (!SEEW.on || !SEEW.t) return; const t=(SEEW.tt=(SEEW.tt
   if (ech) base=clamp(0.06+((RWX.windF||1)-0.45)*0.55, 0.05, 1);
   if (window.SEE_A!=null) base=+window.SEE_A;
   const gust=clamp(0.45+0.3*Math.sin(t*0.11)+0.2*Math.sin(t*0.31+1.3)+0.12*Math.sin(t*0.83+0.4),0,1), tgt=base*(0.82+0.36*gust);
-  SEEW.cur+=(tgt-SEEW.cur)*Math.min(1,dt*0.25); SEEW.a.value=SEEW.cur; SEEW.t.value=t; const wa=0.6+0.4*Math.sin(t*0.02); SEEW.wd.value.set(Math.cos(wa),Math.sin(wa)); GURtouch(); }
+  SEEW.cur+=(tgt-SEEW.cur)*Math.min(1,dt*0.25); SEEW.a.value=SEEW.cur; SEEW.t.value=t; if (SEEW.pose && SEE) SEEW.pose.position.y=SEE.y+0.02+Math.sin(t*2.1)*(0.015+0.05*SEEW.cur)+(Math.sin(t*0.37)>0.985?-0.06:0);   /* Pose schaukelt, ab und zu ein Zupfer */ const wa=0.6+0.4*Math.sin(t*0.02); SEEW.wd.value.set(Math.cos(wa),Math.sin(wa)); GURtouch(); }
 /* Brücke: Fahrbahnplatte mit Kappen, Geländer, Pfeiler im Wasser, Widerlager */
 function seeBridge(grp){ const S=SEE, cv=[], rv=[];
   const fr=d=>{ const p=posAt(d), hd=headingAt(d); return {p, lx:Math.cos(hd), lz:-Math.sin(hd), fx:Math.sin(hd), fz:Math.cos(hd), W:roadWAt(d)}; };
@@ -939,15 +954,68 @@ function seeBridge(grp){ const S=SEE, cv=[], rv=[];
 function seeReeds(grp){ const S=SEE; let sd=9137; const r=()=>(sd=(sd*16807)%2147483647)/2147483647, P=[], m=new THREE.Matrix4(), q=new THREE.Quaternion(), s=new THREE.Vector3(), p=new THREE.Vector3();
   for (let c=0;c<9;c++){ const a0=r()*6.283; for (let k=0;k<38;k++){ const a=a0+(r()-0.5)*0.35; let lo=0.2, hi=1.6; const dir=(rr)=>{ const u=Math.cos(a)*S.B*rr, v=Math.sin(a)*(Math.sin(a)>=0?S.A1:S.A2)*rr; return [S.x+S.ux*u+S.nx*v, S.z+S.uz*u+S.nz*v, u, v]; };
       for (let it=0;it<18;it++){ const md=(lo+hi)/2, [x,z]=dir(md); if (terrainH(x,z)<S.y-0.45) lo=md; else hi=md; }
-      const [x,z,u,v]=dir(lo*(0.97+r()*0.06)); if (Math.abs(v)<24) continue; const h=terrainH(x,z); if (h<S.y-0.8 || h>S.y+0.4) continue;
+      const [x,z,u,v]=dir(lo*(0.97+r()*0.06)); if (Math.abs(v)<24) continue; if (S.zs){ const zw=seeZw(x,z); if (zw && Math.max(zw[0],zw[1])>0.15) continue; }   /* 0.120.0 kein Schilf an Stein-/Strandufer */ const h=terrainH(x,z); if (h<S.y-0.8 || h>S.y+0.4) continue;
       q.setFromEuler(new THREE.Euler((r()-0.5)*0.3,r()*6.283,(r()-0.5)*0.3)); const sc=0.6+r()*0.6; s.set(sc,sc*(0.85+r()*0.35),sc); p.set(x,Math.max(S.y-0.35,h-0.1),z); m.compose(p,q,s); P.push(m.clone()); } }
   if (!P.length) return; const im=mkIM(crossQuad(1.1,1.7), windify(new THREE.MeshLambertMaterial({map:reedTexture(), alphaTest:0.4, side:THREE.DoubleSide}),0.08,1.2), P.length); P.forEach((mm,i)=>im.setMatrixAt(i,mm)); im.count=P.length; im.name='seeschilf'; grp.add(im); SEEW.st.reeds=P.length; }
+/* 0.120.0: Uferlinie im Ellipsenwinkel a (Gelände = Wasserspiegel), dazu Richtung nach außen */
+function seeShore(a){ const S=SEE, A=Math.sin(a)>=0?S.A1:S.A2, cu=Math.cos(a)*S.B, cv=Math.sin(a)*A, P=rr=>[S.x+S.ux*cu*rr+S.nx*cv*rr, S.z+S.uz*cu*rr+S.nz*cv*rr]; let lo=0.3, hi=1.6;
+  for (let i=0;i<22;i++){ const m=(lo+hi)/2, [x,z]=P(m); if (terrainH(x,z)<S.y) lo=m; else hi=m; } const [x,z]=P(lo), [x2,z2]=P(lo+0.05), l=Math.hypot(x2-x,z2-z)||1; return {x, z, ox:(x2-x)/l, oz:(z2-z)/l}; }
+/* Steinufer: Geröll und einzelne Blöcke quer über die Uferlinie (teils im Wasser), eigener Zufall */
+function seeRocks(grp){ const S=SEE; if (!S.zs) return; let sd=4721; const r=()=>(sd=(sd*16807)%2147483647)/2147483647, T=[];
+  S.zs.forEach((o,zi)=>{ if (o.k!==1) return; const n=Math.round(o.h*Math.hypot(S.B*Math.sin(o.a),(Math.sin(o.a)>=0?S.A1:S.A2)*Math.cos(o.a))*2/0.3);
+    for (let i=0;i<n;i++){ const a=o.a+(r()*2-1)*o.h*0.85, sp=seeShore(a), big=r()<0.16, off=(r()-0.35)*(big?6:5.5), sc0=big?0.6+r()*0.6:0.2+r()*r()*0.55, j=(r()-0.5)*1.2; let sc=sc0;
+      const x=sp.x+sp.ox*off-sp.oz*j, z=sp.z+sp.oz*off+sp.ox*j, h=terrainH(x,z); if (h<S.y-1.2) continue; if (h<S.y-0.3 && sc>0.6) sc*=0.7; T.push(x,h-sc*0.18,z,sc,r()*6.28,0.62+r()*0.38,0.8+r()*0.45,0.78+r()*0.3); } });
+  if (!T.length) return;
+  if (typeof flsOn==='function' && flsOn(WORLD) && !window.OLD_RK2){ try{   /* 0.120.0: wie die übrigen Felsen der Sonneninsel (Fels-Verfahren 0.104.0/0.118.0): Kiesel klein, Findling/Block groß */
+    const N=T.length/8, grpS=[[],[],[]]; for (let i=0;i<N;i++){ const sc=T[i*8+3]; grpS[sc<0.55?0:(i%2?1:2)].push(i); }
+    const geos=[flsGeo(4,21,1), flsGeo(0,23,2), flsGeo(1,27,2)], m4=new THREE.Matrix4(), q=new THREE.Quaternion(), e=new THREE.Euler(), v=new THREE.Vector3(), sv=new THREE.Vector3(); let cnt=0;
+    grpS.forEach((L,gi)=>{ if (!L.length) return; const im=mkIM(geos[gi], flsMat(), L.length); L.forEach((i,k)=>{ const o=i*8, sc=T[o+3]; e.set((T[o+5]-0.8)*0.3,T[o+4],(T[o+6]-1)*0.3); q.setFromEuler(e); m4.compose(v.set(T[o],T[o+1]+sc*0.08,T[o+2]),q,sv.set(sc*T[o+6],sc*(0.75+T[o+5]*0.35),sc)); im.setMatrixAt(k,m4); });
+      im.count=L.length; im.instanceMatrix.needsUpdate=true; im.castShadow=gi>0; im.receiveShadow=true; im.name='seesteine'; grp.add(im); cnt+=L.length; });
+    SEEW.st.rocks=cnt; SEEW.st.fels='neu'; return; }catch(er){ console.warn('see-felsen',er); } }
+  const g1=new THREE.IcosahedronGeometry(1,1), pa=g1.attributes.position, na=g1.attributes.normal; for (let i=0;i<pa.count;i++){ const x=pa.getX(i), y=pa.getY(i), z=pa.getZ(i), f=0.82+0.3*(0.5+0.5*Math.sin(x*4.1+y*2.7+z*3.3))+0.08*Math.sin(x*9+z*7); pa.setXYZ(i,x*f,y*f*0.8,z*f); const l=Math.hypot(x,y/0.8,z)||1; na.setXYZ(i,x/l,y/0.8/l,z/l); }   /* weiche Normalen aus der Kugelrichtung */
+  let ft=null; try{ ft=photoTex('fels',256); if (ft){ ft.wrapS=ft.wrapT=THREE.RepeatWrapping; } }catch(e){} if (ft){ const pb=g1.attributes.position, uv=new Float32Array(pb.count*2); for (let i=0;i<pb.count;i++){ uv[i*2]=pb.getX(i)*0.6+pb.getZ(i)*0.45; uv[i*2+1]=pb.getY(i)*0.6+pb.getZ(i)*0.55-pb.getX(i)*0.2; } g1.setAttribute('uv',new THREE.BufferAttribute(uv,2)); }
+  const N=T.length/8, im=mkIM(g1,new THREE.MeshLambertMaterial({color:0xffffff, map:ft}),N), m4=new THREE.Matrix4(), q=new THREE.Quaternion(), e=new THREE.Euler(), v=new THREE.Vector3(), sv=new THREE.Vector3(), c=new THREE.Color();
+  for (let i=0;i<N;i++){ const o=i*8, sc=T[o+3]; e.set((T[o+5]-0.7)*0.6,T[o+4],(T[o+6]-1)*0.5); q.setFromEuler(e); m4.compose(v.set(T[o],T[o+1],T[o+2]),q,sv.set(sc*T[o+6],sc*T[o+5],sc)); im.setMatrixAt(i,m4); const l=T[o+7]*(ft?1.25:0.8); c.setRGB(0.62*l,0.6*l,0.57*l); im.setColorAt(i,c); }
+  im.count=N; im.instanceMatrix.needsUpdate=true; if (im.instanceColor) im.instanceColor.needsUpdate=true; im.castShadow=false; im.receiveShadow=true; im.name='seesteine'; grp.add(im); SEEW.st.rocks=N; }
+/* Boden der Uferzonen als aufgelegter Streifen mit Foto (Sand bzw. Geröll), Ränder weich ausgeblendet */
+function seeGround(grp){ const S=SEE; if (!S.zs) return; let tri=0;
+  [[1,'geroell',[-1.2,4.2],2.2,[0.92,0.9,0.86]],[2,'sand',[-2.5,9.5],3.2,[1.0,0.97,0.9]]].forEach(([k,ph,[o0,o1],tw,col])=>{ const P=[], C=[], U=[], I=[]; let nr=0;
+    S.zs.forEach(o=>{ if (o.k!==k) return; const A=Math.sin(o.a)>=0?S.A1:S.A2, ds=Math.hypot(S.B*Math.sin(o.a),A*Math.cos(o.a)), n=Math.max(4,Math.round(o.h*2*ds/0.9)), m=Math.round((o1-o0)/0.8), base=P.length/3;
+      for (let i=0;i<=n;i++){ const a=o.a-o.h+2*o.h*i/n, sp=seeShore(a), ea=Math.min(i,n-i)/(n*0.22);
+        const wd=Math.min(1,0.15+ea*0.85), w=Math.sin(a*37+i*0.7)*0.45+Math.sin(a*91+1.3)*0.3;   /* Enden spitz zulaufen, Außenkante unruhig (Material ohne Transparenz, sonst überdeckt es Figuren) */
+        for (let j=0;j<=m;j++){ const t=j/m, off=o0+(o1-o0)*t*wd+(j===m?w*1.2:0), x=sp.x+sp.ox*off, z=sp.z+sp.oz*off, y=terrainMeshH(x,z)+0.07, f=0.92+0.08*Math.sin(x*0.7+z*0.9);
+          P.push(x,y,z); C.push(col[0]*f,col[1]*f,col[2]*f); U.push(x/tw,z/tw); } }
+      for (let i=0;i<n;i++) for (let j=0;j<m;j++){ const a=base+i*(m+1)+j, b=a+1, c=a+m+1, d=c+1; I.push(a,b,c, b,d,c); } });
+    if (!I.length) return; const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); g.setAttribute('color',new THREE.Float32BufferAttribute(C,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2)); g.setIndex(I); g.computeVertexNormals();
+    const nrm=g.attributes.normal; for (let i=0;i<nrm.count;i++){ if (nrm.getY(i)<0) nrm.setXYZ(i,-nrm.getX(i),-nrm.getY(i),-nrm.getZ(i)); }
+    let t=null; try{ t=photoTex(ph,512); if (t){ t.wrapS=t.wrapT=THREE.RepeatWrapping; t.anisotropy=4; } }catch(e){}
+    const mat=new THREE.MeshLambertMaterial({vertexColors:true, map:t, side:THREE.DoubleSide, polygonOffset:true, polygonOffsetFactor:0, polygonOffsetUnits:-3}); mat.userData.noSnow=false;   /* kein Neigungsanteil: der schob die Fläche bei flachem Blick vor die Figuren */
+    const me=new THREE.Mesh(g,mat); me.name=k===1?'seegeroell':'seesand'; me.receiveShadow=true; grp.add(me); tri+=I.length/3; });
+  SEEW.st.bodenTri=tri; }
+/* Leute: Angler auf Klapphocker am ersten Steinufer (Rute, Schnur, Pose selbst gebaut), am Strand eine Frau auf dem Handtuch und ein Mann; Modelle werden nachgeladen */
+function seePeople(grp){ const S=SEE; if (!S.zs || window.OLD_SEELEUTE) return; const want=['zs_angler','zs_frau_liegt','zs_mann_steht'];
+  loadProps(want.filter(n=>!PROP_LIB[n])).then(()=>{ if (SEE!==S || !grp.parent) return; const G=new THREE.Group(); G.name='seeleute';
+    const put=(n,x,z,yaw,dy)=>{ const o=propObject(n); if (!o) return null; o.position.set(x,terrainH(x,z)+(dy||0),z); o.rotation.y=yaw; o.traverse(m=>{ if (m.isMesh){ m.castShadow=true; m.receiveShadow=true; } }); G.add(o); return o; };
+    const st=S.zs.find(o=>o.k===1), be=S.zs.find(o=>o.k===2);
+    if (st){ const sp=seeShore(st.a), x=sp.x+sp.ox*1.3, z=sp.z+sp.oz*1.3, yaw=Math.atan2(-sp.ox,-sp.oz); const an=put('zs_angler',x,z,yaw); if (an) SEEW.st.angler=1;
+      /* Rute: vom Griff vor dem Bauch schräg nach oben über das Wasser, Schnur hängt zur Pose */
+      const fx=-sp.ox, fz=-sp.oz, hy=terrainH(x,z)+(window.SEE_RH||0.62), h0=[x+fx*(window.SEE_RF||0.38), hy, z+fz*(window.SEE_RF||0.38)], Lr=3.4, el=0.5, tip=[h0[0]+fx*Lr*Math.cos(el), hy+Lr*Math.sin(el), h0[2]+fz*Lr*Math.cos(el)];
+      const rod=new THREE.Mesh(new THREE.CylinderGeometry(0.006,0.016,Lr,5,1), new THREE.MeshLambertMaterial({color:0x2a2a2e})); rod.position.set((h0[0]+tip[0])/2,(h0[1]+tip[1])/2,(h0[2]+tip[2])/2); rod.lookAt(tip[0],tip[1],tip[2]); rod.rotateX(Math.PI/2); G.add(rod);
+      const bob=[tip[0]+fx*3.0, S.y+0.02, tip[2]+fz*1.6], lg=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(...tip), new THREE.Vector3((tip[0]+bob[0])/2,(tip[1]+bob[1])/2-0.25,(tip[2]+bob[2])/2), new THREE.Vector3(...bob)]); G.add(new THREE.Line(lg,new THREE.LineBasicMaterial({color:0xd8d8d0})));
+      const pose=new THREE.Mesh(new THREE.SphereGeometry(0.045,8,6), new THREE.MeshLambertMaterial({color:0xe23a22})); pose.position.set(...bob); G.add(pose); SEEW.pose=pose;
+      const bk=new THREE.Mesh(new THREE.CylinderGeometry(0.15,0.12,0.3,10), new THREE.MeshLambertMaterial({color:0x3f6fae})); const bx=x-fz*0.65-fx*0.1, bz=z+fx*0.65-fz*0.1; bk.position.set(bx,terrainH(bx,bz)+0.15,bz); bk.castShadow=true; G.add(bk); }   /* Eimer */
+    if (be){ const sp=seeShore(be.a), sx=-sp.oz, sz=sp.ox, yaw=Math.atan2(-sp.ox,-sp.oz);
+      put('zs_frau_liegt', sp.x+sp.ox*5.5, sp.z+sp.oz*5.5, yaw+0.3, 0.02); put('zs_mann_steht', sp.x+sp.ox*3.2+sx*2.4, sp.z+sp.oz*3.2+sz*2.4, yaw-0.4); SEEW.st.strand=2; }
+    grp.add(G); }).catch(e=>console.warn('see-leute',e)); }
 function seeBuild(grp){ if (!SEE) return; SEEW.on=false; SEEW.mesh=null; const t0=performance.now(); const g=seeWaterGeo(); let mat, neu=seeMode()==='neu' && !!window.GPU_MODE;
   try{ mat=neu?seeWaterMat():null; }catch(e){ console.warn('see-wellen',e); neu=false; }
   if (!neu) mat=waterMaterial(0x1a4a5a, 40, null);
   const w=new THREE.Mesh(g,mat); w.name='seewasser'; w.receiveShadow=true; w.frustumCulled=true; grp.add(w); SEEW.mesh=w; SEEW.on=neu; SEEW.st.mode=neu?'neu':'alt';
   try{ seeBridge(grp); }catch(e){ console.warn('see-bruecke',e); }
   try{ seeReeds(grp); }catch(e){ console.warn('see-schilf',e); }
+  try{ seeGround(grp); }catch(e){ console.warn('see-boden',e); }
+  try{ seeRocks(grp); }catch(e){ console.warn('see-steine',e); }
+  try{ seePeople(grp); }catch(e){ console.warn('see-leute',e); }
   SEEW.st.ms=Math.round(performance.now()-t0); }
 
 function terrainH(x,z){
@@ -7148,7 +7216,7 @@ function gtxFein(H, n, fU){ const T=TSL, {vec2,vec3,float,normalize,positionWorl
 try{ const e=document.getElementById('lackSel'); if (e){ try{ e.value=localStorage.getItem('hicoreRide.lack')||'neu'; }catch(_){} e.addEventListener('change',()=>{ try{ localStorage.setItem('hicoreRide.lack',e.value); }catch(_){} try{ if (!S.running) propsFor(selWorld); }catch(_){} }); } }catch(e){}   /* 0.103.0, 0.112.0: anderer Modellsatz wird gleich nachgeladen */
 try{ const e=document.getElementById('ftrSel'); if (e){ try{ e.value=localStorage.getItem('hicoreRide.ftr')||'neu'; }catch(_){} e.addEventListener('change',()=>{ try{ localStorage.setItem('hicoreRide.ftr',e.value); }catch(_){} }); } }catch(e){}   /* 0.119.0 */
 try{ const e=document.getElementById('hzSel'); if (e){ try{ e.value=localStorage.getItem('hicoreRide.hz')||'neu'; }catch(_){} e.addEventListener('change',()=>{ try{ localStorage.setItem('hicoreRide.hz',e.value); }catch(_){} }); } }catch(e){}   /* 0.108.0 */
-try{ const e=document.getElementById('vlbSel'); if (e){ try{ e.value=localStorage.getItem('hicoreRide.vlb')||'neu'; }catch(_){} e.addEventListener('change',()=>{ try{ localStorage.setItem('hicoreRide.vlb',e.value); }catch(_){} }); } }catch(e){}   /* 0.120.0 */
+try{ const e=document.getElementById('vlbSel'); if (e){ try{ e.value=localStorage.getItem('hicoreRide.vlb')||'neu'; }catch(_){} e.addEventListener('change',()=>{ try{ localStorage.setItem('hicoreRide.vlb',e.value); }catch(_){} }); } }catch(e){}   /* 0.121.0 */
 try{ const e=document.getElementById('vlaSel'); if (e){ try{ e.value=localStorage.getItem('hicoreRide.vla')||'neu'; }catch(_){} e.addEventListener('change',()=>{ try{ localStorage.setItem('hicoreRide.vla',e.value); }catch(_){} }); } }catch(e){}   /* 0.111.0 */
 try{ const e=document.getElementById('flsSel'); if (e){ try{ e.value=localStorage.getItem('hicoreRide.rk')||'neu'; }catch(_){} e.addEventListener('change',()=>{ try{ localStorage.setItem('hicoreRide.rk',e.value); }catch(_){} }); } }catch(e){}   /* 0.104.0 */
 try{ const e=document.getElementById('ezbSel'); if (e){ try{ e.value=localStorage.getItem('hicoreRide.ezb')||'neu'; }catch(_){} e.addEventListener('change',()=>{ try{ localStorage.setItem('hicoreRide.ezb',e.value); }catch(_){} }); } }catch(e){}   /* 0.97.0 */
@@ -7253,9 +7321,9 @@ function gtxBake(def, waterY){ const G=GTX, t0=performance.now(), N=G.N=gfxQ()>=
   for (let j=0;j<N;j++){ const z=OFF+(j+0.5)*c; for (let i=0;i<N;i++){ const x=OFF+(i+0.5)*c, k=j*N+i, h=terrainH(x,z)-(def.graph?1.5:0), q=DU.toHalfFloat(h); hu[k]=q; hf[k]=DU.fromHalfFloat(q);
     /* Farbe und Flur-Gewicht wie im alten Netz je Eckpunkt (buildWorld, Abschnitt Gelände), hier je Texel */
     const t=clamp((h-minY+10)/90,0,1);
-    if (def.water && h<waterY+1.2) C.setHSL(0.12,0.45,0.72); else if (ponds.length && inPond(x,z,3) && !inPond(x,z,-2)) C.setHSL(def.grass[0]-0.04, def.grass[1]*0.7, 0.27);
+    if (SEE && seeTint(x,z,C)){} else if (def.water && h<waterY+1.2) C.setHSL(0.12,0.45,0.72); else if (ponds.length && inPond(x,z,3) && !inPond(x,z,-2)) C.setHSL(def.grass[0]-0.04, def.grass[1]*0.7, 0.27);
     else if (def.terrain==='mountains' && h>maxY+25) C.setHSL(0,0,0.55+clamp((h-maxY-25)/40,0,1)*0.4); else C.setHSL(def.grass[0]-0.05*t, def.grass[1], 0.30+0.12*t);
-    const lk=(def.water?clamp((h-waterY-1.4)/2.5,0,1):1)*(ponds.length && inPond(x,z,5)?0:1);
+    const lk=(def.water?clamp((h-waterY-1.4)/2.5,0,1):1)*((ponds.length||SEE) && inPond(x,z,5)?0:1);
     col[k*4]=Math.sqrt(Math.max(0,C.r))*255+0.5; col[k*4+1]=Math.sqrt(Math.max(0,C.g))*255+0.5; col[k*4+2]=Math.sqrt(Math.max(0,C.b))*255+0.5; col[k*4+3]=lk*255+0.5; } }
   G.hmF=hf;
   /* Min/Max je Quadtree-Knoten (für Abstand und Sichtprüfung) */
@@ -7334,7 +7402,7 @@ function halmeMask(def){ const S=1024, D=30, a=new Float32Array(S*S).fill(D), px
   const N=pts.length; for (let i=0;i<N;i++){ const p=pts[i], q=pts[(i+1)%N]; seg(p.x,p.z,q.x,q.z,(ROADW?Math.max(ROADW[i],ROADW[(i+1)%N]):(def.roadW||7))/2); }
   (XR||[]).forEach(r=>{ for (let i=0;i+1<r.P.length;i++) seg(r.P[i].x,r.P[i].z,r.P[i+1].x,r.P[i+1].z,2.75); });
   if (typeof SEE!=='undefined' && SEE && SEE.w===WORLD){ try{ const Rs=2.7*Math.max(SEE.B,SEE.A1,SEE.A2), i0=Math.max(0,Math.floor((SEE.x-Rs-OFF)/px)), i1=Math.min(S-1,Math.ceil((SEE.x+Rs-OFF)/px)), j0=Math.max(0,Math.floor((SEE.z-Rs-OFF)/px)), j1=Math.min(S-1,Math.ceil((SEE.z+Rs-OFF)/px));
-      for (let j=j0;j<=j1;j++) for (let i=i0;i<=i1;i++) if (seeQ(OFF+(i+0.5)*px, OFF+(j+0.5)*px)<1.05) a[j*S+i]=0; }catch(e){ console.warn('gras see',e); } }   /* 0.102.0 See: kein Gras im Wasser (Abstand 0) */
+      for (let j=j0;j<=j1;j++) for (let i=i0;i<=i1;i++) { const xx=OFF+(i+0.5)*px, zz=OFF+(j+0.5)*px; if (seeQ(xx,zz)<1.05 || seeIn(xx,zz,0)) a[j*S+i]=0; } }catch(e){ console.warn('gras see',e); } }   /* 0.102.0 See: kein Gras im Wasser (Abstand 0) */
   HALME.vmask=null; if (typeof VLA!=='undefined' && VLA.on){ const b=new Float32Array(S*S).fill(D), blk=(ax,az,bx,bz,hw)=>{ const dx=bx-ax, dz=bz-az, l2=dx*dx+dz*dz||1e-9, r=Math.ceil((Math.sqrt(l2)/2+hw+4)/px)+1, i0=Math.floor(((ax+bx)/2-OFF)/px), j0=Math.floor(((az+bz)/2-OFF)/px);
       for (let j=Math.max(0,j0-r); j<=Math.min(S-1,j0+r); j++) for (let i=Math.max(0,i0-r); i<=Math.min(S-1,i0+r); i++){ const x=OFF+(i+0.5)*px, z=OFF+(j+0.5)*px; let u=((x-ax)*dx+(z-az)*dz)/l2; u=u<0?0:u>1?1:u; const d=Math.hypot(x-ax-dx*u, z-az-dz*u)-hw+1, k=j*S+i; if (d<b[k]) b[k]=d; } };
     const ln=(l,u0,v0,u1,v1,hw)=>{ const A=vlaLW(l,u0,v0), B=vlaLW(l,u1,v1); blk(A[0],A[1],B[0],B[1],hw); };
@@ -7532,7 +7600,8 @@ function buildWorld(def){ try{ BLITZ.on=false; AMP.n=0; AMP.lamps=null; AMP.keys
     buildLandUse(def); const pos = geo.attributes.position, col=[], luk=[]; const c=new THREE.Color();
     const rD=def.id==='dolo'&&!window.NO_ROCKD; for (let i=0;i<pos.count;i++){ const x=pos.getX(i), z=pos.getZ(i); const h=terrainH(x,z)-(def.graph?1.5:0)+(rD?dlRockD(x,z):0); pos.setY(i,h);
       const t=clamp((h-minY+10)/90,0,1);
-      if (def.water && h<waterY+1.2) c.setHSL(0.12,0.45,0.72);                     // Sand
+      if (SEE && seeTint(x,z,c)){}                                                   // 0.120.0 Stein-/Strandufer am See
+      else if (def.water && h<waterY+1.2) c.setHSL(0.12,0.45,0.72);                     // Sand
       else if (inPond(x,z,3) && !inPond(x,z,-2)) c.setHSL(def.grass[0]-0.04, def.grass[1]*0.7, 0.27);           // feuchtes, dunkles Ufer
       else if (def.graph) lcCol(c,gnForest(x,z)?1:gnLC(x,z),x,z,t,def);                          // Landbedeckung aus Satellitendaten
       else if (def.terrain==='mountains' && h>maxY+25) c.setHSL(0,0,0.55+clamp((h-maxY-25)/40,0,1)*0.4); // Fels/Schnee
@@ -9354,7 +9423,7 @@ async function connectHR(){
 // ================= Deko-Objekte aus Blender (GLB, eingebettet) =================
 const PROP_GLB = window.PROP_GLB || {};          // Name -> Base64
 const PROP_LIB = {};
-const PROP_FIX = { zs_schaufelrad:{h:7.5}, zs_muschel:{h:5.2}, zs_wohnmobil:{h:3.0,len:7.0}, zs_wohnwagen:{h:2.6,len:7.6}, zs_zelt1:{h:1.35,len:3.4}, zs_zelt2:{h:2.0,len:5.2}, zs_frau_liegt:{h:0.42,len:1.95}, zs_mann_liegt:{h:0.45,len:1.95}, zs_mann_steht:{h:1.8}, zs_frau_steht:{h:1.68}, zs_paar:{h:0.95,len:2.0}, zs_schwimmer:{h:0.55,len:1.5}, zs_fkk_frau_liegt:{h:0.382}, zs_fkk_frau_bauch:{h:0.596}, zs_fkk_frau_sitzt:{h:1.0}, zs_fkk_frau_steht:{h:1.604}, zs_fkk_mann_liegt:{h:0.367}, zs_fkk_mann_sitzt:{h:1.054}, zs_fkk_mann_steht:{h:1.749}, zs_fkk_paar:{h:0.563}, zs_oben_liegt:{h:0.379}, zs_oben_bauch:{h:0.583}, zs_oben_sitzt:{h:0.995}, reh:{h:1.15,ry:0,ry0:Math.PI}, hirsch:{h:2.35,ry:-Math.PI/2,ry0:Math.PI}, eichhorn:{h:0.26}, katze:{h:0.34,ry:Math.PI}, meise:{h:0.13}, bussard:{h:0.45}, jaeger:{h:1.8,ry:Math.PI/2}, polizist:{h:1.82,ry:Math.PI/2}, jeep:{h:1.95,ry:Math.PI/2}, polizeiauto:{h:1.75,ry:Math.PI/2}, auto_rot:{h:1.45,ry:Math.PI/2,keepLow:1}, hase:{h:0.55,ry:-Math.PI/2}, kuh:{h:1.5,ry:-Math.PI/2,ry0:Math.PI}, schaf:{h:1.0}, pferd:{h:1.75,ry:Math.PI,ry0:0}, ziege:{h:0.9,ry:-Math.PI/4,ry0:0}, huhn:{h:0.42,ry:Math.PI,ry0:0}, hahn:{h:0.55,ry:Math.PI}, ente:{h:0.36}, kletterer:{h:2.9}, kirche_spitzk:{h:30}, amt_spitzk:{h:16}, kirche_oybin:{h:20}, hochwaldturm:{h:30}, gruft:{h:10}, kelchsteine:{h:12.5}, jaegerwaeldchen:{h:11}, wanderer1:{h:1.8}, wanderer2:{h:1.68,ry:-Math.PI/2}, bank_wanderer:{h:1.3,ry:Math.PI}, kletterer2:{h:2.4}, sonnebergbaude:{h:13}, hubertusbaude:{h:14}, ruebezahlbaude:{h:14}, oybin_berg:{h:100}, hw_turm:{h:30}, hw_baude:{h:17}, hotel_hwb:{h:15}, kreuzhaus:{h:13}, tree_spruce:{h:12.8}, tree_beech:{h:15.5}, jq_haus:{h:11.5}, jq_quelle:{h:2.6}, veh_klein:{h:1.48,len:4.05,ry:-Math.PI/2}, zs_pkw_klein:{h:1.48,len:4.05,ry:-Math.PI/2}, zs_pkw_klein_m:{h:1.48,len:4.05,ry:-Math.PI/2}, zs_pkw_klein_f:{h:1.48,len:4.05,ry:-Math.PI/2}, zs_pkw_kombi:{h:1.5,len:4.75,ry:-Math.PI/2}, zs_pkw_kombi_m:{h:1.5,len:4.75,ry:-Math.PI/2}, zs_pkw_kombi_f:{h:1.5,len:4.75,ry:-Math.PI/2}, zs_pkw_suv:{h:1.68,len:4.6,ry:-Math.PI/2}, zs_pkw_suv_m:{h:1.68,len:4.6,ry:-Math.PI/2}, zs_pkw_suv_f:{h:1.68,len:4.6,ry:-Math.PI/2}, zsb_lok:{h:3.3,len:10.2,ry:-Math.PI/2}, zsb_gruen:{h:3.25,len:10.6}, zsb_rot:{h:3.3,len:11.2}, veh_kombi:{h:1.5,len:4.75,ry:-Math.PI/2}, veh_limo:{h:1.45,len:4.75,ry:-Math.PI/2}, veh_kompakt:{h:1.47,len:4.3,ry:-Math.PI/2}, veh_coupe:{h:1.3,len:4.3,ry:-Math.PI/2}, veh_mini:{h:1.55,len:2.85,ry:-Math.PI/2}, veh_alt:{h:1.4,len:4.2,ry:-Math.PI/2}, veh_suv:{h:1.68,len:4.6,ry:-Math.PI/2}, veh_van:{h:2.55,len:5.95,ry:-Math.PI/2}, veh_traktor:{h:2.95,len:4.4,ry:-Math.PI/2}, veh_cross:{h:1.58,len:4.4,w:2.02,ry:-Math.PI/2}, veh_stadt:{h:1.5,len:3.6,w:1.85,ry:-Math.PI/2}, veh_strom:{h:1.44,len:4.75,w:2.05,ry:-Math.PI/2}, veh_pickup:{h:1.82,len:5.35,w:2.1,ry:-Math.PI/2}, veh_bus:{h:1.97,len:5.0,w:2.2,ry:-Math.PI/2}, veh_kasten:{h:2.45,len:5.05,w:2.25,ry:-Math.PI/2}, veh_gelaende:{h:1.9,len:4.7,w:2.05,ry:-Math.PI/2}, veh_ober:{h:1.48,len:5.1,w:2.1,ry:-Math.PI/2}, veh_roadster:{h:1.24,len:3.95,w:1.94,ry:-Math.PI/2}, veh_oldie:{h:1.38,len:3.3,w:1.5,ry:-Math.PI/2}, veh_sport:{h:1.2,len:4.5,w:2.14,ry:-Math.PI/2}, veh_v8:{h:1.36,len:4.9,w:2.05,ry:-Math.PI/2}, veh_mrenn:{h:1.3,len:2.05,w:0.75,ry:Math.PI}, veh_mchop:{h:1.45,len:2.4,w:0.9,ry:Math.PI}, alpkuh:{h:1.5,ry:Math.PI}, gaemse:{h:1.15,ry:Math.PI}, steinbock:{h:1.5,ry:Math.PI}, murmel:{h:0.47,ry:-Math.PI/2}, yeti:{h:2.4,ry:-Math.PI/2},
+const PROP_FIX = { zs_schaufelrad:{h:7.5}, zs_muschel:{h:5.2}, zs_wohnmobil:{h:3.0,len:7.0}, zs_wohnwagen:{h:2.6,len:7.6}, zs_zelt1:{h:1.35,len:3.4}, zs_zelt2:{h:2.0,len:5.2}, zs_frau_liegt:{h:0.42,len:1.95}, zs_angler:{h:1.22}, zs_mann_liegt:{h:0.45,len:1.95}, zs_mann_steht:{h:1.8}, zs_frau_steht:{h:1.68}, zs_paar:{h:0.95,len:2.0}, zs_schwimmer:{h:0.55,len:1.5}, zs_fkk_frau_liegt:{h:0.382}, zs_fkk_frau_bauch:{h:0.596}, zs_fkk_frau_sitzt:{h:1.0}, zs_fkk_frau_steht:{h:1.604}, zs_fkk_mann_liegt:{h:0.367}, zs_fkk_mann_sitzt:{h:1.054}, zs_fkk_mann_steht:{h:1.749}, zs_fkk_paar:{h:0.563}, zs_oben_liegt:{h:0.379}, zs_oben_bauch:{h:0.583}, zs_oben_sitzt:{h:0.995}, reh:{h:1.15,ry:0,ry0:Math.PI}, hirsch:{h:2.35,ry:-Math.PI/2,ry0:Math.PI}, eichhorn:{h:0.26}, katze:{h:0.34,ry:Math.PI}, meise:{h:0.13}, bussard:{h:0.45}, jaeger:{h:1.8,ry:Math.PI/2}, polizist:{h:1.82,ry:Math.PI/2}, jeep:{h:1.95,ry:Math.PI/2}, polizeiauto:{h:1.75,ry:Math.PI/2}, auto_rot:{h:1.45,ry:Math.PI/2,keepLow:1}, hase:{h:0.55,ry:-Math.PI/2}, kuh:{h:1.5,ry:-Math.PI/2,ry0:Math.PI}, schaf:{h:1.0}, pferd:{h:1.75,ry:Math.PI,ry0:0}, ziege:{h:0.9,ry:-Math.PI/4,ry0:0}, huhn:{h:0.42,ry:Math.PI,ry0:0}, hahn:{h:0.55,ry:Math.PI}, ente:{h:0.36}, kletterer:{h:2.9}, kirche_spitzk:{h:30}, amt_spitzk:{h:16}, kirche_oybin:{h:20}, hochwaldturm:{h:30}, gruft:{h:10}, kelchsteine:{h:12.5}, jaegerwaeldchen:{h:11}, wanderer1:{h:1.8}, wanderer2:{h:1.68,ry:-Math.PI/2}, bank_wanderer:{h:1.3,ry:Math.PI}, kletterer2:{h:2.4}, sonnebergbaude:{h:13}, hubertusbaude:{h:14}, ruebezahlbaude:{h:14}, oybin_berg:{h:100}, hw_turm:{h:30}, hw_baude:{h:17}, hotel_hwb:{h:15}, kreuzhaus:{h:13}, tree_spruce:{h:12.8}, tree_beech:{h:15.5}, jq_haus:{h:11.5}, jq_quelle:{h:2.6}, veh_klein:{h:1.48,len:4.05,ry:-Math.PI/2}, zs_pkw_klein:{h:1.48,len:4.05,ry:-Math.PI/2}, zs_pkw_klein_m:{h:1.48,len:4.05,ry:-Math.PI/2}, zs_pkw_klein_f:{h:1.48,len:4.05,ry:-Math.PI/2}, zs_pkw_kombi:{h:1.5,len:4.75,ry:-Math.PI/2}, zs_pkw_kombi_m:{h:1.5,len:4.75,ry:-Math.PI/2}, zs_pkw_kombi_f:{h:1.5,len:4.75,ry:-Math.PI/2}, zs_pkw_suv:{h:1.68,len:4.6,ry:-Math.PI/2}, zs_pkw_suv_m:{h:1.68,len:4.6,ry:-Math.PI/2}, zs_pkw_suv_f:{h:1.68,len:4.6,ry:-Math.PI/2}, zsb_lok:{h:3.3,len:10.2,ry:-Math.PI/2}, zsb_gruen:{h:3.25,len:10.6}, zsb_rot:{h:3.3,len:11.2}, veh_kombi:{h:1.5,len:4.75,ry:-Math.PI/2}, veh_limo:{h:1.45,len:4.75,ry:-Math.PI/2}, veh_kompakt:{h:1.47,len:4.3,ry:-Math.PI/2}, veh_coupe:{h:1.3,len:4.3,ry:-Math.PI/2}, veh_mini:{h:1.55,len:2.85,ry:-Math.PI/2}, veh_alt:{h:1.4,len:4.2,ry:-Math.PI/2}, veh_suv:{h:1.68,len:4.6,ry:-Math.PI/2}, veh_van:{h:2.55,len:5.95,ry:-Math.PI/2}, veh_traktor:{h:2.95,len:4.4,ry:-Math.PI/2}, veh_cross:{h:1.58,len:4.4,w:2.02,ry:-Math.PI/2}, veh_stadt:{h:1.5,len:3.6,w:1.85,ry:-Math.PI/2}, veh_strom:{h:1.44,len:4.75,w:2.05,ry:-Math.PI/2}, veh_pickup:{h:1.82,len:5.35,w:2.1,ry:-Math.PI/2}, veh_bus:{h:1.97,len:5.0,w:2.2,ry:-Math.PI/2}, veh_kasten:{h:2.45,len:5.05,w:2.25,ry:-Math.PI/2}, veh_gelaende:{h:1.9,len:4.7,w:2.05,ry:-Math.PI/2}, veh_ober:{h:1.48,len:5.1,w:2.1,ry:-Math.PI/2}, veh_roadster:{h:1.24,len:3.95,w:1.94,ry:-Math.PI/2}, veh_oldie:{h:1.38,len:3.3,w:1.5,ry:-Math.PI/2}, veh_sport:{h:1.2,len:4.5,w:2.14,ry:-Math.PI/2}, veh_v8:{h:1.36,len:4.9,w:2.05,ry:-Math.PI/2}, veh_mrenn:{h:1.3,len:2.05,w:0.75,ry:Math.PI}, veh_mchop:{h:1.45,len:2.4,w:0.9,ry:Math.PI}, alpkuh:{h:1.5,ry:Math.PI}, gaemse:{h:1.15,ry:Math.PI}, steinbock:{h:1.5,ry:Math.PI}, murmel:{h:0.47,ry:-Math.PI/2}, yeti:{h:2.4,ry:-Math.PI/2},
   /* 0.112.0: 50 neue Fahrzeugmodelle (nur Sonneninsel), Maße je Modell vermessen (Höhe ohne Antenne, Breite ohne Spiegel) */
   veh_n_klein:{h:1.644,len:4.05,w:2.052,ry:-Math.PI/2}, veh_n_kombi:{h:1.51,len:4.75,w:2.1,ry:-Math.PI/2}, veh_n_suv:{h:1.72,len:4.6,w:2.133,ry:-Math.PI/2}, veh_n_van:{h:2.55,len:5.95,w:2.429,ry:-Math.PI/2}, veh_n_traktor:{h:2.98,len:4.4,w:2.369,ry:-Math.PI/2}, veh_n_polizeiauto:{h:1.648,len:4.75,w:2.078,ry:-Math.PI/2}, veh_n_limo:{h:1.48,len:4.75,w:2.069,ry:-Math.PI/2}, veh_n_kompakt:{h:1.505,len:4.3,w:1.92,ry:-Math.PI/2}, veh_n_coupe:{h:1.31,len:4.3,w:2.001,ry:-Math.PI/2}, veh_n_mini:{h:1.55,len:2.85,w:1.9,ry:-Math.PI/2}, veh_n_alt:{h:1.4,len:4.2,w:1.873,ry:-Math.PI/2}, veh_n_cross:{h:1.702,len:4.4,w:2.073,ry:-Math.PI/2}, veh_n_stadt:{h:1.546,len:3.6,w:1.984,ry:-Math.PI/2}, veh_n_strom:{h:1.44,len:4.75,w:2.076,ry:-Math.PI/2}, veh_n_pickup:{h:1.876,len:5.35,w:2.142,ry:-Math.PI/2}, veh_n_bus:{h:1.97,len:5,w:2.124,ry:-Math.PI/2}, veh_n_kasten:{h:2.128,len:5.05,w:2.342,ry:-Math.PI/2}, veh_n_gelaende:{h:1.95,len:4.7,w:2.006,ry:-Math.PI/2}, veh_n_ober:{h:1.48,len:5.1,w:2.11,ry:-Math.PI/2}, veh_n_roadster:{h:1.24,len:3.95,w:1.958,ry:-Math.PI/2}, veh_n_oldie:{h:1.33,len:3,w:1.34,ry:-Math.PI/2}, veh_n_sport:{h:1.206,len:4.5,w:2.091,ry:-Math.PI/2}, veh_n_v8:{h:1.36,len:4.9,w:1.901,ry:-Math.PI/2}, veh_n_mrenn:{h:1.40,len:2.05,w:0.75,ry:0}, veh_n_mchop:{h:1.60,len:2.4,w:0.9,ry:0}, veh_n_sphyper:{h:1.22,len:4.65,w:2.154,ry:-Math.PI/2}, veh_n_spgt:{h:1.323,len:4.7,w:2.073,ry:-Math.PI/2}, veh_n_spheck:{h:1.3,len:4.5,w:1.969,ry:-Math.PI/2}, veh_n_sptrack:{h:1.423,len:4.5,w:1.901,ry:-Math.PI/2}, veh_n_spkeil:{h:1.244,len:4.8,w:2.227,ry:-Math.PI/2}, veh_n_spmuscle:{h:1.394,len:4.8,w:2.021,ry:-Math.PI/2}, veh_n_spegt:{h:1.38,len:4.95,w:2.235,ry:-Math.PI/2}, veh_n_sptarga:{h:1.22,len:4.6,w:2.099,ry:-Math.PI/2}, veh_n_eklein:{h:1.592,len:4.25,w:2.072,ry:-Math.PI/2}, veh_n_esuv:{h:1.61,len:4.6,w:2.017,ry:-Math.PI/2}, veh_n_ebulli:{h:1.93,len:4.7,w:2.395,ry:-Math.PI/2}, veh_n_egross:{h:1.72,len:5,w:2.186,ry:-Math.PI/2}, veh_n_hothatch:{h:1.508,len:4.3,w:2.066,ry:-Math.PI/2}, veh_n_kompsuv:{h:1.61,len:4.25,w:2.064,ry:-Math.PI/2}, veh_n_sportback:{h:1.404,len:4.75,w:2.067,ry:-Math.PI/2}, veh_n_avant:{h:1.467,len:4.95,w:2.078,ry:-Math.PI/2}, veh_n_suvgross:{h:1.74,len:5.05,w:2.237,ry:-Math.PI/2}, veh_n_suvcoupe:{h:1.62,len:4.9,w:2.148,ry:-Math.PI/2}, veh_n_limoklein:{h:1.42,len:4.5,w:2.03,ry:-Math.PI/2}, veh_n_hochdach:{h:1.968,len:4.5,w:2.249,ry:-Math.PI/2}, veh_n_camper:{h:1.99,len:4.9,w:2.141,ry:-Math.PI/2}, veh_n_polo:{h:1.62,len:4.07,w:2.023,ry:-Math.PI/2}, veh_n_oldrund:{h:1.5,len:4.05,w:1.53,ry:-Math.PI/2}, veh_n_oldgt:{h:1.291,len:4.45,w:1.684,ry:-Math.PI/2}, veh_n_cabrio:{h:1.38,len:4.6,w:2.069,ry:-Math.PI/2} };                             // Name -> [{geo, mat}] (zu einem Objekt verschmolzen)
 function b64ToBuf(b64){ const s=atob(b64), u=new Uint8Array(s.length); for(let i=0;i<s.length;i++) u[i]=s.charCodeAt(i); return u.buffer; }
@@ -9650,7 +9719,7 @@ function vlaBuild(g, def){ if (!VLA.on) return; const t0=performance.now(); let 
       if (l.door!=null) for (const v of [1.6,4.4]) for (const sg of [-1,1]) if (R()<0.8) add(l.door+sg*1.5,v); for (let k=0;k<3;k++) add(l.hb[0]+R()*(l.hb[1]-l.hb[0]), l.sb-1.3-R()*1.2); });
     if (mats.length && PROP_LIB.busch_blumen) placeInstanced(g,'busch_blumen',mats); VLA.st.blumen=mats.length; }catch(e){ console.warn('villen-blumen',e); }
   Object.assign(VLA.st,{n:VLA.lots.length, netze:Object.keys(acc).length*2, tri:Math.round(tri), ms:Math.round(performance.now()-t0)}); }
-/* 0.120.0 Leben an den Villen (Heiko 08.12.2026: „vor den Häusern ab und zu ein Mensch, der vor dem Haus steht oder hin und her läuft … vielleicht auch ein Hund am Zaun,
+/* 0.121.0 Leben an den Villen (Heiko 08.12.2026: „vor den Häusern ab und zu ein Mensch, der vor dem Haus steht oder hin und her läuft … vielleicht auch ein Hund am Zaun,
    das Bellen hört man ja schon, aber man sieht es noch nicht“). Nur Sonneninsel mit Villen (VLA.on). Je Grundstück fest (Zufall aus l.seed):
    - Hund (ca. 40 %): eigenes Modell aus Grundformen (hundGeo, 4 Rassen/Farben), Skelett und Gang über animRig/animUpdate wie die anderen Tiere, Schwanz wedelt.
      Läuft im Vorgarten umher; kommt der Fahrer (unter 55 m), rennt er zur offenen Zufahrt (bzw. bei Gitterzaun an den Zaun), schaut ihm nach und bellt.
@@ -14891,7 +14960,7 @@ const AMB={ ctx:null, on:true, vol:{}, preview:0, t:0, nextBird:2, clickAcc:0, g
   prep(world){ this.pw=world+'|'+builtWorld; this.wpts=[]; this.spts=[]; this.houses=[]; const def=WORLDS.find(w=>w.id===world)||{};
     let hs=1; const hr=()=>((hs=(hs*16807)%2147483647)/2147483647); const addH=(x,z)=>{ const r=hr(); this.houses.push({x,z,dog:r<0.28,ppl:hr()<0.4,hen:r>0.78,horse:hr()<0.1,goat:hr()<0.1,kids:hr()<0.18,cd:5+hr()*20}); };
     if (!def.real && window.HOUSE_PTS) HOUSE_PTS.forEach(([x,z])=>addH(x,z));
-    if (VLB.on && world==='insel') this.houses.forEach((h,i)=>{ const o=VLB.lots[i]; h.dog=false; h.kids=false; h.ppl=false; h.vlb=o||null; });   /* 0.120.0: Bellen kommt vom sichtbaren Hund (vlbDog), Stimmen nur, wenn jemand draußen ist */
+    if (VLB.on && world==='insel') this.houses.forEach((h,i)=>{ const o=VLB.lots[i]; h.dog=false; h.kids=false; h.ppl=false; h.vlb=o||null; });   /* 0.121.0: Bellen kommt vom sichtbaren Hund (vlbDog), Stimmen nur, wenn jemand draußen ist */
     if (world==='dolo' && window.DLWPTS){ const w=window.DLWPTS; for (let i=0;i<w.length;i++) this.spts.push(w[i]); }
     if (world==='zittau' && ZF.on){ const w=ZF.pts; for (let i=0;i<w.length;i++) this.spts.push(w[i]); } this.wrp=(world==='zittau' && ZF.on && ZF.wpt)?ZF.wpt:[];   /* 0.84.0: Wehre rauschen lauter und weiter */   /* 0.71.0: Flüsse rauschen leise */
     if (def.real){ try{ const D=realData(); if (D){ (D.water||[]).forEach(poly=>poly.forEach(([x,z],i)=>{ if (i%2===0) this.wpts.push(x,z); })); streamPaths().forEach(P=>P.forEach(([x,z],i)=>{ if (i%2===0) this.spts.push(x,z); })); (D.b||[]).forEach(bd=>{ if (bd.p&&bd.p.length>2){ let x=0,z=0; bd.p.forEach(q=>{x+=q[0];z+=q[1];}); addH(x/bd.p.length,z/bd.p.length); } }); } }catch(e){} } },
@@ -15406,7 +15475,7 @@ function worldStats(def){
 }
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.120.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.121.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();
