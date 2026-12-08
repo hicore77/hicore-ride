@@ -1,5 +1,9 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.135.0 (aus UEBERGABE.md verschoben am 08.12.2026)
+
+| **0.135.0** | **Zittau: Menschen und Hunde an passenden Wohnhäusern** (Villen-Logik VLB unverändert). `zgVlbLot` macht aus echten Häusern (Haustyp UMG/FACH/VILLA/ALTHAUS/SIED/NEU, nicht zgPaved, Vorgarten 4,5–22 m frei, nicht steil) ein Grundstück im Villen-Format; fester Zufall aus der Lage: ca. 40 % Hund, 45 % Mensch. `zgVlbScan` nur 230 m um den Fahrer (frei ab 330 m). Hundemodelle laden jetzt auch für Zittau (propNamesFor). Alt `OLD_ZGI_LEBEN`, Test `tests/tzgvlb_snip.js` (AT='[-3529,-188]'; Figuren in der Cloud: webgpu-spiel/figuren nach quelle/gpu kopieren, nicht einchecken). Cloud: Bildzeit gleich, Zeichenaufrufe +6. |
+
 ## Versionsnotiz 0.134.0 (aus UEBERGABE.md verschoben am 08.12.2026)
 
 | **0.134.0** | **Zittau: Feldtraktor mit Egge + Wellenwasser auf allen Seen/Teichen** (Heiko 08.12. 15:39 „alle stehenden Gewässer wie am Olbersdorfer See“). Traktor: `zgFtrTry` sucht 250–600 m voraus einen echten Acker (gnLC 3) neben der Strecke, frei von Straße/Weg/Wasser/Haus/Luftbild- und Einzelbäumen (`zgFtrTree` über gtOsmTrees), max. 1, Abbau ab 800 m; ftrBuild/ftrStep1/ftrAudio der Insel. Äcker gibt es an der Startrunde kaum (2 %), Test AT='[3409,-6646]'. Wasser: alle 586 ZW-Seen in zgLakeFine, Teiche <150 Zellen wk 0,3, Blöcke 1280 m. Alt `OLD_ZGI_TRAKTOR`, `OLD_ZGI_TEICH`. Cloud: Zeichenaufrufe 202→214, Wasser 186→262 Tsd. Dreiecke, Bildzeit gleich. |

@@ -11965,8 +11965,8 @@ function ktxPick(uastc, alpha){ const S=KTXV.sup||{}, T=THREE;
   if (uastc){ if (S.astc) return [10,T.RGBA_ASTC_4x4_Format,'ASTC 4x4 (aus UASTC)']; if (S.bc) return [7,T.RGBA_BPTC_Format,'BC7 (aus UASTC)']; if (S.etc2) return [1,T.RGBA_ETC2_EAC_Format,'ETC2 RGBA (aus UASTC)']; }
   else { if (S.etc2) return alpha?[1,T.RGBA_ETC2_EAC_Format,'ETC2 RGBA (aus ETC1S)']:[0,T.RGB_ETC2_Format,'ETC2 RGB (aus ETC1S)']; if (S.bc||S.s3tc) return alpha?[7,T.RGBA_BPTC_Format,'BC7 (aus ETC1S)']:[2,T.RGBA_S3TC_DXT1_Format,'BC1 (aus ETC1S)']; if (S.astc) return [10,T.RGBA_ASTC_4x4_Format,'ASTC 4x4 (aus ETC1S)']; }
   return null; }
-function ktxTranscode(u8){ const M=KTXV.mod, f=new M.KTX2File(u8);
-  try{ if (!f.isValid()) throw new Error('ungültige Datei'); const ua=!!f.isUASTC(), w=f.getWidth(), h=f.getHeight(), L=f.getLevels(), a=!!f.getHasAlpha(); const pk=ktxPick(ua,a); if (!pk) throw new Error('kein komprimiertes Format verfügbar');
+function ktxTranscode(u8, rgba){ const M=KTXV.mod, f=new M.KTX2File(u8);
+  try{ if (!f.isValid()) throw new Error('ungültige Datei'); const ua=!!f.isUASTC(), w=f.getWidth(), h=f.getHeight(), L=f.getLevels(), a=!!f.getHasAlpha(); const pk=rgba?[13,THREE.RGBAFormat,'RGBA (Ersatz nach Grafik-Neustart)']:ktxPick(ua,a);   /* 0.138.0: rgba = unkomprimiert, wenn das neue Grafikgerät kein passendes Format kann */ if (!pk) throw new Error('kein komprimiertes Format verfügbar');
     if (!f.startTranscoding()) throw new Error('startTranscoding'); const mips=[];
     for (let l=0;l<L;l++){ const li=f.getImageLevelInfo(l,0,0), dst=new Uint8Array(f.getImageTranscodedSizeInBytes(l,0,0,pk[0])); if (!f.transcodeImage(dst,l,0,0,pk[0],0,-1,-1)) throw new Error('transcodeImage');
       mips.push({data:dst, width:L>1?li.origWidth:li.width, height:L>1?li.origHeight:li.height}); }
@@ -11984,13 +11984,13 @@ async function ktxPrep(def){ Object.assign(KTXV,{tex:{}, used:new Set(), n:0, fi
   const h=n=>{ try{ return !!renderer.hasFeature(n); }catch(e){ return false; } }; KTXV.sup={astc:h('texture-compression-astc'), etc2:h('texture-compression-etc2'), bc:h('texture-compression-bc'), s3tc:h('texture-compression-s3tc')};
   try{ await ktxModule();
     const t2=performance.now(), ks=Object.keys(files), bufs=await Promise.all(ks.map(k=>fetch(files[k]).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null))); KTXV.ms.fetch=performance.now()-t2;
-    const t3=performance.now(); ks.forEach((k,i)=>{ const b=bufs[i]; if (!b) return; KTXV.kb+=b.byteLength/1024; try{ KTXV.tex[k]=ktxTranscode(new Uint8Array(b)); KTXV.files++; }catch(e){ KTXV.err=k+': '+String(e.message||e).slice(0,80); } });
+    const t3=performance.now(); ks.forEach((k,i)=>{ const b=bufs[i]; if (!b) return; KTXV.kb+=b.byteLength/1024; try{ KTXV.tex[k]=ktxTranscode(new Uint8Array(b)); KTXV.tex[k].src=files[k]; KTXV.files++; }catch(e){ KTXV.err=k+': '+String(e.message||e).slice(0,80); } });
     KTXV.ms.tc=performance.now()-t3; if (KTXV.files) KTXV.mode=VERS.ktx; }catch(e){ KTXV.err=String(e.message||e).slice(0,100); console.warn('ktx',e); } }
 /* Ersatz für photoTex/grassDetailTexture: gleiche Mip-Stufe wie die gewünschte Größe; cvSrc liefert bei Bedarf die alte Leinwand (Normalenkarte daraus wie bisher) */
 function ktxTex(k, size, rep, cvSrc){ if (KTXV.mode==='aus') return null; const key=(window.TEX_NEU && KTXV.tex['ph_'+k])?'ph_'+k:k, e=KTXV.tex[key]; if (!e) return null;
   const S=size||512; let i0=0; while (i0<e.mips.length-1 && Math.max(e.mips[i0].width,e.mips[i0].height)>S) i0++; const mm=e.mips.slice(i0);
   const t=new THREE.CompressedTexture(mm, mm[0].width, mm[0].height, e.fmt, THREE.UnsignedByteType); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.minFilter=THREE.LinearMipmapLinearFilter; t.magFilter=THREE.LinearFilter; t.generateMipmaps=false;
-  t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy()); if (rep) t.repeat.set(rep[0],rep[1]); t.needsUpdate=true; t.userData.ktx=key; if (cvSrc) t.userData.cvSrc=cvSrc;
+  t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy()); if (rep) t.repeat.set(rep[0],rep[1]); t.needsUpdate=true; t.userData.ktx=key; t.userData.ktxSrc=e.src; if (cvSrc) t.userData.cvSrc=cvSrc;
   KTXV.n++; KTXV.bytes+=mm.reduce((a,m)=>a+m.data.byteLength,0); KTXV.raw+=mm[0].width*mm[0].height*4*4/3; KTXV.used.add(key); return t; }
 
 /* ---------- 0.39.0 Zittau-Texturen komprimiert (KZ) ----------
@@ -12015,10 +12015,10 @@ function kzInit(){ if (KZ.ready) return KZ.ready;
 /* Eintrag laden und umwandeln (einmal je Schlüssel): {w,h,mips,fmt} */
 function kzGet(k){ const e=window.KTX_Z&&KTX_Z[k]; if (!e || !KZ.want) return Promise.resolve(null); if (KZ.ent[k]) return KZ.ent[k];
   return KZ.ent[k]=(async()=>{ if (!(await kzInit())) return null; if (!KZ.t0) KZ.t0=performance.now(); const r=await fetch(e.u); if (!r.ok) throw new Error('HTTP '+r.status); const b=await r.arrayBuffer(); KZ.kb+=b.byteLength/1024; KZ.files++;
-    const t1=performance.now(); const x=ktxTranscode(new Uint8Array(b)); const tc=performance.now()-t1; KZ.ms.tc+=tc; KZ.fmt=KTXV.fmt; KZ.t1=performance.now(); (KZ.tl||(KZ.tl=[])).push([Math.round(KZ.t1), k, Math.round(tc), x.mips[0].width, (typeof S!=='undefined'&&S.running)?1:0]); KZ.got[k]=x; return x; })()
+    const t1=performance.now(); const x=ktxTranscode(new Uint8Array(b)); const tc=performance.now()-t1; KZ.ms.tc+=tc; KZ.fmt=KTXV.fmt; KZ.t1=performance.now(); (KZ.tl||(KZ.tl=[])).push([Math.round(KZ.t1), k, Math.round(tc), x.mips[0].width, (typeof S!=='undefined'&&S.running)?1:0]); x.src=e.u; KZ.got[k]=x; return x; })()
     .catch(err=>{ KZ.err=k+': '+String(err.message||err).slice(0,80); KZ.fb++; return null; }); }
 function kzMake(x, cap){ let mm=x.mips; if (cap) while (mm.length>1 && Math.max(mm[0].width,mm[0].height)>cap && Math.max(mm[1].width,mm[1].height)>=cap) mm=mm.slice(1);
-  const t=new THREE.CompressedTexture(mm, mm[0].width, mm[0].height, x.fmt, THREE.UnsignedByteType); t.minFilter=THREE.LinearMipmapLinearFilter; t.magFilter=THREE.LinearFilter; t.generateMipmaps=false; t.flipY=false; t.needsUpdate=true;
+  const t=new THREE.CompressedTexture(mm, mm[0].width, mm[0].height, x.fmt, THREE.UnsignedByteType); t.minFilter=THREE.LinearMipmapLinearFilter; t.magFilter=THREE.LinearFilter; t.generateMipmaps=false; t.flipY=false; t.needsUpdate=true; t.userData.ktxSrc=x.src;
   KZ.n++; KZ.bytes+=mm.reduce((a,m)=>a+m.data.byteLength,0); KZ.raw+=mm[0].width*mm[0].height*4*4/3; return t; }
 /* Bildpunkte für die CPU (Lackfarbe/Rücklichter der Autos): bei komprimierten Texturen das kleine Zusatzbild */
 function texPx(t){ return t ? (t.isCompressedTexture ? (t.userData.pxImg||null) : t.image) : null; }
@@ -19591,7 +19591,7 @@ let track = [], trackAcc = 0, rideStart = null;
 function geoOf(x,z){ const Z=window.ZGNET; if (WORLD.graph && Z && Z.lat0!=null) return [Z.lat0 - z/111320, Z.lon0 + x/(111320*Math.cos(Z.lat0*Math.PI/180))];   /* 0.18.0 (Hicore): Zittauer Gebirge mit echten Koordinaten (gleiche Umrechnung wie die OSM-Daten), Strava zeigt die echten Straßen */
   if (WORLD.real && realData()){ const D=realData(); return [D.lat0 - z/110574, D.lon0 + x/(111320*Math.cos(D.lat0*Math.PI/180))]; } const o=GEO[WORLD.id]||[-27,-128]; const lat=o[0]-z/111320; const lon=o[1]+x/(111320*Math.cos(o[0]*Math.PI/180)); return [lat,lon]; }
 /* laufende Fahrt sichern, damit sie nach einem Absturz oder Neuladen weitergehen kann */
-function rideSave(){ try{ if (!S.running || !builtWorld) return; localStorage.setItem('hicoreRide.resume', JSON.stringify({w:builtWorld, at:Date.now(), S:{dist:S.dist, odo:S.odo, time:S.time, climb:S.climb, lap:S.lap, energy:S.energy}, track, rs:rideStart, ll:lastLapDist})); }catch(e){} }
+function rideSave(){ try{ if (!S.running || !builtWorld) return; localStorage.setItem('hicoreRide.resume', JSON.stringify({w:builtWorld, at:Date.now(), S:{dist:S.dist, odo:S.odo, time:S.time, climb:S.climb, lap:S.lap, energy:S.energy, dir:S.dir}, track, rs:rideStart, ll:lastLapDist, pos:(me&&me.g)?[Math.round(me.g.position.x),Math.round(me.g.position.z)]:null, bk:BIKE}));   /* 0.138.0: Ort + Rad für Fortsetzen nach Neuladen */ }catch(e){} }
 function recordSample(dt){
   trackAcc += dt; if (trackAcc < 1) return; trackAcc -= 1;
   if (track.length && track.length%15===0) rideSave();
@@ -20319,7 +20319,9 @@ const CMP={ sb:null, ch:null, on:false, code:'', phone:0, sendT:0, want:null, wa
     if (jSide(p)===(a==='L'?'links':'rechts')){ junPick('turn'); return [true,(a==='L'?'Links':'Rechts')+': '+p.name]; }
     return [false,'Kein Abzweig '+(a==='L'?'nach links':'nach rechts')]; },
   rx(p){ if (!p || typeof p.a!=='string') return; const a=p.a; let r=[true,''];
-    try{ if (!S.running && a!=='ping') r=[false,'Erst eine Fahrt starten'];
+    try{ if (a==='Y'){ if (!window.GPU_MODE && !renderer) r=[false,'Keine Grafik']; else { r=[true,'📷 Bild wird aufgenommen …']; gfxShot().then(b=>this.sendFile(b,'hicore-ride_'+new Date().toISOString().slice(0,16).replace(/[-:T]/g,'')+'.jpg','image/jpeg')).catch(e=>{ try{ toast('Bild ans Handy fehlgeschlagen: '+(e&&e.message||e)); }catch(_){} }); } }   /* 0.138.0 */
+      else if (!S.running && a!=='ping') r=[false,'Erst eine Fahrt starten'];
+      else if (a==='X'){ if (!window.GPU_MODE) r=[false,'Geht nur mit WebGPU-Grafik']; else if (GFXR.busy) r=[false,'Grafik startet schon neu']; else if (p.x==='reload'){ r=[true,'Seite wird neu geladen, Fahrt geht weiter']; setTimeout(gfxReloadRide,300); } else { r=[true,'⟳ Grafik startet neu']; gfxRestart('Handy'); } }   /* 0.138.0 */
       else if (a==='L'||a==='R'||a==='S') r=this.turn(a);
       else if (a==='J'){ if (NET && NET.pend){ if (NET.graph){ const o=NET.pend.opts.find(x=>x.e===+p.x); if (o){ NET.pend2v=null; NET.pick=o.e; gJunUI(NET.pend,null); r=[true,o.label+': '+(o.dest||o.name||'Straße')]; } else r=[false,'Abzweig nicht mehr da']; } else { junPick(p.x==='turn'?'turn':'gerade'); r=[true,'']; } } else r=[false,'Keine Kreuzung in Sicht']; }
       else if (a==='U'){ if (S.ut) r=[false,'Wendet schon']; else { turnAround(); r=[true,'']; } }
@@ -20329,7 +20331,7 @@ const CMP={ sb:null, ch:null, on:false, code:'', phone:0, sendT:0, want:null, wa
       else if (a==='G'){ const g=String(p.x); if (!GEST_DUR[g]) r=[false,'Unbekannte Geste']; else if (g==='stretch' && !(me && me.stopK>0.7)) r=[false,'Strecken geht nur im Stand']; else { gestStart(g); r=[true,'']; } }
       else if (a==='ping') r=[true,''];
     }catch(e){ console.warn('CMP',e); r=[false,'Fehler: '+e.message]; }
-    this.ack(p.id, r[0], r[0]?(a==='L'||a==='R'||a==='S'||a==='J'?r[1]:''):r[1]); this.sendT=0; },
+    this.ack(p.id, r[0], r[0]?(a==='L'||a==='R'||a==='S'||a==='J'||a==='X'||a==='Y'?r[1]:''):r[1]); this.sendT=0; },
   jun(){ if (!NET || !NET.pend || (S.dir||1)<0) return null; const p=NET.pend;
     if (NET.graph) return {ah:Math.round(p.ah||0), o:p.opts.map(o=>({x:o.e, ic:o.icon, l:o.label, n:o.dest||o.name||'', on:o.e===NET.pick?1:0}))};
     const left=p.turn==='links', t={x:'turn', ic:left?'⬅':'➡', l:left?'Links':'Rechts', n:p.name||'', on:NET.pick==='turn'?1:0}, g={x:'gerade', ic:'⬆', l:'Geradeaus', n:'', on:NET.pick!=='turn'?1:0};
@@ -20454,7 +20456,7 @@ function worldStats(def){
 }
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.137.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.138.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();
@@ -20789,8 +20791,12 @@ $('bSim').onclick=()=>{ S.sim=true; start(); };
 $('bGo').onclick=()=>{ if(!trainer.type){ S.sim=true; toast('Kein Trainer verbunden, Simulationsmodus aktiv'); } else S.sim=false; start(); };
 $('gateGo').onclick=()=>ACC.show(); $('gateRe').onclick=()=>GATE.check(); try{ GATE.ui(); }catch(e){}
 /* abgebrochene Fahrt (Absturz, Neuladen) fortsetzen */
-try{ const r=JSON.parse(localStorage.getItem('hicoreRide.resume')||'null'); if (r && r.S && Date.now()-r.at<6*3600e3 && wVis(WORLDS.find(w=>w.id===r.w)) && (r.S.odo||r.S.dist)>200){ const b=document.createElement('button'); b.id='bResume'; b.className='pri'; b.style.marginTop='8px'; b.textContent='Letzte Fahrt fortsetzen ('+((r.S.odo||r.S.dist)/1000).toFixed(1)+' km, '+WORLDS.find(w=>w.id===r.w).name+')';
-  b.onclick=()=>{ selWorld=r.w; store.set('world',selWorld); window.__resume=r; b.remove(); $('bGo').onclick(); }; $('bGo').insertAdjacentElement('afterend',b); } }catch(e){}
+try{ const r=JSON.parse(localStorage.getItem('hicoreRide.resume')||'null'), rg=localStorage.getItem('hicoreRide.resumeGo'); if (r && r.S && Date.now()-r.at<6*3600e3 && wVis(WORLDS.find(w=>w.id===r.w)) && ((r.S.odo||r.S.dist)>200 || (rg && !window.OLD_GFXR2))){ const b=document.createElement('button'); b.id='bResume'; b.className='pri'; b.style.marginTop='8px'; b.textContent='Letzte Fahrt fortsetzen ('+((r.S.odo||r.S.dist)/1000).toFixed(1)+' km, '+WORLDS.find(w=>w.id===r.w).name+')';
+  b.onclick=()=>{ selWorld=r.w; store.set('world',selWorld); if (r.bk && !window.OLD_GFXR2) try{ BIKE=r.bk; }catch(e){} window.__resume=r; b.remove(); $('bGo').onclick(); }; $('bGo').insertAdjacentElement('afterend',b); } }catch(e){}
+/* 0.138.0: nach „Seite neu laden“ aus dem Grafik-Neustart: Simulationsfahrt geht von allein weiter, mit Trainer erst nach dem Neuverbinden (sonst würde sie als Simulation weiterlaufen) */
+try{ const g=JSON.parse(localStorage.getItem('hicoreRide.resumeGo')||'null'); localStorage.removeItem('hicoreRide.resumeGo'); const b=$('bResume'); if (g && b && Date.now()-g.at<10*60e3 && !window.OLD_GFXR2){ b.style.outline='3px solid #ff7a1a'; b.style.outlineOffset='2px';
+  if (g.sim){ let n=0; const go=()=>{ if (!document.body.contains(b)) return; if (window.glbRiderReady && GATE.ok()) b.onclick(); else if (++n<240) setTimeout(go,500); }; setTimeout(go,600); }
+  else setTimeout(()=>{ try{ toast('Seite neu geladen: Trainer und Puls neu verbinden, dann „Letzte Fahrt fortsetzen“',8000); }catch(e){} },1200); } }catch(e){}
 $('bMenu').onclick=()=>{ try{ if (WA.admin) GATE.loadPend(); }catch(e){} if (window.OLD_MENUPAUSE){ S.paused=true; $('bPause').classList.add('on'); }   /* 0.68.0 (Heiko 05.12.): Menü während der Fahrt hält die Fahrt nicht mehr an */ $('menu').style.display='flex'; $('bGo').textContent='Weiterfahren'; renderWorlds(); };
 $('bPause').onclick=togglePause;
 (function ctlMore(){ if (window.OLD_HUDLAY) return; /* 0.33.1: selten gebrauchte Knöpfe hinter ⋯ (IDs und Handler bleiben) */
@@ -20828,10 +20834,10 @@ $('simW').oninput=e=>$('simWv').textContent=e.target.value;
 $('ergW').oninput=e=>{ $('ergWv').textContent=e.target.value; };
 $('ergW').onchange=e=>{ if(S.erg) sendErg(+e.target.value); };
 /* 0.68.0 (Heiko 05.12.: aus Versehen auf „Beenden“ bzw. „⟳ Grafik“ gekommen): Rückfrage mit zwei Knöpfen, die Fahrt läuft dahinter weiter */
-function askBox(title, text, yes, no, cb){ let el=$('askBox'); if (!el){ el=document.createElement('div'); el.id='askBox'; el.style.cssText='position:fixed;inset:0;z-index:200;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.45)';
+function askBox(title, text, yes, no, cb, cbNo){ let el=$('askBox'); if (!el){ el=document.createElement('div'); el.id='askBox'; el.style.cssText='position:fixed;inset:0;z-index:200;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.45)';
     el.innerHTML='<div style="background:#16202c;color:#fff;border:1px solid rgba(255,255,255,.18);border-radius:16px;padding:20px 22px;max-width:min(440px,88vw);text-align:center;font:500 16px/1.4 system-ui,sans-serif;box-shadow:0 10px 40px rgba(0,0,0,.5)"><div id="askT" style="font-size:20px;font-weight:700;margin-bottom:6px"></div><div id="askX" style="opacity:.8;margin-bottom:16px"></div><div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap"><button id="askNo" style="font:600 17px system-ui;padding:12px 20px;border-radius:12px;border:0;background:#2e7d4f;color:#fff;min-width:150px"></button><button id="askYes" style="font:600 17px system-ui;padding:12px 20px;border-radius:12px;border:0;background:#b3261e;color:#fff;min-width:150px"></button></div></div>'; document.body.appendChild(el); }
   $('askT').textContent=title; $('askX').textContent=text||''; $('askYes').textContent=yes; $('askNo').textContent=no; const close=()=>{ el.style.display='none'; };
-  $('askNo').onclick=e=>{ e.stopPropagation(); close(); }; $('askYes').onclick=e=>{ e.stopPropagation(); close(); try{ cb(); }catch(err){ console.warn('ask',err); } }; el.onclick=e=>{ if (e.target===el) close(); }; el.style.display='flex'; }
+  $('askNo').onclick=e=>{ e.stopPropagation(); close(); if (cbNo) try{ cbNo(); }catch(err){ console.warn('ask',err); } }; $('askYes').onclick=e=>{ e.stopPropagation(); close(); try{ cb(); }catch(err){ console.warn('ask',err); } }; el.onclick=e=>{ if (e.target===el) close(); }; el.style.display='flex'; }
 function togglePause(){ if(!S.running) return; S.paused=!S.paused; $('bPause').classList.toggle('on',S.paused); toast(S.paused?'Pause':'Weiter'); }
 addEventListener('keydown',e=>{
   if (e.target.tagName==='INPUT') return;
@@ -20873,7 +20879,8 @@ async function start(){
       finally{ lb.style.display='none'; window.LOADING=false; } }
     if (!window.OLD_BMRL) BM.rl=null;   /* Schritt 1 Umbau Zittau: Kartenlayer der Startwahl (Zittau ca. 21 MB) wird nur im Menü gebraucht, beim Öffnen der Startwahl neu gebaut. Alt: window.OLD_BMRL */
     resetRide(); if (def.id==='dolo' && !rdFixed('dolo')){ try{ zgApplyStart(DL_PICK||{x:5877.5, z:-5542.8, n:'Cortina'}); }catch(e){ console.warn('start',e); } } if (def.id==='zittau' && !rdFixed('zittau')){ try{ if (START_PICK) zgApplyStart(START_PICK); else if (NET && NET.base && NET.main!==NET.base) zgApplyStart({x:NET.base.pts[0].x,z:NET.base.pts[0].z}); }catch(e){ console.warn('start',e); } } try{ rdApply(def); }catch(e){ console.warn('runde',e); } setupBots(+$('bots').value);
-    if (window.__resume){ const r=window.__resume; window.__resume=null; try{ Object.assign(S,r.S); track=r.track||[]; rideStart=r.rs||null; lastLapDist=r.ll||0; if (S.dist>=L) S.dist=0; snapCam=true; toast('Fahrt fortgesetzt: '+((S.odo||S.dist)/1000).toFixed(2)+' km'); }catch(e){ console.warn('resume',e); } }
+    if (window.__resume){ const r=window.__resume; window.__resume=null; try{ Object.assign(S,r.S); track=r.track||[]; rideStart=r.rs||null; lastLapDist=r.ll||0; if (r.S.dir) meP.dir=r.S.dir; if (S.dist>=L) S.dist=0; snapCam=true;
+      if (r.pos && def.id==='zittau' && !window.OLD_GFXR2){ try{ const d0=S.dist; zgApplyStart({x:r.pos[0], z:r.pos[1], n:'Fortsetzung'}); if (!(S.dist>=0)) S.dist=d0; }catch(e){ console.warn('fortsetzen ort',e); } }   /* 0.138.0: Zittau-Netz: an der gespeicherten Stelle weiter (Runde/Abzweige würden sonst eine andere Strecke ergeben) */ toast('Fahrt fortgesetzt: '+((S.odo||S.dist)/1000).toFixed(2)+' km'); }catch(e){ console.warn('resume',e); } }
   }
   /* 0.66.0: Verkehr vor dem Startvorlauf zurücksetzen und vorbauen, damit seine Geometrie noch hinter dem Ladebild hochgeladen wird (erstes Fahrtbild hatte sonst „Geometrie +82“, 78 ms). Alt: window.OLD_TRAFPRE */
   const trafStart=()=>{ try{ TRAFFIC.reset(); TRAFFIC.prebuild(); ZSB.kill(); ZSB.dbKill(); ZSB.nextT=60+Math.random()*60; ZSB.cd=0; ZSB.dbCd=0; }catch(e){} }; let trafDone=false;
@@ -21299,17 +21306,17 @@ try{ document.getElementById('fps').addEventListener('click',()=>{ if (ADMUI.on(
    und Umgebungslicht neu gezeichnet). Auslöser: Geräteverlust, 60 Zeichenfehler in Folge, stehende Bildschleife (Wächter), Knopf „⟳ Grafik“.
    Automatik aus: window.NO_GFXAUTO. Protokoll: localStorage hicoreRide.gfxLog */
 var GFXR={busy:false, n:0, rerr:0, lastF:0, wdN:0, auto:[], log:[]};
-function gfxLog(t){ const e=new Date().toLocaleTimeString()+' '+t; GFXR.log.push(e); console.warn('Grafik:',t); try{ const a=JSON.parse(localStorage.getItem('hicoreRide.gfxLog')||'[]'); a.push(e); localStorage.setItem('hicoreRide.gfxLog',JSON.stringify(a.slice(-12))); }catch(_){} }
-function gfxHook(r){ const o=r.onDeviceLost; r.onDeviceLost=function(info){ try{ o.call(r,info); }catch(e){} if (!r._gfxOld) gfxLost((info&&info.api||'')+' '+(info&&(info.message||info.reason)||'')); };
+function gfxLog(t){ const e=new Date().toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'})+' '+t; GFXR.log.push(e); console.warn('Grafik:',t); try{ const a=JSON.parse(localStorage.getItem('hicoreRide.gfxLog')||'[]'); a.push(e); localStorage.setItem('hicoreRide.gfxLog',JSON.stringify(a.slice(-12))); }catch(_){} }
+function gfxHook(r){ try{ gfxTrack(r); }catch(e){ console.warn('gfx track',e); } const o=r.onDeviceLost; r.onDeviceLost=function(info){ try{ o.call(r,info); }catch(e){} if (!r._gfxOld) gfxLost((info&&info.api||'')+' '+(info&&(info.message||info.reason)||'')); };
   /* 0.34.2: GPU-Fehler zählen (Heiko 29.11. 21:45: nach „⟳ Grafik“ teils schwarze Straße/Häuser = Texturen angelegt, aber nicht befüllt, vermutlich Speicher beim Hochladen) */
   const oe=r.onError; r.onError=function(info){ try{ oe.call(r,info); }catch(e){} if (r._gfxOld) return; GFXR.errN=(GFXR.errN||0)+1; if (GFXR.errN<=3) gfxLog('GPU-Fehler: '+(info&&info.type||'')+' '+String(info&&info.message||'').slice(0,120)); try{ gfxErrSeen(); }catch(e){} }; }
 function gfxLost(why){ if (GFXR.busy || GFXR.pend) return; gfxLog('verloren: '+why); try{ gpuLostMark(why); }catch(e){}
   const now=performance.now(); GFXR.auto=GFXR.auto.filter(t=>now-t<180000);
   if (window.NO_GFXAUTO || GFXR.auto.length>=3){ try{ toast('Grafik ausgefallen – unten auf „⟳ Grafik“ tippen'+(GFXR.auto.length>=3?' (oft hintereinander: Grafikstufe senken)':'')); }catch(e){} return; }
   GFXR.auto.push(now); GFXR.pend=true; setTimeout(()=>{ GFXR.pend=false; gfxRestart('auto'); },400); }
-async function gfxRestart(why){ if (GFXR.busy || !window.GPU_MODE || !renderer) return false; GFXR.busy=true; GFXR.n++; const t0=performance.now(); let ok=false;
+async function gfxRestart(why){ if (GFXR.busy || !window.GPU_MODE || !renderer) return false; GFXR.busy=true; GFXR.n++; const t0=performance.now(); let ok=false, full=null;
   try{ toast('Grafik startet neu … Fahrt und Aufzeichnung laufen weiter'); }catch(e){}
-  const old=renderer, oc=old.domElement;
+  const old=renderer, oc=old.domElement, be0=window.GPU_BACKEND||'';
   const keep={pr:old.getPixelRatio(), sh:old.shadowMap.enabled, sht:old.shadowMap.type, tm:old.toneMapping, te:old.toneMappingExposure, cs:old.outputColorSpace, ac:old.autoClear, cc:old.getClearColor(new THREE.Color()), ca:old.getClearAlpha(), so:old.sortObjects};
   GPU_READY=false; old._gfxOld=true;
   try{ if (POST.pipe && POST.pipe.dispose) POST.pipe.dispose(); }catch(e){} POST.pipe=undefined; try{ if (POST.pipe0 && POST.pipe0.dispose) POST.pipe0.dispose(); }catch(e){} POST.pipe0=undefined;
@@ -21319,11 +21326,20 @@ async function gfxRestart(why){ if (GFXR.busy || !window.GPU_MODE || !renderer) 
   try{ if (oldLost) await Promise.race([oldLost, new Promise(r=>setTimeout(r,2000))]); }catch(e){} await new Promise(r=>setTimeout(r, why==='retry'?3000:+(window.GFX_PAUSEMS||1200)));
   old._isDeviceLost=true;
   try{
-    const nc=document.createElement('canvas'); nc.id=oc.id; nc.className=oc.className; if (oc.getAttribute('style')) nc.setAttribute('style',oc.getAttribute('style'));
-    nc._ls=oc._ls||[]; for (const a of nc._ls) nc.addEventListener(...a); oc.replaceWith(nc);
-    renderer=new THREE.WebGPURenderer({canvas:nc, antialias:!LITE, powerPreference:'high-performance', forceWebGL:/[?&]gl=1/.test(location.search)||!navigator.gpu});
-    gfxHook(renderer); renderer.capabilities={ isWebGL2:true, getMaxAnisotropy:()=>16 }; renderer.extensions={ has:()=>true }; gpuSetup();
-    await renderer.init();
+    /* 0.138.0 (Heiko 08.12.: nach Absturz und Neustart viele Flächen schwarz, auch „⟳ Grafik“ half nicht): kam das neue Gerät als WebGL2 statt WebGPU zurück
+       (am iPad schon zweimal gesehen), bis zu 2× mit längerer Pause nochmal versuchen; alle Texturen/Formate passen nur zum Gerät, für das sie gebaut wurden. Alt: window.OLD_GFXR2 */
+    let ocv=oc;
+    for (let tr=0;;tr++){
+      const nc=document.createElement('canvas'); nc.id=ocv.id; nc.className=ocv.className; if (ocv.getAttribute('style')) nc.setAttribute('style',ocv.getAttribute('style'));
+      nc._ls=ocv._ls||[]; for (const a of nc._ls) nc.addEventListener(...a); ocv.replaceWith(nc); ocv=nc;
+      renderer=new THREE.WebGPURenderer({canvas:nc, antialias:!LITE, powerPreference:'high-performance', forceWebGL:/[?&]gl=1/.test(location.search)||!navigator.gpu||!!window.GFX_TESTGL});
+      gfxHook(renderer); renderer.capabilities={ isWebGL2:true, getMaxAnisotropy:()=>16 }; renderer.extensions={ has:()=>true }; gpuSetup();
+      await renderer.init();
+      const isG=!!(renderer.backend && renderer.backend.isWebGPUBackend);
+      if (window.OLD_GFXR2 || isG || be0!=='WebGPU' || tr>=2) { GFXR.tries=tr; break; }
+      gfxLog('neues Gerät kam als WebGL2 zurück, Versuch '+(tr+2)+' in '+(3*(tr+1))+' s'); try{ toast('Grafik: WebGPU noch nicht bereit, neuer Versuch …'); }catch(e){}
+      const r0=renderer; r0._gfxOld=true; try{ const bk=r0.backend; if (bk && bk.gl && !bk.gl.isContextLost()){ const x=bk.gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); } }catch(e){} r0._isDeviceLost=true;
+      await new Promise(r=>setTimeout(r,3000*(tr+1))); }
     renderer.setPixelRatio(keep.pr); renderer.setSize(innerWidth, innerHeight); renderer.shadowMap.enabled=keep.sh; renderer.shadowMap.type=keep.sht; renderer.toneMapping=keep.tm; renderer.toneMappingExposure=keep.te;
     if (keep.cs) renderer.outputColorSpace=keep.cs; renderer.autoClear=keep.ac; renderer.setClearColor(keep.cc, keep.ca); renderer.sortObjects=keep.so;
     try{ const bk=renderer.backend; window.GPU_BACKEND=bk&&bk.isWebGPUBackend?'WebGPU':'WebGL2'; }catch(e){}
@@ -21331,12 +21347,14 @@ async function gfxRestart(why){ if (GFXR.busy || !window.GPU_MODE || !renderer) 
     try{ if (IMP.info) impAtlas(IMP.def, true); }catch(e){ console.warn('gfx bildatlas',e); }
     try{ if (scene.environment && PBR.env && PBR.def!==undefined) pbrEnv(PBR.def); }catch(e){ console.warn('gfx env',e); }
     try{ if (_bikeEnv){ const o=_bikeEnv; _bikeEnv=null; const n=bikeEnv(); scene.traverse(x=>{ const ms=x.material?(Array.isArray(x.material)?x.material:[x.material]):[]; ms.forEach(m=>{ if (m.envMap===o){ m.envMap=n; m.needsUpdate=true; } }); }); } }catch(e){ console.warn('gfx radenv',e); }
+    if (!window.OLD_GFXR2) try{ full=await gfxFull(); }catch(e){ console.warn('gfx voll',e); }
     if (!window.NO_GFXWARM) try{ await Promise.race([warmShaders(), new Promise(r=>setTimeout(r,+(window.GFX_WARMMS||25000)))]); }catch(e){ console.warn('gfx warm',e); }
-    GFXR.errN=0; GPU_READY=true; ok=true; gfxLog('neu gestartet ('+why+', '+((performance.now()-t0)/1000).toFixed(1)+' s, '+window.GPU_BACKEND+', Leinwände '+ncv+')');
+    GFXR.errN=0; GPU_READY=true; ok=true; gfxLog('neu gestartet ('+why+', '+((performance.now()-t0)/1000).toFixed(1)+' s, '+window.GPU_BACKEND+(be0&&be0!==window.GPU_BACKEND?' statt '+be0:'')+', Leinwände '+ncv+(full?', '+gfxFullTxt(full):'')+')'); GFXR.full=full;
   }catch(e){ gfxLog('Neustart fehlgeschlagen: '+(e&&e.message)); }
   GFXR.busy=false; GFXR.rerr=0; GFXR.wdN=0; GFXR.lastF=GFXR.doneT=performance.now();
   try{ toast(ok?'Grafik neu gestartet':'Grafik-Neustart fehlgeschlagen – nochmal „⟳ Grafik“ tippen'); }catch(e){}
   if (ok) gfxCheck(why);
+  if (ok && full && !window.OLD_GFXR2) setTimeout(()=>gfxVerify(why),2500);
   return ok; }
 /* 0.34.2: nach dem Neustart 8 s lang auf GPU-Fehler achten (alles wird beim ersten Bild hochgeladen). Fehler -> erst alle Texturen erneut hochladen, dann noch einmal mit längerer Pause neu starten, danach nur Hinweis */
 function gfxTexAll(){ const seen=new Set(), vis=new Set(); let n=0;
@@ -21348,7 +21366,58 @@ function gfxErrSeen(){ const C=GFXR.chk; if (!C || C.t || GFXR.busy || performan
     if (C.why!=='retry' && C.why!=='tex'){ const n=gfxTexAll(); gfxLog(e+' GPU-Fehler nach Neustart, '+n+' Texturen neu hochgeladen'); try{ toast('Grafik: '+e+' GPU-Fehler, Texturen werden neu geladen …'); }catch(_){} const e1=GFXR.errN;
       setTimeout(()=>{ if (GFXR.busy) return; if ((GFXR.errN||0)>e1){ gfxLog('weiter Fehler, zweiter Neustart mit Pause'); gfxRestart('retry'); } }, 8000); }
     else { gfxLog('Grafik nach Neustart unvollständig ('+e+' Fehler)'); try{ toast('Grafik unvollständig – Seite neu laden oder Grafikstufe senken'); }catch(_){} } }, 2500); }
-try{ const b=document.getElementById('bGfx'); if (!window.GPU_MODE) b.style.display='none'; b.onclick=e=>{ e.stopPropagation(); b.blur(); if (window.OLD_NOASK) return gfxRestart('Knopf'); askBox('Grafik wirklich neu laden?', 'Das Bild steht dabei einige Sekunden, die Fahrt läuft weiter.', 'Grafik neu laden', 'Abbrechen', ()=>gfxRestart('Knopf')); }; }catch(e){}
+try{ const b=document.getElementById('bGfx'); if (!window.GPU_MODE) b.style.display='none'; b.onclick=e=>{ e.stopPropagation(); b.blur(); if (window.OLD_NOASK) return gfxRestart('Knopf'); if (!window.OLD_GFXR2 && S.running && (GFXR.bad || (GFXR.n>0 && performance.now()-(GFXR.doneT||0)<15*60e3))) return gfxAskReload(true); askBox('Grafik wirklich neu laden?', 'Das Bild steht dabei einige Sekunden, die Fahrt läuft weiter.', 'Grafik neu laden', 'Abbrechen', ()=>gfxRestart('Knopf')); }; }catch(e){}
+/* 0.138.0 Grafik-Neustart vollständig (Heiko 08.12. 14:42, iPad Sonneninsel nach 30 min, dabei AirPlay an: Absturz, automatischer Neustart, danach Straße schwarz, Bäume ohne Laub,
+   Wasser/Himmel weiß, auch „⟳ Grafik“ half nicht). Bisher wurde nur hochgeladen, was das erste Bild zufällig brauchte, ohne Kontrolle; kam das neue Gerät als WebGL2 zurück,
+   blieben die für WebGPU gewählten komprimierten Formate stehen. Jetzt: jede Textur, die das alte Gerät je hochgeladen hat (WeakRef-Liste, hält nichts im Speicher fest),
+   wird nach dem Neustart sofort neu hochgeladen (in Häppchen), komprimierte Texturen mit Format, das das neue Gerät nicht kann, werden aus ihrer KTX2-Datei neu umgewandelt
+   (sonst unkomprimiert), danach wird gezählt, was fehlt (Platzhalter statt Bild, three-Warnungen, WebGL-Fehler). Fehlt etwas: zweiter Durchgang; fehlt dann noch etwas:
+   Angebot „Seite neu laden, Fahrt geht weiter“ (Fahrt wird gesichert, nach dem Laden automatisch fortgesetzt). Alt: window.OLD_GFXR2 (Version 0.138.0) */
+const GFXT={refs:[], seen:new WeakSet(), dead:new WeakSet(), warn:0, wl:[]};
+function gfxTrack(r){ if (window.OLD_GFXR2) return; if (!r._textures){ if (!r._hrInitW){ r._hrInitW=1; const oi=r.init.bind(r); r.init=function(...a){ const pr=oi(...a); Promise.resolve(pr).then(()=>{ try{ gfxTrack(r); }catch(e){ console.warn('gfx track',e); } }); return pr; }; } return; }   /* _textures entsteht erst in init() */
+  const T=r._textures; if (T._hrTrk) return; const o=T.updateTexture.bind(T);
+  T.updateTexture=function(t,opt){ if (t && t.isTexture && !GFXT.seen.has(t)){ GFXT.seen.add(t); GFXT.refs.push(new WeakRef(t)); try{ t.addEventListener('dispose',()=>GFXT.dead.add(t)); }catch(e){} if (GFXT.refs.length%2000===0) gfxTLive(); } return o(t,opt); }; T._hrTrk=1; }
+function gfxTLive(){ const out=[], keep=[]; for (const w of GFXT.refs){ const t=w.deref(); if (!t || GFXT.dead.has(t)) continue; keep.push(w); out.push(t); } GFXT.refs=keep; return out; }
+try{ const cw=console.warn.bind(console); console.warn=function(...a){ try{ const m=a.map(x=>typeof x==='string'?x:(x&&x.message)||'').join(' '); if (/Texture marked for update|Unsupported compressed|unsupported compressed|texture format|WebGLBackend|createTexture|writeTexture|Out of memory|out of memory/i.test(m)){ GFXT.warn++; if (GFXT.wl.length<6) GFXT.wl.push(m.slice(0,140)); } }catch(e){} return cw(...a); }; }catch(e){}
+function gfxFmtOk(f){ const T=THREE, h=n=>{ try{ return !!renderer.hasFeature(n); }catch(e){ return false; } };
+  if (f>=T.RGBA_ASTC_4x4_Format && f<=T.RGBA_ASTC_12x12_Format) return !window.GFX_TESTFMT && h('texture-compression-astc');   /* GFX_TESTFMT: Test tgfxinsel.js, Formatwechsel nachstellen */
+  if (f===T.RGBA_BPTC_Format || f===T.RGB_BPTC_SIGNED_Format || f===T.RGB_BPTC_UNSIGNED_Format) return h('texture-compression-bc');
+  if (f===T.RGB_S3TC_DXT1_Format || f===T.RGBA_S3TC_DXT1_Format || f===T.RGBA_S3TC_DXT3_Format || f===T.RGBA_S3TC_DXT5_Format) return h('texture-compression-bc') || h('texture-compression-s3tc');
+  if (f===T.RGB_ETC2_Format || f===T.RGBA_ETC2_EAC_Format || f===T.RGB_ETC1_Format) return h('texture-compression-etc2');
+  return true; }
+async function gfxRecode(t){ const u=t.userData && t.userData.ktxSrc; if (!u) return false; await ktxModule(); const b=await (await fetch(u)).arrayBuffer(); const fk=KTXV.fmt;
+  let x=null; try{ x=ktxTranscode(new Uint8Array(b)); }catch(e){ x=null; } if (!x || !gfxFmtOk(x.fmt)) x=ktxTranscode(new Uint8Array(b), true); KTXV.fmt=fk;
+  const top=t.mipmaps&&t.mipmaps[0]?Math.max(t.mipmaps[0].width,t.mipmaps[0].height):1e9; let mm=x.mips; while (mm.length>1 && Math.max(mm[0].width,mm[0].height)>top) mm=mm.slice(1);
+  t.mipmaps=mm; t.format=x.fmt; t.image={width:mm[0].width, height:mm[0].height}; t.needsUpdate=true; t.userData.recoded=1; return true; }
+function gfxSkipT(t){ return t.isRenderTargetTexture || t.isDepthTexture || t.isStorageTexture || t.isFramebufferTexture || t.isVideoTexture || t.isExternalTexture || !(t.version>0); }
+function gfxTName(t){ return String((t.userData&&(t.userData.ktx||t.userData.n))||t.name||(t.isCompressedTexture?'ktx':t.image&&t.image.src?String(t.image.src).split('/').pop().slice(0,24):(t.image&&t.image.width?t.image.width+'x'+t.image.height:'?'))); }
+function gfxGlErr(){ const gl=renderer.backend && renderer.backend.gl; if (!gl) return 0; let n=0; for (let i=0;i<12;i++){ const e=gl.getError(); if (!e) break; n++; if (GFXT.wl.length<6) GFXT.wl.push('GL 0x'+e.toString(16)); } return n; }
+async function gfxFull(){ const R={n:0, re:0, up:0, miss:0, fail:0, w:0, gl:0, names:[]}; const w0=GFXT.warn; GFXT.wl=[];
+  const live=gfxTLive().filter(t=>!gfxSkipT(t)); R.n=live.length; gfxGlErr();
+  for (const t of live){ if (!t.isCompressedTexture || t.format===THREE.RGBAFormat || gfxFmtOk(t.format)) continue; try{ if (await gfxRecode(t)) R.re++; else R.fail++; }catch(e){ R.fail++; console.warn('gfx umwandeln',e); } }
+  let k=0; for (const t of live){ try{ renderer.initTexture(t); R.up++; }catch(e){ R.fail++; } if (++k%24===0) await new Promise(r=>setTimeout(r,0)); }
+  gfxMiss(live,R); R.w=GFXT.warn-w0; R.gl=gfxGlErr(); R.live=live; return R; }
+function gfxMiss(live,R){ R.miss=0; R.names=[]; const T=renderer._textures; if (!T) return; for (const t of live){ let d=null; try{ d=T.get(t); }catch(e){} if (d && d.isDefaultTexture===true && t.version>0){ R.miss++; if (R.names.length<6) R.names.push(gfxTName(t)); } } }
+function gfxFullTxt(R){ return 'Texturen '+R.up+'/'+R.n+(R.re?', '+R.re+' neu umgewandelt':'')+(R.miss?', fehlen '+R.miss+' ('+R.names.join(', ')+')':'')+(R.fail?', Fehler '+R.fail:'')+(R.w?', Warnungen '+R.w:'')+(R.gl?', GL-Fehler '+R.gl:''); }
+function gfxBadN(R){ return (R.miss||0)+(R.fail||0)+(R.gl||0)+(R.w||0)+(GFXR.errN||0); }
+/* nach dem ersten Zeichnen nochmal zählen; fehlt etwas: alles erneut hochladen; fehlt dann noch etwas: Neuladen anbieten */
+async function gfxVerify(why, pass){ if (GFXR.busy) return; const R=GFXR.full; if (!R || !R.live) return; const w0=GFXT.warn; gfxMiss(R.live,R); R.gl=gfxGlErr(); R.w=GFXT.warn-w0; const bad=gfxBadN(R);
+  if (!bad){ GFXR.bad=false; if (!pass) R.live=null; else { gfxLog('Prüfung nach zweitem Durchgang ok'); R.live=null; } return; }
+  gfxLog('Prüfung'+(pass?' (2)':'')+': '+gfxFullTxt(R)+(GFXR.errN?', GPU-Fehler '+GFXR.errN:'')+(GFXT.wl.length?' · '+GFXT.wl.slice(0,2).join(' | '):''));
+  if (!pass){ try{ gfxTexAll(); }catch(e){} for (const t of R.live) t.needsUpdate=true; let k=0; for (const t of R.live){ try{ renderer.initTexture(t); }catch(e){} if (++k%24===0) await new Promise(r=>setTimeout(r,0)); } GFXR.errN=0; setTimeout(()=>gfxVerify(why,1),3000); return; }
+  GFXR.bad=true; R.live=null; if (S.running) gfxAskReload(false); }
+function gfxAskReload(manual){ const t=manual?'Grafik war schon neu gestartet':'Grafik nicht vollständig';
+  askBox(t, 'Fehlen weiter Flächen, hilft nur, die Seite neu zu laden. Deine Fahrt wird gesichert und geht danach an derselben Stelle weiter'+(S.sim?'.':' (Trainer und Pulsgurt kurz neu verbinden).'), 'Seite neu laden', manual?'Nur Grafik neu starten':'Später', ()=>gfxReloadRide(), manual?()=>gfxRestart('Knopf'):null); }
+function gfxReloadRide(){ try{ rideSave(); if (localStorage.getItem('hicoreRide.resume')) localStorage.setItem('hicoreRide.resumeGo', JSON.stringify({at:Date.now(), sim:!!S.sim})); }catch(e){} gfxLog('Seite neu geladen, Fahrt wird fortgesetzt'); setTimeout(()=>location.reload(),150); }
+/* 0.138.0: Bild des iPads (nur die 3D-Ansicht plus Infozeile) fürs gekoppelte Handy */
+function gfxShot(){ return new Promise((res,rej)=>{ requestAnimationFrame(()=>{ try{
+  try{ if (window.GPU_MODE && POST && POST.render) POST.render(); else renderer.render(scene,camera); }catch(e){ console.warn('bild zeichnen',e); }
+  const cv=renderer.domElement, W=Math.min(1920,cv.width), H=Math.round(cv.height*W/cv.width), c=document.createElement('canvas'); c.width=W; c.height=H+Math.round(H*0.045); const g=c.getContext('2d');
+  g.fillStyle='#0d1117'; g.fillRect(0,0,c.width,c.height); g.drawImage(cv,0,0,W,H); const fs=Math.max(12,Math.round(H*0.022)); g.font='600 '+fs+'px system-ui,sans-serif'; g.fillStyle='#e6edf3'; g.textBaseline='middle';
+  const wn=(WORLD&&WORLD.name)||'', km=((S.odo||S.dist||0)/1000).toFixed(2), d=new Date();
+  const vm=(($('prog')||{}).textContent||'').match(/Version ([0-9.]+)/), inf=['Hicore Ride '+(vm?vm[1]:''), wn, S.running?km+' km':'', d.toLocaleString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}), (window.GPU_BACKEND||''), $('gfx')?'Stufe '+$('gfx').value:''].filter(Boolean).join(' · ');
+  g.fillText(inf, Math.round(fs*0.6), H+Math.round((c.height-H)/2)); const gl=GFXR.log[GFXR.log.length-1]; if (gl){ g.textAlign='right'; g.fillStyle='#8b949e'; g.fillText(('Grafik: '+gl).slice(0,90), c.width-Math.round(fs*0.6), H+Math.round((c.height-H)/2)); }
+  c.toBlob(b=>b?res(b):rej(new Error('kein Bild')),'image/jpeg',0.86); }catch(e){ rej(e); } }); }); }
 /* Wächter: steht die Bildschleife (kein requestAnimationFrame mehr), rechnet er Fahrt, Aufzeichnung und Trainer-Steuerung 5x pro Sekunde weiter und startet nach 3 s die Grafik neu */
 setInterval(()=>{ try{ const now=performance.now(); if (!builtWorld || window.LOADING || document.hidden || !S.running){ GFXR.lastF=now; GFXR.wdN=0; return; }
   if (!GFXR.busy && renderer && renderer._isDeviceLost && !renderer._gfxOld) gfxLost('Gerät verloren (Prüfung)');
