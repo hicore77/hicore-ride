@@ -1,5 +1,17 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.145.1 (aus UEBERGABE.md verschoben am 08.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.145.1** | **Parkautos: Räder wie fahrende Autos (Heiko 08.12. 21:27: keine Lackreste auf Rädern/Felgen).** Bei den neuen Parkformen schneidet `zpkCut` den Radbereich (gleiche Regel wie `TRAFFIC.split`, Zone `zpkWZone`) aus der Karosserie (nah/mittel); `zpkWheels` setzt je Typ dieselben Räder (`wheelGeo`/`wheelMat`, Alufelge) und Radhausschalen (`linerGeo`) als InstancedMesh (+6 Zeichenaufrufe), Matrizen in `zpkStep` mit dem Auto. Fern: Radbereich dunkel statt Lack. Alt `window.OLD_PKRAD`. Bilder `vorschau/585`, `586`. **Heikos iPad-Urteil offen.** |
+
+## Versionsnotiz 0.145.0 (aus UEBERGABE.md verschoben am 08.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.145.0** | **Parkende Autos Zittau: normaler Lack, nur auf der Parkfläche (Heiko 08.12. 20:52, iPad-Screenshots Weinauallee/Lückendorf).** Ursache Tarnmuster: seit 0.130.0 nahm `zpkBuild` das Farbbild der neuen Modelle (`TRAFFIC.types` = typesN), Form/UV kamen aber von den alten vereinfachten Modellen `zs_pkw_*` → UV im falschen Atlas. Neu: `zs_pkw_n_klein/kombi/suv` (+`_m`, `_f`) aus `veh_n_*` mit `werkzeuge/pkw_lod_nah.mjs`/`pkw_lod_fern.mjs` (8.000/4.500/≈570 Dreiecke, zusammen +1,1 MB Dateien), PROP_FIX je Stufe auf das Maß des Vollmodells umgerechnet; `zpkNeu()` wählt je Welt passend zu `carsNew` (andere Welten unverändert alt), Lack linear wie fahrende Autos. Wanderparkplatz Lückendorf (S 133 Kammstraße/Gabler Straße, OSM-Fläche 9484): Bug/Heck der Querparker ragten bis an den Fahrbahnrand, weil nur die Wagenmitte geprüft wurde → `zoPkRand` prüft alle vier Ecken (±1,0/±2,45 m) mit 1 m Abstand zu Straße/Weg; ganz Zittau 4.779 → 4.238 Parkautos (vorher 200 mit Ecke auf Straße/Weg). Grasstreifen am Straßenrand (`zgStripPt`) wächst nicht mehr auf Parkflächen (`zoInPark`, 25-m-Raster). Alt `window.OLD_PKNEU`, `window.OLD_PKRAND`. Bilder `vorschau/582`–`584`. **Heikos iPad-Urteil offen.** |
+
 ## Versionsnotiz 0.144.0 (aus UEBERGABE.md verschoben am 08.12.2026)
 
 | **0.144.0** | **Ladeumbau Zittau Schritt 3d: Schmalspurbahn-Gleise und Wegbrücken als Kacheln.** Gleise (Schotterbett, Schienen, Schwellen als InstancedMesh, je 180-m-Stück, 563 Stücke, 11,5 MB, sichtbar ohnehin nur bis 450/700 m) jetzt Art `bahn` (Umkreis `ZK_BAHN`=1200 m, `ZSB._mkCh`); `ZSB.chunks` hält nur gebaute Stücke (Sichtbarkeitsschleife wie bisher). Bahnübergänge, Brücken, Einschnitt (`trench`) und Fahrlogik bleiben global. Wegbrücken (Brückendecks Wege/Nebenstraßen, vorher 4-km-Zellen) als Art `wegbruecken` (Umkreis `ZK_WB`=2500 m). Prüfsummen alt = neu (`tests/tzk_snip.js`, jetzt mit bahn/wegbruecken; Schwellen-Instanzen 127.368 gleich), Kamerafahrt 60 km: Gleise erscheinen ab 1,2 km, Brücken ab 2,5 km, nichts fehlt. Heap nach Start 831 → 816 MB. Alt `window.OLD_ZKBAHN`, `window.OLD_ZKWB`. **Heikos iPad-Urteil offen** (Gleise Zittau–Oybin/Jonsdorf beim Heranfahren da?). |
