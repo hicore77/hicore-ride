@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# 0.145.0 Region Nord (Löbau, Görlitz, Bautzen und alles dazwischen; Heiko 08.12.2026): Daten fürs Spiel in Zittau-Koordinaten.
+# 0.148.0 Region Nord (Löbau, Görlitz, Bautzen und alles dazwischen; Heiko 08.12.2026): Daten fürs Spiel in Zittau-Koordinaten.
 # Projektion wie Zittau (lat0 50.85 / lon0 14.74, x = Ost, z = Süd, Meter, y = Höhe über NN - 300).
 # Aufruf: python3 region_nord.py dem HGT_DIR | lc WORLDCOVER_DIR | ...   Ausgabe nach quelle/regionen/nord/
 import sys, os, math, gzip, json, struct, numpy as np

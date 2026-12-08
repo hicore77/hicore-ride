@@ -1,4 +1,4 @@
-// 0.145.0 Speicher-Profil Weltaufbau: Stichproben-Heapprofil (CDP HeapProfiler.startSampling) vom Klick auf Start bis 20 s Fahrt, nach GC.
+// 0.148.0 Speicher-Profil Weltaufbau: Stichproben-Heapprofil (CDP HeapProfiler.startSampling) vom Klick auf Start bis 20 s Fahrt, nach GC.
 // Gibt je Funktion den noch lebenden Speicher aus (Eigen = dort angelegt). Aufruf: W=zittau [PRE='window.OLD_RG=1'] TOP=40 node theapprof.js
 const {chromium}=require('playwright'); const serve=require('./serve');
 (async()=>{ const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist','--js-flags=--expose-gc']});
