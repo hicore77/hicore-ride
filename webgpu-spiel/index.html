@@ -7227,8 +7227,10 @@ function ezW(def){ return !!def && (def.id==='insel' || (def.id==='zittau' && !w
 function ezOn(def){ if (window.OLD_EZT || !ezW(def)) return false; return true; } /* 0.122.0: fest an, Schalter weg (Heiko 08.12.) */
 const EZT=window.EZT={stat:null};
 function ezBOn(def){ if (window.OLD_EZB || !ezW(def)) return false; return true; } /* 0.122.0: fest an, Schalter weg (Heiko 08.12.) */   /* 0.97.0 Sträucher Sonneninsel nach EZ-Tree, alt: window.OLD_EZB */
-function ezWOn(def){ if (window.OLD_EZWIND || !def || def.id!=='insel') return false; return true; } /* 0.122.0: fest an, Schalter weg (Heiko 08.12.) */   /* 0.110.0 Bäume/Sträucher schaukeln im Wind, erst nur Sonneninsel */
-function ezKOn(def){ if (window.OLD_EZKNORR || !def || def.id!=='insel' || !ezOn(def)) return false; return true; } /* 0.122.0: fest an, Schalter weg (Heiko 08.12.) */   /* 0.111.0 Rinde mit Relief + knorrigerer Wuchs (Heiko 07.12. 23:03, EZ-Artikel „high gnarliness“), erst nur Sonneninsel */
+/* 0.130.0 (Heiko 08.12.: alles, was auf der Sonneninsel fest übernommen wurde, auch ins Zittauer Gebirge): zgIns(def,k) = Zittau bekommt Sonneninsel-Neuerung k. Alt: window.OLD_ZGINSEL (alle) oder window.OLD_ZGI_<k> */
+function zgIns(def,k){ const id=(def&&def.id)||def; return id==='zittau' && !window.OLD_ZGINSEL && !window['OLD_ZGI_'+k]; }
+function ezWOn(def){ if (window.OLD_EZWIND || !def || (def.id!=='insel' && !zgIns(def,'WIND'))) return false; return true; } /* 0.122.0: fest an, Schalter weg (Heiko 08.12.) */   /* 0.110.0 Bäume/Sträucher schaukeln im Wind, erst nur Sonneninsel */
+function ezKOn(def){ if (window.OLD_EZKNORR || !def || (def.id!=='insel' && !zgIns(def,'RINDE')) || !ezOn(def)) return false; return true; } /* 0.122.0: fest an, Schalter weg (Heiko 08.12.) */   /* 0.111.0 Rinde mit Relief + knorrigerer Wuchs (Heiko 07.12. 23:03, EZ-Artikel „high gnarliness“), erst nur Sonneninsel */
 function ezBarkTex(){ if (EZT.bark!==undefined) return EZT.bark; const ci=photo('ez_rinde'), ni=photo('ez_rinde_n'); if (!ci||!ni) return EZT.bark=null;
   const mk=(im)=>{ const t=new THREE.Texture(im); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(1,2); t.anisotropy=4; t.colorSpace=THREE.NoColorSpace; t.needsUpdate=true; return t; };   /* Farben roh wie photoTex (sRGB macht fast schwarz) */
   return EZT.bark={c:mk(ci), n:mk(ni)}; }   /* Rinde Poly Haven bark_brown_02 (CC0, über EZ-Tree), Farbe + Normal-Map je 512 px */
@@ -15130,7 +15132,8 @@ function buildZgScenes(){ const g=new THREE.Group(); g.name='zgszenen'; const D=
   for (let i=polC.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); const t=polC[i]; polC[i]=polC[j]; polC[j]=t; }
   for (const c of polC){ if (pol.length>=3) break; if (far(pol,c[0],c[1],2500)) pol.push(c); }
   const FOOT={auto_rot:[4.3,1.8], polizeiauto:[4.8,1.85], jeep:[4.6,1.9]};
-  const put=(name,x,z,yaw)=>{ const o=propObject(name); if (!o) return null; const f=FOOT[name]; o.position.set(x,(f?groundFoot(x,z,yaw,f[0],f[1]):groundAt(x,z))+0.02,z); o.rotation.y=yaw; g.add(o); return o; };
+  const put=(name,x,z,yaw)=>{ if (name==='polizeiauto' && !PROP_LIB.polizeiauto && PROP_LIB.veh_n_polizeiauto){ name='veh_n_polizeiauto'; FOOT[name]=[4.75,1.83]; }   /* 0.130.0: neue Autos in Zittau laden das alte Polizeiauto nicht mehr */
+  const o=propObject(name); if (!o) return null; const f=FOOT[name]; o.position.set(x,(f?groundFoot(x,z,yaw,f[0],f[1]):groundAt(x,z))+0.02,z); o.rotation.y=yaw; g.add(o); return o; };
   hunt.forEach(([px,pz,x,z,tx,tz,nx,nz])=>{ put('jeep',x+nx*1.5,z+nz*1.5,Math.atan2(tx,tz)); const h=put('jaeger',x-tx*3.4-nx*0.6,z-tz*3.4-nz*0.6,Math.atan2(-nx,-nz)); if (h) EGG.idle.push({o:h,t:rnd()*9}); });
   pol.forEach(([px,pz,x,z,tx,tz,nx,nz])=>{ put('auto_rot',x,z,Math.atan2(tx,tz)); put('polizeiauto',x-tx*7.5,z-tz*7.5,Math.atan2(tx,tz)); const cx=x-nx*1.7+tx*0.6, cz=z-nz*1.7+tz*0.6, o=put('polizist',cx,cz,Math.atan2(nx,nz)); if (o){ const cop={o, x:cx, z:cz, yaw:Math.atan2(nx,nz), W:null, st:0, said:0, t1:0}; EGG.cops.push(cop);
       /* echte Figur mit Skelett nachladen, ersetzt das starre Modell */
@@ -17773,8 +17776,8 @@ const TRAFFIC={ rRight(W0){ return W0<3.4 ? -Math.max(0, Math.min(0.3, W0/2-0.6)
      Im Shader (gpuFx, userData.carLack) wird daraus je Bildpunkt Rauheit, Metall, Klarlack und Glas (Zone × dunkles Bild). Teuer ist nur der Klarlack, daher bekommen Autos ihn nur
      innerhalb LACK.R (Mittel 60 m, Hoch 100 m, Ultra 150 m); dahinter bleibt das bisherige Material, der Glanz läuft vorher weich aus (kein Umschalt-Sprung). Alt: window.OLD_LACK */
   /* 0.112.0: neue Modelle nur, wo auch der Lack gilt (Sonneninsel), Schalter: neu = 50 neue Modelle, lack = alte Modelle mit Klarlack (0.103), alt = wie bis 0.102 */
-  carsNew(id){ if (window.OLD_CARS50 || window.OLD_LACK || !window.GPU_MODE || (id!=='insel' && !window.LACK_ALL)) return false; return true; },   /* 0.122.0: Schalter weg (Heiko 08.12.) */
-  lackOn(){ if (window.OLD_LACK || !window.GPU_MODE || !WORLD || (WORLD.id!=='insel' && !window.LACK_ALL)) return false; return true; },   /* Heiko 07.12.: zuerst nur Sonneninsel (Admin-Schalter „Autos Sonneninsel“) */
+  carsNew(id){ if (window.OLD_CARS50 || window.OLD_LACK || !window.GPU_MODE || (id!=='insel' && !zgIns(id,'AUTO') && !window.LACK_ALL)) return false; return true; },   /* 0.122.0: Schalter weg (Heiko 08.12.) */
+  lackOn(){ if (window.OLD_LACK || !window.GPU_MODE || !WORLD || (WORLD.id!=='insel' && !zgIns(WORLD,'AUTO') && !window.LACK_ALL)) return false; return true; },   /* Heiko 07.12.: zuerst nur Sonneninsel (Admin-Schalter „Autos Sonneninsel“) */
   lackR(){ const q=window.GFXQ||0.7; return q<0.4?0:q>1.1?150:q>0.9?100:60; },
   lackYB(T,lib){ if (T._yb) return T._yb; let y0=1e9,y1=-1e9,z0=1e9,z1=-1e9,x0=1e9,x1=-1e9; lib.forEach(({geo})=>{ const P=geo.attributes.position; for (let i=0;i<P.count;i++){ const y=P.getY(i), z=P.getZ(i), x=P.getX(i); if (y<y0) y0=y; if (y>y1) y1=y; if (z<z0) z0=z; if (z>z1) z1=z; if (x<x0) x0=x; if (x>x1) x1=x; } }); return T._yb=[y0,y1,z0,z1,(x0+x1)/2]; },
   lackPart(T, g, mat, yb, kO, own){ try{ const P=g.attributes.position, N=g.attributes.normal, n=P.count; if (!own) g=g.clone();
@@ -20222,7 +20225,7 @@ function worldStats(def){
 }
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.129.2 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.130.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();
