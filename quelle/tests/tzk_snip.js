@@ -12,6 +12,8 @@
  const REF={strassen:G=>{ const rmat=(t)=>new THREE.MeshLambertMaterial({map:t, vertexColors:true, side:THREE.DoubleSide, polygonOffset:true, polygonOffsetFactor:0, polygonOffsetUnits:-2}); const it=xrGen(G, asphaltTexture(), rmat, XR, null); while (!it.next().done); },
    bauten:G=>rbMerge(G, RB_GEO(terrainH)),
    markierung:G=>{ const sv=MK85.stat; window.OLD_ZKMK=1; try{ mk85Build(G); } finally{ window.OLD_ZKMK=0; MK85.stat=sv; } },
+   wegbruecken:G=>{ window.OLD_ZKWB=1; try{ G.add(buildWayBridges()); } finally{ window.OLD_ZKWB=0; } },
+   bahn:G=>{ const ch=ZSB.chunks.slice(); try{ ZSB.lines.forEach(l=>{ for (let c0=0;c0<l.P.length-1;c0+=36) ZSB._mkCh(l,c0,G); }); } finally{ ZSB.chunks=ch; } },
    seen:G=>{ const sv=SEEW.st; window.OLD_ZKSEE=1; try{ buildZgLakes(G); } finally{ window.OLD_ZKSEE=0; SEEW.st=sv; } }};
  /* Seen: Streichlänge f je See kommt im Kachelbau aus dem ganzen See (ohne Land-/Straßenprüfung), Normalen an Kachelrändern können abweichen */
  const IGNK={seen:['f','normal']};
