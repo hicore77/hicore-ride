@@ -85,3 +85,6 @@ Ausführlich im Claude Doc, Reiter „Oberlausitz und Deutschland“. Kurzfassun
 - Häuser-Baukasten: Form aus LoD2 (alle 16 Länder frei, BKG Stand 06/2026 58,6 Mio. Gebäude) bzw. OSM+RÚIAN in CZ; Stil aus Hauslandschaft + Zensus-Baujahr + OSM-Gebäudeart, 12–15 Stile; Landschaft aus WorldCover + Kronenhöhen Meta/WRI.
 - Ještěd 1.012 m: ab Křižany 10,6 km/578 Hm/5,4 % (climbfinder); ab Kryštofovo Údolí ca. 640 Hm (Strava-Segment ungeprüft). Braucht DMR 5G (ČÚZK, 2 m) statt Copernicus 30 m und Turm-Modell.
 - Reihenfolge: Übertragung → Zittau-Umbau (4–6 Versionen) → Vorbereitung UTM/R2/Netzstufen/Stile (3–4) → Löbau/Görlitz → Liberec/Ještěd → Norden (je 3–4). Gesamt 16–22 Versionen.
+
+## Stand Umsetzung
+- 0.136.0 (08.12.2026): Schritt 1, erster Teil. Gewässer-Raster dünn (SGrid, 81 → 12 MB), zsRoad-Raster bei Bedarf, Startwahl-Layer frei. Heap nach Start 1.012 → 918 MB, bitgleich. Offen aus Schritt 1: Netz-Ableitungen offline vorberechnen (−3,5 s), Routing als Typed Arrays (−20 MB).
