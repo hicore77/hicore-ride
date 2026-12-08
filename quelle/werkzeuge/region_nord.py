@@ -129,6 +129,7 @@ def netz(ovd='/tmp/ov'):
         return best
     T = pq.read_table(os.path.join(ovd, 'seg.parquet'), columns=['id', 'subtype', 'class', 'subclass', 'names', 'routes', 'road_flags', 'geometry', 'sources'])
     ways = []; drawn = []; st = collections.Counter()
+    PROMO = set(json.load(open('/tmp/rn_promo.json'))) if os.path.exists('/tmp/rn_promo.json') else set()
     for r in T.to_pylist():
         if r['subtype'] != 'road': continue
         cl = r['class']; sub = r['subclass']
@@ -152,7 +153,8 @@ def netz(ovd='/tmp/ov'):
         osm = ''
         for s in (r['sources'] or []):
             if s.get('dataset') == 'OpenStreetMap' and s.get('record_id'): osm = s['record_id'].split('@')[0]
-        o = {'cl': cl, 'sub': sub, 'P': P, 'fl': fl, 'ref': ref, 'nm': nm, 'osm': osm}
+        o = {'cl': cl, 'sub': sub, 'P': P, 'fl': fl, 'ref': ref, 'nm': nm, 'osm': osm, 'thru': cl == 'trunk'}   # 0.151.0: B178 auch durch das Zittau-Rechteck (fehlte dort ganz)
+        if r['id'] in PROMO and cl not in FAHRK: o['cl'] = 'tertiary'; o['promo'] = True; ways.append(o); st['fahr Anschluss ' + cl] += 1; continue   # 0.151.0 Anschluss Zittauer Randstraßen
         if cl in FAHRK and sub != 'driveway': ways.append(o); st['fahr ' + cl] += 1
         elif cl in ('motorway', 'residential', 'living_street', 'pedestrian', 'service', 'track', 'unknown', 'trunk', 'primary', 'secondary', 'tertiary', 'unclassified'):
             drawn.append(o); st['zeichnen ' + cl] += 1
@@ -169,12 +171,13 @@ def netz(ovd='/tmp/ov'):
             for s_ in range(1, m + 1): f = s_ / m; Q.append((a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f)); G.append(F[i + 1] if s_ == m else F[i] & F[i + 1])
         return dict(o, P=Q, fl=G)
     def zcut(o, r=6.0, kinds=('E', 'S')):
-        if kinds == ('E',): o = dens5(o)
+        if kinds == ('E',) or o.get('promo'): o = dens5(o)   # 0.151.0 Anschlussstücke: nur dort weg, wo Zittau die Straße schon hat (auch Nebenstraßen), sonst auch im Zittau-Rechteck (Grenzstraßen zickzacken über die Linie)
         P = o['P']; keep = []
         for (x, z) in P:
             inz = ZKA[0] - 400 <= x <= ZKA[2] + 400 and ZKA[1] - 400 <= z <= ZKA[3] + 400
             inreg = ZREG[0] < x < ZREG[2] and ZREG[1] < z < ZREG[3]
-            if inreg and kinds == ('E',) and min(math.hypot(x - a, z - b) for a, b in BN) < 700: inreg = False
+            if o.get('promo'): inreg = False
+            if inreg and kinds == ('E',) and (o.get('thru') or min(math.hypot(x - a, z - b) for a, b in BN) < 700): inreg = False
             keep.append(not inreg and not (inz and zitt_near(x, z, r, kinds)))
         runs = []; cur = None
         for i, k in enumerate(keep):
@@ -191,7 +194,7 @@ def netz(ovd='/tmp/ov'):
             out.append(dict(o, P=[P[i] for i in Q], fl=[o['fl'][i] for i in Q], ja=a > 0, jb=b < len(P) - 1))
         return out
     W2 = []
-    for o in ways: W2 += zcut(o, 6.0, ('E',))
+    for o in ways: W2 += zcut(o, 6.0, ('E', 'S') if o.get('promo') else ('E',))
     print('befahrbar Stücke nach Zittau-Abgleich', len(W2))
     # Zittauer Nebenstraßen, die jetzt unter einer befahrbaren Regionsstraße liegen (≥ 60 % der Punkte in 8 m): im Spiel abschalten
     RG_ = {}
@@ -262,6 +265,11 @@ def graph():
             if b: P[end] = (b[1][2], b[1][3]); st['Anschluss ' + b[1][0]] += 1
             else: st['Anschluss fehlt'] += 1
         ways.append(dict(c=FAHRK[cl], ref=ref, nm=nm, osm=osm, p=P, f=fl[:len(P) - 1] or [0], sub=sub))
+    if os.path.exists('/tmp/rn_conn.json'):   # 0.151.0: Zittauer Ende liegt neben einer Regionsstraße -> kurzes Verbindungsstück bis auf deren Stützpunkt
+        for x, z, vx, vz in json.load(open('/tmp/rn_conn.json')):
+            b = anschl(x, z, 3)
+            if b: x, z = b[1][2], b[1][3]
+            ways.append(dict(c=2, ref='', nm='', osm='', p=[(x, z), (vx, vz)], f=[0], sub='conn')); st['Verbindungsstück'] += 1
     print(dict(st))
     json.dump(ways, open('/tmp/rn_w2.json', 'w'))
 
@@ -433,6 +441,22 @@ def export():
         x, z = k[0] / 4, k[1] / 4
         hs = [H(x + 25 * math.cos(a), z + 25 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 9)[:-1]] + [H(x, z)] * 4
         nodes[k] = {'x': x, 'z': z, 'y': float(np.mean(hs))}
+    # 0.151.0: Regionsknoten bis 3 m neben einem Zittauer Hauptknoten werden dieser Knoten (vorher nur bei genau gleicher Lage: 0,5–1 m daneben blieb Sackgasse)
+    ZG3 = {}
+    for i_, n_ in enumerate(d['nodes']): ZG3.setdefault((int(n_[0] // 10), int(n_[1] // 10)), []).append(i_)
+    AL = {}
+    for k in nodes:
+        x, z = k[0] / 4, k[1] / 4; b = None
+        for a_ in (-1, 0, 1):
+            for c_ in (-1, 0, 1):
+                for i_ in ZG3.get((int(x // 10) + a_, int(z // 10) + c_), ()):
+                    dd = math.hypot(d['nodes'][i_][0] - x, d['nodes'][i_][1] - z)
+                    if dd < 3.0 and (b is None or dd < b[0]): b = (dd, i_)
+        if b and b[0] > 1e-3: AL[k] = b[1]; nodes[k]['x'], nodes[k]['z'] = d['nodes'][b[1]][0], d['nodes'][b[1]][1]
+    for e in E:
+        if e['a'] in AL: e['P'][0] = (nodes[e['a']]['x'], nodes[e['a']]['z'])
+        if e['b'] in AL: e['P'][-1] = (nodes[e['b']]['x'], nodes[e['b']]['z'])
+    print('Knoten nahe Zittau zusammengelegt', len(AL))
     MAXG = 0.30
     for e in E:
         P = e['P']; h = np.array([H(x, z) for x, z in P]); F = e['F']; i = 0
@@ -454,6 +478,7 @@ def export():
             h = np.where(bad, h2, h); h[0], h[-1] = ya, yb
         e['H'] = h
     ZK = {(round(n[0] * 4), round(n[1] * 4)): i for i, n in enumerate(d['nodes'])}   # Anschluss genau auf Zittauer Hauptknoten: dessen Index und Höhe
+    ZK.update(AL)
     for k in nodes:
         if k in ZK: nodes[k]['y'] = d['nodes'][ZK[k]][2] + Y0
     nk = [k for k in nodes if k not in ZK]; NI = {k: NZ + i for i, k in enumerate(nk)}; NI.update({k: ZK[k] for k in nodes if k in ZK})
@@ -625,3 +650,83 @@ def haeuser(ovd='/tmp/ov'):
     print('Häuser', len(B), 'Pakete', len(idx), 'MB', round(tot / 1e6, 1), dict(stat.most_common()))
 
 if __name__ == '__main__' and len(sys.argv) > 1 and sys.argv[1] == 'haeuser': haeuser()
+
+def rand(maxlen=6000.0):
+    """0.151.0 (Heiko 08.12. 22:20: jede Straße der alten Zittau-Welt an das Regionsnetz anschließen): Zittauer Straßenenden am Rand (aus dem Spiel, /tmp/rn_ends.json)
+    werden über die echte Fortsetzung in Overture (auch Orts-/Nebenstraßen) bis zum nächsten befahrbaren Regionsweg verlängert. Diese Overture-Stücke werden befahrbar (/tmp/rn_promo.json)."""
+    import pyarrow.parquet as pq, shapely, heapq, collections
+    ENDS = json.load(open('/tmp/rn_ends.json'))
+    W = json.load(open('/tmp/rn_ways.json'))['ways']
+    # befahrbare Regionslinien als 10-m-Raster
+    WG = {}
+    for w in W:
+        f = w[5]; P = [(f[i], f[i + 1]) for i in range(0, len(f), 2)]
+        for a, b in zip(P, P[1:]):
+            m = max(1, int(math.dist(a, b) / 4))
+            for s_ in range(m + 1): t = s_ / m; WG.setdefault((int((a[0] + (b[0] - a[0]) * t) // 10), int((a[1] + (b[1] - a[1]) * t) // 10)), True)
+    def onW(x, z):
+        return any(WG.get((int(x // 10) + i, int(z // 10) + j)) for i in (-1, 0, 1) for j in (-1, 0, 1))
+    OK = {'residential', 'unclassified', 'living_street', 'tertiary', 'secondary', 'primary', 'trunk'}
+    T = pq.read_table('/tmp/ov/seg.parquet', columns=['id', 'subtype', 'class', 'subclass', 'connectors', 'geometry', 'access_restrictions'])
+    V = {}; ADJ = collections.defaultdict(list); VG = {}; PCS = []; import shapely.ops
+    for r in T.to_pylist():
+        if r['subtype'] != 'road' or r['class'] not in OK or r['subclass'] == 'driveway': continue
+        g = shapely.from_wkb(r['geometry'])
+        if g.geom_type != 'LineString': continue
+        P = [xz(lo, la) for lo, la in g.coords]
+        if not any(X0 - 50 <= x <= X1 and Z0 - 50 <= z <= Z1 for x, z in P): continue
+        L = shapely.LineString(P); Lt = L.length
+        cs = sorted(r['connectors'] or [], key=lambda c: c['at'])
+        for c0, c1 in zip(cs, cs[1:]):
+            a = L.interpolate(c0['at'] * Lt); b = L.interpolate(c1['at'] * Lt)
+            V[c0['connector_id']] = (a.x, a.y); V[c1['connector_id']] = (b.x, b.y)
+            ln = max(0.1, (c1['at'] - c0['at']) * Lt)
+            ADJ[c0['connector_id']].append((c1['connector_id'], ln, r['id'])); ADJ[c1['connector_id']].append((c0['connector_id'], ln, r['id']))
+            PCS.append((c0['connector_id'], c1['connector_id'], r['id'], shapely.ops.substring(L, c0['at'] * Lt, c1['at'] * Lt)))
+    TR = shapely.STRtree([q[3] for q in PCS])
+    for k, (x, z) in V.items(): VG.setdefault((int(x // 50), int(z // 50)), []).append(k)
+    def nearV(x, z, r):
+        best = None
+        for i in (-1, 0, 1):
+            for j in (-1, 0, 1):
+                for k in VG.get((int(x // 50) + i, int(z // 50) + j), ()):
+                    d = math.hypot(V[k][0] - x, V[k][1] - z)
+                    if d < r and (best is None or d < best[0]): best = (d, k)
+        return best
+    def inZ(x, z): return ZREG[0] + 30 < x < ZREG[2] - 30 and ZREG[1] + 30 < z < ZREG[3] - 30
+    promo = set(); st = collections.Counter(); rep = []; CONN = []
+    for e in ENDS:
+        x, z = e[1], e[2]
+        if onW(x, z):
+            b = None
+            for w in W:
+                f = w[5]
+                for i in range(0, len(f), 2):
+                    d_ = math.hypot(f[i] - x, f[i + 1] - z)
+                    if d_ < 25 and (b is None or d_ < b[0]): b = (d_, f[i], f[i + 1])
+            if b and b[0] > 0.5: CONN.append([x, z, b[1], b[2]])
+            st['schon verbunden' + (' (Stück %.0f m)' % b[0] if b else '')] += 1; continue
+        pt = shapely.Point(x, z); ci = TR.query(pt, predicate='dwithin', distance=25)
+        if not len(ci): st['keine Fortsetzung'] += 1; rep.append(e + ['keine']); continue
+        q = min((PCS[i] for i in ci), key=lambda q: q[3].distance(pt)); f = q[3].project(pt)
+        D = {q[0]: f, q[1]: q[3].length - f}; PR = {q[0]: ('*', q[2]), q[1]: ('*', q[2])}; Q = [(D[q[0]], q[0]), (D[q[1]], q[1])]; hit = None
+        while Q:
+            d, u = heapq.heappop(Q)
+            if d > D.get(u, 1e18): continue
+            ux, uz = V[u]
+            if d > 0 and not inZ(ux, uz) and onW(ux, uz): hit = u; break
+            if d > maxlen: break
+            for v, ln, sid in ADJ[u]:
+                vx, vz = V[v]
+                if inZ(vx, vz) and d > 80: continue   # nicht quer durch Zittau (nur nach außen fortsetzen)
+                nd = d + ln
+                if nd < D.get(v, 1e18): D[v] = nd; PR[v] = (u, sid); heapq.heappush(Q, (nd, v))
+        if hit is None: st['kein Ziel'] += 1; rep.append(e + ['kein Ziel']); continue
+        u = hit; ids = []
+        while u in PR and u != '*': u, sid = PR[u]; ids.append(sid)
+        promo.update(ids); st['angeschlossen'] += 1; rep.append(e + ['ok', round(D[hit]), len(ids)])
+    print(dict(st), 'Overture-Stücke befahrbar:', len(promo))
+    for r_ in rep: print(r_)
+    json.dump(sorted(promo), open('/tmp/rn_promo.json', 'w')); json.dump(CONN, open('/tmp/rn_conn.json', 'w'))
+
+if __name__ == '__main__' and len(sys.argv) > 1 and sys.argv[1] == 'rand': rand()

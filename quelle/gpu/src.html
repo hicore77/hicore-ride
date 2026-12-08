@@ -4210,6 +4210,15 @@ function gnData(){ if (GN.d) return GN.d; const D=window.ZGNET; if (!D) return n
       d.edges.push({k:d.edges.length, a:A.a, b:A.b, c:A.c, nm:A.nm, w:A.w, P, add:true}); }); }
   /* 0.25.9 (Hicore: Kurven eckig, Fahrer ruckt alle paar Meter): Dolomiten-Kanten haben Punkte im 5-m-Abstand mit Knicken bis über 20 Grad. Hier glätten (höchstens 1 m Versatz, Enden fest)
      und in Kurven mit einer Catmull-Rom-Kurve verdichten, bis kein Knick mehr über ca. 2,5 Grad liegt. Fahrbahn, Randstreifen und Fahrer folgen denselben Punkten. Alt: window.OLD_CURVES */
+  /* 0.151.0 (Heiko 08.12. 22:20: jede Straße der alten Welt mit dem Regionsnetz verbunden): endet eine Regionsstraße bis 4 m neben einer Zittauer Hauptstraße (nicht an deren Knoten),
+     wird die Zittauer Straße dort geteilt und die Regionsstraße an den neuen Knoten gehängt (T-Einmündung). Vorher Sackgasse 1–3 m neben der Straße. Alt: window.OLD_RGTEE */
+  if (rgOn() && RG.k0 && !window.OLD_RGTEE) try{ const n0=RG.n0, deg=new Int32Array(d.nodes.length); d.edges.forEach(e=>{ deg[e.a]++; deg[e.b]++; }); let nT=0;
+    for (let ni=n0;ni<deg.length;ni++){ if (deg[ni]!==1 || !d.edges.some(e=>e.rg&&(e.a===ni||e.b===ni))) continue; const N=d.nodes[ni]; let best=null;
+      for (const E of d.edges){ if (E.rg || E.P.length<5) continue; const P=E.P; if (Math.abs(P[0].x-N.x)>3000 || Math.abs(P[0].z-N.z)>3000) continue; for (let i=2;i<P.length-2;i++){ const dd=Math.hypot(P[i].x-N.x,P[i].z-N.z); if (dd<4 && (!best||dd<best.d)) best={E,i,d:dd}; } }
+      if (!best) continue; const {E,i}=best, q=E.P[i], nn=d.nodes.length; d.nodes.push({x:q.x,z:q.z,y:q.y}); const k2=d.edges.length; d.edges.push({k:k2, a:nn, b:E.b, c:E.c, nm:E.nm, w:E.w, P:E.P.slice(i), from:E.from!=null?E.from:E.k}); E.P=E.P.slice(0,i+1); E.b=nn;
+      if (d.loop){ const L2=[]; d.loop.forEach(([e,dir])=>{ if (e===E.k){ if (dir) L2.push([k2,1],[E.k,1]); else L2.push([E.k,0],[k2,0]); } else L2.push([e,dir]); }); d.loop=L2; }
+      d.edges.forEach(e=>{ if (!e.rg) return; if (e.a===ni){ e.a=nn; e.P[0]=q.clone(); } if (e.b===ni){ e.b=nn; e.P[e.P.length-1]=q.clone(); } }); nT++; }
+    RG.tee=nT; }catch(e){ console.warn('rgTee',e); }
   if (!window.OLD_CURVES && (D.lat0<48 || window.CURVE_ALL)) try{ d.edges.forEach(e=>{ const P=e.P, n=P.length; if (n<4) return; const ox=P.map(p=>p.x), oz=P.map(p=>p.z);
       for (let it=0;it<2;it++){ const X=P.map(p=>p.x), Z=P.map(p=>p.z); for (let i=1;i<n-1;i++){ let x=(X[i-1]+2*X[i]+X[i+1])/4, z=(Z[i-1]+2*Z[i]+Z[i+1])/4; const dx=x-ox[i], dz=z-oz[i], dd=Math.hypot(dx,dz); if (dd>1){ x=ox[i]+dx/dd; z=oz[i]+dz/dd; } P[i].x=x; P[i].z=z; } }
       const ang=new Float32Array(n); for (let i=1;i<n-1;i++){ const a1=Math.atan2(P[i].x-P[i-1].x,P[i].z-P[i-1].z), a2=Math.atan2(P[i+1].x-P[i].x,P[i+1].z-P[i].z); let da=a2-a1; da=Math.abs(Math.atan2(Math.sin(da),Math.cos(da))); ang[i]=da; }
