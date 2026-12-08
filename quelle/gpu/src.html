@@ -1431,20 +1431,32 @@ const ZPK={NEAR:8, MID:16, FAR:150, RN:40, RM:110};
    ihre Form und UV stammten aber noch von den alten Modellen (zs_pkw_*) -> UV zeigte in den falschen Atlas. Jetzt eigene vereinfachte Formen der neuen Modelle (zs_pkw_n_*,
    werkzeuge pkw_lod_nah/fern aus veh_n_klein/kombi/suv), je Welt passend zu den fahrenden Autos. Alt: window.OLD_PKNEU */
 function zpkNeu(){ if (window.OLD_PKNEU) return false; try{ return !!(WORLD && TRAFFIC.carsNew(WORLD.id)); }catch(e){ return false; } }
+/* 0.145.1 (Heiko 08.12.: „keine Lackreste auf Rädern und Felgen, aussehen wie die fahrenden Autos“): bei den neuen Parkformen wird der Radbereich wie beim fahrenden Auto
+   (TRAFFIC.split) aus der Karosserie geschnitten und durch dieselben Räder (wheelGeo/wheelMat, Alufelge) und dieselbe dunkle Radhausschale (linerGeo) ersetzt, je Typ als InstancedMesh.
+   Fern (ohne Räder) wird der Radbereich dunkel statt Lackfarbe. Alt: window.OLD_PKRAD */
+function zpkWZone(SP){ const T=SP.T, CF=T.wc||(!window.OLD_WCUT && /^veh_n_/.test(T.m)?1.12:1.03); return (x,y,z)=>{ for (const A of SP.axles){ const dr=Math.hypot(y-A.y,z-A.z); if (Math.abs(x-SP.xc)>=A.xi && (dr<=A.r*CF || (A.ax && y<A.y && dr<A.r*1.16 && Math.abs(x-SP.xc)>A.ax-0.3))) return true; } return false; }; }
+function zpkCut(g, inZ){ const P=g.attributes.position, I=g.index.array, keep=[]; for (let t=0;t<I.length;t+=3){ let all=true; for (let q=0;q<3;q++){ const i=I[t+q]; if (!inZ(P.getX(i),P.getY(i),P.getZ(i))){ all=false; break; } } if (!all) keep.push(I[t],I[t+1],I[t+2]); }
+  const ng=new THREE.BufferGeometry(); for (const a in g.attributes) ng.setAttribute(a,g.attributes[a]); ng.setIndex(new THREE.BufferAttribute(new Uint32Array(keep),1)); return ng; }
+function zpkWheels(T, ti, n){ const TR=TRAFFIC, SP=TR.split(T); if (!SP.axles || SP.axles.length!==2 || !SP.axles[0].parts) return null; SP.T=T; const rot=T.rot||0, cs=Math.cos(rot), sn=Math.sin(rot), list=[];
+  SP.axles.forEach(A=>{ const tw=T.van?0.23:0.21, xo=A.ax?Math.min(TR.axleX(A,SP)-tw/2-0.01, A.ax-0.035-tw/2):TR.axleX(A,SP)-tw/2-0.01; [-1,1].forEach(sd=>{ const x=SP.xc+sd*xo, g=TR.wheelGeo(A.r,tw,false).clone(); if (rot) g.rotateY(rot); g.translate(A.z*sn+x*cs, A.y, A.z*cs-x*sn); list.push(g); }); });
+  const wst=T.wsty!=null?T.wsty:(ti*7)%3, out=[]; const wm=new THREE.InstancedMesh(mergeGeoC(list), TR.wheelMat(false,0,wst), n); out.push(wm);
+  const LG=TR.linerGeo(T,SP); if (LG) out.push(new THREE.InstancedMesh(LG, TR.linerMat(), n));
+  out.forEach(m=>{ m.count=0; m.frustumCulled=false; m.castShadow=true; m.receiveShadow=true; m.name='parkautos_rad'; }); return {SP, out}; }
 function zpkBuild(){ const neu=zpkNeu(), TS=neu?TRAFFIC.typesN:TRAFFIC.typesO, T3=[0,1,2].map(i=>TS[i]), nm=['klein','kombi','suv'], pre=neu?'zs_pkw_n_':'zs_pkw_'; const P=ZPK;
   for (let i=0;i<3;i++){ if (!PROP_LIB[pre+nm[i]] || !PROP_LIB[pre+nm[i]+'_m'] || !PROP_LIB[pre+nm[i]+'_f'] || !PROP_LIB[T3[i].m]) return null; }
   const one=lib=>{ let g=lib.length===1?lib[0].geo:mergeGeoC(lib.map(e=>e.geo)); g=g.clone(); if (!g.index){ const n=g.attributes.position.count, ix=new Uint32Array(n); for (let k=0;k<n;k++) ix[k]=k; g.setIndex(new THREE.BufferAttribute(ix,1)); } return g; };
   const grp=new THREE.Group(); grp.name='parkautos'; const B={grp, near:[], far:null, cnt:0};
   const fg=[]; let fv=0, fi=0;
   for (let i=0;i<3;i++){ const T=T3[i], src=PROP_LIB[T.m].find(e=>e.mat&&e.mat.map)||PROP_LIB[T.m][0], mat=src.mat, px=mat.map?trPx(mat):null, fy=mat.map?mat.map.flipY!==false:true;
+    let WH=null; if (neu && !window.OLD_PKRAD){ try{ WH=zpkWheels(T,i,P.NEAR+P.MID); }catch(e){ console.warn('parkrad',e); WH=null; } } const inZ=WH?zpkWZone(WH.SP):null;
     const vars=[]; let nv=0, ni=0;
-    for (const lod of ['','_m']){ const g0=one(PROP_LIB[pre+nm[i]+lod]); for (let ci=0;ci<ZPK_COLS.length;ci++){ const g=new THREE.BufferGeometry(); for (const a of ['position','normal','uv']) if (g0.attributes[a]) g.setAttribute(a,g0.attributes[a]); g.setIndex(g0.index);
+    for (const lod of ['','_m']){ let g0=one(PROP_LIB[pre+nm[i]+lod]); if (inZ) g0=zpkCut(g0,inZ); for (let ci=0;ci<ZPK_COLS.length;ci++){ const g=new THREE.BufferGeometry(); for (const a of ['position','normal','uv']) if (g0.attributes[a]) g.setAttribute(a,g0.attributes[a]); g.setIndex(g0.index);
         const n=g0.attributes.position.count; g.setAttribute('color',new THREE.BufferAttribute(px&&g0.attributes.uv?trPaint(T,px,g0.attributes.uv,ZPK_COLS[ci],fy,false,neu&&!window.OLD_CARMIX):new Float32Array(n*3).fill(1),3)); vars.push(g); nv+=n; ni+=g0.index.count; } }
     const m=mat.clone(); m.vertexColors=true; m.userData={...mat.userData, _px:null, _vc:null};
     const bm=new THREE.BatchedMesh(P.NEAR+P.MID, nv, ni, m); bm.sortObjects=false; if (!window.OLD_PKCULL) bm.frustumCulled=false; bm.castShadow=true; bm.receiveShadow=true; bm.name='parkautos_'+nm[i]; const ids=vars.map(g=>bm.addGeometry(g));
-    const slots=[]; for (let k=0;k<P.NEAR+P.MID;k++){ const q=bm.addInstance(ids[0]); bm.setVisibleAt(q,false); slots.push(q); } grp.add(bm); B.near.push({bm, ids, slots});
+    const slots=[]; for (let k=0;k<P.NEAR+P.MID;k++){ const q=bm.addInstance(ids[0]); bm.setVisibleAt(q,false); slots.push(q); } grp.add(bm); if (WH) WH.out.forEach(m=>grp.add(m)); B.near.push({bm, ids, slots, wh:WH?WH.out:null});
     const gf=one(PROP_LIB[pre+nm[i]+'_f']); for (let ci=0;ci<ZPK_COLS.length;ci++){ const g=new THREE.BufferGeometry(); g.setAttribute('position',gf.attributes.position); g.setIndex(gf.index);
-      g.setAttribute('color',new THREE.BufferAttribute(px&&gf.attributes.uv?trPaint(T,px,gf.attributes.uv,ZPK_COLS[ci],fy,true,neu&&!window.OLD_CARMIX):new Float32Array(gf.attributes.position.count*3).fill(0.5),3)); g.computeVertexNormals(); fg.push(g); fv+=gf.attributes.position.count; fi+=gf.index.count; } }
+      const ca=px&&gf.attributes.uv?trPaint(T,px,gf.attributes.uv,ZPK_COLS[ci],fy,true,neu&&!window.OLD_CARMIX):new Float32Array(gf.attributes.position.count*3).fill(0.5); if (inZ){ const Q=gf.attributes.position; for (let k=0;k<Q.count;k++) if (inZ(Q.getX(k),Q.getY(k),Q.getZ(k))) ca[k*3]=ca[k*3+1]=ca[k*3+2]=0.03; } g.setAttribute('color',new THREE.BufferAttribute(ca,3)); g.computeVertexNormals(); fg.push(g); fv+=gf.attributes.position.count; fi+=gf.index.count; } }
   const mf=new THREE.MeshStandardMaterial({vertexColors:true, roughness:0.5, metalness:0.1}); const bf=new THREE.BatchedMesh(P.FAR, fv, fi, mf); bf.sortObjects=false; if (!window.OLD_PKCULL) bf.frustumCulled=false; bf.name='parkautos_fern'; const fids=fg.map(g=>bf.addGeometry(g));
   const fsl=[]; for (let k=0;k<P.FAR;k++){ const q=bf.addInstance(fids[0]); bf.setVisibleAt(q,false); fsl.push(q); } grp.add(bf); B.far={bm:bf, ids:fids, slots:fsl};
   return B; }
@@ -1457,9 +1469,9 @@ function zpkStep(cp, R){ if (window.OLD_PARKBOX) return; let B=ZO.pk; if (!B || 
   L.sort((a,b)=>a.d-b.d); const used=[0,0,0], NC=ZPK_COLS.length, mN=MINI?3:LITE?5:ZPK.NEAR, mM=MINI?6:LITE?10:ZPK.MID; let nN=0, nM=0, nF=0;
   for (const r of L){ _pkQ.setFromAxisAngle(UPV,r.yaw); _pkM.compose(_pkV.set(r.x,r.y,r.z),_pkQ,_pkS); const N=B.near[r.ti];
     let lod=-1; if (r.d<ZPK.RN && nN<mN) lod=0; else if (r.d<ZPK.RM && nM<mM) lod=1;
-    if (lod>=0 && used[r.ti]<N.slots.length){ const q=N.slots[used[r.ti]++]; N.bm.setGeometryIdAt(q,N.ids[lod*NC+r.ci]); N.bm.setMatrixAt(q,_pkM); N.bm.setVisibleAt(q,true); if (lod) nM++; else nN++; continue; }
+    if (lod>=0 && used[r.ti]<N.slots.length){ const k=used[r.ti]++, q=N.slots[k]; if (N.wh) for (const m of N.wh) m.setMatrixAt(k,_pkM); N.bm.setGeometryIdAt(q,N.ids[lod*NC+r.ci]); N.bm.setMatrixAt(q,_pkM); N.bm.setVisibleAt(q,true); if (lod) nM++; else nN++; continue; }
     if (nF>=ZPK.FAR) break; const F=B.far, q=F.slots[nF++]; F.bm.setGeometryIdAt(q,F.ids[r.ti*NC+r.ci]); F.bm.setMatrixAt(q,_pkM); F.bm.setVisibleAt(q,true); }
-  for (let t=0;t<3;t++){ const N=B.near[t]; for (let k=used[t];k<N.slots.length;k++) N.bm.setVisibleAt(N.slots[k],false); }
+  for (let t=0;t<3;t++){ const N=B.near[t]; for (let k=used[t];k<N.slots.length;k++) N.bm.setVisibleAt(N.slots[k],false); if (N.wh) for (const m of N.wh){ m.count=used[t]; m.instanceMatrix.needsUpdate=true; } }
   for (let k=nF;k<ZPK.FAR;k++) B.far.bm.setVisibleAt(B.far.slots[k],false);
   B.cnt=L.length; B.n=[nN,nM,nF]; }
 /* Sonnenschirm mit Streifen */
@@ -16325,7 +16337,7 @@ function worldStats(def){
 }
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.145.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.145.1 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();
