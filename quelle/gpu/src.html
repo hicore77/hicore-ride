@@ -7586,7 +7586,7 @@ const FLUFFY_ALPHA='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAQAAAAEACAAAAA
 const HALME_W=window.OLD_HALMEW?1e6:(window.HALME_W||(window.OLD_HALME15?9:window.OLD_HALME2?2.8:3.4));   /* 0.115.0 (Heiko 08.12. 08:45: „eher 2 m“): 1,3–3,4 m, alt 2,8: window.OLD_HALME2 */   /* 0.114.0 (Heiko 08.12. 08:31: „wirklich nur ein Streifen von maximal 1,5 m, eher wie Straßengraben“): 1,3–2,8 m, alt 9 m: window.OLD_HALME15 */   /* 0.109.0 (Heiko 07.12. 23:12): Gras nur am Straßenrand, Streifen bis 9 m neben der Fahrbahn; Felder/Wiesen bleiben frei */
 const HALME_E=1.3;   /* Gras ab 1,3 m neben dem Fahrbahnrand (Bankett bleibt frei) */
 const HALME={on:false, mesh:null, ms:[], R:100, n:0, tri:0, ms0:0, st:'', ringe:[]};
-function halmeR(def){ if (window.OLD_HALME || !def || def.id!=='insel' || !GTX.on || gfxQ()<0.5) return 0; const m=location.search.match(/[?&]halme=(0|1|25|50|100)\b/);
+function halmeR(def){ if (window.OLD_HALME || !def || gfxQ()<0.5) return 0; if (!((def.id==='insel' && GTX.on) || zgIns(def,'GRAS'))) return 0;   /* 0.132.0: auch Zittauer Gebirge (ohne GPU-Höhenkarte: Streckenfenster HSTRIP.win) */ const m=location.search.match(/[?&]halme=(0|1|25|50|100)\b/);
   let v=m?m[1]:null; if (v===null) v=window.OLD_HALME2?'nah':'an';   /* 0.122.0: Schalter weg, fest 100 m (Heiko 08.12.), nur URL &halme= */   /* 0.115.0: nur noch Randstreifen, kostet kaum → 100 m für alle */   /* 100 m vorerst nur beim Admin Standard (iPad-FPS ungemessen), sonst 25 m */
   if (v==='0'||v==='aus') return 0; if (v==='25'||v==='nah') return 25; if (v==='50'||v==='mittel') return 50; return window.HALME_R||100; }
 /* Abstandskarte Straße/Querwege: Wert = Abstand zum Fahrbahnrand 0..30 m (×8,5). Bilineares Filtern hält die Kante genau, obwohl ein Texel 3,3 m groß ist. */
@@ -7670,11 +7670,12 @@ function halmeStripNodes(){ const T=TSL, {vec2,vec3,vec4,float,texture,clamp,len
   const ds=S0.ds, Ns=S0.Ns, st=S0.st, LL=L, id=float(T.instanceIndex), j=floor(id.div(6.0)), r=id.mod(6.0), side=step(2.5,r), k=r.sub(side.mul(3.0));
   const s0=T.modelPosition.x, camS=T.modelPosition.z, dir=T.modelPosition.y, si=floor(s0.div(ds).add(0.5)).add(j), cell=vec2(si, r.add(side.mul(11.0)));
   const h1=H.h21(cell), h2=H.h21(cell.add(vec2(17.1,3.3))), h3=H.h21(cell.add(vec2(5.7,41.9))), h4=H.h21(cell.add(vec2(29.3,11.7)));
-  const s=si.add(h1.mul(0.8).add(0.1)).mul(ds), sw=s.mod(LL).add(LL).mod(LL), su=sw.div(st), i0=floor(su), fu=su.sub(i0), i1=i0.add(1.0).mod(Ns);
+  const WN=!!S0.win, s=si.add(h1.mul(0.8).add(0.1)).mul(ds), sw=WN?s:s.mod(LL).add(LL).mod(LL), su=WN?s.sub(S0.uBase).div(st):sw.div(st), i0=floor(su), fu=su.sub(i0), i1=WN?i0.add(1.0):i0.add(1.0).mod(Ns);
+  const inW=WN?step(0.0,i0).mul(step(i1,float(Ns-1))).mul(S0.uOn):float(1.0);   /* 0.132.0 Fenster: außerhalb nichts */
   const u=clamp(k.add(0.5).add(h2.sub(0.5).mul(0.9)).div(3.0),0.0,1.0), rf=u.mul(3.0), r0=T.min(floor(rf),float(2.0)), fr=rf.sub(r0), row=side.mul(4.0).add(r0);
   const tx=(ii,rr)=>texture(S0.t, vec2(ii.add(0.5).div(Ns), rr.add(0.5).div(8.0))).level(0);
-  const A=mix(tx(i0,row),tx(i1,row),fu), B=mix(tx(i0,row.add(1.0)),tx(i1,row.add(1.0)),fu), P=mix(A,B,fr), ok=step(0.999,T.min(T.min(tx(i0,row).w,tx(i1,row).w),T.min(tx(i0,row.add(1.0)).w,tx(i1,row.add(1.0)).w)));
-  let e=s.sub(camS); e=e.sub(floor(e.div(LL).add(0.5)).mul(LL)); const ah=e.mul(dir);
+  const A=mix(tx(i0,row),tx(i1,row),fu), B=mix(tx(i0,row.add(1.0)),tx(i1,row.add(1.0)),fu), P=mix(A,B,fr), ok=step(0.999,T.min(T.min(tx(i0,row).w,tx(i1,row).w),T.min(tx(i0,row.add(1.0)).w,tx(i1,row.add(1.0)).w))).mul(inW);
+  let e=s.sub(camS); if (!WN) e=e.sub(floor(e.div(LL).add(0.5)).mul(LL)); const ah=e.mul(dir);
   const win=smoothstep(-S0.back,-S0.back+6.0,ah).mul(float(1.0).sub(smoothstep(S0.ahead-20.0,S0.ahead-3.0,ah)));
   const ctr=P.xz, dist=length(ctr.sub(T.cameraPosition.xz));
   const nz=H.vnz(ctr.mul(0.08).add(vec2(3.1,7.4))).mul(0.65).add(H.vnz(ctr.mul(0.21).add(vec2(9.2,1.3))).mul(0.35));
@@ -7687,23 +7688,43 @@ function halmeStripNodes(){ const T=TSL, {vec2,vec3,vec4,float,texture,clamp,len
   const wind=sin(T.dot(wdir,gw).mul(50.0).add(wn.mul(5.5)).add(tw)).mul(0.09).mul(v).mul(sc.div(3.1));
   const xz=ctr.add(vec2(lx,lz).mul(sc)).add(vec2(wind,wind)), y=P.y.add(pg.y.mul(sc).mul(0.55)).add(raise).sub(0.03);
   const pos=vec3(xz.x,y,xz.y).sub(T.modelPosition);
-  const uvOf=w=>w.sub(float(G.off)).div(float(G.ext)), cs=texture(G.colT, uvOf(ctr)).level(0), gc=cs.rgb.mul(cs.rgb);
+  const uvOf=w=>w.sub(float(G.off)).div(float(G.ext)), gc=WN?vec3(...(window.ZG_HALMEC||[0.34,0.45,0.25])).mul(nz.mul(0.25).add(0.9)):(()=>{ const cs=texture(G.colT, uvOf(ctr)).level(0); return cs.rgb.mul(cs.rgb); })();   /* Zittau: feste Wiesenfarbe (keine Farbkarte) */
   const cBase=gc.mul(0.28), cT1=gc.mul(vec3(1.0,1.18,0.7)), cT2=gc.mul(vec3(0.36,0.5,0.36));
   const tip=mix(cT1, cT2, nz.mul(1.8).sub(0.4).clamp(0.0,1.0)), cG=mix(cBase, tip, v.mul(1.2).clamp(0.0,1.0));
   const col=T.varying(cG.mul(vec3(...(window.HALME_C||[0.69,0.845,0.36]))));
   const opa=texture(halmeAlpha(), uv).a.mul(float(1.0).add(dist.div(45.0)));
   return {pos, col, opa, nrm:normalize(T.cameraViewMatrix.mul(vec4(0.0,1.0,0.0,0.0)).xyz)}; }
-function halmeStripBuild(def, grp){ const H=HSTRIP, Hm=HALME; halmeStripTex(def); halmeAlpha(); H.J=Math.ceil((H.back+H.ahead)/H.ds); const n=H.J*6; let nd=null; const nf=()=>nd||(nd=halmeStripNodes());
+/* 0.132.0 Zittauer Gebirge (Heiko 08.12.: Sonneninsel-Gras auch hier): die Strecke wechselt beim Abbiegen (setRoute), es gibt keine GPU-Höhen-/Farbkarte.
+   Deshalb Streckenfenster: 4096 Proben × 0,5 m (2 km) ab H.base auf der aktuellen Strecke, in Scheiben gerechnet (zgStripStep, 192 Proben je Bild) und erst fertig getauscht.
+   Neu gerechnet bei Streckenwechsel oder wenn der Fahrer dem Fensterende nahe kommt. Unbrauchbar (w=0): Kreuzungen/andere Straßen in der Nähe, Wege, Wasser, Innenstadt (befestigt),
+   Unterführungen, Brückendeck, Kreisel. Farbe fest (Wiesengrün), Uniforms base/st statt fester Zahlen, damit nichts neu übersetzt wird. Alt: window.OLD_ZGI_GRAS */
+function zgStripInit(){ const H=HSTRIP; H.win=true; H.Ns=4096; H.st=0.5; H.a=new Float32Array(H.Ns*8*4); H.b=new Float32Array(H.Ns*8*4); H.job=null; H.route=null; H.base=0; H.ready=false;
+  const t=new THREE.DataTexture(H.a,H.Ns,8,THREE.RGBAFormat,THREE.FloatType); t.colorSpace=THREE.NoColorSpace; t.magFilter=t.minFilter=THREE.NearestFilter; t.generateMipmaps=false; t.flipY=false; t.needsUpdate=true; H.t=t;
+  H.uBase=GUR(0); H.uOn=GUR(0); H.st0={n:0, ok:0, ms:0, last:0}; }
+function zgStripPt(d){ const H=HSTRIP, E=HALME_E, Wd2=HALME_W-HALME_E, b=H.b, Ns=H.Ns, i=Math.round((d-H.jb)/H.st); if (i<0 || i>=Ns) return;
+  const pp=posAt(d), hd=headingAt(d), c=Math.cos(hd), sn=Math.sin(hd), Wr=roadWAt(d), cityC=zgPaved(pp.x+c*(Wr/2+2), pp.z-sn*(Wr/2+2)) && zgPaved(pp.x-c*(Wr/2+2), pp.z+sn*(Wr/2+2));
+  for (let side=0; side<2; side++){ const sg=side?-1:1; for (let k=0;k<4;k++){ const off=Wr/2+E+Wd2*k/3, x=pp.x+c*off*sg, z=pp.z-sn*off*sg; let y=0, ok=d>=0 && d<=L && !cityC;
+      if (ok){ try{ y=profileH(d,sg,off); }catch(e){ ok=false; } }
+      if (ok){ const g=gnNear(x,z,14); if (g.k>=0 && g.d<g.w/2+0.8) ok=false; }   /* andere Straße / Kreuzung in der Nähe */
+      if (ok && (waysNear(x,z,0.9) || inPond(x,z,1.0) || zgPaved(x,z))) ok=false;
+      if (ok && UF.on && ufFloor(x,z,undefined,1.0)!==null) ok=false; if (ok && gnRBAt(x,z,3)) ok=false;
+      const o=((side*4+k)*Ns+i)*4; b[o]=x; b[o+1]=y; b[o+2]=z; b[o+3]=ok?1:0; if (ok) H.st0.ok++; } } H.st0.n++; }
+function zgStripStep(){ const H=HSTRIP; if (!H.win || !H.mesh) return; const cs=S.dist||0, span=H.Ns*H.st;
+  if (!H.job && (NET.cur!==H.route || cs<H.base+H.back+5 || cs>H.base+span-H.ahead-30)){ const jb=Math.max(-H.back-10, cs-80); H.job={jb, i:0, route:NET.cur, t0:performance.now()}; H.jb=jb; H.b.fill(0); H.st0.n=0; H.st0.ok=0; if (NET.cur!==H.route){ H.ready=false; } }
+  const J=H.job; if (!J) return; if (J.route!==NET.cur){ H.job=null; return; }   /* Strecke während der Rechnung gewechselt: neu anfangen */
+  const t0=performance.now(); H.jb=J.jb; for (let n=0; n<192 && J.i<H.Ns; n++, J.i++) zgStripPt(J.jb+J.i*H.st); H.st0.ms+=performance.now()-t0;
+  if (J.i>=H.Ns){ H.a.set(H.b); H.t.needsUpdate=true; H.base=J.jb; H.route=J.route; H.uBase.value=H.base; H.uOn.value=1; GURtouch(); H.ready=true; H.job=null; H.st0.last=Math.round(performance.now()-J.t0); } }
+function halmeStripBuild(def, grp){ const H=HSTRIP, Hm=HALME; H.win=false; if (def.graph) zgStripInit(); else halmeStripTex(def); halmeAlpha(); H.J=Math.ceil((H.back+H.ahead)/H.ds); const n=H.J*6; let nd=null; const nf=()=>nd||(nd=halmeStripNodes());
   const mat=new THREE.MeshLambertMaterial({color:0xffffff, side:THREE.DoubleSide, alphaTest:0.5}); mat.userData={noStd:true, posNode:()=>nf().pos, colNode:()=>nf().col, nrmNode:()=>nf().nrm, opaNode:()=>nf().opa};
   const m=new THREE.Mesh(halmeGeo(0,n), mat); m.name='grasBand'; m.frustumCulled=false; m.receiveShadow=true; m.castShadow=false; grp.add(m); H.mesh=m;
   Hm.mesh=m; Hm.ms=[]; Hm.ringe=[[0,H.ds,0,H.ahead,1]]; Hm.n=n; Hm.tri=n*FLUFFY_LOD[0].i.length/3; Hm.verts=n*FLUFFY_LOD[0].p.length/3; Hm.band=true; }
 /* Lage auf der Hauptrunde: auf der Hauptrunde direkt S.dist, sonst (Querweg, feste Prüfkamera) nächster Punkt der Hauptrunde, weiter als 45 m weg → Band aus */
-function halmeStripLoc(){ const H=HSTRIP; if (!window._camFix && (typeof NET==='undefined' || !NET || NET.cur===H.route)) return [S.dist||0, (S.dir||1)<0?-1:1];
+function halmeStripLoc(){ const H=HSTRIP; if (H.win){ if (!H.ready || NET.cur!==H.route) return null; return [S.dist||0, (S.dir||1)<0?-1:1]; } if (!window._camFix && (typeof NET==='undefined' || !NET || NET.cur===H.route)) return [S.dist||0, (S.dir||1)<0?-1:1];
   const P=window._camFix?{x:window._camFix[0],z:window._camFix[2]}:me.g.position, N=H.Ns, cx=H.cx, cz=H.cz; let bi=-1, bd=1e18; const near=(i0,r)=>{ for (let k=-r;k<=r;k++){ const i=((i0+k)%N+N)%N, dx=cx[i]-P.x, dz=cz[i]-P.z, d=dx*dx+dz*dz; if (d<bd){ bd=d; bi=i; } } };
   if (H.li!=null) near(H.li, Math.ceil(80/H.st)); if (bd>900 && (++H.lf||0)%20===0) for (let i=0;i<N;i+=4){ const dx=cx[i]-P.x, dz=cz[i]-P.z, d=dx*dx+dz*dz; if (d<bd){ bd=d; bi=i; } }
   if (bi<0 || bd>45*45){ H.li=bi>=0?bi:H.li; return null; } H.li=bi; const f=new THREE.Vector3(); camera.getWorldDirection(f); const hd=H.hd[bi], tx=Math.sin(hd), tz=Math.cos(hd);
   return [bi*H.st, (f.x*tx+f.z*tz)<0?-1:1]; }
-function halmeStripUpdate(){ const H=HSTRIP, m=H.mesh; if (!m) return; const lc=window.OLD_HALMELOC?[S.dist||0,(S.dir||1)<0?-1:1]:halmeStripLoc(); if (!!lc!==H.vis){ H.vis=!!lc; m.visible=H.vis; } if (!lc) return; const dir=lc[1], cs=lc[0], x=Math.floor((cs-(dir>0?H.back:H.ahead))/H.ds)*H.ds;
+function halmeStripUpdate(){ const H=HSTRIP, m=H.mesh; if (!m) return; if (H.win) zgStripStep(); const lc=window.OLD_HALMELOC?[S.dist||0,(S.dir||1)<0?-1:1]:halmeStripLoc(); if (!!lc!==H.vis){ H.vis=!!lc; m.visible=H.vis; } if (!lc) return; const dir=lc[1], cs=lc[0], x=Math.floor((cs-(dir>0?H.back:H.ahead))/H.ds)*H.ds;
   if (m.position.x!==x || m.position.z!==cs || m.position.y!==dir){ m.position.set(x,dir,cs); m.updateMatrix(); m.updateMatrixWorld(); } }
 function halmeBuild(def, grp){ const Hm=HALME; Hm.on=false; Hm.mesh=null; Hm.ms=[]; Hm.st='aus'; Hm.R=halmeR(def); if (!Hm.R) return; const t0=performance.now();
   Hm.band=false; if (!window.OLD_HALMEBAND){ try{ halmeStripBuild(def, grp); Hm.on=true; Hm.st='an (Band entlang der Straße)'; }catch(e){ console.warn('grasBand',e); Hm.st='Fehler '+String(e.message||e).slice(0,60); } Hm.ms0=performance.now()-t0; return; }   /* 0.116.0, alt Kreis um die Kamera: window.OLD_HALMEBAND */
@@ -7716,7 +7737,7 @@ function halmeBuild(def, grp){ const Hm=HALME; Hm.on=false; Hm.mesh=null; Hm.ms=
   }catch(e){ console.warn('gras',e); Hm.st='Fehler '+String(e.message||e).slice(0,60); } Hm.ms0=performance.now()-t0; }
 function halmeUpdate(){ const Hm=HALME; if (!Hm.on || !Hm.mesh) return; if (Hm.band){ halmeStripUpdate(); return; } const c=window._camFix?{x:window._camFix[0],z:window._camFix[2]}:camera.position; halmeChUpdate(c.x,c.z);
   for (const m of Hm.ms){ const d=m.userData.d, x=Math.round(c.x/d)*d, z=Math.round(c.z/d)*d; if (m.position.x!==x || m.position.z!==z){ m.position.set(x,0,z); m.updateMatrix(); m.updateMatrixWorld(); } } }
-function halmeInfo(){ const Hm=HALME; if (!WORLD || WORLD.id!=='insel') return ''; return 'Gras (FluffyGrass): '+Hm.st+(Hm.on&&Hm.band?' · '+HSTRIP.back+' m hinter bis '+HSTRIP.ahead+' m voraus, '+Hm.n+' Büschel, '+Math.round(Hm.tri/1000)+' Tsd. Dreiecke, '+Math.round(Hm.verts/1000)+' Tsd. Eckpunkte je Bild · Aufbau '+Math.round(Hm.ms0)+' ms':'')+(Hm.on&&!Hm.band?' · Umkreis '+Hm.R+' m, '+Hm.ringe.length+' Ringe, ca. '+Math.round(Hm.n).toLocaleString('de-DE')+' Büschel, ca. '+Math.round(Hm.tri/1000)+' Tsd. Dreiecke, '+Math.round(Hm.verts/1000)+' Tsd. Eckpunkte je Bild · Aufbau '+Math.round(Hm.ms0)+' ms':''); }
+function halmeInfo(){ const Hm=HALME; if (!WORLD || !(WORLD.id==='insel' || HSTRIP.win)) return ''; return 'Gras (FluffyGrass): '+Hm.st+(Hm.on&&Hm.band?' · '+HSTRIP.back+' m hinter bis '+HSTRIP.ahead+' m voraus, '+Hm.n+' Büschel, '+Math.round(Hm.tri/1000)+' Tsd. Dreiecke, '+Math.round(Hm.verts/1000)+' Tsd. Eckpunkte je Bild · Aufbau '+Math.round(Hm.ms0)+' ms':'')+(Hm.on&&!Hm.band?' · Umkreis '+Hm.R+' m, '+Hm.ringe.length+' Ringe, ca. '+Math.round(Hm.n).toLocaleString('de-DE')+' Büschel, ca. '+Math.round(Hm.tri/1000)+' Tsd. Dreiecke, '+Math.round(Hm.verts/1000)+' Tsd. Eckpunkte je Bild · Aufbau '+Math.round(Hm.ms0)+' ms':''); }
 /* Umschalten alt/neu ohne Neuaufbau (Leistungstest) */
 function gtxShow(gpu){ const G=GTX; if (!G.on) return; G.gpu=!!gpu; G.mesh.forEach(m=>{ m.visible=G.gpu; }); if (G.old) G.old.visible=!G.gpu; G.key=''; }
 function versInfo(){ const L=[]; if (!WORLD || (WORLD.id!=='insel' && window.OLD_VERSALL)) return '';
@@ -7830,7 +7851,7 @@ function buildWorld(def){ try{ BLITZ.on=false; AMP.n=0; AMP.lamps=null; AMP.keys
     const tmat=new THREE.MeshLambertMaterial({vertexColors:true, map:gt}); if (LU && !def.graph){ const pt=k=>{ const t=photoTex(k,512); if (t){ t.encoding=gt.encoding; t.anisotropy=gt.anisotropy; } return t; }; tmat.userData.lu={wz:pt('weizen'), wb:pt('waldboden'), bw:pt('blumenwiese'), fw:pt('feldweg')}; if (!tmat.userData.lu.wz) tmat.userData.lu={}; }
     const m = new THREE.Mesh(geo, terrainHoleMaterial(tmat, def.roadW||7, def.graph?{S:1024, keep:true, m8:!window.OLD_GTMASK}:null)); m.material.userData.worldAO=true; m.material.userData.pbr={n:1.2, r:0.95, e:0.7}; m.receiveShadow = true; worldGroup.add(m); if (def.graph) gtInit(def, m, gt);
     GTX.on=false; if (!def.graph) gtxBuild(def, waterY, m, worldGroup);
-    HALME.on=false; if (!def.graph) try{ halmeBuild(def, worldGroup); }catch(e){ console.warn('grashalme',e); }   /* 0.100.0 */   /* 0.37.0 Versuch Sonneninsel: Gelände auf dem Grafikchip (VERS.gter) */
+    HALME.on=false; if (!def.graph || zgIns(def,'GRAS')) try{ halmeBuild(def, worldGroup); }catch(e){ console.warn('grashalme',e); }   /* 0.100.0 */   /* 0.37.0 Versuch Sonneninsel: Gelände auf dem Grafikchip (VERS.gter) */
     if (def.id==='dolo') try{ buildDoloPano(worldGroup); }catch(e){ console.warn('panorama',e); }
     if (def.id==='dolo' && !window.NO_SHRINES) try{ buildDoloShrines(worldGroup); }catch(e){ console.warn('wegkreuze',e); }
     DL88.ch=[]; DL88.m=[];   /* 0.88.0: Bach-Deko der vorigen Welt vergessen */
@@ -15835,7 +15856,7 @@ function worldStats(def){
 }
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.131.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.132.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();
