@@ -6,3 +6,4 @@ Verfahren und Zweigfotos aus **EZ-Tree** von Daniel Greenheck, MIT-Lizenz (`LICE
 - `ez_espe`: `aspen_color.png`, von Herbstgelb nach Grün verschoben (Farbton +50°, Sättigung ×0,8, Helligkeit ×0,72).
 - Transparente Bereiche mit der mittleren Blattfarbe gefüllt (keine hellen Ränder in den Mipmaps).
 - Code: `ezGrow` in `quelle/gpu/src.html` (Astgerüst wie EZ-Tree `tree.js`), Voreinstellungen `EZ_P` aus `src/lib/presets/*.json`.
+- `ez_rinde`, `ez_rinde_n` (ab 0.113.0): `src/lib/assets/bark/oak_color_1k.jpg` bzw. `oak_normal_1k.jpg` aus dem EZ-Tree-Paket, Ursprung Poly Haven „bark_brown_02“ (CC0), auf 512 px verkleinert.
