@@ -11,6 +11,7 @@
  /* Vergleichsbau je Art wie vor dem Kachel-Verwalter */
  const REF={strassen:G=>{ const rmat=(t)=>new THREE.MeshLambertMaterial({map:t, vertexColors:true, side:THREE.DoubleSide, polygonOffset:true, polygonOffsetFactor:0, polygonOffsetUnits:-2}); const it=xrGen(G, asphaltTexture(), rmat, XR, null); while (!it.next().done); },
    bauten:G=>rbMerge(G, RB_GEO(terrainH)),
+   markierung:G=>{ const sv=MK85.stat; window.OLD_ZKMK=1; try{ mk85Build(G); } finally{ window.OLD_ZKMK=0; MK85.stat=sv; } },
    seen:G=>{ const sv=SEEW.st; window.OLD_ZKSEE=1; try{ buildZgLakes(G); } finally{ window.OLD_ZKSEE=0; SEEW.st=sv; } }};
  /* Seen: Streichlänge f je See kommt im Kachelbau aus dem ganzen See (ohne Land-/Straßenprüfung), Normalen an Kachelrändern können abweichen */
  const IGNK={seen:['f','normal']};
