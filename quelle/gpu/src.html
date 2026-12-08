@@ -354,6 +354,7 @@ body:not(.oldMenu) #tDev .grid{grid-template-columns:repeat(3,1fr)}
       <div class="spage" id="sGfx" style="display:none"><button class="sback">‹ Einstellungen</button><h3>Grafik &amp; Anzeige</h3>
       <div class="grid">
         <div><label>Grafikqualität</label><select id="gfx"><option value="1.25">Ultra (volle Auflösung, beste Schatten, weite Baumdetails)</option><option value="1">Hoch (volle Auflösung)</option><option value="0.7" selected>Mittel</option><option value="0.5">Niedrig (Tablet/Laptop)</option><option value="0.35">Smartphone (minimal, läuft auf fast jedem Handy)</option></select></div>
+        <div class="admOnly"><label>Fernwald Zittau (gilt beim nächsten Weltstart)</label><select id="fwSel"><option value="alt" selected>alt (wie bis 0.145)</option><option value="neu">neu (Kronen aus Ballen, Licht/Schatten, Mischwald in Beständen)</option></select></div>
         <div class="admOnly"><label>Texturen komprimiert (gilt nach Neuladen)</label><select id="kzSel"><option value="1">an (weniger Grafikspeicher)</option><option value="0">aus (wie bis 0.38)</option></select></div>
         <div class="admOnly"><label>Neue Technik (alle Welten)</label><select id="vAll"><option value="alt" selected>alt (wie bisher)</option><option value="neu">neu (komprimierte Fotos + feiner Boden; Sonneninsel: Gelände auf dem Grafikchip)</option></select></div>
         <div class="admOnly"><label>Bodentexturen</label><select id="texSet"><option value="neu" selected>Poly Haven (Standard)</option><option value="alt">bisherige</option></select></div>
@@ -2335,13 +2336,13 @@ if (window.GPU_MODE) try{ const sm=THREE.InstancedMesh.prototype.setMatrixAt; TH
 if (window.GPU_MODE) try{ const sc=THREE.InstancedMesh.prototype.setColorAt; THREE.InstancedMesh.prototype.setColorAt=function(i,c){ sc.call(this,i,c); if (this._icPow){ const a=this.instanceColor.array; for (let k=i*3;k<i*3+3;k++) a[k]=Math.pow(Math.max(0,a[k]),2.2); } }; }catch(e){}
 /* 0.12.0 (Hicore): Schnee. Art je Material: t Gelände, r Straße, g Gras, b Baumlaub, h alles andere (Dächer, Autos, Mauern …); Fahrer und Figuren nie */
 function snowKind(m){ const u=m.userData||{}, fx=u.fx||{}; if (u.isWater||u.noSnow||u.lin&&u.noSnowLin) return ''; if (!(m.isMeshLambertMaterial||m.isMeshStandardMaterial||m.isMeshPhongMaterial)) return '';
-  if (fx.terrain||fx.ways) return 't'; if (fx.imp) return 'b'; if (m.map&&m.map.userData&&m.map.userData.road) return 'r'; if (fx.wind) return fx.wind.hRef<2.5?'g':'b'; if (fx.dith&&fx.dith.tree) return 'b'; if (u.snowCar) return 'c'; return 'h'; }
+  if (fx.terrain||fx.ways) return 't'; if (fx.imp||fx.fwald) return 'b'; if (m.map&&m.map.userData&&m.map.userData.road) return 'r'; if (fx.wind) return fx.wind.hRef<2.5?'g':'b'; if (fx.dith&&fx.dith.tree) return 'b'; if (u.snowCar) return 'c'; return 'h'; }
 function noSnow(root){ if (root) root.traverse(o=>{ if (o.material) (Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{ if (m&&m.userData) m.userData.noSnow=true; }); }); }
 function gpuSetup(){ const lib=renderer.library, orig=lib.fromMaterial.bind(lib);
   /* 0.4.8: WebGPU bildet den Pipeline-Schlüssel aus den Material-Eigenschaften (Funktionen nur als Quelltext). gpuFx baut Texturen fest ein,
      daher teilten z. B. Wertungs-Torbögen die Pipeline samt Start-Tor-Textur. Texturen als Text-Eigenschaft in den Schlüssel bringen. */
   if (!Object.getOwnPropertyDescriptor(THREE.Material.prototype,'gpuTexKey')) Object.defineProperty(THREE.Material.prototype,'gpuTexKey',{enumerable:true, configurable:true, set(v){},
-    get(){ let k=''; for (const n of ['map','alphaMap','normalMap','emissiveMap']){ const t=this[n]; if (t&&t.uuid) k+=t.uuid.slice(0,8); } const lu=this.userData&&this.userData.lu; if (lu) for (const v of Object.values(lu)) if (v&&v.uuid) k+=v.uuid.slice(0,8); const fx=this.userData&&this.userData.fx; if (fx){ for (const n of ['terrain','mask']) if (fx[n]&&fx[n].t&&fx[n].t.uuid) k+=n[0]+fx[n].t.uuid.slice(0,8); if (fx.ways) k+='WAYS'; if (fx.imp) k+='IMP'+fx.imp.t.uuid.slice(0,8); if (fx.dith) k+='d'+fx.dith.mode+(fx.dith.a||'')+'-'+(fx.dith.b||''); if (fx.wind) k+='w'+fx.wind.amp+(fx.wind.tree?'T'+fx.wind.tree.H+'_'+fx.wind.tree.a2:''); } const sk=snowKind(this); if (sk) k+='S'+sk; if (this.userData&&this.userData.mini) k+='mini'; return k; } });   /* 0.8.2: auch Überblendung/Wind, sonst bekamen ferne Kronen die Pipeline der Mini-Bäume (dunkle Kugeln neben Detailbäumen) */   /* 0.7.2: Loch-Masken mit in den Schlüssel, sonst teilten Kacheln und Grobgelände eine Maske (Löcher mit Himmel) */
+    get(){ let k=''; for (const n of ['map','alphaMap','normalMap','emissiveMap']){ const t=this[n]; if (t&&t.uuid) k+=t.uuid.slice(0,8); } const lu=this.userData&&this.userData.lu; if (lu) for (const v of Object.values(lu)) if (v&&v.uuid) k+=v.uuid.slice(0,8); const fx=this.userData&&this.userData.fx; if (fx){ for (const n of ['terrain','mask']) if (fx[n]&&fx[n].t&&fx[n].t.uuid) k+=n[0]+fx[n].t.uuid.slice(0,8); if (fx.ways) k+='WAYS'; if (fx.fwald) k+='FW'+fx.fwald.y0+'_'+fx.fwald.y1+'_'+fx.fwald.lo+'_'+fx.fwald.m; if (fx.imp) k+='IMP'+fx.imp.t.uuid.slice(0,8); if (fx.dith) k+='d'+fx.dith.mode+(fx.dith.a||'')+'-'+(fx.dith.b||''); if (fx.wind) k+='w'+fx.wind.amp+(fx.wind.tree?'T'+fx.wind.tree.H+'_'+fx.wind.tree.a2:''); } const sk=snowKind(this); if (sk) k+='S'+sk; if (this.userData&&this.userData.mini) k+='mini'; return k; } });   /* 0.8.2: auch Überblendung/Wind, sonst bekamen ferne Kronen die Pipeline der Mini-Bäume (dunkle Kugeln neben Detailbäumen) */   /* 0.7.2: Loch-Masken mit in den Schlüssel, sonst teilten Kacheln und Grobgelände eine Maske (Löcher mit Himmel) */
   /* Farben wie im alten Spiel roh lassen (ColorManagement aus), aber sRGB-Texturen und Bildausgabe trotzdem richtig umrechnen */
   const CSN=THREE.ColorSpaceNode; if (CSN && !CSN._hp){ CSN._hp=1; const o=CSN.prototype.setup; CSN.prototype.setup=function(b){ const CM=THREE.ColorManagement, e=CM.enabled; CM.enabled=true; try{ return o.call(this,b); } finally{ CM.enabled=e; } }; }
   lib.fromMaterial=m=>{ const nm=orig(m); if (nm && !m.isNodeMaterial){ try{ gpuFx(nm, m); }catch(e){ console.warn('GPU-Material',e); } }
@@ -2382,7 +2383,7 @@ function gpuWater(nm, m){ const T=TSL, nt=m.normalMap; if (!nt) return; const {v
   nm.emissiveNode=sky.mul(F.mul(0.8)).add(vec3(1.0,0.92,0.75).mul(glint)); }
 function gpuFx(nm, m){ const T=TSL, u=m.userData||{}, fx=u.fx||{}; if (u.posNode) try{ nm.positionNode=u.posNode(); }catch(e){ console.warn('posNode',e); } if (u.colNode){ try{ nm.colorNode=u.colNode(); if (u.nrmNode) nm.normalNode=u.nrmNode(); if (u.opaNode) nm.opacityNode=u.opaNode(); }catch(e){ console.warn('colNode',e); } return; }   /* 0.100.0 Grashalme: Farbe/Normale fertig aus dem Knoten */ if (u.isWater){ gpuWater(nm,m); return; } const lin=!!u.lin, prep=!!u.pbrPrep, gam=prep && !lin && !(fx.terrain), ao=!!u.worldAO && !(fx.terrain);   /* Gelände: im alten Spiel griffen Gamma und AO nie (Anker im Shader ersetzt) -> hier auch nicht */
   const {vec2,vec3,vec4,float,texture,positionWorld,positionGeometry,positionLocal,cameraPosition,smoothstep,mix,clamp,length,normalize,dot,max,pow,Discard,If,screenCoordinate,modelWorldMatrixInverse}=T;
-  const isRoad=!!(m.map&&m.map.userData&&m.map.userData.road), sk=snowKind(m); const need=gam||ao||fx.mask||fx.dynh||fx.terrain||fx.ways||fx.wind||fx.dith||fx.imp||isRoad||sk; if (!need) return;
+  const isRoad=!!(m.map&&m.map.userData&&m.map.userData.road), sk=snowKind(m); const need=gam||ao||fx.mask||fx.dynh||fx.terrain||fx.ways||fx.wind||fx.dith||fx.imp||fx.fwald||isRoad||sk; if (!need) return;
   const H=gpuHelpers();
   const P=positionWorld.xz;
   /* Grundfarbe: Material-Farbe * Textur (wie im Spiel als sRGB gemeint) */
@@ -2559,6 +2560,17 @@ function gpuFx(nm, m){ const T=TSL, u=m.userData||{}, fx=u.fx||{}; if (u.posNode
     else if (u.feinT){ try{ const F=gtxFein(H, T.normalWorldGeometry, window.FEINU||(window.FEINU=GUR(1))); c=c.mul(F.shade); nm.normalNode=normalize(T.cameraViewMatrix.mul(vec4(F.n,0.0)).xyz); }catch(e){ console.warn('feinT',e); } }   /* 0.64.0: Feinstruktur auch auf dem Kachelgelände (Dolomiten, Zittau) */   /* 0.37.0 Versuch GPU-Gelände: Farbe/Flur/Normale aus Karten statt Eckpunkten */
     col=vec4(c, tex.a.mul(T.materialReference('opacity','float')));
   }
+  /* 0.146.0 Fernwald (Zittau, Schalter): Blattballen als Weltrauschen (ca. 2 m, ab 700 m ausgeblendet, dahinter ca. 6 m bis 4 km), unten dunkler (Schatten der Nachbarkronen), oben sonnig,
+     großflächige Bestandsfarben (gelblich/bläulich, heller/dunkler). Instanzfarbe multipliziert three danach. */
+  if (fx.fwald && !col){ const F=fx.fwald, Pw=positionWorld, dC=length(cameraPosition.xz.sub(Pw.xz)), hy=clamp(positionGeometry.y.sub(F.y0).div(F.y1-F.y0),0.0,1.0);
+    const vert=mix(float(F.lo), float(1.0), smoothstep(0.0,0.92,hy));
+    const q=Pw.mul(0.7), n3=H.vnz(q.xz).add(H.vnz(vec2(q.x.add(q.z.mul(0.6)),q.y).add(vec2(5.2,1.3)))).add(H.vnz(vec2(q.z.sub(q.x.mul(0.6)),q.y).add(vec2(2.7,8.1))));   /* drei Projektionen: keine Streifen an steilen Kronenseiten */
+    const cN=clamp(n3.div(3.0).sub(0.5).mul(2.0).add(0.5),0.0,1.0), cF=H.vnz(Pw.xz.mul(0.16).add(vec2(9.1,4.4)));
+    const aN=float(1.0).sub(smoothstep(450.0,950.0,dC)), aF=float(1.0).sub(smoothstep(2500.0,4500.0,dC)).mul(0.6);
+    const clump=mix(mix(float(1.0), cF.mul(0.6).add(0.7), aF), mix(float(0.6),float(1.16),smoothstep(0.1,0.9,cN)), aN);
+    const st1=H.vnz(Pw.xz.mul(0.0045).add(vec2(5.1,9.3))), st2=H.vnz(Pw.xz.mul(0.016).add(vec2(1.7,4.2)));
+    const tint=mix(vec3(0.9,0.98,1.06), vec3(1.08,1.04,0.84), st1).mul(st2.mul(0.26).add(0.87));
+    col=vec4(tint.mul(vert.mul(clump).mul(F.m)), 1.0); }
   /* 0.21.0 Bild-Baum (Impostor): Quad dreht sich zur Kamera, Atlasbild nach Blickrichtung relativ zur Baumdrehung, zwei Nachbarrichtungen weich überblendet */
   let impK=null;
   if (fx.imp){ const I=fx.imp, iP=T.attribute('iP','vec4'), iS=T.attribute('iS','vec4'), iC=T.attribute('iC','vec4'), pg=positionGeometry, C=iP.xyz;
@@ -5119,9 +5131,35 @@ function gtMiniTree(k, far){ const bb=new THREE.Box3(); let col=null, best=-1; f
   const prof=con?[[0.001,0.06],[r*0.95,0.1],[0.001,1]]:[[0.001,0.3],[r*0.95,0.55],[r*0.7,0.82],[0.001,1]];
   const geo=new THREE.LatheGeometry(prof.map(([x,f])=>new THREE.Vector2(x,y0+f*h)), con?5:6); geo.deleteAttribute('uv'); geo.computeVertexNormals();
   const mat=new THREE.MeshLambertMaterial({color:col?col.clone():new THREE.Color(con?0x2c4527:0x45602f)}); mat.userData.mini=true; geo.userData.mp={con, P:new THREE.Matrix4().compose(new THREE.Vector3(0,y0,0), new THREE.Quaternion(), new THREE.Vector3(r,h,r)), col:mat.color}; return [geo,mat]; }
+/* 0.146.0 Fernwald (Heiko 08.12.2026, Lückendorf von Eichgraben: ferne Wälder/Berge „zu gemalt“, große gleichförmige Laubkugeln). Nur Zittau, Admin-Schalter
+   Einstellungen › Grafik › „Fernwald Zittau“ (localStorage hicoreRide.fwald, Standard alt bis zu Heikos Urteil, gilt beim nächsten Weltstart). Neu: Laubkronen ab 280 m aus mehreren Ballen
+   (Ikosaeder mit Beulen statt 6-eckigem Drehkörper), Nadelbäume zweistufig und gezackt; im Shader Blattballen (Weltrauschen, in der Ferne gröber), unten im Schatten dunkler, oben sonnig,
+   großflächige Bestandsfarben; Nadel-/Laubholz in Beständen statt gleichmäßig gemischt, am Waldrand mehr Laubholz, Kronenhöhe je Bestand. Gleiche Baumzahl/Instanzen wie alt.
+   Erzwingen: window.FWALD=1, alt: window.OLD_FWALD */
+function fwOn(def){ def=def||GT.def||WORLD; if (window.OLD_FWALD || !def || def.id!=='zittau') return false; if (window.FWALD) return true; try{ return localStorage.getItem('hicoreRide.fwald')==='neu'; }catch(e){ return false; } }
+/* Laubkrone aus Ballen: Einheitskrone wie die alte (Breite ±0,95, Höhe ca. 0,22–1,0), ca. 70 statt 36 Dreiecke; Normale aus der Beulenform (weich, Ballen sichtbar) */
+function fwKrone(){ const g0=new THREE.IcosahedronGeometry(1,1), p=g0.attributes.position, N=p.count;
+  const L=[[0.7,0.45,0.25,0.2],[-0.55,0.55,0.45,0.22],[0.05,0.6,-0.7,0.21],[-0.6,0.12,-0.55,0.15],[0.75,0.05,-0.5,0.16],[0.1,1,0.1,0.12],[-0.2,0.2,0.9,0.14],[0.35,-0.1,0.8,0.12]].map(([x,y,z,a])=>{ const l=Math.hypot(x,y,z); return [x/l,y/l,z/l,a]; });
+  const pos=[], nor=[];
+  for (let i=0;i<N;i+=3){ let low=0; for (let k=0;k<3;k++) if (p.getY(i+k)<-0.4) low++; if (low===3) continue;   /* Unterseite (verdeckt) weglassen */
+    for (let k=0;k<3;k++){ let x=p.getX(i+k), y=p.getY(i+k), z=p.getZ(i+k); const l=Math.hypot(x,y,z); x/=l; y/=l; z/=l;
+      let f=0.8, gx=0, gy=0, gz=0; for (const [cx,cy,cz,a] of L){ const dt=x*cx+y*cy+z*cz, e=a*Math.exp((dt-1)/0.2); f+=e; const w=e/0.2; gx+=w*(cx-x*dt); gy+=w*(cy-y*dt); gz+=w*(cz-z*dt); }
+      f+=0.035*Math.sin(x*9.1+z*5.3+y*3.7);
+      pos.push(x*f*0.9, 0.62+y*f*0.38, z*f*0.9); let nx=x-gx/f, ny=(y-gy/f)*1.25+0.1, nz=z-gz/f; const nl=Math.hypot(nx,ny,nz)||1; nor.push(nx/nl,ny/nl,nz/nl); } }
+  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3)); g.computeBoundingBox(); g.computeBoundingSphere(); return g; }
+/* Nadelbaum zweistufig mit gezacktem Rand (5 Seiten, 40 statt 20 Dreiecke), Höhe 0..1 */
+function fwNadel(){ const prof=[[0.001,0.04],[0.92,0.13],[0.48,0.47],[0.68,0.5],[0.001,1]]; const g=new THREE.LatheGeometry(prof.map(([x,f])=>new THREE.Vector2(x,f)),5); g.deleteAttribute('uv');
+  const p=g.attributes.position; for (let i=0;i<p.count;i++){ const x=p.getX(i), y=p.getY(i), z=p.getZ(i), a=Math.atan2(z,x), j=1+0.1*Math.sin(a*3+y*7)+0.06*Math.sin(a*2-y*11); p.setXYZ(i,x*j,y,z*j); } g.computeVertexNormals(); return g; }
+/* Shader-Kennung: Höhenbereich der Geometrie (für hell oben/dunkel unten), Blattballen-Maßstab */
+function fwFx(y0,y1,lo,m){ return {fwald:{y0,y1,lo:lo||0.5,m:m||0.85}}; }
+/* Bestände: Nadelholz-Anteil schwankt großflächig (0,25×–4×), am Waldrand (bis 14 m) mehr Laubholz; Kronenhöhe je Bestand */
+function fwConB(x,z){ return Math.pow(4,(dlVN(x/210+7.1,z/210-3.3)-0.5)*2.2); }
+function fwEdge(x,z,d){ d=d||14; return !gnForest(x+d,z) || !gnForest(x-d,z) || !gnForest(x,z+d) || !gnForest(x,z-d); }
+function fwHgt(x,z){ return 0.84+0.32*dlVN(x/140-2.1,z/140+5.7); }
 /* 0.20.0: Minikronen einer Kachel in zwei Instanz-Meshes (Kegel für Fichte, Krone für alle anderen) statt eines je Baumart. Form/Größe je Art steckt in der Instanzmatrix, Farbe in der Instanzfarbe */
 function gtMiniU(){ if (GT.mu) return GT.mu; const mk=(prof,seg)=>{ const g=new THREE.LatheGeometry(prof.map(([x,f])=>new THREE.Vector2(x,f)),seg); g.deleteAttribute('uv'); g.computeVertexNormals(); return g; };
   const mat=new THREE.MeshLambertMaterial({color:0xffffff}); mat.userData.mini=true;
+  if (fwOn()){ const mb=mat.clone(); mb.userData=Object.assign({},mat.userData,{fx:fwFx(0.22,1.0)}); const mc=mat.clone(); mc.userData=Object.assign({},mat.userData,{fx:fwFx(0.04,1.0,0.45,0.7)}); GT.mu={con:fwNadel(), br:fwKrone(), mat:mc, matB:mb, fw:true}; return GT.mu; }   /* 0.146.0 Fernwald neu */
   GT.mu={con:mk([[0.001,0.06],[0.95,0.1],[0.001,1]],5), br:mk([[0.001,0.3],[0.95,0.55],[0.7,0.82],[0.001,1]],6), mat}; return GT.mu; }
 const GTM_M=new THREE.Matrix4(), GTM_C=new THREE.Color();
 function gtMiniPut(C, T, n, mm, cc){ const mp=T.mp, im=mp.con?C.con:C.br; GTM_M.multiplyMatrices(mm, mp.P); im.setMatrixAt(n, GTM_M); GTM_C.copy(cc).multiply(mp.col); im.setColorAt(n, GTM_C); }
@@ -5146,7 +5184,7 @@ function dlWet(x,z){ const W=window.DLWPTS; if (!W) return false; if (!GT.wet ||
    und dazwischen eine gerade Fläche. An den steilen Uferböschungen (zwHsoft) lag das Netz bis 3,5 m tiefer (Cloud: 2,7 % der Uferpunkte über 0,7 m). Zittau: Fuß auf die sichtbare Netzhöhe (gtMeshH). Alt window.OLD_VEGY */
 function gtVegY(x,z,h){ return (WORLD && WORLD.graph && !window.OLD_VEGY) ? gtMeshH(x,z) : h; }
 function* gtForestGen(i,j){ if (!GN.fo && !window.LCD) return null; const S=GT.S, x0=i*S, z0=j*S, step=MINI?17:LITE?12:9.5, fk=gtForestKit(); let sd=((i*73856093)^(j*19349663))&0x7fffffff||1; const rnd=()=>((sd=(sd*16807)%2147483647)/2147483647);
-  const KEEP=MINI?0.14:LITE?0.2:0.3; const pick=mx=>{ let r=rnd(), t=0; for (const e of mx) t+=e[1]; r*=t; for (const [k,w] of mx){ if (r<w) return k; r-=w; } return mx[0][0]; };
+  const KEEP=MINI?0.14:LITE?0.2:0.3; const pick=(mx,cb)=>{ let r=rnd(), t=0; const W=k=>cb?(k==='spruce'||k==='pine'?cb:1/cb):1; for (const e of mx) t+=e[1]*W(e[0]); r*=t; for (const [k,w0] of mx){ const w=w0*W(k); if (r<w) return k; r-=w; } return mx[0][0]; }; const FW=fwOn(GT.def);   /* 0.146.0: cb = Nadelholz-Gewicht je Bestand (Fernwald neu) */
   const by={}, m=new THREE.Matrix4(), q=new THREE.Quaternion(), sc=new THREE.Vector3(), p=new THREE.Vector3(), e=new THREE.Euler(), col=new THREE.Color();
   /* 0.10.19: keine Bäume in oder direkt an Häusern (Satellitenpixel sind 10 m groß) */
   const BI=gtBldIndex(), BL=[]; if (BI) for (let a=-1;a<=1;a++) for (let b=-1;b<=1;b++){ const l=BI.get((i+a)+','+(j+b)); if (l) l.forEach(o=>{ if (o.r==null){ let r=0; o.P.forEach(pp=>{ r=Math.max(r,Math.hypot(pp[0]-o.cx,pp[1]-o.cz)); }); o.r=r; } BL.push(o); }); }
@@ -5159,7 +5197,7 @@ function* gtForestGen(i,j){ if (!GN.fo && !window.LCD) return null; const S=GT.S
   /* 0.17.0: Felsen (OSM) dieser Kachel; dort keine Bäume */ let RL=null; try{ RL=gtRockList(i,j,BL); }catch(e){ console.warn('felsen',e); } const rkHit=RL?gtRockHash(RL):null;
   let yc=0; for (let gx=0; gx<S; gx+=step){ yield 0; for (let gz=0; gz<S; gz+=step){ if (window.OLD_FOYIELD ? (gz>S/2 && gz-step<=S/2) : ++yc%6===0) yield 0;   /* 0.36.0: öfter abgeben (vorher halbe Spalte, Cloud bis 8 ms am Stück) */ const x=x0+gx+rnd()*step*0.9, z=z0+gz+rnd()*step*0.9; if (DLV && dlWet(x,z)) continue; if (!gnForest(x,z)){ if (DLV) latsche(x,z); continue; } if (BL.length && nearB(x,z)) continue; if (rkHit && rkHit(x,z)) continue; if (GT.def&&GT.def.id==='zittau' && Math.hypot(x-HW.x,z-HW.z)<36) continue; { const zn=ZSB.near(x,z,10); if (zn.d<(zn.g==='s'?7:5)) continue; } if (ZSB.cuts){ const cd=ZSB.cutD(x,z); if (cd && cd.r<6) continue; } if (ZG_NOTREE.length && ZG_NOTREE.some(q=>{ const u=(x-q.x)/q.ax, v=(z-q.z)/q.az; return u*u+v*v<1; })) continue; const n=gnNear(x,z,40); if (n.d<n.w/2+5.5) continue; if (waysNear(x,z,2.2)) continue; if (zwWet(x,z,2.5)){ GT.wetN=(GT.wetN||0)+1; continue; }   /* 0.30.1: kein Baum im Wasser */ const inner=n.d>34 && gnForest(x+30,z) && gnForest(x-30,z) && gnForest(x,z+30) && gnForest(x,z-30) && (window.NO_WAYWALD || !WAYS_ON || !waysNear(x,z,16));   /* 0.19.0 (Hicore): an befahrbaren Waldwegen volle Dichte, nur tief im Wald ausgedünnt */ if (inner && rnd()>KEEP) continue;   /* 0.7.2: wie in echt sieht man nur die ersten Reihen; im Waldinneren nur noch lockere Kronen */
     const h=terrainH(x,z); if (GT.def && GT.def.id==='dolo' && h>760 && rnd()<(h-760)/220) continue;   /* Baumgrenze ca. 1.950–2.200 m */
-    let k=pick(GT.mixD&&DLV?GT.mixD(h,rnd()):h>440?GT.mixHi:h>380?(rnd()<0.5?GT.mixHi:GT.mixLo):GT.mixLo); if ((k==='spruce'||k==='pine') && !DLV && zgCity(x,z)){ const r3=rnd(); k=r3<0.4?'linden2':r3<0.7?'maple':'ash'; if (!fk[k]) k='beech'; }   /* 0.76.0: Stadtgrün (Grünring, Parks) ist Laubwald */ const s0=(inner?1.25:1.0)+rnd()*0.6; e.set((rnd()-0.5)*0.05,rnd()*6.28,(rnd()-0.5)*0.05); q.setFromEuler(e); sc.set(s0*(0.85+rnd()*0.3),s0*(0.85+rnd()*0.4),s0*(0.85+rnd()*0.3)); p.set(x,gtVegY(x,z,h)-0.1,z); m.compose(p,q,sc);
+    const eg=FW&&fwEdge(x,z), cb=FW?fwConB(x,z)*(eg?0.3:1):0; let k=pick(GT.mixD&&DLV?GT.mixD(h,rnd()):h>440?GT.mixHi:h>380?(rnd()<0.5?GT.mixHi:GT.mixLo):GT.mixLo, cb); if ((k==='spruce'||k==='pine') && !DLV && zgCity(x,z)){ const r3=rnd(); k=r3<0.4?'linden2':r3<0.7?'maple':'ash'; if (!fk[k]) k='beech'; }   /* 0.76.0: Stadtgrün (Grünring, Parks) ist Laubwald */ const s0=((inner?1.25:1.0)+rnd()*0.6)*(FW?fwHgt(x,z)*(eg?0.88:1):1); e.set((rnd()-0.5)*0.05,rnd()*6.28,(rnd()-0.5)*0.05); q.setFromEuler(e); sc.set(s0*(0.85+rnd()*0.3),s0*(0.85+rnd()*0.4),s0*(0.85+rnd()*0.3)); p.set(x,gtVegY(x,z,h)-0.1,z); m.compose(p,q,sc);
     const f=0.72+rnd()*0.35; col.setRGB(f*(0.92+rnd()*0.12),f*(0.97+rnd()*0.06),f*(0.85+rnd()*0.15)); (by[k]=by[k]||[]).push([m.clone(),col.clone()]); } }
   /* 0.74.0: Sträucher und Bäume auf der Böschung Eisenbahnstraße (Höhe aus dem Böschungsprofil, nicht vom Gelände) */
   if (BS.on){ const L=BS.veg.get(i+','+j); if (L) for (let k=0;k<L.length;k+=5){ if (k%300===0) yield 0; const s=L[k+4], r=rnd(); let kt;
@@ -5182,7 +5220,7 @@ function* gtForestGen(i,j){ if (!GN.fo && !window.LCD) return null; const S=GT.S
     let mi=null; if (!GTW_ON){ mi=mkIM(fk[k].mini[0],fk[k].mini[1],c); mi.castShadow=false; mi.frustumCulled=true; mi.boundingSphere=bs; mi.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(c*3).fill(1),3); L.forEach(([mm,cc],ii)=>{ mi.setMatrixAt(ii,mm); mi.setColorAt(ii,cc); }); mi.count=c; grp.add(mi); }
     out.types.push({L, k, st:'m', mini:mi, mp:fk[k].mini[0].userData.mp, near:GTW_ON?[]:mk(fk[k].near,fk[k].nearM,false), far:GTW_ON?[]:mk(fk[k].far,fk[k].farM,true)}); });
   yield 0; if (GTW_ON && out.types.length){ const U=gtMiniU(); let nc=0, nb=0; out.types.forEach(T=>{ if (T.mp.con) nc+=T.L.length; else nb+=T.L.length; });
-    const mk=(geo,n)=>{ const im=mkIM(geo,U.mat,Math.max(1,n)); im.castShadow=false; im.frustumCulled=true; im.boundingSphere=bs; im.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(Math.max(1,n)*3).fill(1),3); im.count=0; im.visible=false; grp.add(im); return im; };
+    const mk=(geo,n)=>{ const im=mkIM(geo,(U.matB&&geo===U.br)?U.matB:U.mat,Math.max(1,n)); im.castShadow=false; im.frustumCulled=true; im.boundingSphere=bs; im.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(Math.max(1,n)*3).fill(1),3); im.count=0; im.visible=false; grp.add(im); return im; };
     const C=out.m2={con:mk(U.con,nc), br:mk(U.br,nb)}; let a=0, b=0; out.types.forEach(T=>T.L.forEach(([mm,cc])=>{ gtMiniPut(C,T,T.mp.con?a++:b++,mm,cc); })); C.con.count=a; C.br.count=b; C.con.visible=a>0; C.br.visible=b>0; out.st='m'; }
   yield 0; if (RL) try{ gtRockMesh(RL, grp, bs, rnd); }catch(e){ console.warn('felsen',e); }
   yield 0; try{ if (window.OLD_FOYIELD) gtFenceMesh(i,j,grp,bs); else yield* gtFenceGen(i,j,grp,bs); }catch(e){ console.warn('zaun',e); }
@@ -5256,12 +5294,13 @@ function fvInit(){ FV.sc=null; FV.fg=null; FV.on=!!(WORLD&&WORLD.graph) && !MINI
   const roof=new THREE.BufferGeometry(); { const v=[-0.5,0,-0.5, 0.5,0,-0.5, 0,1,-0.5,  0.5,0,0.5, -0.5,0,0.5, 0,1,0.5,  -0.5,0,-0.5, 0,1,-0.5, 0,1,0.5, -0.5,0,-0.5, 0,1,0.5, -0.5,0,0.5,  0.5,0,-0.5, 0.5,0,0.5, 0,1,0.5, 0.5,0,-0.5, 0,1,0.5, 0,1,-0.5];
     roof.setAttribute('position',new THREE.Float32BufferAttribute(v,3)); roof.computeVertexNormals(); }
   const N=LITE?14000:42000, NB=LITE?8000:32000;
-  FV.mk=[[cone,N],[ball,N],[box,NB],[roof,NB]].map(([g,n])=>{ const im=new THREE.InstancedMesh(g,lam(),n); im.count=0; im.frustumCulled=false; im.castShadow=false; im.receiveShadow=false; im.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(n*3),3); worldGroup.add(im); return im; });
+  FV.fw=fwOn(WORLD); let coneF=cone, ballF=ball; if (FV.fw){ ballF=fwKrone(); ballF.scale(1.12,2.4,1.12); ballF.translate(0,-0.52,0); ballF.computeBoundingSphere(); }   /* 0.146.0 Fernwald neu */
+  FV.mk=[[coneF,N,FV.fw&&fwFx(0.0,1.0,0.5,0.8)],[ballF,N,FV.fw&&fwFx(0.02,1.92)],[box,NB],[roof,NB]].map(([g,n,fx])=>{ const im=new THREE.InstancedMesh(g,lam(),n); if (fx) im.material.userData.fx=fx; im.count=0; im.frustumCulled=false; im.castShadow=false; im.receiveShadow=false; im.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(n*3),3); worldGroup.add(im); return im; });
 }
 /* Zelldaten: Bäume [x,y,z,typ,rang,...] und Häuser [cx,y,cz,breite,länge,winkel,höhe,fläche,dachtyp] */
 function* fvCellGen(i,j){ const S=GT.S, x0=i*S, z0=j*S, st=30; let sd=((i*92821)^(j*68917)^0x5bd1e995)&0x7fffffff||7; const rnd=()=>((sd=(sd*16807)%2147483647)/2147483647);
   const T=[]; for (let gx=0; gx<S; gx+=st){ yield 0; for (let gz=0; gz<S; gz+=st){ const x=x0+gx+rnd()*st, z=z0+gz+rnd()*st, r=rnd(), r2=rnd(); if (!gnForest(x,z)) continue; const n=gnNear(x,z,30); if (n.d<n.w/2+6) continue;
-      const h=terrainH(x,z), con=r2<(h>440?0.8:h>380?0.6:0.4); T.push(x,h,z,con?0:1,r); } }
+      const h=terrainH(x,z), p0=h>440?0.8:h>380?0.6:0.4, con=FV.fw ? r2<Math.min(0.95,Math.max(0.03,(p0+(dlVN(x/210+7.1,z/210-3.3)-0.5)*1.1)*(fwEdge(x,z,25)?0.4:1))) : r2<p0; T.push(x,h,z,con?0:1,r); } }   /* 0.146.0 Fernwald neu: Nadel-/Laubholz in Beständen, Waldrand Laubholz */
   const B=[]; { const BI=gtBldIndex(), L=BI&&BI.get(i+','+j); if (L) for (const o of L){ const P=o.P; if (P.length<3) continue; let bl=0, ang=0; for (let k=0;k<P.length;k++){ const a=P[k], b=P[(k+1)%P.length], l=Math.hypot(b[0]-a[0],b[1]-a[1]); if (l>bl){ bl=l; ang=Math.atan2(b[1]-a[1],b[0]-a[0]); } }
       const ca=Math.cos(ang), sa=Math.sin(ang); let u0=1e9,u1=-1e9,v0=1e9,v1=-1e9; P.forEach(([x,z])=>{ const u=(x-o.cx)*ca+(z-o.cz)*sa, v=-(x-o.cx)*sa+(z-o.cz)*ca; u0=Math.min(u0,u); u1=Math.max(u1,u); v0=Math.min(v0,v); v1=Math.max(v1,v); });
       const L1=u1-u0, W1=v1-v0, A=L1*W1; if (A<12) continue; const mx=o.cx+ca*(u0+u1)/2-sa*(v0+v1)/2, mz=o.cz+sa*(u0+u1)/2+ca*(v0+v1)/2; let y=1e9; P.forEach(([x,z])=>{ y=Math.min(y,terrainH(x,z)); });
@@ -5301,7 +5340,10 @@ function* fvFillGen(cp){ const [mc,mb,mw,mr]=FV.mk, S=GT.S, R=FV.R, R2=R*R, D0=L
   const capT=mc.instanceMatrix.count, capB=mw.instanceMatrix.count;
   for (const [k,C] of FV.cells){ yield 0; const [i,j]=k.split(',').map(Number), t=GT.tiles.get(k), dc=Math.hypot((i+0.5)*S-cp.x,(j+0.5)*S-cp.z); if (dc>R+S) continue;
     if (!(t&&t.fo)){ const T=C.T; for (let q=0;q<T.length;q+=5){ const x=T[q], z=T[q+2], dx=x-cp.x, dz=z-cp.z, d2=dx*dx+dz*dz; if (d2>R2) continue; const d=Math.sqrt(d2), f=d<D0?1:(D0/d)*(D0/d); if (T[q+4]>=f) continue; const g=1/Math.sqrt(f), rr=T[q+4]*7.3;
-        const sh=0.78+((rr*13.7)%1)*0.3; if (T[q+3]===0){ if (nc>=capT) continue; col.setRGB(0.10*sh,0.16*sh,0.10*sh); put(mc,nc++,x,T[q+1]-2,z,8.5*g,(21+(rr%1)*7)*Math.min(g,1.6),8.5*g,rr,col); }
+        const sh=0.78+((rr*13.7)%1)*0.3; if (FV.fw){ const hv=(rr*7.31)%1, h2=(rr*3.17)%1, hs=fwHgt(x,z), s2=0.7+((rr*13.7)%1)*0.45;   /* 0.146.0 Fernwald neu: mehr Farbspanne, Kronenhöhe je Bestand */
+          if (T[q+3]===0){ if (nc>=capT) continue; col.setRGB((0.085+h2*0.04)*s2,(0.14+hv*0.04)*s2,(0.09+h2*0.03)*s2); put(mc,nc++,x,T[q+1]-2,z,8.5*g,(21+(rr%1)*7)*hs*Math.min(g,1.6),8.5*g,rr,col); }
+          else { if (nb>=capT) continue; col.setRGB((0.13+hv*0.1)*s2,(0.2+hv*0.07+h2*0.02)*s2,(0.08+h2*0.05)*s2); put(mb,nb++,x,T[q+1]+0.5,z,12*g,(8+(rr%1)*2.5)*hs*Math.min(g,1.4),12*g,rr,col); } continue; }
+        if (T[q+3]===0){ if (nc>=capT) continue; col.setRGB(0.10*sh,0.16*sh,0.10*sh); put(mc,nc++,x,T[q+1]-2,z,8.5*g,(21+(rr%1)*7)*Math.min(g,1.6),8.5*g,rr,col); }
         else { if (nb>=capT) continue; const hv=((rr*7.31)%1); col.setRGB((0.15+hv*0.05)*sh,(0.22+hv*0.03)*sh,0.11*sh); put(mb,nb++,x,T[q+1]+0.5,z,12*g,(8+(rr%1)*2.5)*Math.min(g,1.4),12*g,rr,col); } } }
     if (!(t&&t.hs)){ const B=C.B; for (let q=0;q<B.length;q+=9){ const x=B[q], z=B[q+2], dx=x-cp.x, dz=z-cp.z, d2=dx*dx+dz*dz; if (d2>R2) continue; if (d2>3500*3500 && B[q+7]<90) continue; if (nw>=capB) break;
         const W1=B[q+3], L1=B[q+4], a=B[q+5], H=B[q+6], rt=B[q+8], sh=0.85+((x*0.37+z*0.11)%1+1)%1*0.2;
@@ -7757,6 +7799,7 @@ function gtxFein(H, n, fU){ const T=TSL, {vec2,vec3,float,normalize,positionWorl
   const V=window.OLD_GRASSPAT?((q,s,o)=>H.vnz(q.mul(s).add(o))):((q,s,o)=>vnzR(H,q,s,o)), b1=V(P,1.7,vec2(0.0)), b2=V(P,1.7,vec2(5.2,1.3)), b3=V(P,5.3,vec2(2.1,7.7)), b4=V(P,5.3,vec2(9.4,3.1));   /* 0.95.0: zwei gedrehte Gitter statt einem achsparallelen (Büschel lagen sichtbar im Raster), alt OLD_GRASSPAT */
   const kA=window.OLD_GRASSPAT?0.55:window.OLD_GRASS951?0.4:0.28, sx=b1.sub(0.5).mul(kA).add(b3.sub(0.5).mul(0.32)).mul(fd), sz=b2.sub(0.5).mul(kA).add(b4.sub(0.5).mul(0.32)).mul(fd);   /* 0.95.0: 0,6-m-Wellen etwas flacher (große Licht-Flecken wirkten als Muster) */
   return {n:normalize(vec3(n.x.add(sx), n.y, n.z.add(sz))), shade:b1.mul(0.6).add(b3.mul(0.4)).sub(0.5).mul(window.OLD_GRASS951?0.16:0.1).mul(fd).add(1.0)}; }
+try{ const e=document.getElementById('fwSel'); if (e){ try{ e.value=localStorage.getItem('hicoreRide.fwald')==='neu'?'neu':'alt'; }catch(_){} e.addEventListener('change',()=>{ try{ localStorage.setItem('hicoreRide.fwald',e.value); }catch(_){} }); } }catch(e){}   /* 0.146.0 Fernwald Zittau */
 try{ const a=document.getElementById('vAll'); if (a){ a.value=(VERS.ktx!=='aus'||VERS.gter)?'neu':'alt'; a.addEventListener('change',()=>{ const n=a.value==='neu'; VERS.ktx=n?'uastc':'aus'; VERS.gter=n?2:0; VERS.save(); }); } }catch(e){} /* 0.37.1: ein Schalter alt/neu; Einzelstufen weiter per URL &ktx=etc1s|uastc&gter=0|1|2 */
 
 /* ---------- 1) KTX2 ---------- */
@@ -16337,7 +16380,7 @@ function worldStats(def){
 }
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.145.1 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.146.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();
