@@ -191,6 +191,24 @@ def main():
                     if not sel[i]: sel[i] = 'gap'; added += 1
     print('Lückenschluss: Segmente', added)
 
+    # ---------- Belag kurzer Stücke ohne Angabe (Rennrad soll den Seerundweg nicht wegen 80 m ohne surface verlassen) ----------
+    # gleicher Name: Belag des Nachbarn übernehmen; bis 250 m zwischen zwei befestigten Stücken: befestigt. Sonst bleibt der Belag offen (Rennrad dort nicht).
+    byc = collections.defaultdict(list)
+    for i, s in enumerate(segs):
+        if sel[i]:
+            for c, _ in s['con']: byc[c].append(i)
+    PAVED = ('paved', 'paving_stones')
+    nfix = 0
+    for rnd in range(3):
+        for i, s in enumerate(segs):
+            if not sel[i] or s['sf'] not in (None, 'unknown') or s['cl'] in DRIVE: continue
+            ends = [c for c, t in s['con'] if t < 1e-6 or t > 1 - 1e-6]
+            nb = [[segs[j] for j in byc[c] if j != i] for c in ends]
+            same = [q for L in nb for q in L if q['nm'] and q['nm'] == s['nm'] and q['sf'] not in (None, 'unknown')]
+            if same: s['sf'] = same[0]['sf']; nfix += 1; continue
+            if s['L'].length < 250 and len(nb) == 2 and all(any(q['sf'] in PAVED or q['cl'] in DRIVE for q in L) for L in nb): s['sf'] = 'paved'; s['sfg'] = 1; nfix += 1
+    print('Belag ergänzt', nfix)
+
     # ---------- Zittauer Gebiet ----------
     ZL = zittau_lines()
     zx0 = min(p[0] for k, P in ZL if k == 'w' for p in P); zx1 = max(p[0] for k, P in ZL if k == 'w' for p in P)
@@ -432,7 +450,7 @@ def signs(segs, rels, sel):
         rsets = set(tuple(a[1]) for a in arms)
         if len(arms) == 2 and len(rsets) == 1: ST_SG["gerade"] += 1; continue
         angs = sorted(a[0] for a in arms); gaps = [((angs[(k + 1) % len(angs)] - angs[k]) % (2 * math.pi), angs[k]) for k in range(len(angs))]
-        g, a0 = max(gaps); bis = a0 + g / 2; off = 6.0 if drive_near(n) else 2.6
+        g, a0 = max(gaps); bis = a0 + g / 2; hw = 4.2 if drive_near(n) else 1.9; off = min(14.0, (hw + 1.0) / max(0.3, math.sin(min(g, math.pi) / 2)))   # Abstand zu beiden Nachbararmen mind. Halbbreite + 1 m
         sx, sz = x + math.cos(bis) * off, z + math.sin(bis) * off
         out.append([round(sx, 1), round(sz, 1), [[round(a[0], 3), a[1], a[2]] for a in arms[:5]], land(x, z)]); used.append((x, z))
     # Zwischenwegweiser alle 1,5 km längs jeder Route, nicht näher als 400 m an einem Wegweiser
