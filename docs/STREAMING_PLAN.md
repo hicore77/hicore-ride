@@ -95,3 +95,32 @@ Ausführlich im Claude Doc, Reiter „Oberlausitz und Deutschland“. Kurzfassun
 - 0.144.0 (08.12.2026): Schmalspurbahn-Gleise (Umkreis 1,2 km, −15 MB Heap) und Wegbrücken (2,5 km) als Kacheln, Prüfsummen alt = neu.
 - Abschluss Schritt 3 (08.12.2026): Zittauer Gebirge komplett gekachelt, soweit sinnvoll. Liste fertig/bewusst global steht in UEBERGABE.md Abschnitt 6 (Ladeumbau). Prüfung je Art `tests/tzk_snip.js` (Prüfsummen), `tests/tzkfahrt_snip.js` (60 km Kamerafahrt, Abstand beim Erscheinen, längste Scheibe je Art).
 - Werkzeug Regionskacheln: `quelle/werkzeuge/region_kacheln.py REGION --holen|--osm DATEI` → `quelle/regionen/<name>/index.json` + `k_i_j.json.gz` (Straßenstücke mit Klasse/Stufe befahrbar|gezeichnet/ref/Name/Belag/Spuren/Einbahn/Brücke, Häuser mit Typ/Höhe/Geschosse/Dach, Seen, Fließgewässer, Orte). Gleiche Projektion und 1-km-Raster wie `ZK`, also nahtlos an Zittau. Fehlt noch: Lader im Spiel, Höhen (DGM) je Kachel, Haus-Baukasten.
+
+## Machbarkeit Deutschland: Straßennetz in Kacheln (09.12.2026, Stand 0.154.0)
+
+Heikos Frage (08.12. 22:07): Ist ganz Deutschland realistisch, wenn die Region Nord allein schon Speicher kostet? Gemessen in der Cloud, Heap nach Speicherbereinigung (`GC=1 node sitzung.js`, Chrome mit genauer Speicheranzeige; ohne `--enable-precise-memory-info` liefert Chrome gerundete, selten aktualisierte Werte):
+
+| Start Zittau | Heap |
+|---|---|
+| ohne Region (`OLD_RG`) | 1.024 MB |
+| 0.152.0 (Region ganz im Speicher) | 1.132 MB (+108 MB) |
+| 0.154.0 (Raster kachelweise) | 1.096 MB (+72 MB) |
+
+Region Nord = 1.784 km befahrbare Straße, 2.860 km gezeichnet, 270.000 Häuser, 2.915 km². Von den 72 MB sind ca. 17 MB Höhen-/Landbedeckungsraster (ganze Region dekodiert), der Rest Netz: Stützpunkte alle 10 m als `THREE.Vector3` (ca. 14 MB), Kantenlisten/Längen in `gnData`/`gnRG`, Wegeanbindung, Ampel-/Verkehrsraster.
+
+**Hochrechnung** (Deutschland ca. 220.000 km B/L/K, Straßendichte wie hier 0,64 km/km²):
+- So wie bis 0.152.0 (alles global): ca. 50 KB/km → 11 GB. Nicht machbar.
+- Mit 0.154.0 (nur die zwei Raster gekachelt): ca. 30 KB/km → 6–7 GB. Weiter nicht machbar, weil die Geometrie selbst noch global ist.
+- Zielbild: global nur ein Grobnetz (Knoten an Kreuzungen, Länge, Klasse, Höhenmeter, vereinfachte Linie 1 Punkt/100 m als Int16 in Typed Arrays): ca. 70 Byte/km → **15–20 MB für ganz Deutschland**. Feinnetz (10-m-Punkte, Raster, Anbindung) nur in Kacheln um den Fahrer: 20 km Umkreis ≈ 800 km Straße ≈ 25 MB, egal wie groß die Karte ist. Gelände ebenso gekachelt (25-m-Höhen + 20-m-Landbedeckung ≈ 6 KB/km² → 20 km Umkreis ≈ 7 MB). Damit läge Deutschland beim Speicher etwa da, wo heute Zittau + Region liegen. **Technisch machbar, aber nur mit dem Umbau unten.**
+- Dateien: Netz ≈ 0,9 KB/km, Häuser ≈ 26 Byte/Haus, Höhen ≈ 1,2 KB/km² → Deutschland grob 0,2 GB Netz + 1–1,3 GB Häuser + 0,4 GB Höhen ≈ 2 GB. Zu groß für GitHub Pages (1 GB je Seite) → Auslieferung über Cloudflare R2 (oder ähnlich), Spiel lädt nur Kacheln in der Nähe.
+- Projektion: heute flache Umrechnung um Zittau (14,74/50,85). Bei 500 km Entfernung > 5 % Maßstabsfehler Ost–West und Float32-Zittern weit vom Ursprung → UTM-Zonen 32/33 mit verschiebbarem Ursprung nötig, bevor es über Sachsen hinausgeht.
+
+**Gemacht in 0.154.0:** 16-m-Straßenraster `XH` (für `xrNear`) und 40-m-Segmentraster `d.sh` (für `gnNear`, Geländeanschluss, Wegeanbindung) enthalten Regionsstraßen nur noch je 1-km-Kachel, beim ersten Zugriff gebaut, ab 4 bzw. 5 km wieder frei (`xhEns`, `shLazy`, Alt `OLD_XHLAZY`/`OLD_SHLAZY`). Ergebnisse bitgleich zum Gesamtraster (`tests/txhlazy_snip.js`, `tests/tshlazy_snip.js`, je 0 Abweichungen). Im Speicher statt 392.000 bzw. 283.000 Einträgen nur noch ca. 2.000–4.000.
+
+**Noch global (Reihenfolge der nächsten Versionen):**
+1. Höhen/Landbedeckung der Region als 2-km-Kachel-Dateien (wie die Hauspakete), statt ganze Region dekodiert (−17 MB hier, für Deutschland Pflicht).
+2. Geometrie der Regionskanten: Stützpunkte als Typed Arrays je Kachel, Kante lädt ihre Punkte erst bei Bedarf (wie `RGE`/`rgPts` bei Nebenstraßen) und gibt sie fern wieder frei. Dazu müssen ca. 50 Stellen, die heute beim Start über alle Kanten laufen (Kurvenglättung, Kreuzungsflächen, Einbahn, Ampeln, Netzverkehr, Karte/Minikarte, Fernsicht, Wegweiser …), auf „nur Zittau + Kacheln in der Nähe“ oder auf das Grobnetz umgestellt werden. Größter Einzelschritt, 2–3 Versionen.
+3. Grobnetz für die Planung (Zufallsrunde, Ziel-Routing, Höhenprofil): Kreuzungsgraph + vereinfachte Linie, global; feine Strecke wird entlang der Runde nachgeladen.
+4. Netz-Fenster im Spiel: Abbiegemöglichkeiten, Netzverkehr, Kreuzungsflächen, Schilder entstehen je Kachel und verschwinden wieder (heute einmal beim Start).
+5. UTM + verschiebbarer Ursprung, Auslieferung R2, Werkzeug `region_nord.py` → allgemeines `region.py` je Bundesland.
+Schätzung: 6–10 Versionen bis zum Nachweis „Speicher flach bei beliebiger Kartengröße“.

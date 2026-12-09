@@ -1,0 +1,9 @@
+/* 0.153.0: xrNear mit kachelweisem Regionsraster (xhEns) gegen volles Raster wie bisher. In sitzung.js laufen lassen. Erwartet diff 0. */
+(()=>{ if (!XH || !XH.rt) return {fehler:'kein lazy XH'}; const C=XH.C, full=new Map(); XH.h.forEach((l,k)=>full.set(k,l.slice()));
+ XR.forEach((r,k)=>{ const E0=r.g?gnData().edges[r.e]:null; if (!(E0&&E0.rg)) return; for (let i=0;i<r.P.length-1;i++){ const a=r.P[i], b=r.P[i+1]; for (let x=Math.floor(Math.min(a.x,b.x)/C);x<=Math.floor(Math.max(a.x,b.x)/C);x++) for (let z=Math.floor(Math.min(a.z,b.z)/C);z<=Math.floor(Math.max(a.z,b.z)/C);z++){ const kk=hashKey(x,z); let l=full.get(kk); if(!l) full.set(kk,l=[]); l.push(i>65535?[k,i]:k*65536+i); } } });
+ const old=(x,z,R)=>{ let best={d:1e9,y:0,k:-1}; const r=Math.ceil(R/C), cx=Math.floor(x/C), cz=Math.floor(z/C); for (let a=-r;a<=r;a++) for (let b=-r;b<=r;b++){ const l=full.get(hashKey(cx+a,cz+b)); if(!l) continue; for (const e of l){ const k=typeof e==='number'?Math.floor(e/65536):e[0], i=typeof e==='number'?e%65536:e[1]; const P=XR[k].P, p=P[i], q=P[i+1]; const dx=q.x-p.x, dz=q.z-p.z, ll=dx*dx+dz*dz||1, t=clamp(((x-p.x)*dx+(z-p.z)*dz)/ll,0,1), d=Math.hypot(x-p.x-dx*t,z-p.z-dz*t); if (d<best.d) best={d,y:p.y+(q.y-p.y)*t,k}; } } return best; };
+ let n=0, diff=0, hit=0; const D=gnData(); let seed=7; const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+ for (let t=0;t<4000;t++){ const E=D.edges[Math.floor(rnd()*D.edges.length)]; const q=E.P[Math.floor(rnd()*E.P.length)]; const x=q.x+(rnd()-0.5)*60, z=q.z+(rnd()-0.5)*60, R=[8,24,40][t%3];
+   const A=xrNear(x,z,R), B=old(x,z,R); n++; if (A.d<1e9) hit++; if (Math.abs(A.d-B.d)>1e-9 || Math.abs(A.y-B.y)>1e-9) diff++; }
+ let cells=0; XH.rc.forEach(l=>cells+=l.length); let fc=0; full.forEach(l=>fc+=l.length); let hc=0; XH.h.forEach(l=>hc+=l.length);
+ return {n,hit,diff,tiles:XH.tl.size,rcCells:XH.rc.size,rcEntries:cells,fullEntries:fc,globalEntries:hc}; })()
