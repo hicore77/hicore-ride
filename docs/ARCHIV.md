@@ -1,12 +1,18 @@
 # Hicore Ride: Archiv
 
-## Versionsnotiz 0.176.0 (aus UEBERGABE.md verschoben am 09.12.2026)
+## Versionsnotiz 0.177.0 (aus UEBERGABE.md verschoben am 10.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.177.0** | **Alltag: knapper überholen, bei Gegenverkehr warten, Radler fahren weiter** (Heiko 09.12. 23:31 zu 0.174.0: 3 m Abstand viel zu viel; selbst max. ca. 1 m, Autos 1,5 m, Fußgänger am Rand 0,5 m; bei Gegenverkehr warten statt Gegenfahrbahn; überholte Radler waren weg). `ALT_GAP={cy:1.2, ped:0.85, car:1.5}` (Fahrer/Bots Mitte zu Mitte, Autos Luft Seite zu Radler). Fahrer: `altRiderPlan` ersetzt `altPassFor` (Spur = Radlerlage + Abstand statt Fahrbahnviertel), läge die Spur über der Mitte (>−0,3) und `altOncoming` meldet Gegenverkehr → `TRAFFIC.altHold`, Tempo auf Radlertempo. Autos `altCarCy`: Spur Radler + 1,5 m + halbe Breite, nah (<30 m) nachgeführt; über die Mitte nur ohne Gegenverkehr (240 m), sonst dahinter. Radler: `cyrExtend` verlängert den Weg in 100-m-Stücken (bis 2,4 km), gelöscht erst ab 340 m (vorher nach ca. 140 m, auch direkt hinter dir). Alt `window.OLD_ALTGAP` (Abstände 0.174.0) / `OLD_CYREXT`. Gemessen: Fahrer 1,2 m, Autos 1,45–1,5 m Luft (Autos, die zugleich den Fahrer überholen, mehr). Tests `tests/talt.js`, `tonc.js` (Geisterauto; `PRE='window.__GAP=3.2'` erzwingt Überqueren der Mitte: Fahrer wartet, überholt nach dem Gegenauto), `tcyrext.js`. traser Insel 2×: 0 Kollisionen. Grundlage 0.174.0 (Archiv): 30 Figuren `alltag_00..29` (Admin „Alltagsfiguren“, `OLD_ALTFIG`), Radlerpedale (`OLD_CYRBEIN`), Ausweichen (`OLD_ALTPASS`), Katzen (`OLD_KATGANG`), Regenschirme/Capes/Gummistiefel (`OLD_ALTRAIN`). Netzautos (Zittau, Schalter „alle“) folgen Radlern weiterhin nur. **iPad-Urteil offen.** |
+
+## Versionsnotiz 0.176.0 (aus UEBERGABE.md verschoben am 10.12.2026)
 
 | Version | Inhalt |
 |---|---|
 | **0.176.0** | **Ruderwelt mit Concept2 PM5** (Heiko 09.12. 22:47: morgen Nachmittag rudern, Regattastrecke in der Natur, Boot mit Ruderer aus mehreren Perspektiven, Wasser verdrängt, Spritzer, Klang; Zugang versteckt). Eigene Seite `quelle/rudern/index.html` (teilt nur `three187gpu.js`), Build kopiert nach `gpu/rudern/`, Veröffentlichen zusätzlich `cp -r quelle/gpu/rudern webgpu-spiel/`. Live: webgpu-spiel/rudern/. Zugang: 🚣 `rudBtn` neben Konto (nur Admin, fragt bei laufender Fahrt). **Welt:** 2.000-m-Regattastrecke (an Račice/Labe angelehnt, Říp am Horizont), 8 Bahnen, Bojen, Start-/Zielturm, Tribüne mit Publikum, Bootshäuser, Schilf, Wald, Felder; Rückfahrbahn z=−78 nach dem Ziel (fliegender Neustart). **Boot:** Skiff mit prozeduralem Ruderer (2-Knochen-IK), Schlagphase synchron zu PM5-Zügen; Tempoboot (Bahn 5) + 2 Trainingsboote. 8 Kameras (Ziehen/Pinch/Rad). Wasser: Spiegelung (Hoch/Mittel), Wellen-Gleichung 224×130 mitfahrend (Bugwelle, Ruderstrudel, Schaum), Spritzer, Web-Audio. **Gerät:** PM5 eigener Dienst CE060000… (0031/0032/0033/0035/0036, Multiplex 0080, Abtastrate 100 ms), FTMS Rower 0x2AD1 als Rückfall; Suche 3-stufig (Name PM5/Concept2 → Dienste → alle); Pulsgurt extra. Teststeuerung „Simulation“ (`?sim=1`, `&spm=`, `&w=`). Verlauf in localStorage `hicoreRow.hist`, Bestzeit 2 km nur mit echtem Gerät. Tests `tests/truderlogik.js` (Pakete, Ziel, Zwischenzeiten, Wenden), `tests/trudern.js` (Bilder je Kamera). Bilder vorschau/654–658. **Am echten PM5/iPad ungetestet, FPS iPad ungemessen** (Cloud 2,4–2,9 Mio. Dreiecke). Vorbereitet, nicht gebaut: weitere Boote/Welten (Fluss, Gondel-See), Startauswahl Rad/Laufen/Rudern/Skilanglauf (Hicore E-Games), FIT-Export Rudern. |
 
-## Versionsnotiz 0.175.0 (aus UEBERGABE.md verschoben am 09.12.2026)
+## Versionsnotiz 0.175.0 (aus UEBERGABE.md verschoben am 10.12.2026)
 
 | Version | Inhalt |
 |---|---|
