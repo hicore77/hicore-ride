@@ -1,4 +1,4 @@
-"""0.162.0 Linienbusse: Buslinien (OSM route=bus, Netze ZVON/VVO) für Zittau + Dreiländereck -> quelle/bus/bus.json (window.BUSL in zittau.js).
+"""0.164.0 Linienbusse: Buslinien (OSM route=bus, Netze ZVON/VVO) für Zittau + Dreiländereck -> quelle/bus/bus.json (window.BUSL in zittau.js).
 Läuft in der Higgsfield-Sandbox (Overpass ist aus der Cloud gesperrt):   python3 osm_busse.py holen   (rel.json, ca. 58 MB)
                                                                           python3 osm_busse.py         (bus.json)
 Format je Linie: r = Liniennummer, t = Ziel (OSM to), c = 1 roter Regionalbus (DB Regio Bus Ost / RBO / OVO / RVSOE), sonst 0,

@@ -1,4 +1,4 @@
-// 0.162.0 Linienbusse im Zeitraffer (ohne Zeichnen): folgen sie ihrer Linie, halten sie an Halten (Warnblinker, Türen, Dauer), wartet der Fahrer hinter
+// 0.164.0 Linienbusse im Zeitraffer (ohne Zeichnen): folgen sie ihrer Linie, halten sie an Halten (Warnblinker, Türen, Dauer), wartet der Fahrer hinter
 // einem haltenden Bus, Abstände zu Fahrer/Autos, Kosten. SIM=Sekunden (Standard 600), RV=Fahrertempo m/s (7), ORT=stadt|land, PRE='window.BUS_ALLSTOP=1' u. a.
 // Vorher: cp -r webgpu-spiel/figuren quelle/gpu/ (Fahrgäste). Ausgabe JSON.
 const {chromium}=require('playwright');
