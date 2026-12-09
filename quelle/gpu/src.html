@@ -2491,7 +2491,7 @@ function szFx(nm, u, col, impK, H){ const T=TSL, {vec2,vec3,vec4,float,mix,smoot
     rgb=mix(col.rgb, rgb, smoothstep(0.02,0.3,col.a)); return vec4(rgb,a); }
   /* 0.167.0: durchsichtige/verworfene Kartenstellen behalten ihre (dunkle) Ausgangsfarbe, sonst leuchteten Kartenränder im Frühling/Herbst als Streifen (vormultipliertes Alpha) */
   rgb=mix(col.rgb, rgb, smoothstep(0.02,0.3,col.a)); rgb=T.select(drop, col.rgb.mul(0.0), rgb); a=T.select(drop, float(0.0), a); return vec4(rgb,a); }
-function gpuFx(nm, m){ const T=TSL, u=m.userData||{}, fx=u.fx||{}; if (u.posNode) try{ nm.positionNode=u.posNode(); }catch(e){ console.warn('posNode',e); } if (u.colNode){ try{ nm.colorNode=u.colNode(); if (u.nrmNode) nm.normalNode=u.nrmNode(); if (u.opaNode) nm.opacityNode=u.opaNode(); }catch(e){ console.warn('colNode',e); } return; }   /* 0.100.0 Grashalme: Farbe/Normale fertig aus dem Knoten */ if (u.isWater){ gpuWater(nm,m); return; } const lin=!!u.lin, prep=!!u.pbrPrep, gam=prep && !lin && !(fx.terrain), ao=!!u.worldAO && !(fx.terrain);   /* Gelände: im alten Spiel griffen Gamma und AO nie (Anker im Shader ersetzt) -> hier auch nicht */
+function gpuFx(nm, m){ const T=TSL, u=m.userData||{}, fx=u.fx||{}; if (u.posNode) try{ nm.positionNode=u.posNode(); }catch(e){ console.warn('posNode',e); } if (u.colNode){ try{ nm.colorNode=u.colNode(); if (u.nrmNode) nm.normalNode=u.nrmNode(); if (u.rghNode) nm.roughnessNode=u.rghNode(); if (u.opaNode) nm.opacityNode=u.opaNode(); }catch(e){ console.warn('colNode',e); } return; }   /* 0.100.0 Grashalme: Farbe/Normale fertig aus dem Knoten */ if (u.isWater){ gpuWater(nm,m); return; } const lin=!!u.lin, prep=!!u.pbrPrep, gam=prep && !lin && !(fx.terrain), ao=!!u.worldAO && !(fx.terrain);   /* Gelände: im alten Spiel griffen Gamma und AO nie (Anker im Shader ersetzt) -> hier auch nicht */
   const {vec2,vec3,vec4,float,texture,positionWorld,positionGeometry,positionLocal,cameraPosition,smoothstep,mix,clamp,length,normalize,dot,max,pow,Discard,If,screenCoordinate,modelWorldMatrixInverse}=T;
   const isRoad=!!(m.map&&m.map.userData&&m.map.userData.road), sk=snowKind(m); const need=gam||ao||fx.mask||fx.dynh||fx.terrain||fx.ways||fx.wind||fx.dith||fx.imp||fx.fwald||isRoad||sk; if (!need) return;
   const H=gpuHelpers();
@@ -9749,7 +9749,8 @@ const GEST={id:null, t:0, dur:0};
 const GEST_DUR={wave:1.9, thumb:1.7, vorbei:2.3, drink:4.6, stretch:2.8};
 function gestStart(id){ if (!S || !S.running) return; if (id==='stretch' && !(me && me.stopK>0.7)){ toast('Strecken geht nur im Stand'); return; } GEST.id=id; GEST.t=0; GEST.dur=GEST_DUR[id]||2; try{ TRAFFIC.gesture(id); }catch(e){} }
 function gestStep(dt){ if (!GEST.id) return; GEST.t+=dt; if (GEST.t>GEST.dur) GEST.id=null; }
-function gestState(r){ if (r!==me || !GEST.id || r.stairK>0.05) return null; const t=GEST.t, d=GEST.dur, w=Math.min(1, t/0.35, Math.max(0,(d-t)/0.45)); return {id:GEST.id, t, w:w*w*(3-2*w)}; }
+function gestState(r){ if (r && r._kg && !(r.stairK>0.05)){ const K=r._kg, t=K.t, d=K.dur, w=Math.min(1, t/0.8, Math.max(0,(d-t)/0.8)); return {id:K.id, t, w:w*w*(3-2*w)}; }   /* 0.171.0 Regenjacke: eigene Geste je Fahrer */
+  if (r!==me || !GEST.id || r.stairK>0.05) return null; const t=GEST.t, d=GEST.dur, w=Math.min(1, t/0.35, Math.max(0,(d-t)/0.45)); return {id:GEST.id, t, w:w*w*(3-2*w)}; }
 function gestTarget(GT, side, shL, G, B){ const V=(x,y,z)=>new THREE.Vector3(x,y,z), t=GT.t, L=side>0;
   switch(GT.id){
     case 'wave': if (!L) return null; return {h:V(0.30+0.035*Math.sin(t*10), shL.y+0.16, shL.z+0.10), f:V(0.0,0.11,0.03), pole:V(0.8,-0.4,-0.1)};
@@ -9759,6 +9760,9 @@ function gestTarget(GT, side, shL, G, B){ const V=(x,y,z)=>new THREE.Vector3(x,y
       const ax=drinkAxis(ck,up), hand=mouth.clone().addScaledVector(ax,-0.15); const cg=ck?ck.top.clone().addScaledVector(ck.ax,-0.03).add(V(-0.05,0.02,0)):V(-0.06,0.62,0.35); const mid=cg.clone().lerp(hand,0.5).add(V(-0.12,0.05,0.12));
       const h=up<0.5? cg.clone().lerp(mid, up*2): mid.lerp(hand,(up-0.5)*2); return {h, f:V(0.02,0.04,-0.09), pole:V(-0.7,-0.4,-0.3)}; }
     case 'stretch': return {h:V(side*0.16, shL.y+0.58, shL.z+0.02), f:V(0,0.1,0), pole:V(side*0.8,0,-0.3)};
+    case 'jkAn': case 'jkAus': { if (L) return null; const J=jkPts(G,B,shL), an=GT.id==='jkAn';   /* 0.171.0 Regenjacke: rechte Hand in die Trikottasche, vor die Brust, zurück */
+      const u=an? _sst(1.0,1.7,t) : 1-_sst(1.9,2.7,t), h=J.P.clone().lerp(J.C,u), wig=an?_sst(1.7,2.0,t)*(1-_sst(3.0,3.4,t)):_sst(0.6,0.9,t)*(1-_sst(1.6,1.9,t)); h.y+=0.025*Math.sin(t*9)*wig; h.z+=0.02*Math.sin(t*7+1)*wig;
+      return {h, f:u<0.5?V(0,-0.06,-0.07):V(0.06,-0.02,0.05), pole:V(-0.75,0.55,-0.45).lerp(V(-0.85,-0.35,-0.2),u)}; }
   } return null; }
 /* 0.10.4 Trinken (Hicore): Flasche aus dem Halter am Unterrohr, hoch zum Mund, Kopf in den Nacken, zurück in den Halter */
 const _sst=(a,b,t)=>{ const u=Math.min(1,Math.max(0,(t-a)/(b-a))); return u*u*(3-2*u); };
@@ -9766,6 +9770,12 @@ function drinkUp(t){ return _sst(1.0,1.75,t)*(1-_sst(3.0,3.8,t)); }
 function drinkHeld(t){ return t>0.95 && t<3.95; }
 function drinkCage(G){ let o=G; while (o && !(o.userData&&o.userData.btl)) o=o.parent; if (!o) return null; const b=o.userData.btl, w=v=>G.worldToLocal(b.bike.localToWorld(v.clone())); const bot=w(b.bot), top=w(b.top); return {o, b, bot, top, c:bot.clone().lerp(top,0.5), ax:top.clone().sub(bot).normalize()}; }
 function drinkAxis(ck,up){ const a0=ck?ck.ax.clone():new THREE.Vector3(0,0.8,0.6).normalize(), a1=new THREE.Vector3(0,-0.38,-1).normalize(), a2=new THREE.Vector3(0,1,0.25).normalize(); return (up<0.5? a0.lerp(a2,up*2): a2.lerp(a1,(up-0.5)*2)).normalize(); }
+/* 0.171.0 Regenjacke: Tasche (Rücken, über der Hüfte) und Brustpunkt in Rad-Koordinaten; Bündel in der Hand */
+function jkPts(G,B,shL){ const hp=G.worldToLocal(B.Hips.getWorldPosition(new THREE.Vector3())), sc=new THREE.Vector3(0,shL.y,shL.z), d=sc.clone().sub(hp).normalize(), n=new THREE.Vector3(0,d.z,-d.y);
+  const P=hp.clone().lerp(sc,0.3).addScaledVector(n,0.14); P.x=-0.07; const C=new THREE.Vector3(-0.12, shL.y-0.05, shL.z+0.2); return {P,C}; }
+function gestJacket(R, G, hand, GT){ const on=GT && ((GT.id==='jkAn' && GT.t>0.85 && GT.t<1.95) || (GT.id==='jkAus' && GT.t>1.75 && GT.t<3.2));
+  if (!R._jkb){ if (!on) return; const m=new THREE.Mesh(new THREE.SphereGeometry(0.045,10,8), new THREE.MeshStandardMaterial({color:0x22262c, roughness:0.45})); m.scale.set(1,0.75,1.3); m.castShadow=true; G.add(m); R._jkb=m; }
+  R._jkb.visible=!!on; if (on){ R._jkb.position.copy(hand).add(new THREE.Vector3(0.01,-0.035,0.02)); } }
 function gestBottle(R, G, hand, GT){ const dr=GT && GT.id==='drink', ck=dr||R._btlCk?drinkCage(G):null, on=dr && drinkHeld(GT.t);
   if (ck){ ck.b.m.forEach(m=>m.visible=!on); R._btlCk=on; }
   if (!R._btl){ if (!on) return; const blk=!!(ck&&ck.b.black), g=new THREE.Group(), bm=blk?new THREE.MeshStandardMaterial({color:0x121314, roughness:0.55}):new THREE.MeshStandardMaterial({color:0xf2f4f6, roughness:0.35, transparent:true, opacity:0.93}), m=new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.035,0.2,16), bm), lb=new THREE.Mesh(new THREE.CylinderGeometry(0.0362,0.0362,0.06,16), new THREE.MeshLambertMaterial({color:blk?0x2a2b2e:0xff7a1a})), c=new THREE.Mesh(new THREE.CylinderGeometry(0.02,0.022,0.03,12), new THREE.MeshLambertMaterial({color:0x15171c})), n=new THREE.Mesh(new THREE.CylinderGeometry(0.008,0.011,0.02,10), c.material);
@@ -9994,7 +10004,7 @@ function poseGLB(R, G, crank, effort, opt){
     const fing=gOpen?hand.clone().add(gOpen):hand.clone().add(new THREE.Vector3(side*R._fing.x,R._fing.y,R._fing.z));   // Finger umgreifen Oberlenker / Bremsgriff / Unterlenker
     const kids=B[s+'Hand'].children.filter(c=>c.isBone); if (kids.length) aimBone(B[s+'Hand'], kids[0], W(fing));
     if (!window.OLD_HANDS) B[s+'Hand'].scale.setScalar(gOpen?1:0.02);
-    if (s==='Right') gestBottle(R, G, hand, opt.gest);   /* starre Figur-Hand ausblenden, greifende Hand übernimmt */
+    if (s==='Right'){ gestBottle(R, G, hand, opt.gest); try{ gestJacket(R, G, hand, opt.gest); }catch(e){} }   /* starre Figur-Hand ausblenden, greifende Hand übernimmt */
   });
   if (!window.OLD_HANDS) placeGripHands(R, G, gw, low);
 }
@@ -10053,19 +10063,33 @@ const KLEID={ tex:null, dum:null, mk:[], rs:[], L:0,
         const lum=dot(c0, vec3(0.3,0.59,0.11)), warm=vec3(0.006,0.006,0.007).add(lum.mul(0.03));   /* schwarzer Stoff, Falten aus der Haut-/Trikot-Helligkeit */
         let c=mix(c0, warm, mk.x.mul(k.a)); c=mix(c, warm, mk.y.mul(k.l));
         const s=clamp(abs(T.positionGeometry.x).sub(0.17).div(0.30),0.0,1.0), jv=clamp(k.j.mul(1.35).sub(s).div(0.35),0.0,1.0);   /* 0 Rumpf/Schulter … 1 Handgelenk */
-        const jw=k.jc.add(lum.mul(0.006)), jr=c.mul(0.45).add(vec3(0.012,0.014,0.018));   /* Winterjacke dunkel / Regenjacke rauchgrau durchscheinend */
+        const jw=k.jc.add(lum.mul(0.006)), jr=c.mul(0.28).add(vec3(0.018,0.021,0.028));   /* Winterjacke dunkel / Regenjacke rauchgrau durchscheinend */
         return vec4(mix(c, mix(jw, jr, k.rn), mk.z.mul(jv)), 1.0); };
+      m.userData.rghNode=()=>{ const T=TSL, uv=T.uv(), mk=this.maskNode(uv), s=T.clamp(T.abs(T.positionGeometry.x).sub(0.17).div(0.30),0.0,1.0), jv=T.clamp(k.j.mul(1.35).sub(s).div(0.35),0.0,1.0);
+        const r0=m.roughnessMap? T.materialRoughness.mul(T.texture(m.roughnessMap, uv).g) : T.materialRoughness; return T.mix(r0, T.float(0.32), mk.b.mul(jv).mul(k.rn)); };   /* Regenjacke glänzt */
       this.rs.push({R, r, k}); }); },
   /* Bots aus Grundformen: Materialien tauschen */
-  botMat(){ if (!this.bm){ const std=(c,r)=>new THREE.MeshStandardMaterial({color:c, roughness:r}); this.bm={w:std(0x0c0c0e,0.8), j:std(0x111216,0.7)}; } return this.bm; },
+  botMat(){ if (!this.bm){ const std=(c,r)=>new THREE.MeshStandardMaterial({color:c, roughness:r}); this.bm={w:std(0x0c0c0e,0.8), j:std(0x111216,0.7), r:std(0x2c3038,0.35)}; } return this.bm; },
   botApply(r, L, rain){ if (!r || !r.legs || !r.arms) return; const key=L+'|'+(rain?1:0); if (r._klK===key) return; r._klK=key; const M=this.botMat();
     const set=(o,mt)=>{ if (!o) return; if (!o.userData.klM0) o.userData.klM0=o.material; o.material=mt||o.userData.klM0; };
-    const W=L>=1?M.w:null, J=(L>=2||rain)?M.j:null;
+    const W=L>=1?M.w:null, J=L>=2?M.j:rain?M.r:null;
     r.legs.forEach(l=>{ set(l.kneeSkin,W); set(l.knee,W); set(l.calf,W); });
     r.arms.forEach(a=>{ set(a.elbow,J||W); set(a.fore,J||W); set(a.upper,J); set(a.cuff,J); });
     if (r.M) r.body.children.forEach(o=>{ if (o.isMesh && (o.userData.klM0||o.material)===r.M.jersey) set(o,J); else if (o.isMesh && (o.userData.klM0||o.material)===r.M.sleeve && o!==r.arms[0].upper && o!==r.arms[1].upper) set(o,J); }); },
+  /* 0.171.0 Regenjacke (Heiko 09.12.): regnet es länger (RAIN_ON s), greift der Fahrer in die Trikottasche und zieht die Regenjacke an (Jacke läuft vom Rumpf zu den Handgelenken ein),
+     ist es RAIN_OFF s trocken, zieht er sie aus und steckt sie weg. Je Fahrer eigene Verzögerung. Nicht bei Winterjacke. Test: window.KLEID_RAIN (Regenstärke), KLEID_FAST (Sekunden statt 75/50). */
+  RAIN_ON:75, RAIN_OFF:50, wetT:0, dryT:0,
+  rainStep(dt, L){ const ra=window.KLEID_RAIN!=null?+window.KLEID_RAIN:(ATMO.rainAmt||0), F=window.KLEID_FAST?+window.KLEID_FAST:0, ON=F||this.RAIN_ON, OFF=F||this.RAIN_OFF;
+    if (ra>0.12 && !(window.OLD_KLEIDRAIN)){ this.wetT+=dt; this.dryT=0; } else { this.dryT+=dt; this.wetT=Math.max(0,this.wetT-dt*0.5); }
+    const want=r=>{ if (r.dl==null) r.dl=r===me?0:Math.random()*(F?2:25); return L<2 && this.wetT>ON+r.dl ? 1 : this.dryT>OFF+r.dl ? 0 : -1; };
+    for (const e of this.rs){ const r=e.r; if (r._kg){ r._kg.t=window.KLEID_TFIX!=null?+window.KLEID_TFIX:r._kg.t+dt; const K=r._kg, t=K.t; e.j=K.id==='jkAn'? _sst(1.6,3.4,t) : 1-_sst(0.3,1.9,t); if (t>K.dur){ r._kg=null; e.j=e.st; } continue; }
+      const w=want(r), busy=(r===me && GEST.id) || r.stairK>0.05 || r.carry;
+      if (w===1 && !e.st && !busy){ e.st=1; e.rn=1; r._kg={id:'jkAn', t:0, dur:4.6}; } else if (w===0 && e.st && !busy){ e.st=0; r._kg={id:'jkAus', t:0, dur:4.6}; }
+      else if (L>=2 && e.st){ e.st=0; e.j=0; }
+      if (!r._kg) e.j=e.st?1:0; if (!e.st && !r._kg) e.rn=0; }
+    try{ bots.forEach(b=>{ const w=want(b.r); if (w===1) b.r._rain=true; else if (w===0) b.r._rain=false; }); }catch(e){} },
   step(dt){ if (!window.GPU_MODE) return; const L=this.on()?this.want():0; this.L=L; let touch=false;
-    this.rs=this.rs.filter(e=>e.r && e.r.glb && e.r.glb===e.R && !e.r.dead);
+    this.rs=this.rs.filter(e=>e.r && e.r.glb && e.r.glb===e.R && !e.r.dead); if (this.on()) this.rainStep(dt, L);
     for (const e of this.rs){ const k=e.k, a=L>=1?1:0, j=L>=2?1:(e.j||0), rn=L>=2?0:(e.rn||0);
       if (k.a.value!==a){ k.a.value=a; k.l.value=a; touch=true; } if (k.j.value!==j){ k.j.value=j; touch=true; } if (k.rn.value!==rn){ k.rn.value=rn; touch=true; }
       for (const tn of k.tns) if (tn.value!==k.m.map && k.m.map) tn.value=k.m.map; }
@@ -18877,7 +18901,7 @@ function worldStats(def){
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
   try{ SZN.menu(); }catch(e){}   /* 0.163.0 */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.170.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.171.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();
