@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.171.0 (aus UEBERGABE.md verschoben am 09.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.171.0** | **Regenjacke aus der Trikottasche** (Stufe 2 von Heikos Wunsch 09.12. 20:51, Thread „Fahrerkleidung je Jahreszeit und Regen“). `KLEID.rainStep`: Regen (`ATMO.rainAmt`>0,12) länger als `RAIN_ON` 75 s → Geste `jkAn` (eigene Geste je Fahrer `r._kg`, `gestState` nimmt sie vor GEST), rechte Hand in die Tasche (`jkPts`: Rücken über der Hüfte), vor die Brust mit Bündel (`gestJacket`), Jacke läuft über `k.j` 1,6–3,4 s vom Rumpf zu den Handgelenken ein; `RAIN_OFF` 50 s trocken → `jkAus` (Jacke weg von den Handgelenken her, Bündel in die Tasche). Regenjacke rauchgrau durchscheinend (`k.rn`), glänzt (neu: `userData.rghNode` in gpuFx). Je Fahrer zufällige Verzögerung 0–25 s (Spieler 0), Bots Materialtausch (`bm.r`). Winterjacke hat Vorrang. Alt `window.OLD_KLEIDRAIN`; Test-Hooks `KLEID_RAIN` (Regenstärke), `KLEID_FAST` (Sekunden statt 75/50), `KLEID_TFIX` (Gestenzeit festhalten). Bilder vorschau/641–644. **iPad-Urteil offen** (Bewegung natürlich? 75 s zu lang/kurz?). |
+
 ## Versionsnotiz 0.170.0 (aus UEBERGABE.md verschoben am 09.12.2026)
 
 | Version | Inhalt |
