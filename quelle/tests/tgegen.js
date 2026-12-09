@@ -1,4 +1,4 @@
-// 0.183.0 Gegenverkehr überholt einen Radler am Rand nicht, wenn du entgegenkommst (wartet oder bleibt in seiner Hälfte). PRE=window.OLD_CYFRONT=1 = alt. Sonneninsel
+// 0.184.0 Gegenverkehr überholt einen Radler am Rand nicht, wenn du entgegenkommst (wartet oder bleibt in seiner Hälfte). PRE=window.OLD_CYFRONT=1 = alt. Sonneninsel
 const {chromium}=require('playwright');
 (async()=>{ const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']});
  const ctx=await b.newContext({viewport:{width:480,height:270}}); await require("./serve")(ctx); const p=await ctx.newPage(); p.on('pageerror',e=>console.log('PE '+e.message));
