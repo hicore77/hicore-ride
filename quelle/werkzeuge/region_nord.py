@@ -127,7 +127,7 @@ def netz(ovd='/tmp/ov'):
                 f = max(0, min(1, ((x - p[0]) * vx + (z - p[1]) * vz) / L2)); dd = math.hypot(p[0] + vx * f - x, p[1] + vz * f - z)
                 if dd < r and (best is None or dd < best[0]): best = (dd, t, k)
         return best
-    T = pq.read_table(os.path.join(ovd, 'seg.parquet'), columns=['id', 'subtype', 'class', 'subclass', 'names', 'routes', 'road_flags', 'geometry', 'sources'])
+    T = pq.read_table(os.path.join(ovd, 'seg.parquet'), columns=['id', 'subtype', 'class', 'subclass', 'names', 'routes', 'road_flags', 'geometry', 'sources', 'access_restrictions'])
     ways = []; drawn = []; st = collections.Counter()
     PROMO = set(json.load(open('/tmp/rn_promo.json'))) if os.path.exists('/tmp/rn_promo.json') else set()
     for r in T.to_pylist():
@@ -153,7 +153,15 @@ def netz(ovd='/tmp/ov'):
         osm = ''
         for s in (r['sources'] or []):
             if s.get('dataset') == 'OpenStreetMap' and s.get('record_id'): osm = s['record_id'].split('@')[0]
-        o = {'cl': cl, 'sub': sub, 'P': P, 'fl': fl, 'ref': ref, 'nm': nm, 'osm': osm, 'thru': cl == 'trunk'}   # 0.151.0: B178 auch durch das Zittau-Rechteck (fehlte dort ganz)
+        ow = 0   # 0.155.0 (Heiko 09.12., Görlitz Zittauer Straße: getrennte Richtungsfahrbahnen sind Einbahnstraßen): OSM oneway über Overture access_restrictions (heading), nur Kfz allgemein
+        for a_ in (r['access_restrictions'] or []):
+            w_ = a_.get('when') or {}
+            if a_.get('access_type') != 'denied' or not w_.get('heading') or w_.get('vehicle') or w_.get('during') or w_.get('using') or w_.get('recognized'): continue
+            if w_.get('mode') and not set(w_['mode']) & {'vehicle', 'motor_vehicle', 'car'}: continue
+            if a_.get('between') and (a_['between'][1] - a_['between'][0]) < 0.9: continue
+            ow = 1 if w_['heading'] == 'backward' else -1
+        if os.environ.get('OLD_RGOW'): ow = 0
+        o = {'cl': cl, 'sub': sub, 'P': P, 'fl': fl, 'ref': ref, 'nm': nm, 'osm': osm, 'thru': cl == 'trunk', 'ow': ow}   # 0.151.0: B178 auch durch das Zittau-Rechteck (fehlte dort ganz)
         if r['id'] in PROMO and cl not in FAHRK: o['cl'] = 'tertiary'; o['promo'] = True; ways.append(o); st['fahr Anschluss ' + cl] += 1; continue   # 0.151.0 Anschluss Zittauer Randstraßen
         if cl in FAHRK and sub != 'driveway': ways.append(o); st['fahr ' + cl] += 1
         elif cl in ('motorway', 'residential', 'living_street', 'pedestrian', 'service', 'track', 'unknown', 'trunk', 'primary', 'secondary', 'tertiary', 'unclassified'):
@@ -178,6 +186,9 @@ def netz(ovd='/tmp/ov'):
             inreg = ZREG[0] < x < ZREG[2] and ZREG[1] < z < ZREG[3]
             if o.get('promo'): inreg = False
             if inreg and kinds == ('E',) and (o.get('thru') or min(math.hypot(x - a, z - b) for a, b in BN) < 700): inreg = False
+            # 0.155.0 (Heiko 09.12.: Großhennersdorf, alte B178/K 8610 Richtung Oberseifersdorf endete an der Grenze des Zittau-Rechtecks): Haupt-/Kreisstraßen laufen
+            # im 4-km-Randstreifen des Zittau-Rechtecks weiter, bis das Zittauer Hauptnetz sie übernimmt (zitt_near). Stadt Zittau ausgenommen (dort bleibt das Zittauer Netz). Alt: OLD_BAND=1
+            if inreg and kinds == ('E',) and not os.environ.get('OLD_BAND') and min(x - ZREG[0], ZREG[2] - x, z - ZREG[1], ZREG[3] - z) < 4000 and not (1800 < x < 8900 and -8300 < z < -1000): inreg = False
             keep.append(not inreg and not (inz and zitt_near(x, z, r, kinds)))
         runs = []; cur = None
         for i, k in enumerate(keep):
@@ -194,7 +205,10 @@ def netz(ovd='/tmp/ov'):
             out.append(dict(o, P=[P[i] for i in Q], fl=[o['fl'][i] for i in Q], ja=a > 0, jb=b < len(P) - 1))
         return out
     W2 = []
-    for o in ways: W2 += zcut(o, 6.0, ('E', 'S') if o.get('promo') else ('E',))
+    for o in ways: W2 += zcut(o, 6.0 if (o.get('promo') or os.environ.get('OLD_BAND')) else 10.0, ('E', 'S') if o.get('promo') else ('E',))
+    if not os.environ.get('OLD_BAND'):   # 0.155.0: kurze Reststücke ganz im Zittau-Rechteck (Versatz zur Zittauer Straße) weglassen
+        def _len(o): return sum(math.dist(a, b) for a, b in zip(o['P'], o['P'][1:]))
+        W2 = [o for o in W2 if not (all(ZREG[0] < x < ZREG[2] and ZREG[1] < z < ZREG[3] for x, z in o['P']) and (o.get('ja') or o.get('jb')) and _len(o) < 80)]
     print('befahrbar Stücke nach Zittau-Abgleich', len(W2))
     # Zittauer Nebenstraßen, die jetzt unter einer befahrbaren Regionsstraße liegen (≥ 60 % der Punkte in 8 m): im Spiel abschalten
     RG_ = {}
@@ -224,7 +238,7 @@ def netz(ovd='/tmp/ov'):
         if sum(rnear(x, z) for x, z in D) >= 0.6 * len(D): off.append(zittau_roads.SFI[k])
     print('Zittauer Nebenstraßen unter Regionsstraßen (abgeschaltet)', len(off))
     json.dump(off, open('/tmp/rn_sideoff.json', 'w'))
-    json.dump({'ways': [[o['cl'], o['sub'], o['ref'], o['nm'], o['osm'], [round(c, 2) for p in o['P'] for c in p], o['fl'], o['ja'], o['jb']] for o in W2]}, open('/tmp/rn_ways.json', 'w'))
+    json.dump({'ways': [[o['cl'], o['sub'], o['ref'], o['nm'], o['osm'], [round(c, 2) for p in o['P'] for c in p], o['fl'], o['ja'], o['jb'], o.get('ow', 0)] for o in W2]}, open('/tmp/rn_ways.json', 'w'))
     D2 = []
     for o in drawn: D2 += zcut(o, 5.0)
     json.dump({'ways': [[o['cl'], o['sub'], o['ref'], o['nm'], o['osm'], [round(c, 2) for p in o['P'] for c in p], o['fl']] for o in D2]}, open('/tmp/rn_drawn.json', 'w'))
@@ -255,22 +269,37 @@ def graph():
                     dd = math.hypot(a[2] - x, a[3] - z)
                     if dd < r and (best is None or dd < best[0] or (a[0] == 'N' and best[1][0] != 'N' and dd < best[0] + 8)): best = (dd, a)
         return best
-    st = collections.Counter(); ways = []
-    for cl, sub, ref, nm, osm, flat, fl, ja, jb in W:
+    st = collections.Counter(); ways = []; TEE = []; MISS = []
+    def tee(x, z, r):   # 0.155.0: nächster Punkt auf einer Zittauer Hauptstraße (Kanteninneres); das Spiel teilt die Kante dort (rgTee)
+        best = None
+        for i in (-2, -1, 0, 1, 2):
+            for j in (-2, -1, 0, 1, 2):
+                for t, k in ZG.get((int(x // 10) + i, int(z // 10) + j), ()):
+                    if t != 'E': continue
+                    Q = ZE[k]
+                    for p, q in zip(Q, Q[1:]):
+                        vx, vz = q[0] - p[0], q[1] - p[1]; L2 = vx * vx + vz * vz or 1e-9
+                        f = max(0, min(1, ((x - p[0]) * vx + (z - p[1]) * vz) / L2)); px, pz = p[0] + vx * f, p[1] + vz * f; dd = math.hypot(px - x, pz - z)
+                        if dd < r and (best is None or dd < best[0]): best = (dd, (round(px, 2), round(pz, 2)))
+        return best[1] if best else None
+    for cl, sub, ref, nm, osm, flat, fl, ja, jb, *rest in W:
+        ow = rest[0] if rest else 0
         P = [(flat[i], flat[i + 1]) for i in range(0, len(flat), 2)]
         if len(P) < 2: continue
         for end, flag in ((0, ja), (-1, jb)):
             if not flag: continue
             b = anschl(P[end][0], P[end][1], 30)
             if b: P[end] = (b[1][2], b[1][3]); st['Anschluss ' + b[1][0]] += 1
-            else: st['Anschluss fehlt'] += 1
-        ways.append(dict(c=FAHRK[cl], ref=ref, nm=nm, osm=osm, p=P, f=fl[:len(P) - 1] or [0], sub=sub))
+            elif not os.environ.get('OLD_BAND') and (t := tee(P[end][0], P[end][1], 20)): P[end] = t; TEE.append(t); st['Anschluss T'] += 1
+            else: st['Anschluss fehlt'] += 1; MISS.append([round(P[end][0]), round(P[end][1]), ref, nm])
+        ways.append(dict(c=FAHRK[cl], ref=ref, nm=nm, osm=osm, p=P, f=fl[:len(P) - 1] or [0], sub=sub, ow=ow))
     if os.path.exists('/tmp/rn_conn.json'):   # 0.151.0: Zittauer Ende liegt neben einer Regionsstraße -> kurzes Verbindungsstück bis auf deren Stützpunkt
         for x, z, vx, vz in json.load(open('/tmp/rn_conn.json')):
             b = anschl(x, z, 3)
             if b: x, z = b[1][2], b[1][3]
             ways.append(dict(c=2, ref='', nm='', osm='', p=[(x, z), (vx, vz)], f=[0], sub='conn')); st['Verbindungsstück'] += 1
-    print(dict(st))
+    print(dict(st)); print('ohne Anschluss', MISS)
+    json.dump(TEE, open('/tmp/rn_tee.json', 'w')); json.dump(MISS, open('/tmp/rn_miss.json', 'w'))
     json.dump(ways, open('/tmp/rn_w2.json', 'w'))
 
 if __name__ == '__main__' and len(sys.argv) > 1 and sys.argv[1] == 'graph': graph()
@@ -324,10 +353,10 @@ def graph2():
         for j, q in enumerate(w['p'][1:]):
             cur.append(q); cf.append(w['f'][min(j, len(w['f']) - 1)] if w['f'] else 0)
             if key(q) in nodekeys:
-                E.append({'a': key(cur[0]), 'b': key(q), 'p': cur, 'c': w['c'], 'nm': (w['ref'] + '|' + w['nm']), 'f': cf, 'w': WDEF[w['c']]}); cur = [q]; cf = []
+                E.append({'a': key(cur[0]), 'b': key(q), 'p': cur, 'c': w['c'], 'nm': (w['ref'] + '|' + w['nm']), 'f': cf, 'w': WDEF[w['c']], 'ow': w.get('ow', 0)}); cur = [q]; cf = []
     # Anschlussknoten (an Zittauer Nebenstraßen): Enden der Stücke, die beim Zittau-Abgleich abgeschnitten wurden
     anch = set()
-    for cl, sub, ref, nm, osm, flat, fl, ja, jb in W0:
+    for cl, sub, ref, nm, osm, flat, fl, ja, jb, *rest in W0:
         pass
     import re
     def adj():
@@ -340,6 +369,7 @@ def graph2():
     _, ZE, ZS, _ = zittau_roads()
     zend = set(key(P[0]) for c, P in ZS) | set(key(P[-1]) for c, P in ZS) | set(key((n[0], n[1])) for n in d['nodes'])
     anch = {k for k in nodekeys if k in zend}
+    if os.path.exists('/tmp/rn_tee.json') and not os.environ.get('OLD_BAND'): anch |= {key(t) for t in json.load(open('/tmp/rn_tee.json'))} & nodekeys   # 0.155.0 T-Einmündungen auf Zittauer Hauptstraßen
     print('Anschlüsse an Zittau', len(anch))
     def elen(e): return sum(math.dist(e['p'][j], e['p'][j + 1]) for j in range(len(e['p']) - 1))
     # 2er-Knoten zusammenlegen
@@ -353,8 +383,10 @@ def graph2():
             p1 = e1['p'] if e1['b'] == k else e1['p'][::-1]; a1 = e1['a'] if e1['b'] == k else e1['b']; f1 = e1['f'] if e1['b'] == k else e1['f'][::-1]
             p2 = e2['p'] if e2['a'] == k else e2['p'][::-1]; b2 = e2['b'] if e2['a'] == k else e2['a']; f2 = e2['f'] if e2['a'] == k else e2['f'][::-1]
             if a1 == k or b2 == k: continue
+            o1 = e1.get('ow', 0) if e1['b'] == k else -e1.get('ow', 0); o2 = e2.get('ow', 0) if e2['a'] == k else -e2.get('ow', 0)
+            if o1 != o2: continue   # 0.155.0: Einbahn und Gegenverkehr nicht zu einer Kante zusammenlegen
             l1, l2 = elen(e1), elen(e2)
-            E[L[0]] = {'a': a1, 'b': b2, 'p': p1 + p2[1:], 'c': min(e1['c'], e2['c']), 'nm': e1['nm'] if l1 >= l2 else e2['nm'], 'f': f1 + f2, 'w': (e1['w'] * l1 + e2['w'] * l2) / max(1, l1 + l2)}
+            E[L[0]] = {'a': a1, 'b': b2, 'p': p1 + p2[1:], 'c': min(e1['c'], e2['c']), 'nm': e1['nm'] if l1 >= l2 else e2['nm'], 'f': f1 + f2, 'w': (e1['w'] * l1 + e2['w'] * l2) / max(1, l1 + l2), 'ow': o1}
             E[L[1]] = None; A = adj(); changed = True; break
     E = [e for e in E if e is not None and len(e['p']) >= 2]
     # Sackgassen (nicht an Zittau angeschlossen) wiederholt entfernen; Heikos Regel: nur Straßen von Ort zu Ort befahrbar
@@ -386,8 +418,10 @@ def graph2():
             p1 = e1['p'] if e1['b'] == k else e1['p'][::-1]; a1 = e1['a'] if e1['b'] == k else e1['b']; f1 = e1['f'] if e1['b'] == k else e1['f'][::-1]
             p2 = e2['p'] if e2['a'] == k else e2['p'][::-1]; b2 = e2['b'] if e2['a'] == k else e2['a']; f2 = e2['f'] if e2['a'] == k else e2['f'][::-1]
             if a1 == k or b2 == k: continue
+            o1 = e1.get('ow', 0) if e1['b'] == k else -e1.get('ow', 0); o2 = e2.get('ow', 0) if e2['a'] == k else -e2.get('ow', 0)
+            if o1 != o2: continue   # 0.155.0: Einbahn und Gegenverkehr nicht zu einer Kante zusammenlegen
             l1, l2 = elen(e1), elen(e2)
-            E[L[0]] = {'a': a1, 'b': b2, 'p': p1 + p2[1:], 'c': min(e1['c'], e2['c']), 'nm': e1['nm'] if l1 >= l2 else e2['nm'], 'f': f1 + f2, 'w': (e1['w'] * l1 + e2['w'] * l2) / max(1, l1 + l2)}
+            E[L[0]] = {'a': a1, 'b': b2, 'p': p1 + p2[1:], 'c': min(e1['c'], e2['c']), 'nm': e1['nm'] if l1 >= l2 else e2['nm'], 'f': f1 + f2, 'w': (e1['w'] * l1 + e2['w'] * l2) / max(1, l1 + l2), 'ow': o1}
             E[L[1]] = None; A = adj(); changed = True; break
     E = [e for e in E if e is not None]
     # sehr kurze Verbindungsstücke (< 30 m) zusammenziehen (nicht an Anschlüssen)
@@ -437,6 +471,33 @@ def export():
         return np.convolve(np.pad(v, r, mode='edge'), k, 'valid')
     nodes = {}
     for e in E: e['P'], e['F'], e['L'] = resample(e['p'], e['f'])
+    # 0.156.0 (Heiko 09.12. Görlitz Zittauer Straße „komisch gekreuzt, eingeengt“): treffen sich beide Richtungsfahrbahnen in genau einem Knoten
+    # (nur die 4 Einbahnstücke, z. B. Mittelstreifen-Lücke in OSM), wird er in zwei Knoten je Fahrtrichtung geteilt. Alt: OLD_RGPINCH
+    import collections as _c
+    inc = _c.defaultdict(list)
+    for e in E: inc[e['a']].append(e); inc[e['b']].append(e)
+    npin = 0
+    for k, L4 in list(inc.items()):
+        if os.environ.get('OLD_RGPINCH') or len(L4) != 4 or any(not e.get('ow') or e['a'] == e['b'] for e in L4): continue
+        ins = [e for e in L4 if (e['b'] if e['ow'] > 0 else e['a']) == k]; outs = [e for e in L4 if (e['a'] if e['ow'] > 0 else e['b']) == k]
+        if len(ins) != 2 or len(outs) != 2: continue
+        def dv(e, atk, into):   # Fahrtrichtung am Knoten
+            P = e['P']; q0, q1 = (P[-2], P[-1]) if atk == 'b' else (P[1], P[0])
+            v = (q1[0] - q0[0], q1[1] - q0[1]) if into else (q0[0] - q1[0], q0[1] - q1[1]); l = math.hypot(*v) or 1; return (v[0] / l, v[1] / l)
+        side = lambda e: 'b' if e['b'] == k else 'a'
+        pairs = []
+        for ei in ins:
+            vi = dv(ei, side(ei), True); best = max(outs, key=lambda eo: sum(a * b for a, b in zip(vi, dv(eo, side(eo), False))))
+            pairs.append((ei, best))
+        if pairs[0][1] is pairs[1][1]: continue
+        for ei, eo in pairs:
+            qi = ei['P'][-2] if side(ei) == 'b' else ei['P'][1]; qo = eo['P'][-2] if side(eo) == 'b' else eo['P'][1]
+            np_ = ((qi[0] + qo[0]) / 2, (qi[1] + qo[1]) / 2); nk = (round(np_[0] * 4), round(np_[1] * 4))
+            for e in (ei, eo):
+                if side(e) == 'b': e['P'][-1] = np_; e['b'] = nk
+                else: e['P'][0] = np_; e['a'] = nk
+        npin += 1
+    print('Engstellen getrennter Fahrbahnen geteilt', npin)
     for k in {e['a'] for e in E} | {e['b'] for e in E}:
         x, z = k[0] / 4, k[1] / 4
         hs = [H(x + 25 * math.cos(a), z + 25 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 9)[:-1]] + [H(x, z)] * 4
@@ -488,9 +549,86 @@ def export():
         for (x, z), y in zip(P, Hh):
             ix, iz, iy = round(x * 4), round(z * 4), round((y - Y0) * 10); out += [ix - px, iz - pz, iy - py]; px, pz, py = ix, iz, iy
         return base64.b64encode(struct.pack('<%dh' % len(out), *out)).decode()
+    # 0.155.0: Einbahn (OSM über Overture) und Spuren. Getrennte Richtungsfahrbahn = gegenläufige Einbahnkante bis 40 m daneben, parallel.
+    # B/S (c<=1) dort zweispurig (Heiko 09.12.: Görlitz Zittauer Straße 2×2 Spuren), sonst einspurig; Breite Spuren·3,25+0,5 (wie Zittau ow.bin).
+    import collections
+    dg = collections.Counter()
+    for e in E: dg[e['a']] += 1; dg[e['b']] += 1
+    for e in E:   # Einbahn bis an den Kartenrand/Sackgasse: dort käme man nicht mehr heraus (Spiel-Prüfung starke Zusammenhangskomponente) → beidseitig
+        if e.get('ow') and (dg[e['a']] == 1 or dg[e['b']] == 1): e['ow'] = 0
+    # Einbahnkanten außerhalb der größten starken Zusammenhangskomponente (Kartenrand: Rückweg abgeschnitten) → beidseitig
+    for _ in range(3):
+        nb = collections.defaultdict(list)
+        for e in E:
+            if e['a'] == e['b']: continue
+            if e.get('ow', 0) >= 0: nb[e['a']].append(e['b'])
+            if e.get('ow', 0) <= 0: nb[e['b']].append(e['a'])
+        idx = {}; low = {}; on = set(); st = []; comp = {}; c = [0]; n_ = [0]
+        for s0 in list(nb):
+            if s0 in idx: continue
+            cs = [(s0, iter(nb[s0]))]; idx[s0] = low[s0] = n_[0]; n_[0] += 1; st.append(s0); on.add(s0)
+            while cs:
+                v, it = cs[-1]; w = next(it, None)
+                if w is not None:
+                    if w not in idx: idx[w] = low[w] = n_[0]; n_[0] += 1; st.append(w); on.add(w); cs.append((w, iter(nb.get(w, ()))))
+                    elif w in on: low[v] = min(low[v], idx[w])
+                else:
+                    cs.pop()
+                    if cs: low[cs[-1][0]] = min(low[cs[-1][0]], low[v])
+                    if low[v] == idx[v]:
+                        while True:
+                            w = st.pop(); on.discard(w); comp[w] = c[0]
+                            if w == v: break
+                        c[0] += 1
+        big = collections.Counter(comp.values()).most_common(1)[0][0]
+        fl = [e for e in E if e.get('ow') and not (comp.get(e['a']) == big and comp.get(e['b']) == big)]
+        print('Einbahn außerhalb Hauptkomponente → beidseitig', len(fl))
+        if not fl: break
+        for e in fl: e['ow'] = 0
+    OG = collections.defaultdict(list)
+    for i, e in enumerate(E):
+        if not e.get('ow'): continue
+        P = e['P']; sg = e['ow']
+        for j in range(len(P) - 1):
+            dx, dz = (P[j + 1][0] - P[j][0]) * sg, (P[j + 1][1] - P[j][1]) * sg; l = math.hypot(dx, dz) or 1
+            OG[(int(P[j][0] // 50), int(P[j][1] // 50))].append((i, P[j][0], P[j][1], dx / l, dz / l))
+    ndual = 0
+    for i, e in enumerate(E):
+        e['ln'] = 0
+        if not e.get('ow'): continue
+        P = e['P']; sg = e['ow']; m = n_ = 0
+        for j in range(0, len(P) - 1, max(1, (len(P) - 1) // 12)):
+            n_ += 1; dx, dz = (P[j + 1][0] - P[j][0]) * sg, (P[j + 1][1] - P[j][1]) * sg; l = math.hypot(dx, dz) or 1; dx, dz = dx / l, dz / l; x, z = P[j]
+            hit = False
+            for a_ in (-1, 0, 1):
+                for c_ in (-1, 0, 1):
+                    for (k2, x2, z2, ex, ez) in OG.get((int(x // 50) + a_, int(z // 50) + c_), ()):
+                        if k2 != i and ex * dx + ez * dz < -0.8 and math.hypot(x2 - x, z2 - z) < 40: hit = True; break
+                    if hit: break
+                if hit: break
+            m += hit
+        e['dual'] = bool(n_ and m >= 0.5 * n_); ndual += e['dual']
+    # kurze Inseln (Kreisel-Zufahrten, Abbiegetrichter) bleiben einspurig: zusammenhängende Strecke getrennter Fahrbahnen unter 150 m je Richtung
+    par = list(range(len(E)))
+    def fd(i):
+        while par[i] != i: par[i] = par[par[i]]; i = par[i]
+        return i
+    byN = collections.defaultdict(list)
+    for i, e in enumerate(E):
+        if e.get('dual'): byN[e['a']].append(i); byN[e['b']].append(i)
+    for l in byN.values():
+        for i in l[1:]: par[fd(i)] = fd(l[0])
+    gl = collections.Counter()
+    for i, e in enumerate(E):
+        if e.get('dual'): gl[fd(i)] += e['L']
+    for i, e in enumerate(E):
+        if not e.get('ow'): continue
+        e['ln'] = 2 if e['dual'] and e['c'] <= 1 and gl[fd(i)] >= 300 and not os.environ.get('OLD_RGLN') else 1
+        e['w'] = e['ln'] * 3.25 + 0.5
+    print('Einbahn', sum(1 for e in E if e.get('ow')), 'davon getrennte Fahrbahn', ndual, 'zweispurig', sum(1 for e in E if e['ln'] == 2))
     # Brücken je Kante (für spätere Bauwerke): Anteil
     out = {'nodes': [[round(nodes[k]['x'], 2), round(nodes[k]['z'], 2), round(nodes[k]['y'] - Y0, 2)] for k in nk],
-           'edges': [[NI[e['a']], NI[e['b']], e['c'], e['nm'], round(e['L'], 1), encp(e['P'], e['H']), round(e['w'], 1), round(e['P'][0][0] * 4), round(e['P'][0][1] * 4)] for e in E],
+           'edges': [[NI[e['a']], NI[e['b']], e['c'], e['nm'], round(e['L'], 1), encp(e['P'], e['H']), round(e['w'], 1), round(e['P'][0][0] * 4), round(e['P'][0][1] * 4)] + ([e['ow'], e['ln']] if e.get('ow') else []) for e in E],
            'rb': G['rb'], 'nz': NZ, 'reg': [X0, Z0, X1, Z1],
            'sideOff': json.load(open('/tmp/rn_sideoff.json')) if os.path.exists('/tmp/rn_sideoff.json') else []}
     pl = []
