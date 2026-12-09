@@ -7610,10 +7610,20 @@ function ezBarkTex(){ if (EZT.bark!==undefined) return EZT.bark; const ci=photo(
   return EZT.bark={c:mk(ci), n:mk(ni)}; }   /* Rinde Poly Haven bark_brown_02 (CC0, über EZ-Tree), Farbe + Normal-Map je 512 px */
 function ezLoad(def){ if (!ezOn(def) && !ezBOn(def)) return Promise.resolve(); const F=window.EZT_FILES||{}, ks=Object.keys(F).filter(k=>!photo(k)); if (!ks.length) return Promise.resolve(); const t0=performance.now();
   return new Promise(res=>{ let n=ks.length; const done=()=>{ if (--n<=0){ EZT.loadMs=Math.round(performance.now()-t0); res(); } }; ks.forEach(k=>{ const im=new Image(); im.onload=done; im.onerror=done; im.src=jpgSrc(F[k]); PHOTO[k]=im; }); setTimeout(res,15000); }); }
-function ezLeafTex(k){ const key='ez|'+k; if (LEAF_TC[key]) return LEAF_TC[key]; const ci=photo('ez_'+k), ai=photo('ez_'+k+'_a'); if (!ci || !ai) return null;
+/* 0.185.0 (Heiko 09.12.: Villen-Vorgärten mit richtigen kleinen Sträuchern mit schönen Blüten, abgeleitet von den EZ-Sträuchern, keine Kugeln): Blütendolden in die Zweigtextur malen.
+   Je Dolde 10–17 fünfzählige Einzelblüten (dichte Farbflecken, dazwischen Laub) (Blütenblätter als Ellipsen, dunklere Mitte), nur dort, wo das Zweigfoto Laub hat. Blau (außer bei Weiß) vorab angehoben, weil die Blattfarbe (Tönung 0xf2f6e6) es dämpft. */
+const EZ_BL={rosa:[[250,92,170],[236,60,150],[255,150,205]], weiss:[[252,250,244],[246,244,236],[255,255,250]], lila:[[184,112,240],[160,92,228],[212,160,250]], gelb:[[255,214,40],[250,196,24],[255,230,90]]};
+function ezBlueten(g,S,ad,fl){ const P=EZ_BL[fl]; if (!P) return; let sd=fl.length*7919+S; const R=()=>(sd=(sd*16807)%2147483647)/2147483647; const nD=Math.round(120*(S/1024)*(S/1024)*(fl==='weiss'?1.2:1)), u=S/1024;
+  for (let n=0, tries=0; n<nD && tries<nD*20; tries++){ const cx=R()*S|0, cy=R()*S|0; if (ad[(cy*S+cx)*4]<150) continue; n++; const nb=10+(R()*8|0);
+    for (let b=0;b<nb;b++){ const a0=R()*6.283, dd=Math.sqrt(R())*34*u, x=cx+Math.cos(a0)*dd, y=cy+Math.sin(a0)*dd, r=(11+R()*6)*u, c=P[(R()*P.length)|0], f=0.85+R()*0.25, rot=R()*6.283;
+      g.fillStyle=`rgb(${Math.min(255,c[0]*f)|0},${Math.min(255,c[1]*f)|0},${Math.min(255,c[2]*f*(c[2]<200?1.27:1))|0})`;
+      for (let k=0;k<5;k++){ const a=rot+k/5*6.283; g.beginPath(); g.ellipse(x+Math.cos(a)*r*0.55,y+Math.sin(a)*r*0.55,r*0.55,r*0.36,a,0,7); g.fill(); }
+      g.fillStyle=fl==='weiss'||fl==='gelb'?'rgba(200,160,40,.85)':'rgba(120,40,70,.7)'; g.beginPath(); g.arc(x,y,r*0.22,0,7); g.fill(); } } }
+function ezLeafTex(k){ const key='ez|'+k; if (LEAF_TC[key]) return LEAF_TC[key]; const fl=k.split('~')[1]||''; k=k.split('~')[0]; const ci=photo('ez_'+k), ai=photo('ez_'+k+'_a'); if (!ci || !ai) return null;
   try{ const S=leafHiRes()?1024:512, c=document.createElement('canvas'); c.width=c.height=S; const g=c.getContext('2d'); g.imageSmoothingQuality='high'; g.drawImage(ci,0,0,S,S); const id=g.getImageData(0,0,S,S), d=id.data;
     const ac=document.createElement('canvas'); ac.width=ac.height=S; const ag=ac.getContext('2d'); ag.imageSmoothingQuality='high'; ag.drawImage(ai,0,0,S,S); const ad=ag.getImageData(0,0,S,S).data;
     for (let i=0;i<d.length;i+=4) d[i+3]=ad[i]; g.putImageData(id,0,0);
+    if (fl) ezBlueten(g,S,ad,fl);   /* 0.185.0 Blühsträucher Villen-Vorgärten */
     const t=new THREE.CanvasTexture(c); t.anisotropy=8; return LEAF_TC[key]=coverageMips(t,0.45); }catch(e){ console.warn('ezLeaf',e); return null; } }
 /* 0.96.0 Laubbäume nach dem EZ-Tree-Verfahren (Daniel Greenheck, MIT-Lizenz, github.com/dgreenheck/ez-tree, Version 1.1.0), für Hicore Ride umgeschrieben:
    Äste rekursiv als verjüngte, gekrümmte Röhren (Abschnitte mit Zufallsknick „gnarliness“, Drehung „twist“, Wachstumskraft nach oben/unten),
@@ -7851,7 +7861,11 @@ function treeKit(def){
     const bFar=(C,CR,lm)=>[[mergeGeoC([blob(C.x,C.y*0.85,C.z,CR*0.62,0.8,7,true)]),szCore(coreM(0x2c5222),7),'vary'],[cards([[C.x,C.y,C.z,CR*0.8,0.85]],10,1.6),lm,'vary']];   /* fern: dunkler Kern + wenige große Zweigkarten */
     Object.assign(TYPES,{ _bushA:g.bushA, _bushB:g.bushB, ...(def.id==='dolo'?{latA:g.bushA, latB:g.bushB}:{}),
       bushA:ezT('bush_1',45590,1.8,'espe','oak',0xc4d2a8,0x2c5222,g.bushA,{red:bRed([5,3,2,0]),hc:-0.3,minR:0.012,far:bFar,sz:7}),   /* bush_2 zeigte unten kahle Ruten, bush_1 ist dicht */
-      bushB:ezT('bush_1',7719,2.2,'eiche','oak',0xd0dcb4,0x2e5524,g.bushB,{red:bRed([5,3,2,0]),hc:-0.3,minR:0.012,far:bFar,sz:7}) }); }
+      bushB:ezT('bush_1',7719,2.2,'eiche','oak',0xd0dcb4,0x2e5524,g.bushB,{red:bRed([5,3,2,0]),hc:-0.3,minR:0.012,far:bFar,sz:7}) });
+    if (!window.OLD_VLFLOR){ Object.assign(TYPES,{ bushFa:ezT('bush_1',3301,1.4,'espe~rosa','oak',0xf2f6e6,0x2c5222,g._bushA,{red:bRed([5,3,2,0]),hc:-0.3,minR:0.012,far:bFar,sz:7}),
+      bushFb:ezT('bush_1',5517,1.3,'eiche~weiss','oak',0xf2f6e6,0x2e5524,g._bushB,{red:bRed([5,3,2,0]),hc:-0.3,minR:0.012,far:bFar,sz:7}),
+      bushFc:ezT('bush_1',9203,1.5,'espe~lila','oak',0xf2f6e6,0x2c5222,g._bushA,{red:bRed([5,3,2,0]),hc:-0.3,minR:0.012,far:bFar,sz:7}),
+      bushFd:ezT('bush_1',1187,1.2,'eiche~gelb','oak',0xf2f6e6,0x2e5524,g._bushB,{red:bRed([5,3,2,0]),hc:-0.3,minR:0.012,far:bFar,sz:7}) }); window.EZ_FLK=['bushFa','bushFb','bushFc','bushFd']; } }   /* 0.185.0 Blühsträucher (rosa, weiß, lila, gelb) für die Villen-Vorgärten, alt: window.OLD_VLFLOR */
   const mix = def.trees==='palm' ? [['palm',0.72],['bushA',0.18],['bushB',0.1]]
     : def.trees==='conifer' ? [['spruce',0.55],['pine',0.18],['birch',0.08],['beech',0.07],['bushA',0.12]]
     : def.trees==='sandstone' ? [['pine',0.3],['spruce',0.2],['birch',0.12],['beech',0.15],['oak',0.05],['bushA',0.1],['bushB',0.08]]
@@ -7863,7 +7877,7 @@ function treeTint(c,f){ const r=rand(); if (r<0.55) c.setRGB(f*(0.92+rand()*0.12
 // Bäume: nahe = volle Blattkarten, ferne = einfache Kronen; wird beim Fahren neu verteilt
 let TREE_LOD=null;
 function setupTreeLOD(sets, kit, grp, def){ const IMPI=impAtlas(ezOn(def)||ezBOn(def)||IMP.mk?def:null);   /* 0.96.0: Sonneninsel mit EZ-Laubbäumen braucht eigenen Bildatlas */
-  const types=Object.values(sets).filter(st=>st&&st.c>0).map(st=>{ const mkSet=(parts,far,sh)=>parts.map(([geo,mat,vary])=>{ if (geo.attributes.iLodR) geo=geo.clone(); geo.setAttribute('iLodR',new THREE.InstancedBufferAttribute(new Float32Array(st.c),1)); geo.setAttribute('iO',new THREE.InstancedBufferAttribute(new Float32Array(st.c*2),2)); const im=mkIM(geo,lodMat(mat,far),st.c); im.castShadow=!st.k.startsWith('bush') && (window.OLD_TREESH || sh); im.userData.vary=!!vary; if (vary) im.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(st.c*3).fill(1),3); im.count=0; grp.add(im); return im; });
+  const types=Object.values(sets).filter(st=>st&&st.c>0&&kit.TYPES[st.k]).map(st=>{ const mkSet=(parts,far,sh)=>parts.map(([geo,mat,vary])=>{ if (geo.attributes.iLodR) geo=geo.clone(); geo.setAttribute('iLodR',new THREE.InstancedBufferAttribute(new Float32Array(st.c),1)); geo.setAttribute('iO',new THREE.InstancedBufferAttribute(new Float32Array(st.c*2),2)); const im=mkIM(geo,lodMat(mat,far),st.c); im.castShadow=!st.k.startsWith('bush') && (window.OLD_TREESH || sh); im.userData.vary=!!vary; if (vary) im.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(st.c*3).fill(1),3); im.count=0; grp.add(im); return im; });
     const pos=new Float32Array(st.c*2); st.mats.forEach((m,i)=>{ pos[i*2]=m.elements[12]; pos[i*2+1]=m.elements[14]; });
     /* 0.20.0: Schatten werfen nur Bäume im Schattenbereich (nearS, Radius TREE_SHR um die Kamera). Vorher liefen alle Instanzen bis ca. 1 km (nah und fern) jedes Bild ein zweites Mal durch den Schattendurchgang. Alt: window.OLD_TREESH */
     return {st, imp:IMPI&&IMPI[st.k]||null, near:mkSet(kit.TYPES[st.k](),false,false), nearS:window.OLD_TREESH?null:mkSet(kit.TYPES[st.k](),false,true), far:mkSet(kit.FAR[st.k](),true,false), pos}; });
@@ -15757,7 +15771,8 @@ function vlaPlan(def){ VLA.on=false; VLA.lots=[]; VLA.st=null; if (!vlaOn(def) |
 function vlaTrees(sets){ if (!VLA.on) return; let weg=0, neu=0; Object.values(sets).forEach(set=>{ if (!set || !set.mats || !set.mats.length) return; const nm=[], nc=[], nr={};
     set.mats.forEach((mm,i)=>{ const x=mm.elements[12], z=mm.elements[14]; if (vlaIn(x,z,2.5) || vlaDrv(x,z,3)){ weg++; return; } if (set.rf && set.rf[i]!=null) nr[nm.length]=set.rf[i]; nm.push(mm); nc.push(set.cols[i]); });
     set.mats=nm; set.cols=nc; if (set.rf) set.rf=nr; set.c=nm.length; });
-  const keys=Object.keys(sets).filter(k=>sets[k]), TR=keys.filter(k=>!k.startsWith('bush') && !/spruce|pine|fichte|kiefer|palm|fir|larch/.test(k)), BU=keys.filter(k=>k.startsWith('bush'));
+  let nfl=0; const FL=!window.OLD_VLFLOR && window.EZ_FLK ? window.EZ_FLK.filter(k=>{ if (!sets[k]) sets[k]={k, mats:[], cols:[], c:0}; return true; }) : [];
+  const keys=Object.keys(sets).filter(k=>sets[k] && !FL.includes(k)), TR=keys.filter(k=>!k.startsWith('bush') && !/spruce|pine|fichte|kiefer|palm|fir|larch/.test(k)), BU=keys.filter(k=>k.startsWith('bush'));
   const m=new THREE.Matrix4(), q=new THREE.Quaternion(), s=new THREE.Vector3(), p=new THREE.Vector3(), col=new THREE.Color();
   VLA.lots.forEach(l=>{ const R=flsRnd(l.seed+17), W2=l.W/2;
     const put=(list,u,v,sc)=>{ if (!list.length) return; const set=sets[list[Math.floor(R()*list.length)]], [x,z]=vlaLW(l,u,v); q.setFromEuler(new THREE.Euler(0,R()*6.28,0)); s.set(sc*(0.9+R()*0.2),sc*(0.9+R()*0.25),sc*(0.9+R()*0.2)); p.set(x,terrainH(x,z)-0.1,z); m.compose(p,q,s);
@@ -15766,8 +15781,11 @@ function vlaTrees(sets){ if (!VLA.on) return; let weg=0, neu=0; Object.values(se
     /* Bäume: hinten im Garten und auf der breiten Seite, mit Abstand zum Haus */
     let nt=0; for (let k=0;k<80 && nt<3;k++){ const u=(R()*2-1)*(W2-3), v=4+R()*(l.D-7); if (!okT(u,v,4.5)) continue; put(TR,u,v,0.45+R()*0.25); nt++; }
     /* Sträucher: innen am Zaun entlang und an den Hausecken */
-    let nb=0; for (let k=0;k<40 && nb<5;k++){ const e=Math.floor(R()*3), u=e===0?-(W2-1.8):e===1?W2-1.8:(R()*2-1)*(W2-3), v=e===2?l.D-1.8:2+R()*(l.D-4); if (!okT(u,v,1.2) && !(Math.abs(Math.abs(u)-(W2-1.8))<0.1 && Math.abs(u-l.du)>4)) continue; if (Math.abs(u-l.du)<3.2) continue; put(BU,u,v,0.6+R()*0.35); nb++; } });
-  if (VLA.st){ VLA.st.baumWeg=weg; VLA.st.baumNeu=neu; } }
+    let nb=0; for (let k=0;k<40 && nb<5;k++){ const e=Math.floor(R()*3), u=e===0?-(W2-1.8):e===1?W2-1.8:(R()*2-1)*(W2-3), v=e===2?l.D-1.8:2+R()*(l.D-4); if (!okT(u,v,1.2) && !(Math.abs(Math.abs(u)-(W2-1.8))<0.1 && Math.abs(u-l.du)>4)) continue; if (Math.abs(u-l.du)<3.2) continue; put(BU,u,v,0.6+R()*0.35); nb++; }
+    /* 0.185.0 Blühsträucher dort, wo bis 0.172.1 die Kugelbüsche standen: beiderseits des Plattenwegs und vor dem Haus (Heiko 09.12.) */
+    if (FL.length){ const R2=flsRnd(l.seed+91), pf=(u,v)=>{ if (u>l.hb[0]-0.6 && u<l.hb[1]+0.6 && v>l.hb[2]-0.6 && v<l.hb[3]+0.6) return; if (Math.abs(u-l.du)<2.2) return; const [x,z]=vlaLW(l,u,v), set=sets[FL[Math.floor(R2()*FL.length)]], sc=0.72+R2()*0.3; q.setFromEuler(new THREE.Euler(0,R2()*6.28,0)); s.set(sc*(0.9+R2()*0.2),sc*(0.85+R2()*0.25),sc*(0.9+R2()*0.2)); p.set(x,terrainH(x,z)-0.05,z); m.compose(p,q,s); const f=0.9+R2()*0.15; col.setRGB(f,f,f); set.mats.push(m.clone()); set.cols.push(col.clone()); set.c++; nfl++; };
+      if (l.door!=null) for (const v of [1.6,4.4]) for (const sg of [-1,1]) if (R2()<0.8) pf(l.door+sg*1.5,v); for (let k=0;k<3;k++) pf(l.hb[0]+R2()*(l.hb[1]-l.hb[0]), l.sb-1.3-R2()*1.2); } });
+  if (VLA.st){ VLA.st.baumWeg=weg; VLA.st.baumNeu=neu; VLA.st.bluehStr=nfl; } }
 /* Netze bauen: je Grundstück ein Netz Wände/Dach/Zaun und eines für Glas (Sichtbarkeit je Grundstück), dazu Blumenbüsche am Weg */
 function vlaBuild(g, def){ if (!VLA.on) return; const t0=performance.now(); let O; try{ O=RB_GEO(vlaGH,'insel',VLA.lots); }catch(e){ console.warn('villen',e); return; }
   if (!RB_MAT) RB_MAT={w:new THREE.MeshStandardMaterial({vertexColors:true, roughness:0.88, metalness:0}), g:new THREE.MeshStandardMaterial({vertexColors:true, roughness:0.28, metalness:0.15}), s:null};
@@ -23814,7 +23832,7 @@ function worldStats(def){
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
   try{ SZN.menu(); }catch(e){}   /* 0.163.0 */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.184.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.185.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();
