@@ -1,5 +1,17 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.173.0 (aus UEBERGABE.md verschoben am 09.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.173.0** | **Wetterzellen, langer Regen, Gischt** (Heiko 09.12. 21:34–21:40, Sonneninsel mit Jahreszeiten). `SZN.at(x,z)` = Wetter an jeder Weltstelle (Felder ziehen mit dem Wolkenwind ca. 4 m/s, man kann ausweichen/umdrehen): Schauerzellen jetzt Maßstab 2200 m (Schnee 1800), gemessen bei 8 m/s Schauer 0,3–7,5 min, Landregen 10–35 min. Neue Tageslagen Herbst „Landregen zieht durch, danach freundlicher“ (12 %) und Frühling „Regengebiet zieht durch“ (10 %): Regenanteil `D.lr` steigt nach 3–10 min für 20–35 min auf 85 % und fällt wieder (`SZN.lrw`). Alt `window.OLD_SZCELL`. Himmel nach Richtung: Wetterkarte `WK.wm` (48², ±7,2 km um die Kamera, alle 1,5 s aus `SZN.at`, `WK.wmUpd`), Kuppel liest Regen an der Stelle, wo der Blick die Wolkenbasis (1,4 km) trifft: dort dichter und dunkler, wo es am eigenen Ort regnet und anderswo nicht, lichter; Regenvorhang am Horizont (2,6/5,2 km). Alt `window.OLD_WXMAP`. Nasse Straße trocknet wie bisher in ca. 12 min ab. Gischt hinter Autos `carSpray`/`CSPR` (alle Welten, Autoobjekt ist `c.o`, Breite `T.w`): graue weiche Wolken je Hinterrad nach Nässe und Tempo, bis 70 m, nicht Motorräder/Kutsche. Alt `window.OLD_CSPRAY`. Windstoß aus 0.172.0 reißt jetzt auch Blätter von den Bäumen (`LEAVES.burst`, Herbst ×7). Alt `window.OLD_SZFALL`. Bild vorschau/642. **iPad-Urteil offen.** Regenjacke (0.171.0) folgt der Regenlage automatisch. |
+
+## Versionsnotiz 0.172.2 (aus UEBERGABE.md verschoben am 09.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.172.2** | **Kugelbüsche entfernt, alle Welten** (Heiko 09.12. 20:43/20:55, 4 iPad-Fotos: „Sträucher mit Ostereiern … wie hingemalt“; im Code gab es keine echten Ostereier, „Easter Egg“ = Überraschungen war richtig umgesetzt). Täter: GLB-Modell `busch_blumen` (grüne Low-Poly-Kugel mit bunten Kugeln), verstreut über `PROP_PLAN[*].extra` (insel/huegel/elbe/zittau) und in den Villen-Vorgärten (`vlaBuild`). Jetzt herausgefiltert, Modell wird in `propNamesFor` nicht mehr geladen (Sonneninsel vorher 450 Instanzen, jetzt 0). Dazu `bloomTexture`: `klee` war glatte rosa Eiform mit Glanzpunkt → Kleeköpfchen aus Einzelblüten; `trollblume` (Dolomiten) gestreifte Kugel → Blütenblätter. Alt alles per `window.OLD_OSTER`. Tests `tests/tostern2.js` (Anzahl + Bilder an denselben Stellen, vorher mit PRE), `tostern.js`/`tostern_bild.js`. Vorschau 645/646. **Regel: keine Kugel-Deko mit bunten Punkten mehr bauen.** |
+
 ## Versionsnotiz 0.172.1 (aus UEBERGABE.md verschoben am 09.12.2026)
 
 | Version | Inhalt |
@@ -11,6 +23,12 @@
 | Version | Inhalt |
 |---|---|
 | **0.172.0** | **Winterbäume ohne Striche, Herbstlaub nur um Bäume, Windstöße** (Heiko 09.12. 21:21/21:27, iPad Chrome WebGPU). Winter Sonneninsel: riesige schräge Laubstriche in der Luft nur unter WebGPU (Cloud-WebGL zeigt sie nicht, WebGPU-Bild in der Cloud leer, Ursache nicht sicher gefunden). Jetzt `szLeafVis()`: im Winter Materialien mit `szK` l/c/f (Laubkarten, Kronenkerne, Früchte, auch Dither-Klone) `visible=false` statt Verwerfen im Shader, aufgerufen in `SZN.resolve` und nach `setupTreeLOD`; Bildbaum-Zweigwerk lichter (Schwelle 0,9). Alt `window.OLD_SZHIDE`. Herbst: Laubkarte `SZLM` 1024² (1,4 m), Fleck je Laubbaum 5,5 m × Größe voll bis 0,4 R, weich bis 1,6 R, Sträucher 2,2 m und nur 0,3 Gewicht, Schwelle 0,22–0,8, Straße Grunddichte 0,3; Aufwirbeln nur ab Laubwert 0,22, im Haufen stärker. Windstoß `WF.gT` (wayFeelFx): alle 20–75 s, nur wo Laub liegt, 6–16 Blätter von einer Seite quer über die Straße. Alt `window.OLD_SZLM2`/`OLD_SZGUST`. Bild vorschau/641. **iPad-Urteil offen (Striche weg?)** Falls die Striche bleiben: Bildbäume (Impostor) verdächtigen. |
+
+## Versionsnotiz 0.171.0 (aus UEBERGABE.md verschoben am 09.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.171.0** | **Regenjacke aus der Trikottasche** (Stufe 2 von Heikos Wunsch 09.12. 20:51, Thread „Fahrerkleidung je Jahreszeit und Regen“). `KLEID.rainStep`: Regen (`ATMO.rainAmt`>0,12) länger als `RAIN_ON` 75 s → Geste `jkAn` (eigene Geste je Fahrer `r._kg`, `gestState` nimmt sie vor GEST), rechte Hand in die Tasche (`jkPts`: Rücken über der Hüfte), vor die Brust mit Bündel (`gestJacket`), Jacke läuft über `k.j` 1,6–3,4 s vom Rumpf zu den Handgelenken ein; `RAIN_OFF` 50 s trocken → `jkAus` (Jacke weg von den Handgelenken her, Bündel in die Tasche). Regenjacke rauchgrau durchscheinend (`k.rn`), glänzt (neu: `userData.rghNode` in gpuFx). Je Fahrer zufällige Verzögerung 0–25 s (Spieler 0), Bots Materialtausch (`bm.r`). Winterjacke hat Vorrang. Alt `window.OLD_KLEIDRAIN`; Test-Hooks `KLEID_RAIN` (Regenstärke), `KLEID_FAST` (Sekunden statt 75/50), `KLEID_TFIX` (Gestenzeit festhalten). Bilder vorschau/641–644. **iPad-Urteil offen** (Bewegung natürlich? 75 s zu lang/kurz?). |
 
 ## Versionsnotiz 0.170.0 (aus UEBERGABE.md verschoben am 09.12.2026)
 
