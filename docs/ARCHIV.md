@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.156.0 (aus UEBERGABE.md verschoben am 09.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.156.0** | **Dreiländereck: Richtungsfahrbahnen und Anschlüsse** (Heiko 09.12. 08:11–08:13, IMG_3469/3470). Einbahn aus OSM (Overture access_restrictions heading) für Regionskanten: net.json-Kante Feld 10 ow (1 = a→b, −1 = b→a), Feld 11 Spuren; getrennte Fahrbahn = gegenläufige Einbahn bis 40 m parallel; 2 Spuren nur B/S (c≤1) bei zusammenhängender Strecke ≥ 300 m (sonst Kreisel-Inseln), Breite Spuren·3,25+0,5. Einbahn mit Sackgassen-Ende oder außerhalb der größten starken Zusammenhangskomponente → beidseitig. Engstellen (beide Fahrbahnen in einem Knoten, nur 4 Einbahnstücke) in 2 Knoten geteilt (10×, OLD_RGPINCH). zcut-Bandregel: Wege bis 4 km innerhalb des Zittau-Rechtecks ohne Zittauer Gegenstück bleiben Region (K 8610 alte B178 Großhennersdorf–Oberseifersdorf, OLD_BAND), graph(): Enden ohne Anschluss werden bis 20 m auf Zittauer Kante projiziert (rn_tee). Spiel: E.rgow, ZGOW/TRIFIX lassen sie aus; alt OLD_RGOW (beidseitig), OLD_RGLN (einspurig). Prüfung: Abdeckung Overture tertiary+ gegen befahrbares Netz (Lücken 320→307 km, fast nur Kartenrand CZ/PL), starke Zusammenhangskomponente (1 Rest 26844 CZ). |
+
 ## Versionsnotiz 0.155.0 (aus UEBERGABE.md verschoben am 09.12.2026)
 
 | Version | Inhalt |

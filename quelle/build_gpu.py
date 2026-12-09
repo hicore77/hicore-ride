@@ -105,7 +105,7 @@ sj+=('window.ZGSCH='+open(D+'zg2/schilder.json').read()+';') if os.path.exists(D
 RGD=D+'regionen/nord/'
 if os.path.exists(RGD+'net.json'):
     os.makedirs(D+'gpu/data/region',exist_ok=True); rf={}
-    for f in ('dem.bin','lc.bin','side.bin','wasser.bin'):   # 0.158.0 wasser.bin: Gewässer (werkzeuge/region_wasser.py)
+    for f in ('dem.bin','lc.bin','side.bin','wasser.bin','bahn.bin'):   # 0.158.0 wasser.bin: Gewässer (werkzeuge/region_wasser.py); 0.159.0 bahn.bin: Eisenbahn (werkzeuge/region_bahn.py)
         if not os.path.exists(RGD+f): continue
         b=open(RGD+f,'rb').read(); open(D+'gpu/data/region/'+f,'wb').write(b); rf[f.split('.')[0]]='data/region/'+f+'?h='+hashlib.md5(b).hexdigest()[:8]
     if os.path.exists(RGD+'kc.json'):   # 0.149.0 Häuser der Region als 2-km-Pakete (werkzeuge/region_nord.py haeuser)
