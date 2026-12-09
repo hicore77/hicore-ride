@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.162.0 (aus UEBERGABE.md verschoben am 09.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.162.0** | **Radwege Dreiländereck** (Heiko 09.12. ca. 18:05: alle Radwege der Region befahrbar, auch zwischen Orten und neben Hauptstraßen; Berzdorfer See als Runde, Neißetal Hirschfelde→St. Marienthal, Talsperre Bautzen, D-Routen mit Schildern; Thread „Radwege im Dreiländereck befahrbar machen“). `werkzeuge/region_rad.py` (Overture-Cache /tmp/ov seg.parquet wie 0.158/0.159, 14 s) → `regionen/nord/rad.json` → `window.RGRAD` (build_gpu.py). Auswahl: cycleway, bicycle=designated, Routenmitglieder, Wege mit Rad frei/Auto gesperrt (asphaltiert oder bekannt); Lücken: gleicher Name ≤1,5 km, Sackgassen ≤1 km gewichtet, Inseln ≤3 km; Belag von Nachbarn ergänzt. Im ZREG nichts (Zittau-Daten), Schnittenden an Zittau-Linien. 6.661 Linien, ca. 1.600 km. Spiel: Linien gehen in rgBuildWays (ids ab `RGRAD_ID`=800000000, Test `isRadE`), Belag → Rennrad/Gravel/MTB über okS2; gezeichnet in rgSideTile (`rgRadTile`, auch Kacheln ohne side.bin); Brücken eigene Stücke, `nd` wo region_wasser schon ein Deck baut. Schilder: Knoten mit ≥3 Routenarmen, Ziele per Dijkstra (nächster Ort ≥900 m + Fernziel), Land über Zellen der Straßennummern (deutsche Schilder „Görlitz“ statt Zgorzelec); Zwischenplaketten alle 1,5 km; ZK-Art `radschild` (900 m), `radOffRoad` schiebt von Fahrbahn. 206 Wegweiser, 313 Plaketten. Runden RD_DEF.zittau: r/g/m_berzdorf, r_neissetal (hin und zurück, keep, Kopfsteinpflaster am Kloster), g/m_neissetal, g/m_talsperre (Rennrad keine: Rundweg unbefestigt). FALLE: netpre-Schlüssel hasht `RGRAD.l` → nach region_rad.py `node tnetpre_bau.js` + build. Rundenwegpunkte müssen Knoten sein (nicht Kantenmitte). Alt `window.OLD_RGRAD`. Test `tests/trad_snip.js` (Netz-km je Rad, Runden, Schilder). Gemessen: Netz Rennrad 881/Gravel 1.377/MTB 1.509 km Radweg im großen Netz; Heap Start 972 MB, Langfahrt 80 km flach 975–1.057 MB. Schilder berechnet, keine OSM-Wegweiser (Overture hat keine). |
+
 ## Versionsnotiz 0.161.0 (aus UEBERGABE.md verschoben am 09.12.2026)
 
 | Version | Inhalt |
