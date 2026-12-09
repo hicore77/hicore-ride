@@ -660,7 +660,7 @@ function gpuLostMark(m){ if (window.OLD_DIAGBAR){ STG('GPU verloren: '+m); retur
    In der Cloud nicht nachstellbar (tests/tstack.js: Zeichnen und Shader-Übersetzen brauchen weniger als ein Zehntel des Stapels, auch nach Weltwechsel). Deshalb wird beim
    ersten Zeichenfehler einer Serie der Aufrufstapel gekürzt gemerkt (Name@Zeile:Spalte der index.html dieser Version, sich wiederholendes Muster nur einmal) samt Lage
    (Welt, km, Sekunden seit Fahrtbeginn, Zeichenziel, laufende Übersetzungen). Steht im Leistungstest unter „Letzter GPU-Verlust“ und in localStorage hicoreRide.gfxErr. */
-const HR_VER='0.153.0';   /* 0.137.0: stand seit 0.67.0 still (Ladeprotokoll und Schlüssel der Geländehülle). Bei jeder Version mit „Version 0.x.y Beta“ zusammen ändern */ try{ if (!(Error.stackTraceLimit>=60)) Error.stackTraceLimit=60; }catch(e){}   /* Chrome merkt sonst nur 10 Zeilen */
+const HR_VER='0.154.0';   /* 0.137.0: stand seit 0.67.0 still (Ladeprotokoll und Schlüssel der Geländehülle). Bei jeder Version mit „Version 0.x.y Beta“ zusammen ändern */ try{ if (!(Error.stackTraceLimit>=60)) Error.stackTraceLimit=60; }catch(e){}   /* Chrome merkt sonst nur 10 Zeilen */
 function gfxStackTxt(e){ const L=String(e&&e.stack||'').split('\n').map(l=>l.trim()).filter(l=>l && /:\d+:\d+\)?$|\[native code\]/.test(l)).map(l=>{ const m=l.match(/([^\/\s()@]*):(\d+):(\d+)\)?$/);
     const nm=(/^at /.test(l)?((l.match(/^at (?:async )?(?:new )?(.*?) \(/)||[])[1]||''):(l.indexOf('@')>=0?l.split('@')[0]:'')).slice(0,22); if (!m) return (nm||'?')+'@nativ';
     const f=m[1].split('?')[0]; return (nm||'?')+'@'+(/^index\.html$|^$/.test(f)?'':f.slice(0,10)+':')+m[2]+':'+m[3]; });
@@ -679,6 +679,19 @@ if (!window.OLD_DIAGBAR){ if (PREV_STAGE==='Menü bereit') PREV_STAGE=null;   /*
 { let seen=''; try{ seen=localStorage.getItem('hicoreRide.diagSeen')||''; }catch(e){}
 if (PREV_STAGE && (window.OLD_DIAGBAR || seen!==PREV_STAGE)) setTimeout(()=>{ try{ localStorage.setItem('hicoreRide.diagSeen',PREV_STAGE); }catch(e){} const d=document.createElement('div'); d.style.cssText='position:fixed;left:8px;right:8px;top:8px;z-index:9998;background:#f0b400;color:#111;font:13px/1.35 system-ui;padding:8px 10px;border-radius:8px'; d.innerHTML='<b>Diagnose:</b> letzter Start brach ab bei „'+PREV_STAGE+'“<br>'+PREV_GPU+' · '+(MINI?'Notfallmodus':'normal')+' <button style="float:right;border:0;border-radius:6px;padding:2px 8px" onclick="this.parentNode.remove()">OK</button>'; document.body.appendChild(d); setTimeout(()=>d.remove(),15000); },300); }
 const scene = new THREE.Scene();
+/* 0.154.0 Speicherleck beim Durchfahren (Heiko 08.12.: Speicher muss flach bleiben, Machbarkeit Deutschland). three r187 (WebGPU-Renderer) hängt jedes gezeichnete Objekt als
+   RenderObject an die 'dispose'-Liste von Material und Lichtknoten. Unsere Kacheln teilen Materialien und geben beim Entfernen nur die Geometrie frei: das RenderObject blieb
+   über das gemeinsame Material erreichbar und hielt Objekt, Geometrie und alle Puffer fest (Hin- und Rückfahrt Zittau–Löbau: +130 MB Puffer, Heapabbild-Vergleich).
+   Lösung: ein aus der Szene genommenes Objekt, dessen Geometrie freigegeben ist (gleich oder später), bekommt selbst ein 'dispose'-Ereignis; three löst dann das RenderObject.
+   Objekte, die nur zwischengelagert werden (Geometrie nicht freigegeben), bleiben unberührt. Alt: window.OLD_ROLEAK */
+(()=>{ if (window.OLD_ROLEAK) return; const O=THREE.Object3D.prototype, G=THREE.BufferGeometry.prototype, rem=O.remove, gdisp=G.dispose;
+  const top=o=>{ while (o.parent) o=o.parent; return o; };
+  const free=o=>{ if (o.geometry && !o._hrFreed){ o._hrFreed=true; try{ o.dispatchEvent({type:'dispose'}); }catch(e){} } };
+  const check=o=>{ if (top(o).isScene) return; o.traverse(c=>{ const g=c.geometry; if (!g) return; if (g._hrDisp) free(c); else (g._hrOrph||(g._hrOrph=new Set())).add(c); }); };
+  O.remove=function(...a){ const r=rem.apply(this,a); for (const o of a) if (o && o.isObject3D) Promise.resolve().then(()=>check(o)); return r; };
+  G.dispose=function(){ this._hrDisp=true; const S=this._hrOrph; if (S){ this._hrOrph=null; S.forEach(c=>{ if (c.geometry===this && !top(c).isScene) free(c); }); } return gdisp.call(this); };
+  const add=O.add; O.add=function(...a){ for (const o of a) if (o && o.isObject3D && o._hrFreed) o.traverse(c=>{ c._hrFreed=false; }); return add.apply(this,a); };
+  window.ROLEAK=true; })();
 scene.fog = new THREE.Fog(0xbfe0ff, 120, 1500);
 const camera = new THREE.PerspectiveCamera(62, innerWidth/innerHeight, 0.3, 3000);
 const hemi=new THREE.HemisphereLight(0xdff2ff, 0x5c7a3a, 0.75); hemi.color.convertSRGBToLinear(); hemi.groundColor.convertSRGBToLinear(); scene.add(hemi);
@@ -3443,8 +3456,17 @@ function juncAt(d){ return JUNC?arrAt(JUNC,d):0; }
 let NET=null, XR=[], XH=null; const XW=6;
 /* Mittellinie nur auf B-, S- und K-Straßen ab 5,5 m Breite, Nebenstraßen ohne */
 function gMark(E){ return E.c<=2 && (E.w||6.5)>=5.5; }
-function xrNear(x,z,R){ let best={d:1e9,y:0,k:-1}; if (!XH) return best; R=R||24; const C=XH.C, r=Math.ceil(R/C), cx=Math.floor(x/C), cz=Math.floor(z/C);
-  for (let a=-r;a<=r;a++) for (let b=-r;b<=r;b++){ const l=XH.h.get(hashKey(cx+a,cz+b)); if(!l) continue;
+/* 0.154.0 Netz in Kacheln, Schritt 1 (Heiko 08.12.: Speicher darf nicht mit der Fläche wachsen): das 16-m-Raster der Regionsstraßen (Region Nord, später ganz DE) wird nicht mehr
+   beim Start für alle Kilometer angelegt, sondern je 1-km-Kachel erst, wenn xrNear dort fragt; Kacheln weiter als 4 km vom letzten Abfragepunkt werden wieder freigegeben.
+   Global bleibt nur je Kachel die Liste der Straßen (XH.rt). Ergebnis bitgleich (tests/txhlazy_snip.js). Alt: window.OLD_XHLAZY */
+function xhEns(x,z,R){ const H=XH; if (!H || !H.rt) return; const T=1000, C=H.C, i0=Math.floor((x-R)/T), i1=Math.floor((x+R)/T), j0=Math.floor((z-R)/T), j1=Math.floor((z+R)/T);
+  for (let i=i0;i<=i1;i++) for (let j=j0;j<=j1;j++){ const tk=i+','+j; if (H.tl.has(tk)) continue; const keys=[]; H.tl.set(tk,keys); const L=H.rt.get(tk); H.nb++; if (!L) continue;
+    const ca0=Math.ceil(i*T/C), ca1=Math.ceil((i+1)*T/C)-1, cb0=Math.ceil(j*T/C), cb1=Math.ceil((j+1)*T/C)-1;   /* Zellen, deren Ursprung in der Kachel liegt */
+    for (const k of L){ const P=XR[k].P; for (let q=0;q<P.length-1;q++){ const a=P[q], b=P[q+1]; const x0=Math.max(ca0,Math.floor(Math.min(a.x,b.x)/C)), x1=Math.min(ca1,Math.floor(Math.max(a.x,b.x)/C)), z0=Math.max(cb0,Math.floor(Math.min(a.z,b.z)/C)), z1=Math.min(cb1,Math.floor(Math.max(a.z,b.z)/C));
+      for (let cx=x0;cx<=x1;cx++) for (let cz=z0;cz<=z1;cz++){ const kk=hashKey(cx,cz); let l=H.rc.get(kk); if (!l){ H.rc.set(kk,l=[]); keys.push(kk); } l.push(q>65535?[k,q]:k*65536+q); } } } }
+  if (H.nb-H.nev>24){ H.nev=H.nb; H.tl.forEach((keys,tk)=>{ const [i,j]=tk.split(',').map(Number); if (Math.hypot((i+0.5)*T-x,(j+0.5)*T-z)>4000){ keys.forEach(kk=>H.rc.delete(kk)); H.tl.delete(tk); } }); } }
+function xrNear(x,z,R){ let best={d:1e9,y:0,k:-1}; if (!XH) return best; R=R||24; const C=XH.C, r=Math.ceil(R/C), cx=Math.floor(x/C), cz=Math.floor(z/C); if (XH.rt) xhEns(x,z,(r+1)*C);
+  for (let a=-r;a<=r;a++) for (let b=-r;b<=r;b++) for (let src=0;src<(XH.rt?2:1);src++){ const l=src?XH.rc.get(hashKey(cx+a,cz+b)):XH.h.get(hashKey(cx+a,cz+b)); if(!l) continue;
     for (const e of l){ const k=typeof e==='number'?Math.floor(e/65536):e[0], i=typeof e==='number'?e%65536:e[1]; const P=XR[k].P, p=P[i], q=P[i+1]; const dx=q.x-p.x, dz=q.z-p.z, ll=dx*dx+dz*dz||1, t=clamp(((x-p.x)*dx+(z-p.z)*dz)/ll,0,1), d=Math.hypot(x-p.x-dx*t,z-p.z-dz*t); if (d<best.d) best={d,y:p.y+(q.y-p.y)*t,k}; } }
   return best; }
 function planCross(def){ NET=null; XR=[]; XH=null; JP=null; if (def.graph) return planGraphNet(def); if (!def.cross) return;
@@ -3637,8 +3659,10 @@ function planGraphNet(def){ const D=gnData(); const main={pts,cum,L,segs:[{s0:0,
       SHW[i]=mk?(inner?0.45:1.2):inner?0.12:fo?0.28:0.45; RURAL[i]=inner?0.15:mk?1:0.8; DMIN[i]=(!inner&&fo)?(mk?0.22:0.3):0; }
     smoothArr(SHW,3,2); smoothArr(DMIN,4,2); smoothArr(RURAL,4,2);
     if (ROADMARK) for (let i=0;i<N;i++){ const R=gnRBAt(pts[i].x,pts[i].z,1.5); if (R){ ROADMARK[i]=0; SHW[i]=0.1; } } }
-  const C=16, h=new Map(); XR.forEach((r,k)=>{ for (let i=0;i<r.P.length-1;i++){ const a=r.P[i], b=r.P[i+1]; const x0=Math.floor(Math.min(a.x,b.x)/C), x1=Math.floor(Math.max(a.x,b.x)/C), z0=Math.floor(Math.min(a.z,b.z)/C), z1=Math.floor(Math.max(a.z,b.z)/C);
-    for (let x=x0;x<=x1;x++) for (let z=z0;z<=z1;z++){ const kk=hashKey(x,z); let l=h.get(kk); if(!l) h.set(kk,l=[]); l.push(window.OLD_XHPACK||i>65535?[k,i]:k*65536+i); } } }); XH={C,h};   /* 0.148.0: Eintrag als eine Zahl statt Feld (Region Nord: 30 MB weniger) */
+  const C=16, h=new Map(), lazy=rgOn() && !window.OLD_XHLAZY, rt=lazy?new Map():null; XR.forEach((r,k)=>{ const E0=r.g?D.edges[r.e]:null; if (lazy && E0 && E0.rg){ let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9; for (const q of r.P){ if (q.x<x0) x0=q.x; if (q.x>x1) x1=q.x; if (q.z<z0) z0=q.z; if (q.z>z1) z1=q.z; }
+      for (let i=Math.floor((x0-C)/1000);i<=Math.floor(x1/1000);i++) for (let j=Math.floor((z0-C)/1000);j<=Math.floor(z1/1000);j++){ const tk=i+','+j; let l=rt.get(tk); if (!l) rt.set(tk,l=[]); l.push(k); } return; }   /* 0.153.0 Regionsstraßen erst bei Bedarf (xhEns) */
+    for (let i=0;i<r.P.length-1;i++){ const a=r.P[i], b=r.P[i+1]; const x0=Math.floor(Math.min(a.x,b.x)/C), x1=Math.floor(Math.max(a.x,b.x)/C), z0=Math.floor(Math.min(a.z,b.z)/C), z1=Math.floor(Math.max(a.z,b.z)/C);
+    for (let x=x0;x<=x1;x++) for (let z=z0;z<=z1;z++){ const kk=hashKey(x,z); let l=h.get(kk); if(!l) h.set(kk,l=[]); l.push(window.OLD_XHPACK||i>65535?[k,i]:k*65536+i); } } }); XH={C,h}; if (rt) Object.assign(XH,{rt, rc:new Map(), tl:new Map(), nb:0, nev:0});   /* 0.148.0: Eintrag als eine Zahl statt Feld (Region Nord: 30 MB weniger) */
   if (JUNC){ main.ents.forEach(en=>{ if ((D.adj[en.n0]||[]).length<3) return; const ci=idxAt(en.r0)[0], R=XW/2+6; for (let o=0;o<N;o++){ const j=(ci+o)%N; let dd=cum[j]-cum[ci]; if (dd<0) dd+=L; if (dd>R) break; JUNC[j]=1; } for (let o=1;o<N;o++){ const j=(ci-o+N)%N; let dd=cum[ci]-cum[j]; if (dd<0) dd+=L; if (dd>R) break; JUNC[j]=1; } }); for (let i=0;i<N;i++) if (gnRBAt(pts[i].x,pts[i].z,6)) JUNC[i]=1;
     /* 0.16.1: auch an Einmündungen von Wegen/Nebenstraßen kein Graben und keine Leitpfosten (Weg läuft durchgehend bis an die Fahrbahn) */
     try{ const RG=gnRG(), AW=RG.adjW||[]; main.ents.forEach(en=>{ const a=AW[en.n0]; if (!a || !a.some(k=>{ const K=RG.edges[k]; return K.kind && K.kind!=='r'; })) return; const ci=idxAt(en.r0)[0], R=5; for (let o=0;o<N;o++){ const j=(ci+o)%N; let dd=cum[j]-cum[ci]; if (dd<0) dd+=L; if (dd>R) break; JUNC[j]=1; } for (let o=1;o<N;o++){ const j=(ci-o+N)%N; let dd=cum[ci]-cum[j]; if (dd<0) dd+=L; if (dd>R) break; JUNC[j]=1; } }); }catch(e){ console.warn('junc wege',e); }
@@ -4263,8 +4287,10 @@ function gnData(){ if (GN.d) return GN.d; const D=window.ZGNET; if (!D) return n
   d.town=d.pois.filter(p=>p[0]==='village'||p[0]==='town').map(p=>({name:p[1], x:p[3], z:p[4]}));
   /* Segmente aller Straßen in ein 40-m-Raster (für Geländeanschluss und Abstände) */
   try{ sbrApply(d); }catch(e){ console.warn('straßenbrücke',e); }   /* 0.76.0 */
-  const SC=40, sh=new Map(); d.edges.forEach(E=>{ for (let i=0;i<E.P.length-1;i++){ const a=E.P[i], b=E.P[i+1]; const x0=Math.floor(Math.min(a.x,b.x)/SC), x1=Math.floor(Math.max(a.x,b.x)/SC), z0=Math.floor(Math.min(a.z,b.z)/SC), z1=Math.floor(Math.max(a.z,b.z)/SC);
-    for (let x=x0;x<=x1;x++) for (let z=z0;z<=z1;z++){ const kk=hashKey(x,z); let l=sh.get(kk); if(!l) sh.set(kk,l=[]); l.push(E.k,i); } } }); d.sh=sh;
+  const SC=40, sh=new Map(), lzS=rgOn() && !window.OLD_SHLAZY, rtS=lzS?new Map():null; d.edges.forEach(E=>{ if (lzS && E.rg){ let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9; for (const q of E.P){ if (q.x<x0) x0=q.x; if (q.x>x1) x1=q.x; if (q.z<z0) z0=q.z; if (q.z>z1) z1=q.z; }
+      for (let i=Math.floor((x0-SC)/1000);i<=Math.floor(x1/1000);i++) for (let j=Math.floor((z0-SC)/1000);j<=Math.floor(z1/1000);j++){ const tk=hashKey(i,j); let l=rtS.get(tk); if (!l) rtS.set(tk,l=[]); l.push(E.k); } return; }   /* 0.153.0 Regionsstraßen erst bei Bedarf (shLazy) */
+    for (let i=0;i<E.P.length-1;i++){ const a=E.P[i], b=E.P[i+1]; const x0=Math.floor(Math.min(a.x,b.x)/SC), x1=Math.floor(Math.max(a.x,b.x)/SC), z0=Math.floor(Math.min(a.z,b.z)/SC), z1=Math.floor(Math.max(a.z,b.z)/SC);
+    for (let x=x0;x<=x1;x++) for (let z=z0;z<=z1;z++){ const kk=hashKey(x,z); let l=sh.get(kk); if(!l) sh.set(kk,l=[]); l.push(E.k,i); } } }); d.sh=lzS?shLazy(sh,rtS,d):sh;
   /* 0.66.0: dazu ein dichtes Belegungsraster (1 Byte je Zelle): occ = Zelle hat Segmente, near = Zelle oder einer der 8 Nachbarn hat Segmente. gnNear wird beim Weltaufbau über 10 Mio. mal gerufen und
      trifft meist nichts; so kostet ein Fehlgriff einen Feldzugriff statt 9 Map-Abfragen. */
   d.shG=null; if (sh.size && !window.OLD_GNNEAR){ let gx0=1e9, gx1=-1e9, gz0=1e9, gz1=-1e9; d.edges.forEach(E=>E.P.forEach(q=>{ const cx=Math.floor(q.x/SC), cz=Math.floor(q.z/SC); if (cx<gx0) gx0=cx; if (cx>gx1) gx1=cx; if (cz<gz0) gz0=cz; if (cz>gz1) gz1=cz; }));
@@ -4578,6 +4604,19 @@ function gRBArcs(dense, ents){ const RB=gnRB(); if (!RB.length || dense.length<3
    (mittlere Zelle zuerst). Beim Weltaufbau der Dolomiten steckten rund 4 von 16 s allein hier. Bei exakt gleich weiten Treffern verschiedener Segmente entscheidet die alte Reihenfolge (gnNear0).
    Alt: window.OLD_GNNEAR */
 const GN_MISS=Object.freeze({d:1e9,y:0,w:6.5,k:-1,i:0});
+/* 0.154.0 Netz in Kacheln, Schritt 1b: 40-m-Raster der Straßensegmente (gnNear, Geländeanschluss, Wegeanbindung). Zittau wie bisher fest, Regionsstraßen je 1-km-Kachel erst beim ersten
+   Zugriff, weiter als 5 km vom letzten Zugriff wieder frei. Listen in derselben Reihenfolge wie das alte Gesamtraster (nach Kante, dann Segment), daher gleiche Ergebnisse auch bei Gleichstand.
+   Belegungsraster d.shG bleibt vollständig (1 Byte je Zelle). Alt: window.OLD_SHLAZY */
+function shLazy(base, rt, d){ const SC=40, T=1000, rc=new Map(), tl=new Map(); let nb=0, nev=0, lx=0, lz=0;
+  const build=(ti,tj)=>{ const tk=hashKey(ti,tj); if (tl.has(tk)) return; const keys=[]; tl.set(tk,keys); nb++; const L=rt.get(tk); if (!L) return;
+    const ca0=Math.ceil(ti*T/SC), ca1=Math.ceil((ti+1)*T/SC)-1, cb0=Math.ceil(tj*T/SC), cb1=Math.ceil((tj+1)*T/SC)-1, add=new Map();
+    for (const k of L){ const P=d.edges[k].P; for (let i=0;i<P.length-1;i++){ const a=P[i], b=P[i+1]; const x0=Math.max(ca0,Math.floor(Math.min(a.x,b.x)/SC)), x1=Math.min(ca1,Math.floor(Math.max(a.x,b.x)/SC)), z0=Math.max(cb0,Math.floor(Math.min(a.z,b.z)/SC)), z1=Math.min(cb1,Math.floor(Math.max(a.z,b.z)/SC));
+      for (let x=x0;x<=x1;x++) for (let z=z0;z<=z1;z++){ const kk=hashKey(x,z); let l=add.get(kk); if (!l) add.set(kk,l=[]); l.push(k,i); } } }
+    add.forEach((l,kk)=>{ const b0=base.get(kk); let m=l; if (b0){ m=[]; let p=0, q=0; while (p<b0.length || q<l.length){ if (q>=l.length || (p<b0.length && b0[p]<=l[q])){ m.push(b0[p],b0[p+1]); p+=2; } else { m.push(l[q],l[q+1]); q+=2; } } }
+      rc.set(kk,m); keys.push(kk); }); };
+  const ens=(ix,iz)=>{ const ti=Math.floor(ix*SC/T), tj=Math.floor(iz*SC/T); build(ti,tj); lx=ix*SC; lz=iz*SC;
+    if (nb-nev>24){ nev=nb; tl.forEach((keys,tk)=>{ const i=Math.round(tk/100003), j=tk-i*100003; if (Math.hypot((i+0.5)*T-lx,(j+0.5)*T-lz)>5000){ keys.forEach(kk=>rc.delete(kk)); tl.delete(tk); } }); } };
+  return { size:base.size, base, rc, tl, get(k){ const ix=Math.round(k/100003), iz=k-ix*100003; ens(ix,iz); const r=rc.get(k); return r!==undefined?r:base.get(k); }, has(k){ return this.get(k)!==undefined; } }; }
 function gnNear(x,z,R,ro){ if (window.OLD_GNNEAR) return gnNear0(x,z,R); const d=GN.d; if (!d||!d.sh) return {d:1e9,y:0,w:6.5,k:-1,i:0}; R=R||40; const C=40, r=Math.ceil(R/C), cx=Math.floor(x/C), cz=Math.floor(z/C), g=d.shG;
   if (g && r===1){ const u=cx-g.x0, v=cz-g.z0; if (u<0||v<0||u>=g.w||v>=g.h||!g.near[v*g.w+u]) return ro?GN_MISS:{d:1e9,y:0,w:6.5,k:-1,i:0}; }   /* ro: Aufrufer liest nur (kein neues Objekt je Fehlgriff) */
   let bd=1e9, bl2=1e300, bE=null, bi=0, bt=0, tie=null;   /* bl2: Quadrat-Schranke knapp über dem besten Abstand; nur was darunter liegt, wird mit dem (teuren, aber maßgeblichen) Math.hypot nachgerechnet */
@@ -4613,6 +4652,8 @@ window.LC_READY=window.ZGLC?new Promise(res=>{ const im=new Image(); im.onload=(
 const ZGP={m:new Map(), d:null};
 function zgCity(x,z){ if (!WORLD || WORLD.id!=='zittau' || window.OLD_ZGPAVE) return false; if (!(x>2343&&x<8349&&z>-7735&&z<-1570)) return false; const KP=zgKern(); return !!KP && inPoly(x,z,KP) && gnInner(x,z); }
 function zgPaved(x,z){ if (!WORLD || WORLD.id!=='zittau' || window.OLD_ZGPAVE || !GN.d) return false; if (ZGP.d!==GN.d){ ZGP.d=GN.d; ZGP.m.clear(); }
+  /* 0.154.0: Merkliste wuchs beim Durchfahren unbegrenzt (jeder Geländepunkt der Region, ~15 MB auf 50 km). Außerhalb der Kernstadt gilt nur das Flussufer, das ist selbst eine Menge: nicht merken. In der Kernstadt begrenzt. Alt: window.OLD_ZGPCAP */
+  if (!window.OLD_ZGPCAP){ if (!(x>2343&&x<8349&&z>-7735&&z<-1570)) return !!(ZF.pav && ZF.pav.has(Math.floor(x/4)*100003+Math.floor(z/4))); if (ZGP.m.size>400000) ZGP.m.clear(); }
   const key=Math.floor(x/5)*100003+Math.floor(z/5); let v=ZGP.m.get(key); if (v!==undefined) return v===1; v=0;
   if (ZF.pav && ZF.pav.has(Math.floor(x/4)*100003+Math.floor(z/4))) v=1;
   else if (x>2343&&x<8349&&z>-7735&&z<-1570 && !gnPark(x,z)){ const k=gnLC(x,z); if (k!==5 && k!==1 && zgCity(x,z)){ if (k===4) v=1; else { const g=gnNear(x,z,24); if (g.k>=0 && g.d<g.w/2+9) v=1; } } }
@@ -7137,7 +7178,7 @@ function gnCap(x,z,h){ const d=GN.d; if (!d||!d.sh) return h; const C=40, cx=Mat
       if (r>16) continue; const e=Math.max(0,r), cap=p.y+(q.y-p.y)*t-0.35+0.05*Math.min(e,6)+0.16*Math.max(0,e-6); if (h>cap) h=cap; } }
   return h; }
 const gtCapOn=()=>GT.def&&GT.def.id==='dolo'&&!window.OLD_GTCAP;
-function gtMeshH(x,z){ const c=GT.S/GT.NS, M=GT.mh||(GT.mh=new Map()), i=Math.floor(x/c), j=Math.floor(z/c), fx=x/c-i, fz=z/c-j, rd=GT.def&&GT.def.id==='dolo'&&!window.NO_ROCKD;
+function gtMeshH(x,z){ const c=GT.S/GT.NS, M=GT.mh&&(window.OLD_ZGPCAP||GT.mh.size<300000)?GT.mh:(GT.mh=new Map()), i=Math.floor(x/c), j=Math.floor(z/c), fx=x/c-i, fz=z/c-j, rd=GT.def&&GT.def.id==='dolo'&&!window.NO_ROCKD;
   const N=(a,b)=>{ const k=a*100003+b; let h=M.get(k); if (h===undefined){ const X=a*c, Z=b*c; h=terrainH(X,Z); if (rd) h+=dlRockD(X,Z); if (gtCapOn()) h=gnCap(X,Z,h); M.set(k,h); } return h; };
   if (fx+fz<=1){ const A=N(i,j); return A+(N(i+1,j)-A)*fx+(N(i,j+1)-A)*fz; } const Cc=N(i+1,j+1); return Cc+(N(i,j+1)-Cc)*(1-fx)+(N(i+1,j)-Cc)*(1-fz); }
 function dlWaterMat(){ const T=TSL, H=gpuHelpers(), m=new THREE.MeshLambertNodeMaterial({transparent:true, side:THREE.DoubleSide, depthWrite:false}); m.polygonOffset=true; m.polygonOffsetFactor=-4; m.polygonOffsetUnits=-4;
@@ -16703,7 +16744,7 @@ function worldStats(def){
 }
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.153.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.154.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();
