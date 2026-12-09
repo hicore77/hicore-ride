@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.172.0 (aus UEBERGABE.md verschoben am 09.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.172.0** | **Winterbäume ohne Striche, Herbstlaub nur um Bäume, Windstöße** (Heiko 09.12. 21:21/21:27, iPad Chrome WebGPU). Winter Sonneninsel: riesige schräge Laubstriche in der Luft nur unter WebGPU (Cloud-WebGL zeigt sie nicht, WebGPU-Bild in der Cloud leer, Ursache nicht sicher gefunden). Jetzt `szLeafVis()`: im Winter Materialien mit `szK` l/c/f (Laubkarten, Kronenkerne, Früchte, auch Dither-Klone) `visible=false` statt Verwerfen im Shader, aufgerufen in `SZN.resolve` und nach `setupTreeLOD`; Bildbaum-Zweigwerk lichter (Schwelle 0,9). Alt `window.OLD_SZHIDE`. Herbst: Laubkarte `SZLM` 1024² (1,4 m), Fleck je Laubbaum 5,5 m × Größe voll bis 0,4 R, weich bis 1,6 R, Sträucher 2,2 m und nur 0,3 Gewicht, Schwelle 0,22–0,8, Straße Grunddichte 0,3; Aufwirbeln nur ab Laubwert 0,22, im Haufen stärker. Windstoß `WF.gT` (wayFeelFx): alle 20–75 s, nur wo Laub liegt, 6–16 Blätter von einer Seite quer über die Straße. Alt `window.OLD_SZLM2`/`OLD_SZGUST`. Bild vorschau/641. **iPad-Urteil offen (Striche weg?)** Falls die Striche bleiben: Bildbäume (Impostor) verdächtigen. |
+
 ## Versionsnotiz 0.170.0 (aus UEBERGABE.md verschoben am 09.12.2026)
 
 | Version | Inhalt |
