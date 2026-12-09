@@ -1,0 +1,3 @@
+// 0.161.0: Kamera auf den Menschen des Grundstücks window.__ALT.lot richten (nach talltag_snip.js), window.__ALTC={r:3.5, h:1.6, a:0.6, shot:'datei.jpg'} (a = Winkel um die Figur, 0 = von vorn)
+(()=>{ const C=window.__ALTC||{}, o=VLB.lots[window.__ALT.lot], W=C.kid?o.kid.W:C.grp!=null?ALT.grp[C.grp].m[0].W:o.pp.W; if (!W) return {fehler:'keine Figur'}; const G=W.G, q=new THREE.Vector3(); G.getWorldPosition(q); const a=(C.kid?o.kid.g.rotation.y:G.rotation.y)+(C.a||0), r=C.r||3.5;
+ window._camFix=[q.x+Math.sin(a)*r, q.y+(C.h||1.6), q.z+Math.cos(a)*r, q.x, q.y+(C.ty||0.8), q.z]; return {shot:C.shot, wait:C.wait||30, J:o.pp&&o.pp.J&&o.pp.J.k+'/'+o.pp.J.ph}; })()
