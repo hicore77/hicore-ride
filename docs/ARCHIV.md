@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.175.0 (aus UEBERGABE.md verschoben am 09.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.175.0** | **Wildwechsel im Wald (Sonneninsel) + Landleben fest** (Heiko 09.12. 22:41 „mach alles weiter“; Landleben 0.165.0 abgenommen). **Überraschung: nie in Spielertexten, Menüs oder auf der Vorschau-Seite verraten** (deshalb keine Vorschaubilder; Prüfbilder in Projektdateien `wildwechsel/`). Block `WW` vor `rtrAudio`: je Fahrt (`wwReset` in addProps) zu 80 % scharf, erster Versuch nach 1,5–10,5 min Fahrt, höchstens eine Querung. `wwSpot` sucht 110–400 m voraus eine fast gerade Stelle mit echtem Wald auf mind. einer Seite (12–35 m, Waldbäume je 10-m-Zelle `window.WWT` aus der Waldbestockung in setupTrees, Flurplan allein reicht nicht, da je Grafikstufe nur der Rand bestockt ist), kein See/Meer bis 80 m, keine Häuser. Arten (`wwKind`): 45 % 1–3 Rehe (erstes verhofft zu 40 % mitten auf der Straße), 30 % Rotte (Bache + 3–6 Frischlinge, manchmal 2. Sau), 25 % Fuchs (schnürt, schaut am Rand her). Start, wenn der Fahrer so weit weg ist, dass der letzte ca. 1 s vor ihm die Straße verlassen hat (Cloud: kleinster Abstand Fahrer–Tier auf der Fahrbahn 21–28 m bei 29 und 47 km/h); zu nah → Tiere schneller. Laubrascheln beim Losgehen, Autos davor bremsen. Neue Modelle `wildschwein`, `frischling`, `fuchs` (Higgsfield gpt_image_2_6 → Tripo H3.1, Sandbox simp 0.006/norm/proc2 512, je ca. 9 k Dreiecke, zus. 750 KB; 29,25 Credits), `reh` lädt jetzt auch auf der Insel; Gang per animRig (ANIM_CFG). Alt `window.OLD_WILD`; Test-Hooks `WW_T0`, `WW_KIND`, `WW_ALL`, `WW_HOLD`. Landleben: Schalter `#landSel` weg, nur noch `window.OLD_LAND`. Test: `W=insel node sitzung.js; cp tww_snip.js /tmp/sess/in/w.js` (Waldstellen, je Art durchgespielt; `WW_SHOT`/`WW_SHT`/`WW_BACK`/`WW_TOP` für Bilder; Cloud-SwiftShader liefert nach 1–2 Bildern oft nur Weiß → neue Sitzung). Auf der Testrunde (2,7 km) nur 2 Waldstellen. **iPad-Urteil offen** (Häufigkeit, Abstand, Tiere glaubwürdig?); Zittau erst danach. |
+
 ## Versionsnotiz 0.174.0 (aus UEBERGABE.md verschoben am 09.12.2026)
 
 | Version | Inhalt |
