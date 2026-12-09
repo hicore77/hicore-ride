@@ -40,6 +40,7 @@ for k in ('eyb','petz','navy','sand','patch','sprint','berg','lausche'):
     if os.path.exists(D+'jer/tex_%s.jpg'%k): jj[k]={'tex':imgf(D+'jer/tex_%s.jpg'%k,'jer_tex_%s.jpg'%k),'thumb':imgf(D+'jer/thumb_%s.jpg'%k,'jer_thumb_%s.jpg'%k)}
 rj=rj+'window.RIDER_SKIN='+json.dumps({'base':base64.b64encode(open(D+'rtex/base2.jpg','rb').read()).decode(),'normal':base64.b64encode(open(D+'rtex/normal2.jpg','rb').read()).decode()})+';'
 rj=rj+'window.JERSEY_JPG='+json.dumps(jj)+';'
+if os.path.exists(D+'rtex/kleid.png'): rj=rj+'window.RIDER_KLEID='+json.dumps(imgf(D+'rtex/kleid.png','rider_kleid.png'))+';'   # 0.169.0 Fahrerkleidung
 rj=rj+'window.TEX_JPG='+json.dumps(tj)+';'
 tp={}
 if os.path.isdir(D+'texjpg_ph/'):
