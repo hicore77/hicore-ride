@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.160.0 (aus UEBERGABE.md verschoben am 09.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.160.0** | **Ortsnamen auf der Karte** (Heiko 09.12. 17:40: „auf der Karte fehlen die ganzen Orte“; Thread „Ortsnamen auf der großen Karte zeigen“). `werkzeuge/region_orte.py` (Overture divisions/division, Cache /tmp/ov/division.parquet, Holen wie 0.158.0 mit theme=divisions/type=division) → `regionen/nord/orte.json` → `window.RGORTE` (zittau.js): 766 Einträge [rang,name,x,z], Rang 0 Stadt ≥20.000 EW (Görlitz, Bautzen, Zgorzelec, Bogatynia), 1 Kleinstadt, 2 Dorf, 3 Weiler, 4 Orts-/Stadtteil (neighborhood/macrohood, kursiv). Overture ohne Klasse: Gemeindeverbände raus, Handliste `FIX`/`SKIP`, sorbische Doppelnamen → deutscher Teil. Im Zittau-Rechteck gilt ZGNET.pois (Zittau Rang 0), Overture nur ergänzend. Spiel: `mapOrte()` (ZGNET + RGORTE, nur DATA.cur zittau), `mapOrtePaint()` zeichnet nach Rang mit Zoomschwelle je Rang (`ORTE_ST`: Kleinstadt ab sc 0,011, Dorf 0,03, Weiler 0,09, Ortsteil 0,05) und Kollisionsprüfung; große Karte (bmDraw, ersetzt Orts-pois, Gipfel bleiben), Minikarte max. 4 Namen ohne Ortsteile (`MM_ORTE_ST`), Startname `bmPlace` nutzt sie auch. Wetter-Ortsname/Wegweiser-Ziele (GN.d.vill/town) bewusst unverändert. Alt `OLD_ORTE`. Prüfen `tests/torte_snip.js` in sitzung.js. Bilder vorschau/609–611. Offen: Gewässer/Bahn der Region auf der Karte, Ortsteil-Auswahl von Overture teils lückenhaft (z. B. fehlen manche Ortsteile, andere doppelt mit Ort). **iPad-Urteil offen.** |
+
 ## Versionsnotiz 0.158.0 (aus UEBERGABE.md verschoben am 09.12.2026)
 
 | Version | Inhalt |
