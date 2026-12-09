@@ -1,4 +1,4 @@
-// 0.178.0 Ruderer-Figur: Bilder je Schlagphase aus fester Kamera (Seite/schräg), zu einem Blatt zusammengesetzt.
+// 0.179.0 Ruderer-Figur: Bilder je Schlagphase aus fester Kamera (Seite/schräg), zu einem Blatt zusammengesetzt.
 // OUT=/tmp/rp PH=0,0.12,0.25,0.33,0.55,0.8 VIEW=seite|vorn|hinten Q='' node truderpose.js
 const {chromium}=require('playwright'); const fs=require('fs'); const serve=require('./serve.js');
 const VIEWS={seite:[0.3,1.0,-3.6,0.3,0.55,0,34], vorn:[-3.0,1.4,-2.2,0.2,0.6,0,34], hinten:[2.6,1.6,1.6,0,0.6,0,36], oben:[0.2,4.5,-0.6,0.2,0.4,0,40], kopf:[-1.1,1.25,-0.7,0.15,0.95,0,30]};
