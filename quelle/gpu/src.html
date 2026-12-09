@@ -356,6 +356,7 @@ body:not(.oldMenu) #tDev .grid{grid-template-columns:repeat(3,1fr)}
       <div class="grid">
         <div><label>Grafikqualität</label><select id="gfx"><option value="1.25">Ultra (volle Auflösung, beste Schatten, weite Baumdetails)</option><option value="1">Hoch (volle Auflösung)</option><option value="0.7" selected>Mittel</option><option value="0.5">Niedrig (Tablet/Laptop)</option><option value="0.35">Smartphone (minimal, läuft auf fast jedem Handy)</option></select></div>
         <div class="admOnly"><label>Wolken Sonneninsel (gilt beim nächsten Weltstart)</label><select id="wkSel"><option value="neu" selected>neu (Wetterlagen, Decke reißt auf, Schäfchen, Cirrus, Gewittertürme, seltene Sonnenstrahlen)</option><option value="alt">alt (wie bis 0.148)</option></select></div>
+        <div class="admOnly"><label>Landleben Sonneninsel (gilt beim nächsten Weltstart)</label><select id="landSel"><option value="neu" selected>neu (große Felder, Mähdrescher bei Sommerwetter, Reiter, Traktor mit Anhänger, Kutsche)</option><option value="alt">alt (wie bis 0.160)</option></select></div>
         <div class="admOnly"><label>Fernwald Zittau und Dolomiten (gilt beim nächsten Weltstart)</label><select id="fwSel"><option value="neu" selected>neu (Kronen aus Ballen, Licht/Schatten, Mischwald in Beständen, weicher Übergang)</option><option value="alt">alt (wie bis 0.145)</option></select></div>
         <div class="admOnly"><label>Texturen komprimiert (gilt nach Neuladen)</label><select id="kzSel"><option value="1">an (weniger Grafikspeicher)</option><option value="0">aus (wie bis 0.38)</option></select></div>
         <div class="admOnly"><label>Neue Technik (alle Welten)</label><select id="vAll"><option value="alt" selected>alt (wie bisher)</option><option value="neu">neu (komprimierte Fotos + feiner Boden; Sonneninsel: Gelände auf dem Grafikchip)</option></select></div>
@@ -2168,9 +2169,25 @@ function buildLandUse(def){ LU=null; if (def.real || def.trees==='palm' || def.t
   for (let i=0;i<n*n;i++){ let r=rand(), t=0; for (const [k,w] of P){ if (r<w){ t=k; break; } r-=w; } types[i]=t; }
   // Waldstücke zusammenhängend: Nachbarn eines Waldes werden öfter Wald
   for (let i=0;i<n*n;i++){ if (types[i]!==6) continue; [1,-1,n,-n].forEach(o=>{ const j=i+o; if (j>=0 && j<n*n && types[j]<2 && rand()<0.35) types[j]=7; }); } for (let i=0;i<n*n;i++) if (types[i]===7) types[i]=6;
-  const data=new Uint8Array(n*n*4); for (let i=0;i<n*n;i++){ data[i*4]=types[i]; data[i*4+3]=255; }
+  const BK=landOn(def)?luBlocks(types,n,CS):null;   /* 0.161.0 große Schläge */
+  const data=new Uint8Array(n*n*4); for (let i=0;i<n*n;i++){ data[i*4]=types[i]; data[i*4+1]=BK?BK.B[BK.blk[i]].o*255:0; data[i*4+2]=BK?BK.B[BK.blk[i]].h:0; data[i*4+3]=255; }
   const tex=new THREE.DataTexture(data,n,n,THREE.RGBAFormat); tex.magFilter=tex.minFilter=THREE.NearestFilter; tex.generateMipmaps=false; tex.needsUpdate=true;
-  LU={n,types,c:Math.cos(a),s:Math.sin(a),CS,tex}; }
+  LU={n,types,c:Math.cos(a),s:Math.sin(a),CS,tex, blk:BK?BK.blk:null, B:BK?BK.B:null}; }
+/* 0.161.0 (Heiko 09.12.2026: „Felder teilweise ruhig größer, mal 10 Hektar, nicht so kleine Flächen“): Flurplan der Sonneninsel in Schläge zusammenfassen.
+   Äcker/Getreide/Raps 2–4 × 2–4 Zellen (ca. 1,4–11 ha), Wiesen 1–3 × 1–2, Wald bleibt. Jeder Schlag hat eine Bearbeitungsrichtung o (0 = entlang u, 1 = entlang v),
+   die der Boden-Shader für Furchen, Mähstreifen und Fahrgassen nimmt (Kanal G der LU-Textur). Eigener Zufall (flsRnd), damit der übrige Weltaufbau gleich bleibt. Alt: window.OLD_LAND */
+function luBlocks(types,n,CS){ const R=flsRnd(0x1a6d), blk=new Int16Array(n*n).fill(-1), B=[];
+  for (let iv=0;iv<n;iv++) for (let iu=0;iu<n;iu++){ const i=iv*n+iu; if (blk[i]>=0) continue; const t=types[i];
+    if (t===6){ blk[i]=B.length; B.push({iu0:iu,iv0:iv,iu1:iu,iv1:iv,t,o:0,h:0}); continue; }
+    const fld=t>=2, bw=fld?2+Math.floor(R()*3):1+Math.floor(R()*3), bh=fld?2+Math.floor(R()*3):1+Math.floor(R()*2);
+    let w=1; while (w<bw && iu+w<n && blk[iv*n+iu+w]<0 && types[iv*n+iu+w]!==6) w++;
+    let h=1; grow: while (h<bh && iv+h<n){ for (let k=0;k<w;k++){ const j=(iv+h)*n+iu+k; if (blk[j]>=0 || types[j]===6) break grow; } h++; }
+    const id=B.length; B.push({iu0:iu, iv0:iv, iu1:iu+w-1, iv1:iv+h-1, t, o:(w*CS[0]>=h*CS[1]?0:1), h:Math.floor(R()*256)});
+    for (let a=0;a<h;a++) for (let k=0;k<w;k++){ const j=(iv+a)*n+iu+k; types[j]=t; blk[j]=id; } }
+  return {blk, B}; }
+/* ganzer Schlag bekommt eine Art (Feldtraktor: Stoppel, Mähdrescher: reifer Weizen) */
+function luSetBlock(b,t){ if (!LU || !LU.B) return; const B=LU.B[b]; B.t=t; for (let iv=B.iv0;iv<=B.iv1;iv++) for (let iu=B.iu0;iu<=B.iu1;iu++){ const i=iv*64+iu; LU.types[i]=t; LU.tex.image.data[i*4]=t; } LU.tex.needsUpdate=true; }
+function landOn(def){ if (window.OLD_LAND || !def || def.id!=='insel') return false; if (window.LAND_ON) return true; try{ return localStorage.getItem('hicoreRide.land')!=='alt'; }catch(e){ return true; } }
 function luClear(x,z){ if (!LU) return; const lu=landUse(x,z); if (lu.t<2) return; const iu=Math.floor(lu.u/LU.CS[0])+32, iv=Math.floor(lu.v/LU.CS[1])+32; if (iu<0||iv<0||iu>63||iv>63) return; const i=iv*64+iu; LU.types[i]=0; LU.tex.image.data[i*4]=0; LU.tex.needsUpdate=true; }   // Hofstelle/Weide: Wiese statt Acker
 function landUse(x,z){ if (!LU) return {t:0,edge:99,key:0}; const [wx,wz]=luWarp(x,z); const u=wx*LU.c-wz*LU.s, v=wx*LU.s+wz*LU.c; const cu=u/LU.CS[0], cv=v/LU.CS[1]; const iu=Math.floor(cu), iv=Math.floor(cv);
   const fu=(cu-iu)*LU.CS[0], fv=(cv-iv)*LU.CS[1]; const eu=Math.min(fu,LU.CS[0]-fu), ev=Math.min(fv,LU.CS[1]-fv); const gx=clamp(iu+32,0,63), gy=clamp(iv+32,0,63);
@@ -2481,7 +2498,7 @@ function gpuFx(nm, m){ const T=TSL, u=m.userData||{}, fx=u.fx||{}; if (u.posNode
       const u2=vec2(w.x.mul(luR.x).sub(w.y.mul(luR.y)), w.x.mul(luR.y).add(w.y.mul(luR.x)));
       const cc=u2.div(luCS), ci=clamp(T.floor(cc),vec2(-32.0),vec2(31.0)), fr=T.fract(cc).mul(luCS);
       const luT=c2=>T.floor(texture(LU.tex, clamp(c2,vec2(-32.0),vec2(31.0)).add(32.5).div(64.0)).r.mul(255.0).add(0.5));
-      const tt=luT(ci);
+      const tt=luT(ci), luTx=LU.blk?texture(LU.tex, ci.add(32.5).div(64.0)):null, luO=LU.blk?luTx.g:null;   /* 0.161.0 Schlag: G = Bearbeitungsrichtung, B = Versatz der Fahrgassen */
       /* Rand nur dort, wo das Nachbarfeld eine andere Art hat (kein Streifen zwischen zwei Waldstücken oder zwei Wiesen) */
       const dx=T.select(fr.x.lessThan(luCS.x.mul(0.5)),float(-1.0),float(1.0)), dy=T.select(fr.y.lessThan(luCS.y.mul(0.5)),float(-1.0),float(1.0));
       const ex=T.min(fr.x,luCS.x.sub(fr.x)), ey=T.min(fr.y,luCS.y.sub(fr.y));
@@ -2496,7 +2513,7 @@ function gpuFx(nm, m){ const T=TSL, u=m.userData||{}, fx=u.fx||{}; if (u.posNode
       /* t=0: gemähte Wiese mit Mähstreifen */
       const ur=vec2(P.x.mul(luR.x).sub(P.y.mul(luR.y)), P.x.mul(luR.y).add(P.y.mul(luR.x)));
       const mowC=mix(vec3(0.74,0.84,0.74),vec3(1.12,1.08,0.84),smoothstep(0.2,0.8,H.vnz(P.mul(0.12)).mul(0.6).add(H.vnz(P.mul(0.55)).mul(0.25)).add(H.vnz(P.mul(2.3)).mul(0.15))));
-      const st=T.step(0.5,T.fract(T.select(H.h21(ci).greaterThan(0.5),ur.x,ur.y).div(5.0)));
+      const st=T.step(0.5,T.fract((LU.blk?T.select(luO.greaterThan(0.5),ur.x,ur.y):T.select(H.h21(ci).greaterThan(0.5),ur.x,ur.y)).div(5.0)));
       const mw=smoothstep(1.5,5.0,edge).mul(float(1.0).sub(smoothstep(90.0,230.0,camD))).mul(T.step(0.3,H.h21(ci.add(vec2(7.3,1.1)))));
       const mowF=mowC.mul(mix(vec3(1.0),T.select(st.greaterThan(0.5),vec3(1.12,1.1,0.88),vec3(0.88,0.93,0.9)),mw));
       /* Feldfarben */
@@ -2506,7 +2523,7 @@ function gpuFx(nm, m){ const T=TSL, u=m.userData||{}, fx=u.fx||{}; if (u.posNode
       const l3=vec3(0.80,0.63,0.30).mul(wl.mul(1.2).add(0.42)).mul(H.vnz(u2.mul(0.08)).mul(0.2).add(0.9));
       const fl=H.vnz(u2.mul(2.3)).mul(0.6).add(H.vnz(u2.mul(9.0)).mul(0.4));
       const l4=mix(wz, vec3(0.96,0.83,0.07).mul(fl.mul(0.45).add(0.75)), smoothstep(0.3,0.7,fl).mul(0.35).add(0.55));
-      const fd=T.select(T.mod(ci.x.add(ci.y),2.0).lessThan(0.5),ur.y,ur.x);
+      const fd=LU.blk?T.select(luO.greaterThan(0.5),ur.x,ur.y):T.select(T.mod(ci.x.add(ci.y),2.0).lessThan(0.5),ur.y,ur.x);
       let fu=T.sin(fd.mul(8.3776).add(H.vnz(P.mul(0.4)).mul(0.8))).mul(0.5).add(0.5); fu=mix(fu,H.vnz(P.mul(3.1)),0.25); fu=mix(fu,float(0.5),smoothstep(35.0,110.0,camD));
       const bF=texture(LT.fw||LT.wz, u2.div(3.0)).rgb, lF=dot(bF,vec3(0.3,0.6,0.1));
       const l5=vec3(0.36,0.29,0.22).mul(lF.mul(0.9).add(0.55)).mul(fu.mul(0.4).add(0.72)).mul(H.vnz(P.mul(0.05)).mul(0.3).add(0.85));
@@ -2514,6 +2531,10 @@ function gpuFx(nm, m){ const T=TSL, u=m.userData||{}, fx=u.fx||{}; if (u.posNode
       const l6=mix(wb.mul(0.78), vec3(0.21,0.30,0.13).mul(H.vnz(P.mul(0.3)).mul(0.5).add(0.75)), H.vnz(P.mul(0.05)).mul(0.25).add(0.62));
       const sel=(a,b,lim)=>T.select(tt.lessThan(lim),a,b);
       let lc=sel(vec3(0.0), sel(l1, sel(l2, sel(l3, sel(l4, sel(l5, l6, 5.5), 4.5), 3.5), 2.5), 1.5), 0.5);
+      if (LU.blk){ /* 0.161.0 Fahrgassen: je 24 m zwei Radspuren (1,8 m Spur) in Bearbeitungsrichtung, in Getreide und Raps; fern ausgeblendet */
+        const q=T.select(luO.greaterThan(0.5),u2.x,u2.y).add(luTx.b.mul(24.0)), f=T.abs(T.fract(q.div(24.0)).mul(24.0).sub(12.0)), tr=smoothstep(0.34,0.12,T.abs(f.sub(0.9)));
+        const fg=tr.mul(float(1.0).sub(smoothstep(140.0,380.0,camD))).mul(T.select(tt.greaterThan(1.5).and(tt.lessThan(4.5)),float(0.8),float(0.0)));
+        lc=mix(lc, lc.mul(vec3(0.56,0.5,0.42)), fg); }
       k=T.select(tt.lessThan(0.5), float(0.0), T.select(tt.lessThan(1.5), k.mul(k1), k));
       c=T.select(tt.lessThan(0.5), c.mul(mowF).mul(0.88), c.mul(vec3(0.76,0.82,0.72)));   /* Feldrain: ruhiges, etwas dunkleres Gras statt hellem Mähgrün */
       lc=T.select(tt.greaterThan(1.5).and(tt.lessThan(4.5)), lc.mul(wv.mul(0.16).add(1.0)), lc);
@@ -8088,6 +8109,7 @@ function gtxFein(H, n, fU){ const T=TSL, {vec2,vec3,float,normalize,positionWorl
   const kA=window.OLD_GRASSPAT?0.55:window.OLD_GRASS951?0.4:0.28, sx=b1.sub(0.5).mul(kA).add(b3.sub(0.5).mul(0.32)).mul(fd), sz=b2.sub(0.5).mul(kA).add(b4.sub(0.5).mul(0.32)).mul(fd);   /* 0.95.0: 0,6-m-Wellen etwas flacher (große Licht-Flecken wirkten als Muster) */
   return {n:normalize(vec3(n.x.add(sx), n.y, n.z.add(sz))), shade:b1.mul(0.6).add(b3.mul(0.4)).sub(0.5).mul(window.OLD_GRASS951?0.16:0.1).mul(fd).add(1.0)}; }
 try{ const e=document.getElementById('wkSel'); if (e){ try{ e.value=localStorage.getItem('hicoreRide.wolken')==='alt'?'alt':'neu'; }catch(_){} e.addEventListener('change',()=>{ try{ localStorage.setItem('hicoreRide.wolken',e.value); }catch(_){} }); } }catch(e){}   /* 0.149.0 Wolken Sonneninsel */
+try{ const e=document.getElementById('landSel'); if (e){ try{ e.value=localStorage.getItem('hicoreRide.land')==='alt'?'alt':'neu'; }catch(_){} e.addEventListener('change',()=>{ try{ localStorage.setItem('hicoreRide.land',e.value); }catch(_){} }); } }catch(e){}   /* 0.161.0 Landleben Sonneninsel */
 try{ const e=document.getElementById('fwSel'); if (e){ try{ e.value=localStorage.getItem('hicoreRide.fwald')==='alt'?'alt':'neu'; }catch(_){} e.addEventListener('change',()=>{ try{ localStorage.setItem('hicoreRide.fwald',e.value); }catch(_){} }); } }catch(e){}   /* 0.146.0 Fernwald Zittau */
 try{ const a=document.getElementById('vAll'); if (a){ a.value=(VERS.ktx!=='aus'||VERS.gter)?'neu':'alt'; a.addEventListener('change',()=>{ const n=a.value==='neu'; VERS.ktx=n?'uastc':'aus'; VERS.gter=n?2:0; VERS.save(); }); } }catch(e){} /* 0.37.1: ein Schalter alt/neu; Einzelstufen weiter per URL &ktx=etc1s|uastc&gter=0|1|2 */
 
@@ -10510,7 +10532,7 @@ async function connectHR(){
 // ================= Deko-Objekte aus Blender (GLB, eingebettet) =================
 const PROP_GLB = window.PROP_GLB || {};          // Name -> Base64
 const PROP_LIB = {};
-const PROP_FIX = { zs_schaufelrad:{h:7.5}, zs_muschel:{h:5.2}, zs_wohnmobil:{h:3.0,len:7.0}, zs_wohnwagen:{h:2.6,len:7.6}, zs_zelt1:{h:1.35,len:3.4}, zs_zelt2:{h:2.0,len:5.2}, zs_frau_liegt:{h:0.42,len:1.95}, zs_angler:{h:1.22}, zs_mann_liegt:{h:0.45,len:1.95}, zs_mann_steht:{h:1.8}, zs_frau_steht:{h:1.68}, zs_paar:{h:0.95,len:2.0}, zs_schwimmer:{h:0.55,len:1.5}, zs_fkk_frau_liegt:{h:0.382}, zs_fkk_frau_bauch:{h:0.596}, zs_fkk_frau_sitzt:{h:1.0}, zs_fkk_frau_steht:{h:1.604}, zs_fkk_mann_liegt:{h:0.367}, zs_fkk_mann_sitzt:{h:1.054}, zs_fkk_mann_steht:{h:1.749}, zs_fkk_paar:{h:0.563}, zs_oben_liegt:{h:0.379}, zs_oben_bauch:{h:0.583}, zs_oben_sitzt:{h:0.995}, reh:{h:1.15,ry:0,ry0:Math.PI}, hirsch:{h:2.35,ry:-Math.PI/2,ry0:Math.PI}, eichhorn:{h:0.26}, katze:{h:0.34,ry:Math.PI}, meise:{h:0.13}, bussard:{h:0.45}, jaeger:{h:1.8,ry:Math.PI/2}, polizist:{h:1.82,ry:Math.PI/2}, jeep:{h:1.95,ry:Math.PI/2}, polizeiauto:{h:1.75,ry:Math.PI/2}, auto_rot:{h:1.45,ry:Math.PI/2,keepLow:1}, hase:{h:0.55,ry:-Math.PI/2}, kuh:{h:1.5,ry:-Math.PI/2,ry0:Math.PI}, schaf:{h:1.0}, pferd:{h:1.75,ry:Math.PI,ry0:0}, ziege:{h:0.9,ry:-Math.PI/4,ry0:0}, huhn:{h:0.42,ry:Math.PI,ry0:0}, hahn:{h:0.55,ry:Math.PI}, ente:{h:0.36}, kletterer:{h:2.9}, kirche_spitzk:{h:30}, amt_spitzk:{h:16}, kirche_oybin:{h:20}, hochwaldturm:{h:30}, gruft:{h:10}, kelchsteine:{h:12.5}, jaegerwaeldchen:{h:11}, wanderer1:{h:1.8}, wanderer2:{h:1.68,ry:-Math.PI/2}, bank_wanderer:{h:1.3,ry:Math.PI}, kletterer2:{h:2.4}, sonnebergbaude:{h:13}, hubertusbaude:{h:14}, ruebezahlbaude:{h:14}, oybin_berg:{h:100}, hw_turm:{h:30}, hw_baude:{h:17}, hotel_hwb:{h:15}, kreuzhaus:{h:13}, tree_spruce:{h:12.8}, tree_beech:{h:15.5}, jq_haus:{h:11.5}, jq_quelle:{h:2.6}, veh_klein:{h:1.48,len:4.05,ry:-Math.PI/2}, zs_pkw_klein:{h:1.48,len:4.05,ry:-Math.PI/2}, zs_pkw_n_klein:{h:1.639,len:4.048,w:2.051,ry:-Math.PI/2}, zs_pkw_n_klein_m:{h:1.499,len:4.045,w:2.048,ry:-Math.PI/2}, zs_pkw_n_klein_f:{h:1.468,len:4.013,w:2.036,ry:-Math.PI/2}, zs_pkw_n_kombi:{h:1.507,len:4.744,w:2.100,ry:-Math.PI/2}, zs_pkw_n_kombi_m:{h:1.507,len:4.744,w:2.085,ry:-Math.PI/2}, zs_pkw_n_kombi_f:{h:1.452,len:4.707,w:2.100,ry:-Math.PI/2}, zs_pkw_n_suv:{h:1.719,len:4.594,w:2.125,ry:-Math.PI/2}, zs_pkw_n_suv_m:{h:1.719,len:4.589,w:2.109,ry:-Math.PI/2}, zs_pkw_n_suv_f:{h:1.626,len:4.583,w:2.042,ry:-Math.PI/2}, zs_pkw_klein_m:{h:1.48,len:4.05,ry:-Math.PI/2}, zs_pkw_klein_f:{h:1.48,len:4.05,ry:-Math.PI/2}, zs_pkw_kombi:{h:1.5,len:4.75,ry:-Math.PI/2}, zs_pkw_kombi_m:{h:1.5,len:4.75,ry:-Math.PI/2}, zs_pkw_kombi_f:{h:1.5,len:4.75,ry:-Math.PI/2}, zs_pkw_suv:{h:1.68,len:4.6,ry:-Math.PI/2}, zs_pkw_suv_m:{h:1.68,len:4.6,ry:-Math.PI/2}, zs_pkw_suv_f:{h:1.68,len:4.6,ry:-Math.PI/2}, zsb_lok:{h:3.3,len:10.2,ry:-Math.PI/2}, zsb_gruen:{h:3.25,len:10.6}, zsb_rot:{h:3.3,len:11.2}, veh_kombi:{h:1.5,len:4.75,ry:-Math.PI/2}, veh_limo:{h:1.45,len:4.75,ry:-Math.PI/2}, veh_kompakt:{h:1.47,len:4.3,ry:-Math.PI/2}, veh_coupe:{h:1.3,len:4.3,ry:-Math.PI/2}, veh_mini:{h:1.55,len:2.85,ry:-Math.PI/2}, veh_alt:{h:1.4,len:4.2,ry:-Math.PI/2}, veh_suv:{h:1.68,len:4.6,ry:-Math.PI/2}, veh_van:{h:2.55,len:5.95,ry:-Math.PI/2}, veh_traktor:{h:2.95,len:4.4,ry:-Math.PI/2}, veh_cross:{h:1.58,len:4.4,w:2.02,ry:-Math.PI/2}, veh_stadt:{h:1.5,len:3.6,w:1.85,ry:-Math.PI/2}, veh_strom:{h:1.44,len:4.75,w:2.05,ry:-Math.PI/2}, veh_pickup:{h:1.82,len:5.35,w:2.1,ry:-Math.PI/2}, veh_bus:{h:1.97,len:5.0,w:2.2,ry:-Math.PI/2}, veh_kasten:{h:2.45,len:5.05,w:2.25,ry:-Math.PI/2}, veh_gelaende:{h:1.9,len:4.7,w:2.05,ry:-Math.PI/2}, veh_ober:{h:1.48,len:5.1,w:2.1,ry:-Math.PI/2}, veh_roadster:{h:1.24,len:3.95,w:1.94,ry:-Math.PI/2}, veh_oldie:{h:1.38,len:3.3,w:1.5,ry:-Math.PI/2}, veh_sport:{h:1.2,len:4.5,w:2.14,ry:-Math.PI/2}, veh_v8:{h:1.36,len:4.9,w:2.05,ry:-Math.PI/2}, veh_mrenn:{h:1.3,len:2.05,w:0.75,ry:Math.PI}, veh_mchop:{h:1.45,len:2.4,w:0.9,ry:Math.PI}, alpkuh:{h:1.5,ry:Math.PI}, gaemse:{h:1.15,ry:Math.PI}, steinbock:{h:1.5,ry:Math.PI}, murmel:{h:0.47,ry:-Math.PI/2}, hund_sch:{h:0.85}, hund_pudel:{h:0.8}, hund_lab:{h:0.78}, hund_dobermann:{h:0.98}, hund_spitz:{h:0.4}, yeti:{h:2.4,ry:-Math.PI/2},
+const PROP_FIX = { zs_schaufelrad:{h:7.5}, zs_muschel:{h:5.2}, zs_wohnmobil:{h:3.0,len:7.0}, zs_wohnwagen:{h:2.6,len:7.6}, zs_zelt1:{h:1.35,len:3.4}, zs_zelt2:{h:2.0,len:5.2}, zs_frau_liegt:{h:0.42,len:1.95}, zs_angler:{h:1.22}, zs_mann_liegt:{h:0.45,len:1.95}, zs_mann_steht:{h:1.8}, zs_frau_steht:{h:1.68}, zs_paar:{h:0.95,len:2.0}, zs_schwimmer:{h:0.55,len:1.5}, zs_fkk_frau_liegt:{h:0.382}, zs_fkk_frau_bauch:{h:0.596}, zs_fkk_frau_sitzt:{h:1.0}, zs_fkk_frau_steht:{h:1.604}, zs_fkk_mann_liegt:{h:0.367}, zs_fkk_mann_sitzt:{h:1.054}, zs_fkk_mann_steht:{h:1.749}, zs_fkk_paar:{h:0.563}, zs_oben_liegt:{h:0.379}, zs_oben_bauch:{h:0.583}, zs_oben_sitzt:{h:0.995}, reh:{h:1.15,ry:0,ry0:Math.PI}, hirsch:{h:2.35,ry:-Math.PI/2,ry0:Math.PI}, eichhorn:{h:0.26}, katze:{h:0.34,ry:Math.PI}, meise:{h:0.13}, bussard:{h:0.45}, jaeger:{h:1.8,ry:Math.PI/2}, polizist:{h:1.82,ry:Math.PI/2}, jeep:{h:1.95,ry:Math.PI/2}, polizeiauto:{h:1.75,ry:Math.PI/2}, auto_rot:{h:1.45,ry:Math.PI/2,keepLow:1}, hase:{h:0.55,ry:-Math.PI/2}, kuh:{h:1.5,ry:-Math.PI/2,ry0:Math.PI}, schaf:{h:1.0}, pferd:{h:1.75,ry:Math.PI,ry0:0}, mdrescher:{h:4.3,ry:-Math.PI/2}, ziege:{h:0.9,ry:-Math.PI/4,ry0:0}, huhn:{h:0.42,ry:Math.PI,ry0:0}, hahn:{h:0.55,ry:Math.PI}, ente:{h:0.36}, kletterer:{h:2.9}, kirche_spitzk:{h:30}, amt_spitzk:{h:16}, kirche_oybin:{h:20}, hochwaldturm:{h:30}, gruft:{h:10}, kelchsteine:{h:12.5}, jaegerwaeldchen:{h:11}, wanderer1:{h:1.8}, wanderer2:{h:1.68,ry:-Math.PI/2}, bank_wanderer:{h:1.3,ry:Math.PI}, kletterer2:{h:2.4}, sonnebergbaude:{h:13}, hubertusbaude:{h:14}, ruebezahlbaude:{h:14}, oybin_berg:{h:100}, hw_turm:{h:30}, hw_baude:{h:17}, hotel_hwb:{h:15}, kreuzhaus:{h:13}, tree_spruce:{h:12.8}, tree_beech:{h:15.5}, jq_haus:{h:11.5}, jq_quelle:{h:2.6}, veh_klein:{h:1.48,len:4.05,ry:-Math.PI/2}, zs_pkw_klein:{h:1.48,len:4.05,ry:-Math.PI/2}, zs_pkw_n_klein:{h:1.639,len:4.048,w:2.051,ry:-Math.PI/2}, zs_pkw_n_klein_m:{h:1.499,len:4.045,w:2.048,ry:-Math.PI/2}, zs_pkw_n_klein_f:{h:1.468,len:4.013,w:2.036,ry:-Math.PI/2}, zs_pkw_n_kombi:{h:1.507,len:4.744,w:2.100,ry:-Math.PI/2}, zs_pkw_n_kombi_m:{h:1.507,len:4.744,w:2.085,ry:-Math.PI/2}, zs_pkw_n_kombi_f:{h:1.452,len:4.707,w:2.100,ry:-Math.PI/2}, zs_pkw_n_suv:{h:1.719,len:4.594,w:2.125,ry:-Math.PI/2}, zs_pkw_n_suv_m:{h:1.719,len:4.589,w:2.109,ry:-Math.PI/2}, zs_pkw_n_suv_f:{h:1.626,len:4.583,w:2.042,ry:-Math.PI/2}, zs_pkw_klein_m:{h:1.48,len:4.05,ry:-Math.PI/2}, zs_pkw_klein_f:{h:1.48,len:4.05,ry:-Math.PI/2}, zs_pkw_kombi:{h:1.5,len:4.75,ry:-Math.PI/2}, zs_pkw_kombi_m:{h:1.5,len:4.75,ry:-Math.PI/2}, zs_pkw_kombi_f:{h:1.5,len:4.75,ry:-Math.PI/2}, zs_pkw_suv:{h:1.68,len:4.6,ry:-Math.PI/2}, zs_pkw_suv_m:{h:1.68,len:4.6,ry:-Math.PI/2}, zs_pkw_suv_f:{h:1.68,len:4.6,ry:-Math.PI/2}, zsb_lok:{h:3.3,len:10.2,ry:-Math.PI/2}, zsb_gruen:{h:3.25,len:10.6}, zsb_rot:{h:3.3,len:11.2}, veh_kombi:{h:1.5,len:4.75,ry:-Math.PI/2}, veh_limo:{h:1.45,len:4.75,ry:-Math.PI/2}, veh_kompakt:{h:1.47,len:4.3,ry:-Math.PI/2}, veh_coupe:{h:1.3,len:4.3,ry:-Math.PI/2}, veh_mini:{h:1.55,len:2.85,ry:-Math.PI/2}, veh_alt:{h:1.4,len:4.2,ry:-Math.PI/2}, veh_suv:{h:1.68,len:4.6,ry:-Math.PI/2}, veh_van:{h:2.55,len:5.95,ry:-Math.PI/2}, veh_traktor:{h:2.95,len:4.4,ry:-Math.PI/2}, veh_cross:{h:1.58,len:4.4,w:2.02,ry:-Math.PI/2}, veh_stadt:{h:1.5,len:3.6,w:1.85,ry:-Math.PI/2}, veh_strom:{h:1.44,len:4.75,w:2.05,ry:-Math.PI/2}, veh_pickup:{h:1.82,len:5.35,w:2.1,ry:-Math.PI/2}, veh_bus:{h:1.97,len:5.0,w:2.2,ry:-Math.PI/2}, veh_kasten:{h:2.45,len:5.05,w:2.25,ry:-Math.PI/2}, veh_gelaende:{h:1.9,len:4.7,w:2.05,ry:-Math.PI/2}, veh_ober:{h:1.48,len:5.1,w:2.1,ry:-Math.PI/2}, veh_roadster:{h:1.24,len:3.95,w:1.94,ry:-Math.PI/2}, veh_oldie:{h:1.38,len:3.3,w:1.5,ry:-Math.PI/2}, veh_sport:{h:1.2,len:4.5,w:2.14,ry:-Math.PI/2}, veh_v8:{h:1.36,len:4.9,w:2.05,ry:-Math.PI/2}, veh_mrenn:{h:1.3,len:2.05,w:0.75,ry:Math.PI}, veh_mchop:{h:1.45,len:2.4,w:0.9,ry:Math.PI}, alpkuh:{h:1.5,ry:Math.PI}, gaemse:{h:1.15,ry:Math.PI}, steinbock:{h:1.5,ry:Math.PI}, murmel:{h:0.47,ry:-Math.PI/2}, hund_sch:{h:0.85}, hund_pudel:{h:0.8}, hund_lab:{h:0.78}, hund_dobermann:{h:0.98}, hund_spitz:{h:0.4}, yeti:{h:2.4,ry:-Math.PI/2},
   /* 0.112.0: 50 neue Fahrzeugmodelle (nur Sonneninsel), Maße je Modell vermessen (Höhe ohne Antenne, Breite ohne Spiegel) */
   veh_n_klein:{h:1.644,len:4.05,w:2.052,ry:-Math.PI/2}, veh_n_kombi:{h:1.51,len:4.75,w:2.1,ry:-Math.PI/2}, veh_n_suv:{h:1.72,len:4.6,w:2.133,ry:-Math.PI/2}, veh_n_van:{h:2.55,len:5.95,w:2.429,ry:-Math.PI/2}, veh_n_traktor:{h:2.98,len:4.4,w:2.369,ry:-Math.PI/2}, veh_n_polizeiauto:{h:1.648,len:4.75,w:2.078,ry:-Math.PI/2}, veh_n_limo:{h:1.48,len:4.75,w:2.069,ry:-Math.PI/2}, veh_n_kompakt:{h:1.505,len:4.3,w:1.92,ry:-Math.PI/2}, veh_n_coupe:{h:1.31,len:4.3,w:2.001,ry:-Math.PI/2}, veh_n_mini:{h:1.55,len:2.85,w:1.9,ry:-Math.PI/2}, veh_n_alt:{h:1.4,len:4.2,w:1.873,ry:-Math.PI/2}, veh_n_cross:{h:1.702,len:4.4,w:2.073,ry:-Math.PI/2}, veh_n_stadt:{h:1.546,len:3.6,w:1.984,ry:-Math.PI/2}, veh_n_strom:{h:1.44,len:4.75,w:2.076,ry:-Math.PI/2}, veh_n_pickup:{h:1.876,len:5.35,w:2.142,ry:-Math.PI/2}, veh_n_bus:{h:1.97,len:5,w:2.124,ry:-Math.PI/2}, veh_n_kasten:{h:2.128,len:5.05,w:2.342,ry:-Math.PI/2}, veh_n_gelaende:{h:1.95,len:4.7,w:2.006,ry:-Math.PI/2}, veh_n_ober:{h:1.48,len:5.1,w:2.11,ry:-Math.PI/2}, veh_n_roadster:{h:1.24,len:3.95,w:1.958,ry:-Math.PI/2}, veh_n_oldie:{h:1.33,len:3,w:1.34,ry:-Math.PI/2}, veh_n_sport:{h:1.206,len:4.5,w:2.091,ry:-Math.PI/2}, veh_n_v8:{h:1.36,len:4.9,w:1.901,ry:-Math.PI/2}, veh_n_mrenn:{h:1.40,len:2.05,w:0.75,ry:0}, veh_n_mchop:{h:1.60,len:2.4,w:0.9,ry:0}, veh_n_sphyper:{h:1.22,len:4.65,w:2.154,ry:-Math.PI/2}, veh_n_spgt:{h:1.323,len:4.7,w:2.073,ry:-Math.PI/2}, veh_n_spheck:{h:1.3,len:4.5,w:1.969,ry:-Math.PI/2}, veh_n_sptrack:{h:1.423,len:4.5,w:1.901,ry:-Math.PI/2}, veh_n_spkeil:{h:1.244,len:4.8,w:2.227,ry:-Math.PI/2}, veh_n_spmuscle:{h:1.394,len:4.8,w:2.021,ry:-Math.PI/2}, veh_n_spegt:{h:1.38,len:4.95,w:2.235,ry:-Math.PI/2}, veh_n_sptarga:{h:1.22,len:4.6,w:2.099,ry:-Math.PI/2}, veh_n_eklein:{h:1.592,len:4.25,w:2.072,ry:-Math.PI/2}, veh_n_esuv:{h:1.61,len:4.6,w:2.017,ry:-Math.PI/2}, veh_n_ebulli:{h:1.93,len:4.7,w:2.395,ry:-Math.PI/2}, veh_n_egross:{h:1.72,len:5,w:2.186,ry:-Math.PI/2}, veh_n_hothatch:{h:1.508,len:4.3,w:2.066,ry:-Math.PI/2}, veh_n_kompsuv:{h:1.61,len:4.25,w:2.064,ry:-Math.PI/2}, veh_n_sportback:{h:1.404,len:4.75,w:2.067,ry:-Math.PI/2}, veh_n_avant:{h:1.467,len:4.95,w:2.078,ry:-Math.PI/2}, veh_n_suvgross:{h:1.74,len:5.05,w:2.237,ry:-Math.PI/2}, veh_n_suvcoupe:{h:1.62,len:4.9,w:2.148,ry:-Math.PI/2}, veh_n_limoklein:{h:1.42,len:4.5,w:2.03,ry:-Math.PI/2}, veh_n_hochdach:{h:1.968,len:4.5,w:2.249,ry:-Math.PI/2}, veh_n_camper:{h:1.99,len:4.9,w:2.141,ry:-Math.PI/2}, veh_n_polo:{h:1.62,len:4.07,w:2.023,ry:-Math.PI/2}, veh_n_oldrund:{h:1.5,len:4.05,w:1.53,ry:-Math.PI/2}, veh_n_oldgt:{h:1.291,len:4.45,w:1.684,ry:-Math.PI/2}, veh_n_cabrio:{h:1.38,len:4.6,w:2.069,ry:-Math.PI/2} };                             // Name -> [{geo, mat}] (zu einem Objekt verschmolzen)
 function b64ToBuf(b64){ const s=atob(b64), u=new Uint8Array(s.length); for(let i=0;i<s.length;i++) u[i]=s.charCodeAt(i); return u.buffer; }
@@ -10685,6 +10707,7 @@ function roadside(d, side, off, scale, faceRoad, yaw){
   const p=posAt(d), hd=headingAt(d); const x=p.x+Math.cos(hd)*off*side, z=p.z-Math.sin(hd)*off*side;
   const near=roadD(x,z); if (near<off*0.6) return null;   // zu nah an anderem Straßenabschnitt
   if (inPond(x,z,2)) return null;
+  if (MDR.on && MDR.F && mdrIn(x,z,2)) return null;   /* 0.161.0 Mähdrescher-Schlag frei */
   if (FTR.on && FTR.list.length && ftrIn(x,z,2)) return null;   /* 0.119.0 Feld des Feldtraktors frei */
   if (propOnWay(x,z,0.8)) return null;   /* 0.19.2: nichts auf Wege, Treppen, Nebenstraßen */
   const h=off-(WORLD.roadW||7)/2<CORR.CW?profileH(d,side,off):terrainH(x,z); if (WORLD.water && h<minY-1.2) return null;
@@ -11167,6 +11190,8 @@ function addProps(def){ window.HOUSE_PTS=[]; FLS.on=false; FLS.v=[]; HZ.on=false
   // Weiler: 3-5 Häuser beidseitig, je ein Briefkasten vorn an der Straße
   { const V=VILL||planVillages(def); window.HOUSE_PTS=V?V.hm.map(m=>[m.elements[12],m.elements[14]]):[]; if (VLA.on){ window.HOUSE_PTS=VLA.lots.map(l=>vlaLW(l,(l.hb[0]+l.hb[1])/2,(l.hb[2]+l.hb[3])/2)); try{ vlaBuild(g, def); }catch(e){ console.warn('villen',e); } try{ vlbPlan(); }catch(e){ console.warn('villen-leben',e); } }   /* 0.111.0 Sonneninsel: Villen statt Hofhäuser */
     else if (V){ placeInstanced(g,plan.houses,V.hm); placeInstanced(g,'briefkasten',V.mb); if (LU) gardenFences(V.hm, g, def); } VILL=null; }
+  try{ mdrPlan(def); }catch(e){ console.warn('mdr plan',e); MDR.on=false; MDR.F=null; }   /* 0.161.0 Mähdrescher-Schlag zuerst */
+  try{ rtrReset(def); }catch(e){ console.warn('rtr',e); }
   try{ ftrPlan(def); }catch(e){ console.warn('ftr plan',e); FTR.on=false; FTR.list=[]; }   /* 0.119.0 Feldtraktor: Feld vor Deko/Tieren reservieren */
   // Sonstiges
   const felsNeu=flsOn(def), felsM=[];
@@ -11255,8 +11280,30 @@ function ftrSoil(F){ const NR=Math.round(F.Lf), W=FTR.W, pos=[], uv=[], idx=[];
 /* Feld planen (vor Deko/Tieren, damit nichts darin steht): genau auf ein Feld des Flurplans (LU-Zelle Getreide/Raps/Acker, dort wachsen keine Bäume außer am Rand),
    Bahnen entlang der langen Zellseite, Rand 4–8 m. Die Zelle wird Stoppelfeld (Typ 3), die Egge zieht braune Streifen hinein. Reservierte Fläche: ftrIn (roadside meidet sie). */
 function ftrIn(x,z,m){ for (const F of FTR.list){ const dx=x-F.O[0], dz=z-F.O[1], s=dx*F.e[0]+dz*F.e[1], l=dx*F.n[0]+dz*F.n[1]; if (s>-FTR.E-5-m && s<F.Lf+FTR.E+5+m && l>-FTR.W/2-3-m && l<(F.N-0.5)*FTR.W+3+m) return true; } return false; }
+/* 0.161.0 Feld über einen ganzen Schlag (LU.B): Mitte aus der Zellenlage zurückgerechnet (Verzerrung luWarp iterativ), Bahnen in Bearbeitungsrichtung des Schlags.
+   W Bahnbreite, E Vorgewende, maxL/maxN Obergrenzen, m Rand zur Schlaggrenze. Prüft: ganz im Schlag, Abstand Straße/Haus/Teich/Villa, nicht zu steil. */
+function luBlockField(b, W, E, maxL, maxN, m, hMax){ const B=LU.B[b], CS=LU.CS, c=LU.c, s=LU.s, def=WORLD||{}, HP=window.HOUSE_PTS||[];
+  const u0=(B.iu0-32)*CS[0], u1=(B.iu1-31)*CS[0], v0=(B.iv0-32)*CS[1], v1=(B.iv1-31)*CS[1], uc=(u0+u1)/2, vc=(v0+v1)/2;
+  const w0=[uc*c+vc*s, -uc*s+vc*c]; let x=[w0[0],w0[1]]; for (let k=0;k<4;k++){ const q=luWarp(x[0],x[1]); x=[x[0]+(w0[0]-q[0]), x[1]+(w0[1]-q[1])]; }
+  const eu=[c,-s], ev=[s,c], e=B.o?ev:eu, nn=B.o?eu:ev, Lext=B.o?(v1-v0):(u1-u0), Wext=B.o?(u1-u0):(v1-v0);
+  const Lf=Math.min(maxL, Lext-2*E-2*m), N=Math.min(maxN, Math.floor((Wext-2*m)/W)); if (Lf<40 || N<4) return {why:'klein'};
+  const F={O:[x[0]-e[0]*Lf/2-nn[0]*(N-1)*W/2, x[1]-e[1]*Lf/2-nn[1]*(N-1)*W/2], e, n:nn, Lf, N, C:x, b};
+  let h0=1e9, h1=-1e9, rmin=1e9; const ns=Math.max(8,Math.ceil((Lf+2*E)/25)), nl=Math.max(6,Math.ceil(N*W/25));
+  for (let i=0;i<=ns;i++) for (let j=0;j<=nl;j++){ const s2=-E-3+(Lf+2*E+6)*i/ns, l=-W/2-3+(N*W+6)*j/nl, q=ftrW(F,s2,l), lu=landUse(q[0],q[1]);
+    const gi=(clamp(Math.floor(lu.v/CS[1]),-32,31)+32)*64+clamp(Math.floor(lu.u/CS[0]),-32,31)+32; if (LU.blk[gi]!==b) return {why:'rand'};
+    const rd=roadD(q[0],q[1]); if (rd<14) return {why:'strasse'}; if (inPond(q[0],q[1],3) || (VLA.on && vlaIn(q[0],q[1],4)) || (def.water && terrainH(q[0],q[1])<minY-1.2)) return {why:'wasser'};
+    if (!HP.every(([hx,hz])=>Math.hypot(hx-q[0],hz-q[1])>22)) return {why:'haus'};
+    const h=terrainH(q[0],q[1]); h0=Math.min(h0,h); h1=Math.max(h1,h); rmin=Math.min(rmin,rd); }
+  if (h1-h0>(hMax||12)) return {why:'steil'}; F.strasse=+rmin.toFixed(1); return {F}; }
 function ftrPlan(def){ FTR.list=[]; FTR.zg=null; FTR.on=ftrOn(def); if (FTR.on && def.graph){ FTR.zg={t:0, n:0, tries:0, why:{}, drop:0}; FTR.st={zg:FTR.zg}; return; }   /* 0.134.0 Zittau: Feld wird unterwegs vor dem Fahrer gesucht (zgFtrStep) */
   const plan=PROP_PLAN[def.id]; if (!FTR.on || !plan || !plan.tractor || !LU){ FTR.on=false; return; }
+  if (LU.blk){ /* 0.161.0 große Schläge: Feldtraktor bearbeitet einen ganzen Schlag nahe der Runde */
+    const n=Math.max(1,Math.round(plan.tractor*L/1000)), why={}, R=flsRnd(0x7e11^Math.floor(Math.random()*1e6)); const cand=[];
+    LU.B.forEach((B,b)=>{ if (B.t<2 || B.t>5 || (B.iu1-B.iu0+1)*(B.iv1-B.iv0+1)<4) return; cand.push(b); }); cand.sort(()=>R()-0.5);
+    for (const b of cand){ if (FTR.list.length>=n) break; if (MDR.used && MDR.used.has(b)) continue; const r=luBlockField(b, FTR.W, FTR.E, 260, 36, 14); if (!r.F){ why[r.why]=(why[r.why]||0)+1; continue; }
+      if (r.F.strasse>55){ why.fern=(why.fern||0)+1; continue; } if (FTR.list.some(o=>Math.hypot(o.C[0]-r.F.C[0],o.C[1]-r.F.C[1])<300)) continue;
+      r.F.zelle=LU.B[b].t; luSetBlock(b,3); FTR.list.push(r.F); (MDR.used=MDR.used||new Set()).add(b); }
+    FTR.st={felder:FTR.list.length, schlag:true, why, gross:FTR.list.map(F=>+(F.Lf*F.N*FTR.W/1e4).toFixed(1))}; if (!FTR.list.length) FTR.on=false; return; }
   const n=Math.max(1,Math.round(plan.tractor*L/1000)), HP=window.HOUSE_PTS||[], W=FTR.W, E=FTR.E, CS=LU.CS; let tries=0, why={zelle:0,rand:0,eng:0};
   const cellOf=(x,z)=>{ const lu=landUse(x,z); return {t:lu.t, iu:Math.floor(lu.u/CS[0]), iv:Math.floor(lu.v/CS[1]), lu}; };
   while (FTR.list.length<n && tries++<900){ const nah=tries<600, d=rand()*L, side=rand()<0.5?1:-1, off=30+rand()*60, pa=posAt(d), ha=headingAt(d), px=pa.x+Math.cos(ha)*off*side, pz=pa.z-Math.sin(ha)*off*side;
@@ -11345,6 +11392,251 @@ function ftrAudio(A, P, V){ const F0=FTR.on&&FTR.list.length?FTR.list:null; cons
   if (au.q) A.p3set(au.q,o.x,o.y+1.2,o.z); else if (au.p){ const R=new THREE.Vector3(1,0,0); try{ R.applyQuaternion(camera.quaternion); }catch(e){} au.p.pan.setTargetAtTime(clamp(((o.x-P.x)*R.x+(o.z-P.z)*R.z)/(d+3),-1,1)*0.75, t, 0.1); }
   return true; }
 function ftrAuOff(){ const au=FTR.au; FTR.au=null; if (!au) return; try{ const t=AMB.ctx.currentTime; au.g.gain.setTargetAtTime(0,t,0.1); au.s.stop(t+0.6); }catch(e){} }
+/* ===== 0.161.0 Landleben Sonneninsel (Heiko 09.12.2026: „außerhalb auf Nebenwegen, Feldwegen oder auf dem Feld mal ein Reiter, zu zweit oder zu dritt, selten eine Pferdekutsche im Dorf,
+   Traktoren mit Hänger wie Güllefass oder Strohhänger, auf den Feldern bei schönem Wetter im Sommer auch mal Mähdrescher, die gerade arbeiten“; dazu „Felder ruhig größer, mal 10 Hektar“).
+   Erst nur Sonneninsel (Heikos Regel 07.12.), Admin-Schalter Einstellungen › Grafik › „Landleben Sonneninsel“ (hicoreRide.land), alt: window.OLD_LAND.
+   Teile: große Schläge mit Fahrgassen (luBlocks, Boden-Shader), Feldtraktor über ganze Schläge (ftrPlan), Mähdrescher MDR, Reiter RTR, Traktor mit Anhänger und Kutsche im Verkehr (TRAFFIC.typesN anh/proc).
+   Prüfen: tests/tland_snip.js mit sitzung.js W=insel. ===== */
+
+/* --- Mähdrescher: nur bei Sommer (echte Jahreszeit bei „Echtes Wetter“) oder eingestelltem Sonnenwetter, tags, ohne Schnee/Regen. Ein Schlag reifer Weizen nahe der Runde,
+   Bahnen von 6 m (Schneidwerk), Vorgewende vorab gedroschen. Stehendes Getreide als Netz (Oberseite + Seitenwände je 2,5-m-Reihe, Reihenfolge = Erntefolge),
+   davon wird nur der noch stehende Teil gezeichnet (setDrawRange ab der ersten stehenden Reihe), die angeschnittene Reihe ist ein eigenes kleines Netz bis genau ans Schneidwerk.
+   Dahinter Strohschwad, Staub/Spreu, Klang Freesound 661908 (CC0, Mähdrescher bei der Arbeit). Modell Higgsfield gpt_image_2_6 → Tripo H3.1 (props/mdrescher). --- */
+const MDR={on:false, W:6, E:16, v:1.45, vT:0.95, RL:2.5, HG:0.95, F:null, st:{}, used:null, au:null, tex:null};
+function mdrWetter(){ if (window.MDR_FORCE) return true; if (ATMO.night && ATMO.night()) return false; if (ATMO.sn && ATMO.sn!=='keine') return false;
+  if (ATMO.wx==='echt'){ const D=new Date(), m=D.getMonth()+1, d=D.getDate(), som=(m===7||m===8||(m===6&&d>=20)||(m===9&&d<=15));
+    return som && !(ATMO.rainAmt>0.05) && !((typeof WET!=='undefined') && WET.tw>0.3) && !/nebel|regen|gewitter|schnee|graupel/i.test(RWX.cat||''); }
+  return ATMO.wx==='sonne'; }
+function mdrPlan(def){ MDR.used=new Set(); MDR.F=null; MDR.on=false; MDR.st={};
+  if (!landOn(def) || !LU || !LU.blk){ MDR.st.aus='welt'; return; } if (!PROP_LIB.mdrescher){ MDR.st.aus='modell'; return; } if (!mdrWetter()){ MDR.st.aus='wetter'; return; }
+  const R=flsRnd(0x3d41^Math.floor(Math.random()*1e6)), A=[], B2=[], why={};
+  LU.B.forEach((B,b)=>{ const n=(B.iu1-B.iu0+1)*(B.iv1-B.iv0+1); if (n<6) return; if (B.t===3) A.push(b); else if (B.t===2 || B.t===4) B2.push(b); });
+  const cand=A.sort(()=>R()-0.5).concat(B2.sort(()=>R()-0.5));
+  for (const b of cand){ const r=luBlockField(b, MDR.W, MDR.E, 300, 40, 14, 12); if (!r.F){ why[r.why]=(why[r.why]||0)+1; continue; } if (r.F.strasse>60){ why.fern=(why.fern||0)+1; continue; }
+    MDR.F=r.F; MDR.used.add(b); luSetBlock(b,3); break; }
+  MDR.st={why, feld:MDR.F?{ha:+(MDR.F.Lf*MDR.F.N*MDR.W/1e4).toFixed(1), L:Math.round(MDR.F.Lf), N:MDR.F.N, strasse:MDR.F.strasse}:null}; MDR.on=!!MDR.F; }
+function mdrIn(x,z,m){ const F=MDR.F; if (!MDR.on || !F) return false; const dx=x-F.O[0], dz=z-F.O[1], s=dx*F.e[0]+dz*F.e[1], l=dx*F.n[0]+dz*F.n[1];
+  return s>-MDR.E-5-m && s<F.Lf+MDR.E+5+m && l>-MDR.W/2-3-m && l<(F.N-0.5)*MDR.W+3+m; }
+function mdrTex(){ if (MDR.tex) return MDR.tex; const R=flsRnd(4242), mk=(W,H,f)=>{ const c=document.createElement('canvas'); c.width=W; c.height=H; f(c.getContext('2d'),W,H); const t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.anisotropy=8; if (THREE.SRGBColorSpace) t.colorSpace=THREE.SRGBColorSpace; return t; };
+  /* Oberseite: dichte Ähren von oben, goldgelb mit Schatten dazwischen */
+  const top=mk(256,256,(x,W,H)=>{ x.fillStyle='#8c6a2c'; x.fillRect(0,0,W,H); for (let i=0;i<5200;i++){ const px=R()*W, py=R()*H, l=R(), a=R()*3.14; x.fillStyle=l<0.25?'rgba(96,70,30,0.6)':l<0.8?'rgba(214,176,92,0.85)':'rgba(236,206,128,0.9)'; x.beginPath(); x.ellipse(px,py,1.1+R()*0.6,3+R()*2.4,a,0,7); x.fill(); }
+    for (let i=0;i<500;i++){ x.strokeStyle='rgba(225,196,120,0.5)'; x.lineWidth=0.6; const px=R()*W, py=R()*H; x.beginPath(); x.moveTo(px,py); x.lineTo(px+(R()-0.5)*8,py+(R()-0.5)*8); x.stroke(); } });
+  /* Seite: Halme senkrecht, oben das Ährenband, unten dunkler */
+  const side=mk(256,128,(x,W,H)=>{ const g=x.createLinearGradient(0,0,0,H); g.addColorStop(0,'#d9b866'); g.addColorStop(0.3,'#c09a4a'); g.addColorStop(1,'#5d4a24'); x.fillStyle=g; x.fillRect(0,0,W,H);
+    for (let i=0;i<900;i++){ const px=R()*W, l=R(); x.strokeStyle=l<0.4?'rgba(90,70,30,0.55)':'rgba(226,198,120,0.55)'; x.lineWidth=0.8+R()*0.7; x.beginPath(); x.moveTo(px,H); x.lineTo(px+(R()-0.5)*4,H*0.18+R()*12); x.stroke(); }
+    for (let i=0;i<1100;i++){ const px=R()*W, py=R()*H*0.32; x.fillStyle=R()<0.3?'rgba(110,84,36,0.6)':'rgba(236,206,130,0.9)'; x.beginPath(); x.ellipse(px,py,1.2,3.2,(R()-0.5)*0.8,0,7); x.fill(); } });
+  /* Strohschwad */
+  const straw=mk(128,256,(x,W,H)=>{ x.fillStyle='#b99a55'; x.fillRect(0,0,W,H); for (let i=0;i<1500;i++){ const px=R()*W, py=R()*H, a=(R()-0.5)*0.9; x.strokeStyle=R()<0.3?'rgba(120,96,50,0.6)':'rgba(230,208,140,0.7)'; x.lineWidth=0.8+R(); x.beginPath(); x.moveTo(px,py); x.lineTo(px+Math.sin(a)*12,py+Math.cos(a)*12); x.stroke(); }
+    const g=x.createLinearGradient(0,0,W,0); g.addColorStop(0,'rgba(0,0,0,0.85)'); g.addColorStop(0.22,'rgba(0,0,0,0)'); g.addColorStop(0.78,'rgba(0,0,0,0)'); g.addColorStop(1,'rgba(0,0,0,0.85)'); x.globalCompositeOperation='destination-out'; x.fillStyle=g; x.fillRect(0,0,W,H); });
+  return (MDR.tex={top, side, straw}); }
+function mdrMats(){ if (MDR.mats) return MDR.mats; const T=mdrTex();
+  const top=new THREE.MeshLambertMaterial({map:T.top, side:THREE.DoubleSide}), side=new THREE.MeshLambertMaterial({map:T.side, side:THREE.DoubleSide}), straw=new THREE.MeshLambertMaterial({map:T.straw, transparent:true, alphaTest:0.3, polygonOffset:true, polygonOffsetFactor:-3, polygonOffsetUnits:-3});
+  [top,side,straw].forEach(m=>{ m.userData.lin=true; m.userData.noSnow=true; }); return (MDR.mats={top, side, straw}); }
+/* Getreide-Netze: Reihen in Erntefolge; je Reihe Oberseite (4 Ecken) und zwei Seitenwände, Bahnanfang/-ende mit Stirnwand. ts/ws = Indexanfang je Reihe */
+function mdrGrain(F){ const W=MDR.W, HG=MDR.HG, NR=Math.ceil(F.Lf/MDR.RL), rl=F.Lf/NR; F.NR=NR; F.rl=rl;
+  const tp=[], tn=[], tu=[], ti=[], wp=[], wn=[], wu=[], wi=[], sp=[], su=[], si=[], ts=new Uint32Array(F.N*NR+1), ws=new Uint32Array(F.N*NR+1);
+  const H=(s,l)=>{ const q=ftrW(F,s,l); return [q[0], terrainH(q[0],q[1]), q[1]]; }, nx=F.n[0], nz=F.n[1], ex=F.e[0], ez=F.e[1];
+  const quad=(P,N,U,I,a,b,c,d,n,uv)=>{ const o=P.length/3; [a,b,c,d].forEach((v,k)=>{ P.push(v[0],v[1],v[2]); N.push(n[0],n[1],n[2]); U.push(uv[k][0],uv[k][1]); }); I.push(o,o+1,o+2, o,o+2,o+3); };
+  for (let i=0;i<F.N;i++){ const fw=i%2===0, l0=i*W-W/2, l1=i*W+W/2, lc=i*W;
+    for (let r=0;r<NR;r++){ const k=i*NR+r; ts[k]=ti.length; ws[k]=wi.length; const a=fw?r*rl:F.Lf-r*rl, b=fw?(r+1)*rl:F.Lf-(r+1)*rl;
+      const A0=H(a,l0), A1=H(a,l1), B1=H(b,l1), B0=H(b,l0), up=v=>[v[0],v[1]+HG,v[2]];
+      quad(tp,tn,tu,ti, up(A0),up(A1),up(B1),up(B0), [0,1,0], [[a/3,l0/3],[a/3,l1/3],[b/3,l1/3],[b/3,l0/3]]);
+      const dn=v=>[v[0],v[1]-0.08,v[2]], su0=a/1.6, su1=b/1.6;
+      quad(wp,wn,wu,wi, dn(A0),dn(B0),up(B0),up(A0), [-nx,0,-nz], [[su0,0],[su1,0],[su1,1],[su0,1]]);
+      quad(wp,wn,wu,wi, dn(A1),dn(B1),up(B1),up(A1), [nx,0,nz], [[su0,0],[su1,0],[su1,1],[su0,1]]);
+      if (r===0) quad(wp,wn,wu,wi, dn(A0),dn(A1),up(A1),up(A0), [-ex*(fw?1:-1),0,-ez*(fw?1:-1)], [[l0/1.6,0],[l1/1.6,0],[l1/1.6,1],[l0/1.6,1]]);
+      if (r===NR-1) quad(wp,wn,wu,wi, dn(B0),dn(B1),up(B1),up(B0), [ex*(fw?1:-1),0,ez*(fw?1:-1)], [[l0/1.6,0],[l1/1.6,0],[l1/1.6,1],[l0/1.6,1]]);
+      /* Schwad hinter dem Mähdrescher (Bahnmitte, 1,5 m) */
+      const sw=0.75, S0=H(a,lc-sw), S1=H(a,lc+sw), S2=H(b,lc+sw), S3=H(b,lc-sw), lift=v=>[v[0],v[1]+0.09,v[2]], o=sp.length/3;
+      [S0,S1,S2,S3].forEach((v,q)=>{ const w=lift(v); sp.push(w[0],w[1],w[2]); su.push(q===0||q===3?0:1, (q<2?a:b)/2.2); }); si.push(o,o+1,o+2, o,o+2,o+3); } }
+  ts[F.N*NR]=ti.length; ws[F.N*NR]=wi.length;
+  const mk=(P,N,U,I,mat)=>{ const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); if (N) g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2)); g.setIndex(I); if (!N) g.computeVertexNormals(); g.computeBoundingSphere(); const m=new THREE.Mesh(g,mat); m.receiveShadow=true; return m; };
+  const M=mdrMats(); F.gt=mk(tp,tn,tu,ti,M.top); F.gw=mk(wp,wn,wu,wi,M.side); F.gs=mk(sp,null,su,si,M.straw); F.gt.castShadow=F.gw.castShadow=true; F.ts=ts; F.ws=ws;
+  /* angeschnittene Reihe: 4 Ecken oben + 3 Wände (links, rechts, Schnittkante) */
+  const at=new THREE.BufferGeometry(); at.setAttribute('position',new THREE.Float32BufferAttribute(new Float32Array(12),3)); at.setAttribute('normal',new THREE.Float32BufferAttribute(new Float32Array([0,1,0,0,1,0,0,1,0,0,1,0]),3)); at.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(8),2)); at.setIndex([0,1,2,0,2,3]);
+  const aw=new THREE.BufferGeometry(); aw.setAttribute('position',new THREE.Float32BufferAttribute(new Float32Array(36),3)); aw.setAttribute('normal',new THREE.Float32BufferAttribute(new Float32Array(36),3)); aw.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(24),2)); aw.setIndex([0,1,2,0,2,3, 4,5,6,4,6,7, 8,9,10,8,10,11]);
+  F.at=new THREE.Mesh(at,M.top); F.aw=new THREE.Mesh(aw,M.side); F.at.frustumCulled=F.aw.frustumCulled=false; F.at.castShadow=F.aw.castShadow=true;
+  F.gt.renderOrder=F.gw.renderOrder=0; F.gs.renderOrder=1; }
+function mdrActRow(F, lane, sCut, sEnd){ const W=MDR.W, HG=MDR.HG, l0=lane*W-W/2, l1=lane*W+W/2, H=(s,l)=>{ const q=ftrW(F,s,l); return [q[0], terrainH(q[0],q[1]), q[1]]; };
+  const A0=H(sCut,l0), A1=H(sCut,l1), B1=H(sEnd,l1), B0=H(sEnd,l0), fw=sEnd>sCut?1:-1;
+  const tp=F.at.geometry.attributes.position, tu=F.at.geometry.attributes.uv; [A0,A1,B1,B0].forEach((v,k)=>{ tp.setXYZ(k,v[0],v[1]+HG,v[2]); const s=k<2?sCut:sEnd, l=(k===1||k===2)?l1:l0; tu.setXY(k,s/3,l/3); }); tp.needsUpdate=tu.needsUpdate=true;
+  const wp=F.aw.geometry.attributes.position, wn=F.aw.geometry.attributes.normal, wu=F.aw.geometry.attributes.uv; let k=0;
+  const put=(a,b,c,d,n,u0,u1)=>{ [a,b,c,d].forEach((v,q)=>{ wp.setXYZ(k,v[0],v[1],v[2]); wn.setXYZ(k,n[0],n[1],n[2]); wu.setXY(k,q===0||q===3?u0:u1,q<2?0:1); k++; }); };
+  const dn=v=>[v[0],v[1]-0.08,v[2]], up=v=>[v[0],v[1]+HG,v[2]];
+  put(dn(A0),dn(B0),up(B0),up(A0),[-F.n[0],0,-F.n[1]],sCut/1.6,sEnd/1.6); put(dn(A1),dn(B1),up(B1),up(A1),[F.n[0],0,F.n[1]],sCut/1.6,sEnd/1.6); put(dn(A0),dn(A1),up(A1),up(A0),[-F.e[0]*fw,0,-F.e[1]*fw],l0/1.6,l1/1.6);
+  wp.needsUpdate=wn.needsUpdate=wu.needsUpdate=true; F.at.visible=F.aw.visible=true; }
+function mdrBuild(g){ const F=MDR.F; if (!F) return false; const o=propObject('mdrescher'); if (!o) return false; o.traverse(m=>{ if (m.isMesh){ m.castShadow=true; m.receiveShadow=true; } });
+  const bb=new THREE.Box3().setFromObject(o), grp=new THREE.Group(); o.position.z=-bb.max.z+0.15; grp.add(o); F.bl=bb.max.z-bb.min.z; F.tr=grp; F.mod=o;
+  const W0=FTR.W, E0=FTR.E; FTR.W=MDR.W; FTR.E=MDR.E; try{ ftrPath(F); } finally{ FTR.W=W0; FTR.E=E0; }
+  mdrGrain(F); g.add(grp); g.add(F.gt); g.add(F.gw); g.add(F.gs); g.add(F.at); g.add(F.aw);
+  F.D=window.MDR_D!=null?window.MDR_D*F.len:Math.random()*F.len*0.75; F.yaw=0; F.dust=[]; F.dT=0;
+  try{ const sm=steamerTex('smoke'); for (let i=0;i<14;i++){ const m=new THREE.SpriteMaterial({map:sm, transparent:true, depthWrite:false, opacity:0, color:0xcdb88a}); m.userData.lin=true; const sp=new THREE.Sprite(m); sp.userData={t:1}; sp.visible=false; g.add(sp); F.dust.push(sp); } }catch(e){}
+  mdrStep1(F,0,true); MDR.st.gebaut=true; return true; }
+function mdrStep1(F, dt, init){ const still=!init && ((ATMO.night && ATMO.night()) || !mdrWetter());
+  if (F.D>=F.len){ const pp=(typeof me!=='undefined'&&me.g)?me.g.position:camera.position; if (Math.hypot(pp.x-F.C[0],pp.z-F.C[1])>320) F.D=0; }
+  const P0=ftrAt(F,F.D), vv=still||F.D>=F.len?0:(P0.st?MDR.v:MDR.vT); F.vNow=vv; F.D=Math.min(F.len, F.D+vv*dt);
+  const p=ftrAt(F,F.D), q=ftrAt(F,Math.min(F.len,F.D+1.5)), pb=ftrAt(F,Math.max(0,F.D-1.5));
+  const w=ftrW(F,p.s,p.l), wa=ftrW(F,q.s,q.l), wb=ftrW(F,pb.s,pb.l); let yaw=Math.atan2(wa[0]-wb[0], wa[1]-wb[1]); if (!(Math.hypot(wa[0]-wb[0],wa[1]-wb[1])>0.2)) yaw=F.yaw; F.yaw=yaw;
+  const y=terrainH(w[0],w[1]); F.tr.position.set(w[0], y, w[1]); F.tr.rotation.order='YXZ'; F.tr.rotation.y=yaw;
+  { const L2=F.bl*0.5, yf=terrainH(w[0], w[1]), yb=terrainH(w[0]-Math.sin(yaw)*L2*1.6, w[1]-Math.cos(yaw)*L2*1.6); F.tr.rotation.x=-Math.atan2(yf-yb,L2*1.6)*0.8; F.tr.position.y=Math.max(yf,yb)-0.02+(vv>0?Math.sin(F.D*5)*0.008:0); }
+  /* Ernte: Schneidwerk (Pfadpunkt) bestimmt, welche Reihen schon gedroschen sind */
+  const NR=F.NR, rl=F.rl, fw=p.lane%2===0, prog=fw?p.s:F.Lf-p.s; let Hn, act=false;
+  if (F.D>=F.len) Hn=F.N*NR; else if (!p.st) Hn=prog>F.Lf/2?(p.lane+1)*NR:p.lane*NR; else if (prog<=0) Hn=p.lane*NR; else if (prog>=F.Lf) Hn=(p.lane+1)*NR; else { const r=Math.floor(prog/rl); Hn=p.lane*NR+r; act=true;
+    const sCut=p.s, sEnd=fw?(r+1)*rl:F.Lf-(r+1)*rl; if (Math.abs(sEnd-sCut)>0.05) mdrActRow(F, p.lane, sCut, sEnd); else act=false; }
+  F.work=act && vv>0; F.Hn=Hn; const st=act?Hn+1:Hn, tot=F.N*NR, a=Math.min(st,tot);
+  F.gt.geometry.setDrawRange(F.ts[a], F.ts[tot]-F.ts[a]); F.gw.geometry.setDrawRange(F.ws[a], F.ws[tot]-F.ws[a]); F.gs.geometry.setDrawRange(0, Hn*6);
+  if (!act){ F.at.visible=F.aw.visible=false; }
+  /* Staub und Spreu hinter dem Mähdrescher */
+  if (F.dust.length){ const dry=F.work && !(ATMO.rainAmt>0); F.dT-=dt; let k=0; const bx=w[0]-Math.sin(yaw)*(F.bl+0.5), bz=w[1]-Math.cos(yaw)*(F.bl+0.5);
+    F.dust.forEach(sp=>{ const u=sp.userData; if (u.on){ u.t+=dt/4.2; if (u.t>=1){ u.on=false; sp.visible=false; } else { sp.position.set(u.x+u.vx*u.t*4, u.y+1.2+u.t*3.2, u.z+u.vz*u.t*4); const s=1.6+u.t*6; sp.scale.set(s,s,1); sp.material.opacity=0.3*Math.sin(Math.PI*Math.min(1,u.t*1.3))*(1-u.t); } }
+      else if (dry && F.dT<=0 && k++===0){ F.dT=0.3; const ox=(Math.random()-0.5)*2.5; u.on=true; u.t=0; u.x=bx+Math.cos(yaw)*ox; u.z=bz-Math.sin(yaw)*ox; u.y=terrainH(u.x,u.z); u.vx=(Math.random()-0.5)*0.7; u.vz=(Math.random()-0.5)*0.7; sp.visible=true; } }); } }
+function mdrStep(dt){ if (!MDR.on || !MDR.F || !MDR.F.tr) return; mdrStep1(MDR.F, Math.min(dt,0.1)); }
+function mdrAudio(A, P, V){ const F=MDR.on&&MDR.F&&MDR.F.tr?MDR.F:null, c=A.ctx, b=A.buf&&A.buf.maehdrescher; if (!c) return; if (!F || !b){ if (MDR.au) mdrAuOff(); return; }
+  const o=F.tr.position, d=Math.hypot(o.x-P.x,o.z-P.z), t=c.currentTime; if ((ATMO.night && ATMO.night()) || d>420){ if (MDR.au) mdrAuOff(); return; }
+  if (!MDR.au){ try{ const s=c.createBufferSource(); s.buffer=b; s.loop=true; const f=c.createBiquadFilter(); f.type='lowpass'; f.frequency.value=900; const q=A.p3(o.x,o.y+2,o.z), p=!q&&c.createStereoPanner?c.createStereoPanner():null, g=c.createGain(); g.gain.value=0; s.connect(f); if (q){ f.connect(q); q.connect(g); } else if (p){ f.connect(p); p.connect(g); } else f.connect(g); g.connect(A.master); s.start(0, Math.random()*b.duration); MDR.au={s,f,p,q,g}; }catch(e){ return; } }
+  const au=MDR.au, stopped=!(F.vNow>0), vol=V('sndTraffic')*1.25*(stopped?0.45:F.work?1:0.8)*Math.min(1,14/(d+6))*clamp((420-d)/80,0,1);
+  au.g.gain.setTargetAtTime(vol, t, 0.3); au.f.frequency.setTargetAtTime(450+15000*Math.min(1,Math.pow(16/(d+6),1.25)), t, 0.3); au.s.playbackRate.setTargetAtTime(stopped?0.82:1, t, 0.8);
+  if (au.q) A.p3set(au.q,o.x,o.y+2,o.z); else if (au.p){ const R=new THREE.Vector3(1,0,0); try{ R.applyQuaternion(camera.quaternion); }catch(e){} au.p.pan.setTargetAtTime(clamp(((o.x-P.x)*R.x+(o.z-P.z)*R.z)/(d+3),-1,1)*0.75, t, 0.1); } }
+function mdrAuOff(){ const au=MDR.au; MDR.au=null; if (!au) return; try{ const t=AMB.ctx.currentTime; au.g.gain.setTargetAtTime(0,t,0.1); au.s.stop(t+0.6); }catch(e){} }
+
+/* --- Sitzende Figuren (Reiter, Kutscher, Fahrgäste): WALK-Figur mit gesetzten Hüft-, Fuß- und Handzielen, Knie/Ellbogen per ik3.
+   P: hip [x,y,z] (Becken über dem Sitz), ank/hand für die linke Seite (x wird gespiegelt), lean (Vorlage), bob (Auf und Ab), look (Kopf seitlich). --- */
+function walkSeat(W, P){ const {R,G}=W, {B,rest,L}=R, V=(x,y,z)=>new THREE.Vector3(x,y,z);
+  G.updateMatrixWorld(true); Object.keys(rest).forEach(n=>{ B[n].quaternion.copy(rest[n].q); B[n].position.copy(rest[n].p); B[n].scale.setScalar(1); }); if (!R.real) B.Head.position.multiplyScalar(0.75);
+  const Wd=v=>G.localToWorld(v.clone()), hip=V(P.hip[0], P.hip[1]+(P.bob||0), P.hip[2]);
+  B.Hips.parent.updateMatrixWorld(true); B.Hips.position.copy(B.Hips.parent.worldToLocal(Wd(hip))); B.Hips.updateMatrixWorld(true);
+  const lean=P.lean||0.04, top=hip.clone().add(V(0, Math.cos(lean)*L.spine, Math.sin(lean)*L.spine)), ctrl=hip.clone().lerp(top,0.5).add(V(0,0,-0.025));
+  const bez=t=>hip.clone().multiplyScalar((1-t)*(1-t)).addScaledVector(ctrl,2*(1-t)*t).addScaledVector(top,t*t);
+  const chain=['Hips','Spine02','Spine01','Spine','neck'], seg=[]; for (let i=0;i<chain.length-1;i++) seg.push(B[chain[i]].getWorldPosition(new THREE.Vector3()).distanceTo(B[chain[i+1]].getWorldPosition(new THREE.Vector3()))); const tot=seg.reduce((a,b)=>a+b,0); let acc=0;
+  for (let i=0;i<chain.length-1;i++){ acc+=seg[i]; aimBone(B[chain[i]], B[chain[i+1]], Wd(bez(acc/tot))); }
+  const dirW=v=>Wd(v).sub(Wd(V(0,0,0))).normalize(), lk=P.look||0;
+  aimBone(B.neck, B.Head, B.neck.getWorldPosition(new THREE.Vector3()).add(dirW(V(Math.sin(lk)*0.3,1,0.1+Math.cos(lk)*0.05))));
+  aimBone(B.Head, B.head_end, B.Head.getWorldPosition(new THREE.Vector3()).add(dirW(V(Math.sin(lk)*0.25,1,-0.02))));
+  [['Left',1],['Right',-1]].forEach(([s,side])=>{ const hl=G.worldToLocal(B[s+'UpLeg'].getWorldPosition(new THREE.Vector3())), ankle=V(side*P.ank[0], P.ank[1], P.ank[2]);
+    const knee=ik3(hl, ankle, L.thigh, L.shin, V(side*(P.kneeOut||0.35),0.15,1).normalize(), new THREE.Vector3());
+    const pitch=P.foot||0.2, fd=V(0,-Math.sin(pitch),Math.cos(pitch)), ball=ankle.clone().addScaledVector(fd,L.foot), toe=ball.clone().add(V(0,0,0.06));
+    aimBone(B[s+'UpLeg'], B[s+'Leg'], Wd(knee)); aimBone(B[s+'Leg'], B[s+'Foot'], Wd(ankle)); aimBone(B[s+'Foot'], B[s+'ToeBase'], Wd(ball)); const tk=B[s+'ToeBase'].children.filter(c=>c.isBone); if (tk.length) aimBone(B[s+'ToeBase'], tk[0], Wd(toe)); });
+  [['Left',1],['Right',-1]].forEach(([s,side])=>{ if (B[s+'Shoulder']){ const aL=G.worldToLocal(B[s+'Arm'].getWorldPosition(new THREE.Vector3())); aL.add(V(0,-0.03,0)); aimBone(B[s+'Shoulder'], B[s+'Arm'], Wd(aL)); }
+    const sh=G.worldToLocal(B[s+'Arm'].getWorldPosition(new THREE.Vector3())), hand=V(side*P.hand[0], P.hand[1]+(P.bob||0)*0.4, P.hand[2]);
+    const el=ik3(sh, hand, L.upper, L.fore, V(side*0.6,-1,-0.4).normalize(), new THREE.Vector3());
+    aimBone(B[s+'Arm'], B[s+'ForeArm'], Wd(el)); aimBone(B[s+'ForeArm'], B[s+'Hand'], Wd(hand)); const kids=B[s+'Hand'].children.filter(c=>c.isBone); if (kids.length) aimBone(B[s+'Hand'], kids[0], Wd(hand.clone().add(V(-side*0.02,-0.02,0.08)))); }); };
+const SEAT_RIDE={hip:[0,0.09,-0.02], ank:[0.27,-0.56,0.06], hand:[0.11,0.36,0.36], lean:0.07, kneeOut:0.55, foot:0.05};
+const SEAT_BENCH={hip:[0,0.1,0], ank:[0.15,-0.42,0.42], hand:[0.16,0.12,0.3], lean:0.02, kneeOut:0.2, foot:0.2};
+const SEAT_BOCK={hip:[0,0.1,0], ank:[0.16,-0.44,0.4], hand:[0.14,0.3,0.42], lean:0.1, kneeOut:0.25, foot:0.15};
+/* Reithelm (dunkel, mit Schirm) an den Kopf */
+function landHelm(W, col){ try{ const B=W.R.B, hd=B.Head; if (!hd || hd.userData.helm) return; const s=new THREE.Vector3(); hd.getWorldScale(s); const k=1/(s.x||1);
+  const m=new THREE.MeshStandardMaterial({color:col||0x1d2026, roughness:0.45, metalness:0.1}); m.userData.lin=true; const g=new THREE.Group();
+  const cap=new THREE.Mesh(new THREE.SphereGeometry(0.118,14,8,0,Math.PI*2,0,Math.PI*0.55), m); cap.scale.set(1,0.95,1.12); g.add(cap);
+  const vis=new THREE.Mesh(new THREE.CylinderGeometry(0.11,0.11,0.012,14,1,false,-0.9,1.8), m); vis.position.set(0,0.0,0.07); vis.scale.set(1,1,0.9); g.add(vis);
+  g.scale.setScalar(k); g.position.set(0,0.1*k,0.012*k); hd.add(g); hd.userData.helm=g; }catch(e){} }
+
+/* --- Pferd mit Sattel: Pferdemodell (animRig, Gangarten nach Froude-Zahl) etwas größer als die Weidepferde (Reitpferd ca. 1,65 m Widerrist), Farbe je Tier.
+   Sattelpunkt aus der Form: höchster Rückenpunkt in der Rumpfmitte. --- */
+const HORSE_COL=[[1,1,1],[0.62,0.55,0.5],[1.12,1.0,0.86],[0.45,0.4,0.38],[1.05,0.82,0.6]];
+function landHorse(col, k){ const o=propObject('pferd'); if (!o) return null; k=k||1.22; o.scale.setScalar(k); o.rotation.order='YXZ';
+  o.traverse(m=>{ if (m.isMesh){ m.castShadow=true; if (col && m.material){ m.material=m.material.clone(); m.material.color=new THREE.Color(col[0],col[1],col[2]); } } });
+  const S=landSaddleY(); o.userData.saddle=new THREE.Vector3(0, S.y, S.z); return o; }
+function landSaddleY(){ if (RTR.sad) return RTR.sad; const lib=PROP_LIB.pferd; let out={y:1.3,z:0.1,len:2.2};
+  try{ const bb=new THREE.Box3(); lib.forEach(({geo})=>{ geo.computeBoundingBox(); bb.union(geo.boundingBox); }); const z0=bb.min.z, Lz=bb.max.z-z0, zc=z0+Lz*0.47; let my=-1e9;
+    lib.forEach(({geo})=>{ const p=geo.attributes.position; for (let i=0;i<p.count;i++){ const z=p.getZ(i); if (Math.abs(p.getX(i))<0.12 && Math.abs(z-zc)<Lz*0.06) my=Math.max(my,p.getY(i)); } });
+    if (my>0) out={y:my, z:zc, len:Lz, w:bb.max.x-bb.min.x}; }catch(e){} return (RTR.sad=out); }
+function landSaddle(horse){ const S=horse.userData.saddle, g=new THREE.Group();
+  const lea=new THREE.MeshStandardMaterial({color:0x3b2416, roughness:0.55}), pad=new THREE.MeshStandardMaterial({color:[0xf2f0ea,0x1f3a6b,0x7a1f24,0x2c5a3a][Math.floor(Math.random()*4)], roughness:0.9}); lea.userData.lin=pad.userData.lin=true;
+  const w=(RTR.sad&&RTR.sad.w?RTR.sad.w:0.55)*0.5+0.04;
+  const p=new THREE.Mesh(new THREE.CylinderGeometry(w,w,0.62,16,1,true,-Math.PI*0.42,Math.PI*0.84), pad); p.rotation.set(Math.PI/2,0,Math.PI/2); p.rotation.order='ZXY'; p.position.set(0,S.y-w*0.72,S.z); p.scale.set(1,1,1); g.add(p);
+  const sd=new THREE.Mesh(new THREE.CylinderGeometry(w*0.86,w*0.86,0.46,14,1,true,-Math.PI*0.3,Math.PI*0.6), lea); sd.rotation.copy(p.rotation); sd.position.set(0,S.y-w*0.86+0.035,S.z); g.add(sd);
+  const cant=new THREE.Mesh(new THREE.BoxGeometry(0.26,0.1,0.06), lea); cant.position.set(0,S.y+0.06,S.z-0.2); g.add(cant); const pom=new THREE.Mesh(new THREE.BoxGeometry(0.2,0.08,0.06), lea); pom.position.set(0,S.y+0.05,S.z+0.21); g.add(pom);
+  [-1,1].forEach(sd2=>{ const st=new THREE.Mesh(new THREE.BoxGeometry(0.02,0.42,0.03), lea); st.position.set(sd2*(w+0.01),S.y-0.25,S.z+0.02); g.add(st); });
+  g.traverse(m=>{ if (m.isMesh){ m.castShadow=true; m.material.side=THREE.DoubleSide; } }); horse.add(g); return g; }
+
+/* --- Reiter: einzeln, zu zweit (nebeneinander oder hintereinander) oder zu dritt hintereinander, auf Wiesen und Feldrändern 18–50 m neben der Strecke.
+   Selten: erste Gruppe nach 1–4 min, danach 4–10 min Pause. Schritt ca. 1,6 m/s, manchmal ein Stück Trab. Höchstens eine Gruppe zugleich. --- */
+const RTR={on:false, G:null, t:0, pool:[], st:{n:0, why:{}}, figs:['wanderer_w','spaziergaengerin','wanderer_m'], sad:null};
+function rtrReset(def){ RTR.on=landOn(def) && !!PROP_LIB.pferd && typeof WALK!=='undefined'; if (RTR.G) rtrDrop(); RTR.st={n:0, why:{}}; RTR.t=window.RTR_T0!=null?window.RTR_T0:60+Math.random()*180;
+  if (!RTR.on) return; RTR.pool=RTR.pool.filter(W=>W && W.G); if (RTR.pool.length<3) RTR.figs.forEach((f,i)=>setTimeout(()=>{ try{ WALK.make(W=>{ W.G.traverse(m=>{ if (m.isMesh) m.castShadow=true; }); W.fig=f; landHelm(W, [0x1d2026,0x23324f,0x2a2a2a][i]); RTR.pool.push(W); }, {fig:f, idle:true}); }catch(e){} }, 4000+i*1500)); }
+function rtrTry(){ const why=RTR.st.why, no=k=>{ why[k]=(why[k]||0)+1; return null; }; if (!RTR.pool.length) return no('figur');
+  const dir=(S.dir||1)<0?-1:1, d0=(S.dist||0)+dir*(220+Math.random()*300); if (L<1500) return no('kurz'); const side=Math.random()<0.5?1:-1, sg=Math.random()<0.5?1:-1, off0=20+Math.random()*24, ph=Math.random()*6.28, P=[];
+  for (let k=0;k<44;k++){ const d=((d0+sg*k*9)%L+L)%L, pa=posAt(d), ha=headingAt(d), off=off0+7*Math.sin(k*0.33+ph)+3*Math.sin(k*0.9+ph*2), x=pa.x+Math.cos(ha)*off*side, z=pa.z-Math.sin(ha)*off*side;
+    const lu=landUse(x,z), ok=lu.t!==6 && roadD(x,z)>10 && !inPond(x,z,3) && !(VLA.on && vlaIn(x,z,6)) && !(FTR.on && ftrIn(x,z,4)) && !mdrIn(x,z,4) && (window.HOUSE_PTS||[]).every(([hx,hz])=>Math.hypot(hx-x,hz-z)>12) && !(WORLD.water && terrainH(x,z)<minY-0.8);
+    if (!ok){ if (P.length>=18) break; return no('weg'); } P.push({x,z,g:lu.t<=1||lu.redge<6}); }
+  if (P.filter(p=>p.g).length<P.length*0.55) return no('feld');
+  let s=0; P.forEach((p,i)=>{ if (i) s+=Math.hypot(p.x-P[i-1].x,p.z-P[i-1].z); p.s=s; });
+  const r=Math.random(), n=r<0.5?1:r<0.85?2:3, pair=n===2 && Math.random()<0.6, M=[];
+  for (let i=0;i<n;i++){ const col=HORSE_COL[Math.floor(Math.random()*HORSE_COL.length)], h=landHorse(col); if (!h) return no('pferd'); landSaddle(h); const W=RTR.pool.pop()||null; if (W){ h.parent||0; } M.push({h, W, lat:pair?(i?-0.95:0.95):0, back:pair?0:i*3.4+Math.random()*0.4, look:0}); }
+  M.forEach(m=>{ worldGroup.add(m.h); if (m.W){ m.W.G.visible=true; worldGroup.add(m.W.G); } });
+  return {P, len:s, M, u:0, v:1.6, vT:1.6, trot:0, tT:15+Math.random()*25, n, pair}; }
+function rtrDrop(){ const G=RTR.G; RTR.G=null; if (!G) return; G.M.forEach(m=>{ if (m.h.parent) m.h.parent.remove(m.h); m.h.traverse(o=>{ if (o.isMesh && o.material && o.material.color && o.material!==((PROP_LIB.pferd||[])[0]||{}).mat) { try{ o.material.dispose(); }catch(e){} } }); if (m.W){ if (m.W.G.parent) m.W.G.parent.remove(m.W.G); RTR.pool.push(m.W); } }); }
+function rtrAt(G,u){ const P=G.P; u=clamp(u,0,G.len); let lo=0, hi=P.length-1; while (hi-lo>1){ const m=(lo+hi)>>1; if (P[m].s<=u) lo=m; else hi=m; } const a=P[lo], b=P[hi], t=b.s>a.s?(u-a.s)/(b.s-a.s):0; return {x:a.x+(b.x-a.x)*t, z:a.z+(b.z-a.z)*t}; }
+function rtrStep(dt){ if (!RTR.on || typeof worldGroup==='undefined' || !worldGroup) return; dt=Math.min(dt,0.1); const pp=(typeof me!=='undefined'&&me.g)?me.g.position:camera.position, cp=window._camFix?{x:window._camFix[0],z:window._camFix[2]}:camera.position;
+  if (!RTR.G){ RTR.t-=dt; if (RTR.t>0) return; RTR.t=6; const G=rtrTry(); if (G){ RTR.G=G; RTR.st.n++; RTR.st.last={n:G.n, paar:G.pair, len:Math.round(G.len), x:Math.round(G.P[0].x), z:Math.round(G.P[0].z)}; } return; }
+  const G=RTR.G; G.tT-=dt; if (G.tT<=0){ G.trot=G.trot?0:(Math.random()<0.35?1:0); G.tT=G.trot?8+Math.random()*14:18+Math.random()*30; } G.vT=G.trot?3.3:1.6; G.v+=(G.vT-G.v)*Math.min(1,dt*0.8);
+  const night=ATMO.night&&ATMO.night(); G.u+=G.v*dt*(night?0:1);
+  const mid=rtrAt(G,G.u), dP=Math.hypot(mid.x-pp.x,mid.z-pp.z);
+  if (G.u>G.len+12 || (dP>650)){ rtrDrop(); RTR.t=window.RTR_DT!=null?window.RTR_DT:240+Math.random()*360; return; }
+  const far=Math.hypot(mid.x-cp.x,mid.z-cp.z)>160; G.f=(G.f||0)+1;
+  for (const m of G.M){ const u=G.u-m.back, a=rtrAt(G,u), b=rtrAt(G,u+2.5), c0=rtrAt(G,u-2.5); let yaw=Math.atan2(b.x-c0.x,b.z-c0.z); m.yaw=m.yaw==null?yaw:m.yaw+Math.atan2(Math.sin(yaw-m.yaw),Math.cos(yaw-m.yaw))*Math.min(1,dt*2.5);
+    const x=a.x+Math.cos(m.yaw)*m.lat, z=a.z-Math.sin(m.yaw)*m.lat, h=m.h, vis=u>-1 && u<G.len+1; h.visible=vis; if (m.W) m.W.G.visible=vis;
+    h.position.set(x, terrainH(x,z), z); h.rotation.y=m.yaw; { const yf=terrainH(x+Math.sin(m.yaw)*1.1, z+Math.cos(m.yaw)*1.1), yb=terrainH(x-Math.sin(m.yaw)*1.1, z-Math.cos(m.yaw)*1.1); h.rotation.x=-Math.atan2(yf-yb,2.2)*0.8; }
+    const an=h.userData.an, vm=vis && !night && u>=0 && u<G.len?G.v:0; if (an && (!far || G.f%4===0)) animUpdate(an, far?dt*4:dt, vm, {});
+    if (m.W){ const S=h.userData.saddle, wp=h.localToWorld(S.clone()); m.W.G.position.copy(wp); m.W.G.rotation.set(h.rotation.x,m.yaw,0,'YXZ');
+      const ph=an?an.ph:0, tr=an&&an.gait==='trot', bob=vm>0?(tr?0.045*Math.max(0,Math.sin(ph*Math.PI*4)):0.012*Math.sin(ph*Math.PI*4)):0;
+      m.lt=(m.lt||0)-dt; if (m.lt<=0){ m.lt=3+Math.random()*6; m.lkT=Math.random()<0.35?(Math.random()-0.5)*1.4:0; if (dP<45 && Math.random()<0.5){ const ang=Math.atan2(pp.x-x,pp.z-z)-m.yaw; m.lkT=clamp(Math.atan2(Math.sin(ang),Math.cos(ang)),-1.1,1.1); } } m.look+=(m.lkT-m.look)*Math.min(1,dt*2);
+      if (!far || G.f%6===0) walkSeat(m.W, Object.assign({}, SEAT_RIDE, {bob, lean:SEAT_RIDE.lean+(tr?0.08:0), look:m.look})); } } }
+/* Hufe: leise, nur nah und bei sichtbaren Pferden (Reiter) */
+function rtrAudio(A, P, V){ const G=RTR.G, c=A.ctx, b=A.buf&&A.buf.kutsche; if (!c || !b){ return; } let d=1e9, o=null; if (G) for (const m of G.M){ if (!m.h.visible) continue; const q=m.h.position, dd=Math.hypot(q.x-P.x,q.z-P.z); if (dd<d){ d=dd; o=q; } }
+  if (!o || d>60 || !(G.v>0.3)){ if (RTR.au){ const au=RTR.au; RTR.au=null; try{ au.g.gain.setTargetAtTime(0,c.currentTime,0.2); au.s.stop(c.currentTime+0.8); }catch(e){} } return; }
+  const t=c.currentTime; if (!RTR.au){ try{ const s=c.createBufferSource(); s.buffer=b; s.loop=true; const f=c.createBiquadFilter(); f.type='lowpass'; f.frequency.value=1200; const q=A.p3(o.x,o.y+0.3,o.z), g=c.createGain(); g.gain.value=0; s.connect(f); if (q){ f.connect(q); q.connect(g); } else f.connect(g); g.connect(A.master); s.start(0, Math.random()*b.duration); RTR.au={s,f,q,g}; }catch(e){ return; } }
+  const au=RTR.au; au.g.gain.setTargetAtTime(V('sndVillage')*0.5*Math.min(1,8/(d+4))*clamp((60-d)/20,0,1), t, 0.3); au.s.playbackRate.setTargetAtTime(G.v>2.5?1.35:0.85, t, 0.5); if (au.q) A.p3set(au.q,o.x,o.y+0.3,o.z); }
+
+/* --- Fahrzeuge im Verkehr: Traktor mit Güllefass oder Strohhänger (eigene Typen mit anh, gleiche Zugmaschine), Pferdekutsche (proc, seltener Platz im Vorrat).
+   Anhänger hängt gelenkig an der Zugmaschine: seine Richtung folgt der Strecke an seiner Achse (Kurven, Kreisel). --- */
+function landTrailer(T0, c, g, kind){ g.updateMatrixWorld(true); const bb=new THREE.Box3(); { const inv=g.matrixWorld.clone().invert(), mw=new THREE.Matrix4(); g.traverse(m=>{ if (!m.isMesh || !m.geometry) return; m.geometry.computeBoundingBox(); mw.multiplyMatrices(inv,m.matrixWorld); bb.union(m.geometry.boundingBox.clone().applyMatrix4(mw)); }); }
+  const A=new THREE.Group(), hz=bb.min.z-0.25, M=(col,r,mt)=>{ const m=new THREE.MeshStandardMaterial({color:col, roughness:r==null?0.6:r, metalness:mt||0}); m.userData.lin=true; return m; };
+  const tyre=M(0x1b1b1b,0.85), rim=M(0x9a9da1,0.45,0.5), frame=M(0x2a2c2e,0.6,0.3), box=(m,w,h,d,x,y,z)=>{ const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m); o.position.set(x,y,z); o.castShadow=true; o.receiveShadow=true; A.add(o); return o; };
+  const wheels=[], axle=(z,r,x)=>{ [-1,1].forEach(sd=>{ const pv=new THREE.Group(); pv.position.set(sd*x,r,z); const t=new THREE.Mesh(new THREE.CylinderGeometry(r,r,0.42,20),tyre); t.rotation.z=Math.PI/2; t.castShadow=true; pv.add(t); const h=new THREE.Mesh(new THREE.CylinderGeometry(r*0.55,r*0.55,0.44,14),rim); h.rotation.z=Math.PI/2; pv.add(h); A.add(pv); wheels.push({pv, r, a:Math.random()*6}); }); };
+  let L=6;
+  if (kind==='guelle'){ /* Güllefass: liegender Tank 9–12 m³, Tandemachse, Prallteller-Verteiler hinten */
+    const col=[0x2f6e3a,0xb8281f,0x2d4f8a,0x8d9297][Math.floor(Math.random()*4)], tank=M(col,0.4,0.25); L=6.6;
+    const tk=new THREE.Mesh(new THREE.CylinderGeometry(0.88,0.88,5.0,22,1), tank); tk.rotation.x=Math.PI/2; tk.position.set(0,1.62,-3.5); tk.castShadow=true; A.add(tk);
+    [-1,1].forEach(e=>{ const cap=new THREE.Mesh(new THREE.SphereGeometry(0.88,22,10,0,Math.PI*2,0,Math.PI/2), tank); cap.rotation.x=e*Math.PI/2; cap.scale.set(1,0.28,1); cap.position.set(0,1.62,-3.5+e*2.5); cap.castShadow=true; A.add(cap); });
+    box(frame,0.16,0.16,6.2,0.5,0.82,-3.4); box(frame,0.16,0.16,6.2,-0.5,0.82,-3.4); box(frame,0.14,0.14,1.6,0,0.62,-0.6).rotation.x=-0.1; box(frame,0.5,0.35,0.3,0,1.0,-6.4); box(M(0x555555,0.5,0.5),1.2,0.08,0.5,0,0.9,-6.62);
+    box(M(0x666a6e,0.4,0.6),0.18,0.18,0.5,0,2.55,-1.6); axle(-3.2,0.62,0.98); axle(-4.55,0.62,0.98); }
+  else { /* Strohhänger: Plattform mit Rungen, Quaderballen 2–3 Lagen */
+    const deck=M(0x8a6a44,0.8), bale=M(0xd2b36a,0.95); L=8.2; box(frame,0.16,0.18,7.6,0.6,0.86,-4.4); box(frame,0.16,0.18,7.6,-0.6,0.86,-4.4); box(frame,0.14,0.14,1.4,0,0.66,-0.5).rotation.x=-0.1; box(deck,2.45,0.12,7.8,0,1.02,-4.45);
+    [-1,1].forEach(sd=>{ for (let z=-0.9;z>=-7.9;z-=1.75) box(frame,0.07,0.9,0.07,sd*1.2,1.5,z); }); box(frame,2.45,1.0,0.06,0,1.55,-0.58); box(frame,2.45,1.0,0.06,0,1.55,-8.32);
+    const lay=1+Math.floor(Math.random()*3); for (let ly=0;ly<lay;ly++) for (let i=0;i<3;i++) [-0.6,0.6].forEach(x=>{ if (ly===lay-1 && Math.random()<0.15) return; const b2=box(bale,1.18,0.68,2.35,x,1.43+ly*0.7,-1.85-i*2.4); b2.rotation.y=(Math.random()-0.5)*0.05; });
+    axle(-3.0,0.5,0.95); axle(-6.0,0.5,0.95); }
+  A.position.set(0,0,hz); g.add(A); g.userData.anh={A, wheels, L, hz, kind, axz:kind==='guelle'?3.9:4.5}; return g.userData.anh; }
+function landTrailerStep(c, dt){ const an=c.o && c.o.userData.anh; if (!an) return; const rev=c.cd<0, dB=c.d-c.cd*(Math.abs(an.hz)+an.axz), hB=headingAt(dB)+(rev?Math.PI:0); let rel=hB-c.hd; rel=Math.atan2(Math.sin(rel),Math.cos(rel)); an.A.rotation.y=clamp(rel,-0.9,0.9);
+  an.wheels.forEach(w=>{ w.a+=c.v*dt/w.r; w.pv.rotation.x=w.a; }); }
+/* Kutsche: zwei Pferde vor einem offenen Kremser mit Dach, Kutscher auf dem Bock, manchmal Fahrgäste; Speichenräder drehen, Vorderachse lenkt */
+function landKutsche(T0, c, T){ const g=new THREE.Group(), M=(col,r)=>{ const m=new THREE.MeshStandardMaterial({color:col, roughness:r==null?0.6:r}); m.userData.lin=true; return m; };
+  const body=M([0x23402f,0x1d1d22,0x5a2318][Math.floor(Math.random()*3)],0.45), wood=M(0x8b5a33,0.7), whl=M(0x7a2a1a,0.55), iron=M(0x26282a,0.5), roof=M(0xe9e2cf,0.85);
+  const box=(m,w,h,d,x,y,z,p)=>{ const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m); o.position.set(x,y,z); o.castShadow=true; o.receiveShadow=true; (p||g).add(o); return o; };
+  /* Wagenkasten: Boden, Seitenwände, Bänke längs, Bock vorn, Dach auf vier Säulen */
+  box(body,1.62,0.12,3.5,0,0.98,-0.35); [-1,1].forEach(sd=>{ box(body,0.06,0.42,3.5,sd*0.8,1.24,-0.35); box(wood,0.36,0.08,2.5,sd*0.56,1.42,-0.7); box(wood,0.06,0.42,2.5,sd*0.76,1.62,-0.7); });
+  box(body,1.62,0.5,0.08,0,1.28,-2.08); box(body,1.5,0.7,0.5,0,1.42,1.15); box(wood,1.3,0.08,0.42,0,1.86,1.12); box(wood,1.3,0.4,0.06,0,2.06,0.92);
+  box(iron,0.06,0.5,0.06,0.5,1.0,1.52).rotation.x=0.4; box(wood,1.1,0.06,0.3,0,0.82,1.62);
+  [[0.76,1.32],[-0.76,1.32],[0.76,-2.02],[-0.76,-2.02]].forEach(([x,z])=>box(iron,0.05,1.25,0.05,x,2.05,z)); box(roof,1.85,0.06,3.6,0,2.7,-0.35); box(roof,1.85,0.18,0.03,0,2.6,1.44); box(roof,1.85,0.18,0.03,0,2.6,-2.14);
+  box(iron,0.12,0.12,3.2,0,0.72,-0.3);
+  /* Räder mit Speichen */
+  const wheels=[], wheel=(r,x,z,steer)=>{ const pv=new THREE.Group(); pv.position.set(x,r,z); pv.rotation.order='YXZ'; const rimG=new THREE.TorusGeometry(r-0.03,0.035,6,22); rimG.rotateY(Math.PI/2); const rm=new THREE.Mesh(rimG,iron); rm.castShadow=true; pv.add(rm);
+    const fel=new THREE.TorusGeometry(r-0.075,0.03,5,22); fel.rotateY(Math.PI/2); pv.add(new THREE.Mesh(fel,whl)); const hub=new THREE.Mesh(new THREE.CylinderGeometry(0.075,0.075,0.16,10),whl); hub.rotation.z=Math.PI/2; pv.add(hub);
+    for (let k=0;k<12;k++){ const sp=new THREE.Mesh(new THREE.BoxGeometry(0.025,r-0.1,0.035),whl); const a=k/12*Math.PI*2; sp.position.set(0,Math.cos(a)*(r-0.1)/2,Math.sin(a)*(r-0.1)/2); sp.rotation.x=a; pv.add(sp); }
+    g.add(pv); wheels.push({pv, r, a:Math.random()*6, s:1, steer, ry0:0}); };
+  [-1,1].forEach(sd=>{ wheel(0.48,sd*0.92,0.95,true); wheel(0.66,sd*0.92,-1.55,false); });
+  /* Deichsel und zwei Pferde nebeneinander (lenkbar um die Vorderachse) */
+  const front=new THREE.Group(); front.position.set(0,0,0.95); g.add(front); box(wood,0.08,0.08,3.3,0,0.95,1.75,front);
+  const hc=HORSE_COL[Math.floor(Math.random()*HORSE_COL.length)], horses=[]; [-0.62,0.62].forEach(x=>{ const h=landHorse(hc,1.15); if (!h) return; const S=landSaddleY(); h.position.set(x,0,1.2+S.len*1.15*0.5); front.add(h); horses.push(h);
+    const col=new THREE.Mesh(new THREE.TorusGeometry(0.3,0.06,6,14), M(0x2b1a10,0.6)); col.position.set(0,(S.y*0.98),S.z+S.len*0.2); col.rotation.x=0.35; h.add(col); });
+  g.userData.proc={front, horses, kind:'kutsche'};
+  /* Kutscher auf dem Bock, 0–3 Fahrgäste auf den Bänken (Figuren laden nach) */
+  const seatAt=(fig,pos,ry,P)=>{ try{ WALK.make(W=>{ W.G.traverse(m=>{ if (m.isMesh) m.castShadow=true; }); W.G.position.set(pos[0],pos[1],pos[2]); W.G.rotation.y=ry; g.add(W.G); walkSeat(W,P); if (fig==='wanderer_m' && pos[2]>1) landHelm(W,0x1b1b1b); }, {fig, idle:true}); }catch(e){} };
+  seatAt('wanderer_m',[0,1.9,1.12],0,SEAT_BOCK); const np=Math.floor(Math.random()*4), PS=[[0.56,1.46,-0.2,-Math.PI/2],[-0.56,1.46,-0.6,Math.PI/2],[0.56,1.46,-1.3,-Math.PI/2]];
+  for (let i=0;i<np;i++){ const q=PS[i]; seatAt(['spaziergaengerin','wanderer_w','spaziergaengerin'][i],[q[0],q[1],q[2]],q[3],SEAT_BENCH); }
+  c.wh=wheels; c.wb=2.5; c.zr=-1.55; return g; }
+function landProcStep(c, dt){ const P=c.o && c.o.userData.proc; if (!P) return; const rev=c.cd<0, hF=headingAt(c.d+c.cd*3.2)+(rev?Math.PI:0); let rel=hF-c.hd; rel=Math.atan2(Math.sin(rel),Math.cos(rel)); P.front.rotation.y+= (clamp(rel,-0.6,0.6)-P.front.rotation.y)*Math.min(1,dt*3);
+  const cp=camera.position, far=Math.abs(c.o.position.x-cp.x)+Math.abs(c.o.position.z-cp.z)>200; P.f=(P.f||0)+1; if (far && P.f%4) return; P.horses.forEach(h=>{ const an=h.userData.an; if (an) animUpdate(an, far?dt*4:dt, c.v/1.15, {}); }); }
 /* Hoftiere, Enten, Traktor, Murmeltiere: jedes Geräusch hat ein sichtbares Tier/Fahrzeug */
 function addFarmLife(def, plan, g){
   const crit=(name,x,z,yaw,extra)=>{ if (critters.length>=170) return null; const o=propObject(name); if(!o) return null; o.position.set(x,terrainH(x,z),z); o.rotation.y=yaw; g.add(o);
@@ -11360,6 +11652,7 @@ function addFarmLife(def, plan, g){
   // Enten schwimmen auf den Teichen
   ponds.forEach(p=>{ if (rand()>0.8) return; const n=2+Math.floor(rand()*3), sp=(rand()<0.5?-1:1); for (let i=0;i<n;i++){ const c=crit('ente', p.x, p.z, 0, {pond:p, rr:p.r*(0.25+rand()*0.45), sp:sp*(0.04+rand()*0.05)}); if (c) c.o.position.y=p.y; } });
   // Traktor fährt auf einem Feld hin und her
+  try{ if (MDR.on && !mdrBuild(g)) MDR.on=false; }catch(e){ console.warn('mdr',e); MDR.on=false; }   /* 0.161.0 Mähdrescher */
   if (plan.tractor && !addFtr(def, plan, g)){ const n=Math.max(1,Math.round(plan.tractor*L/1000));   /* 0.119.0: Sonneninsel Feldtraktor mit Egge (addFtr), sonst wie bisher */ for (let k=0;k<n*4 && critters.filter(c=>c.kind==='traktor').length<n;k++){
       const d=rand()*L, side=rand()<0.5?1:-1, off=38+rand()*25, pa=posAt(d), ha=headingAt(d), pb=posAt(d+70), hb=headingAt(d+70);
       const A=[pa.x+Math.cos(ha)*off*side, pa.z-Math.sin(ha)*off*side], B=[pb.x+Math.cos(hb)*off*side, pb.z-Math.sin(hb)*off*side], M=[(A[0]+B[0])/2,(A[1]+B[1])/2];
@@ -14262,7 +14555,11 @@ const TRAFFIC={ rRight(W0){ return W0<3.4 ? -Math.max(0, Math.min(0.3, W0/2-0.6)
            {m:'veh_n_polo', wr:[0.330,0.330], len:4.07, w:1.75, h:1.45, paint:1, pl:[0.36,0.6], n72:1, wt:5},
            {m:'veh_n_oldrund', wr:[0.390,0.375], len:4.05, w:1.53, h:1.5, paint:1, pl:[0.36,0.6], n72:1, wt:0.5, vf:0.8, cols:[0xd9d2bc,0x26282c,0x6f8f6a,0x7a1820,0x7fa3b8]},
            {m:'veh_n_oldgt', wr:[0.365,0.370], len:4.45, w:1.66, h:1.22, paint:1, pl:[0.36,0.6], n72:1, wt:0.4, vf:1.0, cols:[0xb81a22,0x24563a,0xa9aeb3,0x1c2a4a,0xd9d2bc]},
-           {m:'veh_n_cabrio', wr:[0.355,0.365], len:4.6, w:1.83, h:1.38, paint:1, pl:[0.36,0.6], n72:1, wt:1, vf:1.02} ],
+           {m:'veh_n_cabrio', wr:[0.355,0.365], len:4.6, w:1.83, h:1.38, paint:1, pl:[0.36,0.6], n72:1, wt:1, vf:1.02},
+           /* 0.161.0 Landleben Sonneninsel (landOn): Traktor mit Güllefass bzw. Strohhänger (gleiche Zugmaschine, Anhänger landTrailer), Pferdekutsche (proc, eigener seltener Platz, nur im Dorf) */
+           {m:'veh_n_traktor', anh:'guelle', land:1, wr:[0.56,0.84], wz:[1.33,-1.31], len:10.6, w:2.3, h:2.95, paint:0, n72:1, wt:0.6, slow:1, mw:1},
+           {m:'veh_n_traktor', anh:'stroh', land:1, wr:[0.56,0.84], wz:[1.33,-1.31], len:12.2, w:2.5, h:2.95, paint:0, n72:1, wt:0.6, slow:1, mw:1},
+           {m:'kutsche', proc:'kutsche', land:1, len:8.4, w:1.9, h:2.7, paint:0, wt:0, rare:1, slow:1, vSl:[10,4], snd:{k:'kutsche', vol:0.9, far:0.8, r0:1, r1:0, vs:4}} ],
   typesO:[ {m:'veh_klein', len:4.05, w:1.75, h:1.48, wt:6, paint:1, wr:[0.30,0.30]},
           {m:'veh_kombi', wr:[0.32,0.32], len:4.75, w:1.82, h:1.50, wt:5, paint:1},
           {m:'veh_suv', wr:[0.37,0.37],   len:4.60, w:1.88, h:1.70, wt:5, paint:1},
@@ -14300,21 +14597,26 @@ const TRAFFIC={ rRight(W0){ return W0<3.4 ? -Math.max(0, Math.min(0.3, W0/2-0.6)
     let t=0; for (const c of this.colsW) t+=c[1]; let r=Math.random()*t; for (const c of this.colsW){ r-=c[1]; if (r<=0) return c[0]; } return this.colsW[0][0]; },
   reset(){ try{ this.nvReset(); }catch(e){} this.act.forEach(c=>c.o&&c.o.parent&&c.o.parent.remove(c.o)); this.act=[]; (this.xact||[]).forEach(c=>c.o&&c.o.parent&&c.o.parent.remove(c.o)); this.xact=[]; this.pool=[]; this.pk=null; this.rLane=this.rLaneT=-1.5; this.nextT=3+Math.random()*5;
     this._useN=!!(WORLD && this.carsNew(WORLD.id) && PROP_LIB.veh_n_klein);   /* 0.112.0 */
+    this.kutAt=(this.clk||0)+(window.KUT_T0!=null?window.KUT_T0:180+Math.random()*420);   /* 0.161.0 Kutsche frühestens nach 3–10 min */
     if (this._keep && this._keep.length===21+this.rareTypes().length && !window.NO_CARCACHE && this._keepLK===this.lackOn() && this._keepN===this._useN){ this.pool=this._keep; this.pool.forEach(p=>p.busy=false); this.polCd=90; this.hold=0; this.polEnd&&this.polEnd(); return; }   /* 0.13.0: vorgebaute Autos behalten */
-    const TW=t=>((t.neu && (window.OLD_CARMIX || !PROP_LIB[t.m])) || (t.n72 && (window.OLD_CARS72 || !PROP_LIB[t.m])))?0:t.wt, tw=this.types.reduce((s,t)=>s+TW(t),0);
+    const LO=!!(WORLD && landOn(WORLD)), TW=t=>((t.neu && (window.OLD_CARMIX || !PROP_LIB[t.m])) || (t.n72 && (window.OLD_CARS72 || !PROP_LIB[t.m])) || (t.land && !LO))?0:t.wt, tw=this.types.reduce((s,t)=>s+TW(t),0);
     for (let i=0;i<20;i++){ let r=Math.random()*tw, ti=0; while (ti<this.types.length-1 && r>TW(this.types[ti])){ r-=TW(this.types[ti]); ti++; } if (!TW(this.types[ti])) ti=0; const T=this.types[ti];
-      this.pool.push({id:i, ti, col:((T.van && !window.OLD_CARMIX && Math.random()<0.7) || (T.white && Math.random()<T.white))?0xf2f2f0:T.cols?T.cols[Math.floor(Math.random()*T.cols.length)]:this.pickCol(), vU:(40+Math.random()*10)/3.6, vR:(80+Math.random()*20)/3.6*(T.vf||1), vS:(24+Math.random()*9)/3.6, busy:false}); }
+      this.pool.push({id:i, ti, col:((T.van && !window.OLD_CARMIX && Math.random()<0.7) || (T.white && Math.random()<T.white))?0xf2f2f0:T.cols?T.cols[Math.floor(Math.random()*T.cols.length)]:this.pickCol(), vU:(40+Math.random()*10)/3.6, vR:(80+Math.random()*20)/3.6*(T.vf||1), vS:(T.vSl?T.vSl[0]+Math.random()*T.vSl[1]:24+Math.random()*9)/3.6, busy:false}); }
     this.pool.push({id:20, ti:5, col:0, vU:50/3.6, vR:85/3.6, vS:50/3.6, busy:false, police:1});
-    this.rareTypes().forEach((ti,k)=>{ const T=this.types[ti]; this.pool.push({id:21+k, ti, col:T.cols?T.cols[Math.floor(Math.random()*T.cols.length)]:0, vU:(46+Math.random()*8)/3.6*(T.vfU||1), vR:(82+Math.random()*16)/3.6*(T.vf||1), vS:30/3.6, busy:false, rare:1}); }); this.rareAt=null;
+    this.rareTypes().forEach((ti,k)=>{ const T=this.types[ti]; this.pool.push({id:21+k, ti, col:T.cols?T.cols[Math.floor(Math.random()*T.cols.length)]:0, vU:(46+Math.random()*8)/3.6*(T.vfU||1), vR:(82+Math.random()*16)/3.6*(T.vf||1), vS:T.vSl?(T.vSl[0]+Math.random()*T.vSl[1])/3.6:30/3.6, busy:false, rare:1}); }); this.rareAt=null;
     this.polCd=90; this.hold=0; this.polEnd&&this.polEnd(); },
   /* 0.72.0 seltene Fahrzeuge (Sportwagen, V8, Motorräder): eigene Plätze im Vorrat hinter der Polizei. Alle 70–200 s ist eins dran: dann liefert freeP nur dieses,
      der nächste Neuzugang im Verkehr ist das seltene Fahrzeug. Motorräder nicht bei Schnee. */
-  rareTypes(){ if (window.OLD_CARS72) return []; const o=[]; this.types.forEach((T,i)=>{ if (T.rare && PROP_LIB[T.m]) o.push(i); });
+  rareTypes(){ if (window.OLD_CARS72) return []; const o=[], pr=[], LO=!!(WORLD && landOn(WORLD)); this.types.forEach((T,i)=>{ if (!T.rare || (T.land && !LO)) return; if (T.proc) pr.push(i); else if (PROP_LIB[T.m]) o.push(i); });   /* 0.161.0 Kutsche (proc) immer dabei, nicht ausgelost */
+    return this.rareSel(o).concat(pr); },
+  rareSel(o){
     /* 0.112.0: der neue Satz hat zwölf seltene Typen (zehn Sportwagen, zwei Motorräder). Jeder Platz im Vorrat kostet rund 3 MB Grafikspeicher, deshalb je Sitzung sieben davon auslosen (window.RARE_ALL = alle) */
     if (!this._useN || window.RARE_ALL || o.length<=7) return o; if (!this._rsel || this._rsel.n!==o.length){ const q=o.slice(); for (let i=q.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)), t=q[i]; q[i]=q[j]; q[j]=t; } this._rsel={n:o.length, a:q.slice(0,7).sort((x,y)=>x-y)}; } return this._rsel.a; },
-  rareOk(p){ const T=this.types[p.ti]; if (T.moto && typeof ATMO!=='undefined' && (ATMO.snowAmt>0 || (ATMO.sn && ATMO.sn!=='keine'))) return false; return true; },
+  rareOk(p){ const T=this.types[p.ti]; if (T.proc==='kutsche' && !this.kutOk()) return false; if (T.moto && typeof ATMO!=='undefined' && (ATMO.snowAmt>0 || (ATMO.sn && ATMO.sn!=='keine'))) return false; return true; },
   rareDue(){ if (window.OLD_CARS72) return null; const now=this.clk||0; if (this.rareAt==null) this.rareAt=now+(window.RARE_T0!=null?window.RARE_T0:25+Math.random()*50); if (now<this.rareAt) return null; const r=this.pool.filter(p=>p.rare && !p.busy && this.rareOk(p)); return r.length?r[Math.floor(Math.random()*r.length)]:null; },
-  rareUsed(p){ if (p && p.rare) this.rareAt=(this.clk||0)+(window.RARE_DT!=null?window.RARE_DT:this._useN?45+Math.random()*80:70+Math.random()*130);   /* 0.112.0: mit zwölf seltenen Typen etwas öfter */ },
+  /* 0.161.0 Kutsche: eigener Takt (erst nach 3–10 min, danach alle 8–16 min) und nur, wenn der Fahrer gerade an Häusern ist (Dorf, Weiler) */
+  kutOk(){ if ((this.clk||0)<this.kutAt) return false; if (window.KUT_ANY) return true; const H=window.HOUSE_PTS, P=(typeof me!=='undefined' && me.g)?me.g.position:null; if (!H || !H.length || !P) return false; for (const h of H) if (Math.abs(h[0]-P.x)+Math.abs(h[1]-P.z)<200) return true; return false; },
+  rareUsed(p){ if (p && p.rare && this.types[p.ti].proc==='kutsche') this.kutAt=(this.clk||0)+(window.KUT_DT!=null?window.KUT_DT:480+Math.random()*480); if (p && p.rare) this.rareAt=(this.clk||0)+(window.RARE_DT!=null?window.RARE_DT:this._useN?45+Math.random()*80:70+Math.random()*130);   /* 0.112.0: mit zwölf seltenen Typen etwas öfter */ },
   /* 0.147.0 (Heiko 08.12.: Rennmaschinen und schnelle Sportwagen dürfen außerorts ab und zu richtig schnell vorbeiziehen): „Raser“ = seltener schneller Typ (vf ≥ 1,2: Sportwagen, Rennmaschine),
      kommt außerorts von hinten auf der Strecke des Fahrers, Ziel 140–200 km/h. Schaut weiter voraus (Kurven, Ortseingang, Ampel, Kreuzung), überholt mit Abstand oder wartet. Innerorts normal. Alt: window.OLD_RASER */
   rasType(T){ return !window.OLD_RASER && !window.OLD_CARS72 && T && T.rare && (T.vf||1)>=1.2; },
@@ -14635,7 +14937,8 @@ const TRAFFIC={ rRight(W0){ return W0<3.4 ? -Math.max(0, Math.min(0.3, W0/2-0.6)
     if (out.length<9*4) return null;
     const sides=[-1,1].map(sx=>{ const P=pts.filter(q=>(q.x-cxm)*sx>0.15); if (P.length<6) return null; const bb=new THREE.Box3().setFromPoints(P), c=bb.getCenter(new THREE.Vector3()), s=bb.getSize(new THREE.Vector3()); return {x:c.x, y:c.y, z:T.rot?bb.max.z:bb.min.z, sx:Math.max(s.x,0.08), sy:Math.max(s.y,0.05)}; }).filter(Boolean);
     if (sides.length<2) return null; const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.Float32BufferAttribute(out,3)); return {geo, sides}; },
-  make0(c){ const P=this.model(c.ti,c.col); if (!P) return null; const g=new THREE.Group(); c.lk=null; P.parts.forEach(({geo,mat,lm})=>{ const m=new THREE.Mesh(geo,mat); m.castShadow=true; m.receiveShadow=true; if (P.T.rot) m.rotation.y=P.T.rot; g.add(m); if (lm){ (c.lk=c.lk||[]).push({m, s:mat, l:lm}); this._lkOn=true; } });
+  make0(c){ { const T0=this.types[c.ti]; if (T0 && T0.proc==='kutsche') return landKutsche(T0, c, T0); }   /* 0.161.0 */
+    const P=this.model(c.ti,c.col); if (!P) return null; const g=new THREE.Group(); c.lk=null; P.parts.forEach(({geo,mat,lm})=>{ const m=new THREE.Mesh(geo,mat); m.castShadow=true; m.receiveShadow=true; if (P.T.rot) m.rotation.y=P.T.rot; g.add(m); if (lm){ (c.lk=c.lk||[]).push({m, s:mat, l:lm}); this._lkOn=true; } });
     /* 0.10.4: Vorderräder einzeln, damit sie einlenken können (Achse 0 = vorn, beim gedrehten Modell Achse 1) */
     const rot=P.T.rot||0, cs=Math.cos(rot), sn=Math.sin(rot), fi=P.axles.length===2?(rot?1:0):-1; c.wh=[]; c.wb=P.axles.length===2?Math.abs(P.axles[0].z-P.axles[1].z):(P.T.moto?1.45:2.6);
     const SP=this.split(P.T), NW=!window.OLD_WHEELS && SP.hw>0.3 && !P.T.mw;
@@ -14699,6 +15002,7 @@ const TRAFFIC={ rRight(W0){ return W0<3.4 ? -Math.max(0, Math.min(0.3, W0/2-0.6)
         if (!TRAFFIC.beamTex){ const cv2=document.createElement('canvas'); cv2.width=64; cv2.height=128; const x2=cv2.getContext('2d'), gr=x2.createRadialGradient(32,128,4,32,128,128); gr.addColorStop(0,'rgba(255,240,205,0.75)'); gr.addColorStop(0.55,'rgba(255,235,190,0.22)'); gr.addColorStop(1,'rgba(255,235,190,0)'); x2.fillStyle=gr; x2.beginPath(); x2.moveTo(26,128); x2.lineTo(38,128); x2.lineTo(64,0); x2.lineTo(0,0); x2.closePath(); x2.fill(); TRAFFIC.beamTex=new THREE.CanvasTexture(cv2); }
         const bm2=new THREE.MeshBasicMaterial({map:TRAFFIC.beamTex, transparent:true, opacity:0.55, blending:THREE.AdditiveBlending, depthWrite:false, fog:true, polygonOffset:true, polygonOffsetFactor:-2}), bq=new THREE.Mesh(new THREE.PlaneGeometry(7,16),bm2);
         bq.rotation.x=-Math.PI/2; if (fd>0) bq.rotation.z=Math.PI; bq.position.set(0,0.06,fz+fd*8.2); bq.renderOrder=3; L.add(bq); } }catch(e){}
+    if (P.T.anh){ try{ landTrailer(P.T, c, g, P.T.anh); }catch(e){ console.warn('anhaenger',e); } }   /* 0.161.0 */
     if (!PROP_LIB[P.T.m]){ g.rotation.order='YXZ'; } return g; },
   /* 0.45.0 (Heiko 01.12.: auf dem Ring kamen Autos entgegen): Gegenverkehr nie auf Einbahnstraßen; zweispurige Einbahn: Autos auch links. Alt: window.OLD_OWCARS */
   owAt(d){ try{ if (!NET || !NET.graph || !GN.rg) return null; const E=gEdgeAt(((d%L)+L)%L); return E && E.ow ? E : null; }catch(e){ return null; } },
@@ -14866,7 +15170,7 @@ const TRAFFIC={ rRight(W0){ return W0<3.4 ? -Math.max(0, Math.min(0.3, W0/2-0.6)
       if (c.bl && !window.OLD_BLINK) this.blinkStep(c, dt, r);
       /* Position wie placeRider: rechts der eigenen Fahrtrichtung, Spur über lat */
       const P2=posAt(c.d), hd=headingAt(c.d), rev=c.cd<0, ln=rev?-c.lat:c.lat, gr=gradeAt(c.d)*(rev?-1:1);
-      c.o.position.set(P2.x+Math.cos(hd)*ln, P2.y+0.06, P2.z-Math.sin(hd)*ln); c.hd=hd+(rev?Math.PI:0); c.o.rotation.set(0,c.hd,0); c.o.rotateX(-Math.atan(gr)); c.rbA=false; if (rev && NET && NET.graph){ const RB=gnRBAt(P2.x,P2.z,0.4); if (RB){ this.rbFix(c,RB,P2); c.rbA=true; } } this.steerStep(c, dt, gr); if (c.wh) c.wh.forEach(w=>{ w.a+=w.s*c.v*dt/w.r; w.pv.rotation.x=w.a; if (w.m){ const bl=c.v/w.r>26; if (bl!==!!w.bl){ w.bl=bl; w.m.material=this.wheelMat(w.slow, bl, w.sty); } } });
+      c.o.position.set(P2.x+Math.cos(hd)*ln, P2.y+0.06, P2.z-Math.sin(hd)*ln); c.hd=hd+(rev?Math.PI:0); c.o.rotation.set(0,c.hd,0); c.o.rotateX(-Math.atan(gr)); c.rbA=false; if (rev && NET && NET.graph){ const RB=gnRBAt(P2.x,P2.z,0.4); if (RB){ this.rbFix(c,RB,P2); c.rbA=true; } } this.steerStep(c, dt, gr); if (c.wh) c.wh.forEach(w=>{ w.a+=w.s*c.v*dt/w.r; w.pv.rotation.x=w.a; if (w.m){ const bl=c.v/w.r>26; if (bl!==!!w.bl){ w.bl=bl; w.m.material=this.wheelMat(w.slow, bl, w.sty); } } }); if (T.anh) landTrailerStep(c, dt); else if (T.proc) landProcStep(c, dt);
       /* Fahrer weicht nach rechts, wenn ein Auto nah ist; überholt selbst langsame/parkende Fahrzeuge links */
       /* Hicore: überholt der Fahrer ein fahrendes Auto, hupt es manchmal (Land eher, Stadt selten) */
       if (same && c.mode!=='stop' && !c.police && c.v>2 && c.pr!=null && c.pr>0 && r<=0 && !(this.hornCd>0) && (window.OLD_XHORN || (c.ampW==null && !AMP.wait && rv>1.5))){ const tw2=this.town(p.x,p.z); if (Math.random()<(tw2?0.12:0.45)){ this.hornCd=tw2?150:60; const k=T.slow||T.van?0.8:1; setTimeout(()=>this.horn(k, Math.random()<0.5), 300+Math.random()*1200); } }
@@ -16378,7 +16682,9 @@ function dlFaunaStep(c,dt,P,cp){ const o=c.o, dC=Math.abs(o.position.x-cp.x)+Mat
   if (c.flee && o.userData.an && dC<500) return dlWildStep(c,dt,P);
   return false; }
 function animateCritters(dt){ const _P=(typeof me!=='undefined'&&me.g)?me.g.position:camera.position, _cp=window._camFix?{x:window._camFix[0],z:window._camFix[2]}:camera.position;   /* Testkamera */
-  try{ ftrStep(dt); }catch(e){ if (!FTR._err){ FTR._err=1; console.warn('ftr',e); } }   /* 0.119.0 */
+  try{ ftrStep(dt); }catch(e){ if (!FTR._err){ FTR._err=1; console.warn('ftr',e); } }
+  try{ mdrStep(dt); }catch(e){ if (!MDR._err){ MDR._err=1; console.warn('mdr',e); } }   /* 0.161.0 */
+  try{ rtrStep(dt); }catch(e){ if (!RTR._err){ RTR._err=1; console.warn('rtr',e); } }   /* 0.119.0 */
   for (const c of critters){
     c.t+=dt;
     if (c.dl && dlFaunaStep(c,dt,_P,_cp)) continue;
@@ -16716,7 +17022,8 @@ const AMB={ ctx:null, on:true, vol:{}, preview:0, t:0, nextBird:2, clickAcc:0, g
       { const W=k==='talk'&&h.vlb&&h.vlb.pp&&h.vlb.pp.W; this.at=W?{x:W.G.position.x,y:W.G.position.y+1.55,z:W.G.position.z}:{x:h.x,y:terrainH(h.x,h.z)+1.5,z:h.z}; } this.village(k, V('sndVillage')*Math.pow(1-d/45,1.5), panOf(dx,dz,d), d/45); this.at=null; }
     if (window.STEAMER && WORLD && WORLD.terrain==='sandstone'){ const s=STEAMER.position, dx=s.x-P.x, dz=s.z-P.z, d=Math.hypot(dx,dz); this.mixL('dampferloop', V('sndVillage')*0.9*Math.pow(clamp(1-d/320,0,1),1.5), 0.8);   /* Raddampfer: Schaufelräder, gelegentlich Pfeife */
       this._pf=(this._pf??(25+R()*40))-0.1; if (this._pf<=0){ this._pf=70+R()*130; if (d<700){ this.at={x:s.x,y:s.y+6,z:s.z}; } if (d<700) this.sample('dampferpfeife', V('sndVillage')*Math.max(0.15,1-d/700), panOf(dx,dz,d), d/700, 1.0); } }
-    try{ ftrAudio(this, P, V); }catch(e){}   /* 0.119.0 Feldtraktor Sonneninsel räumlich */
+    try{ ftrAudio(this, P, V); }catch(e){}
+    try{ mdrAudio(this, P, V); }catch(e){} try{ rtrAudio(this, P, V); }catch(e){}   /* 0.161.0 */   /* 0.119.0 Feldtraktor Sonneninsel räumlich */
     if (V('sndAnimal')<0.01 || typeof critters==='undefined') return;
     let tr=1e9; for (const cr of critters){ if (cr.kind==='traktor') tr=Math.min(tr, Math.hypot(cr.o.position.x-P.x, cr.o.position.z-P.z)); }
     this.mixL('traktorloop', ATMO.night()?0:V('sndVillage')*0.8*Math.pow(clamp(1-tr/170,0,1),1.6), 0.6);
@@ -18521,7 +18828,7 @@ const PROP_WORLD={
   zittau:['kirche_spitzk','amt_spitzk','kirche_oybin','jaegerwaeldchen','sonnebergbaude','hubertusbaude','ruebezahlbaude','hotel_hwb','kreuzhaus','jq_haus','gruft','hochwaldturm','hw_turm','hw_baude','jq_quelle','kelchsteine','oybin_berg','burg_oybin','zsb_lok','zsb_gruen','zsb_rot','bank_wanderer','wanderer1','wanderer2','kletterer','kletterer2','jeep','jaeger','auto_rot'],   /* Wahrzeichen, Schmalspurbahn, Szenen (buildLandmarks/ZSB/buildZgScenes/Kelchsteine/Hainewalde) */
   dolo:['alpkuh','steinbock','gaemse','murmel','yeti'],   /* buildDoloFauna */
   graph:['bussard','eichhorn','katze','meise','hirsch','reh'],
-  insel:['hund_sch','hund_pudel','hund_lab','hund_dobermann','hund_spitz'] };   /* 0.123.0 Hunde an den Villen (VLB) */   /* eggStep (nur Kartenwelten) */
+  insel:['hund_sch','hund_pudel','hund_lab','hund_dobermann','hund_spitz','mdrescher'] };   /* 0.123.0 Hunde an den Villen (VLB) */   /* eggStep (nur Kartenwelten) */
 const PROPS_REQ=new Map();
 function propNamesFor(id){ const def=WORLDS.find(w=>w.id===id)||{}; const all=[...new Set([...Object.keys(PROP_GLB), ...(window.PROP_LIST||[])])].filter(n=>!/^zs_/.test(n));
   if (window.OLD_PROPALL) return all;
