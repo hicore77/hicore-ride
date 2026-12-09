@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.157.0 (aus UEBERGABE.md verschoben am 09.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.157.0** | **Straßenbahn Görlitz** (Heiko 09.12. 08:12: ganzes Straßenbahnnetz). werkzeuge/tram_goerlitz.py → regionen/nord/tram.json → window.RGTRAM (zittau.js): Gleise aus Overture rail tram (an Connectors geteilt, 20,8 km), Linien 1 NeißePark–Weinhübel und 2 Am Wiesengrund–Biesnitz/Landeskrone (Führung/Farben wie OSM-Relationen; Weg = Dijkstra mit Abbiegewinkel ≤60° + Aufschlag linkes Gleis), Halte aus Overture stop_position. Spiel: TRAM (vor ZSB) – Meterspur, Rillengleis auf Straßen/Ortsstraßen, gepflastert in Innenstadt (rgInner), sonst Schotter+Schwellen; Fahrdraht 5,6 m, Masten alle 32 m, Haltestellenschilder; Stücke 240 m im Umkreis 450 m, je Material zu einem Mesh (Innenstadt 19 Meshes, 20k Dreiecke). Bahnen nach Fahrplan alle 10 min je Linie (4 Wagen je Linie, KT4D-artig 2-teilig und Niederflur 3-teilig, Linienfarbe), 40 km/h, Halt 20 s, Wende 3 min; Fahrer im Gleis davor → Bahn hält (Verspätung). Regionshäuser im Gleisbett entfallen (29, TRAM.onTrack). Alt OLD_TRAM, OLD_TRAMHAUS. Prüfen: TRAM.info(). |
+
 ## Versionsnotiz 0.156.0 (aus UEBERGABE.md verschoben am 09.12.2026)
 
 | Version | Inhalt |
