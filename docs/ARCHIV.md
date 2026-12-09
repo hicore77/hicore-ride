@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.174.0 (aus UEBERGABE.md verschoben am 09.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.174.0** | **Alltag: 30 Figuren, Ausweichen, Katzen, Regen** (Heiko 09.12. 21:19/21:23 30 Figuren + Radlerbeine; 20:39 nie durch Lebendiges fahren; 20:44 Katzen zu schnell; 20:49 Schirme/Capes, Kinder Gummistiefel). **Figuren:** 30 neue Alltagsfiguren `alltag_00..29` (webgpu-spiel/figuren, ca. 11 MB; Higgsfield-Bild → Tripo → Meshy-Rigging mit height_meters, verschiedene Größen/Alter, Kinder). FALLE: Tripo-Meshes schauen nach +x → vor dem Rigging −90° drehen, Rig mit Knochenprüfung (Hände ±x, Kopf +z) kontrollieren. `ALT_FIGS0`/`ALT_NF`, `altPickFig`/`altKidFig`, Admin-Select Grafik „Alltagsfiguren“ (`hicoreRide.altfig`, alt `OLD_ALTFIG`). **Radlerbeine:** Pedal läuft wie die Kurbel, Pedale waagrecht (alt `OLD_CYRBEIN`). **Ausweichen** (alt `OLD_ALTPASS`): Fahrer (`altPassFor`), Bots (`altBotAvoid`), Netzautos (Radler als Vordermann in nvStep), Streckenautos (`altCarCy`: überholen nur mit freier Gegenspur, sonst folgen). Gemessen `tests/talt.js` (RV/N/PRE): Fahrer 3,2 m Seitenabstand (alt 0,15 m durch), Autos 3,1–3,6 m (alt 0,1–0,5). traser.js Insel 5 Läufe 0 Fahrertreffer; ein Lauf hatte 1 Streifen-Kollision Auto/Auto am Rand (alt-Läufe 0, nicht reproduziert). **Katzen** (alt `OLD_KATGANG`): Flucht 2,0 statt 4,5 m/s, unter 2,8 m/s Trab statt Galopp. **Regen** (alt `OLD_ALTRAIN`, Test `window.ALT_RAIN=1/0`): Leute auch bei leichtem Regen unterwegs; Erwachsene 60 % Schirm, 30 % Cape; Radler Cape; Kinder Cape + Gummistiefel (`argBuild`/`altRainGear`). Higgsfield 689 Credits (1.430 → 741). Bilder vorschau/649–652. **iPad-Urteil offen.** Später (Heiko 20:39): Dolomiten-Fahrer bei Kälte mit Jacke. |
+
 ## Versionsnotiz 0.173.0 (aus UEBERGABE.md verschoben am 09.12.2026)
 
 | Version | Inhalt |

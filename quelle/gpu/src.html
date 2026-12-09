@@ -11602,8 +11602,8 @@ function altClear(){ try{ spzClear(); katClear(); cyrClear(); }catch(e){} ALT.gr
    Gilt mit dem Schalter „Alltag am Straßenrand“ (Sonneninsel; „und Zittau“ auch dort). Alt: window.OLD_SPZ, window.OLD_KAT, window.OLD_RUHIG. */
 const SPZ={list:[], t:12, n:0}, KAT={list:[], t:8, n:0};
 /* Weg entlang der eigenen Straße vorausberechnen (unabhängig davon, wo du später abbiegst): Punkte alle 2 m, seitlich auf dem Gehweg */
-function spzPath(a0, a1, side, off){ const dir=S.dir||1, P=[]; let prev=null;
-  for (let a=a0; a<=a1; a+=2){ const d=S.dist+dir*a, p=posAt(d), hd=headingAt(d); let w=(WORLD.roadW||7)/2; if (WORLD.graph){ try{ const g=gnNear(p.x,p.z,20); if (g.k>=0) w=(g.w||6)/2; }catch(e){} } else { try{ w=roadWAt(d)/2; }catch(e){} }
+function spzPath(a0, a1, side, off, base, dir0){ const dir=dir0||S.dir||1, P=[]; let prev=null;
+  for (let a=a0; a<=a1; a+=2){ const d=(base!=null?base:S.dist)+dir*a, p=posAt(d), hd=headingAt(d); let w=(WORLD.roadW||7)/2; if (WORLD.graph){ try{ const g=gnNear(p.x,p.z,20); if (g.k>=0) w=(g.w||6)/2; }catch(e){} } else { try{ w=roadWAt(d)/2; }catch(e){} }
     const o=w+(off||1.3)-(!WORLD.graph && off>0?0.45:0), x=p.x+Math.cos(hd)*o*side, z=p.z-Math.sin(hd)*o*side; if (altWet(x,z,0.5)) return null; if (prev && Math.hypot(x-prev[0],z-prev[1])<0.5) continue; P.push(prev=[x,z]); }
   if (P.length<10) return null; const c=[0]; for (let i=1;i<P.length;i++) c.push(c[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1])); return {P, c, L:c[c.length-1]}; }
 function spzAt(H, s){ const {P,c}=H; s=Math.max(0,Math.min(H.L,s)); let i=1; while (i<c.length-1 && c[i]<s) i++; const f=(s-c[i-1])/Math.max(1e-6,c[i]-c[i-1]), a=P[i-1], b=P[i]; return [a[0]+(b[0]-a[0])*f, a[1]+(b[1]-a[1])*f, Math.atan2(b[0]-a[0],b[1]-a[1])]; }
@@ -11762,10 +11762,11 @@ function cyrBike(L){ const g=new THREE.Group(); g.name='alltag_rad'; const c=[0x
   g.userData={wF, wR, ck, r, sy, hz, cy}; return g; }
 function cyrStep(dt){ if (window.OLD_CYR || !altOn() || !S.running || typeof me==='undefined'){ if (CYR.list.length) cyrClear(); return; } const P=me.g.position;
   CYR.t-=dt; if (CYR.t<=0 && CYR.list.length<(LITE?1:2) && altDay()){ CYR.t=4; const same=Math.random()<0.5, rs=-(S.dir||1), side=same?rs:-rs, a=same?90+Math.random()*80:160+Math.random()*90;
-    const H=spzPath(a-120, a+140, side, -0.65); if (H){ const s0=same?Math.min(H.L-5,120):Math.min(H.L-5,120), c={H, s:s0, dir:same?1:-1, v:3.4+Math.random()*1.6, fig:{fig:altPickFig(f=>f[3]!=='sw'), W:null}, g:null, t:0, ca:Math.random()*6};
+    const H=spzPath(a-120, a+140, side, -0.65); if (H){ const s0=same?Math.min(H.L-5,120):Math.min(H.L-5,120), c={H, s:s0, dir:same?1:-1, v:3.4+Math.random()*1.6, fig:{fig:altPickFig(f=>f[3]!=='sw'), W:null}, g:null, t:0, ca:Math.random()*6, ex:{base:S.dist, dir:S.dir||1, a0:a-120, a1:a+140, side}};
       const [x,z]=spzAt(H,s0); if (!altWet(x,z,0.5)){ CYR.list.push(c); CYR.n++; CYR.t=40+Math.random()*50; } } }   /* spzOk hätte den Radler auf der Fahrbahn immer abgelehnt (Zittau) */
-  for (let k=CYR.list.length-1;k>=0;k--){ const c=CYR.list[k]; c.t+=dt; const [x,z,hd]=spzAt(c.H,c.s), dR=Math.hypot(x-P.x,z-P.z);
-    if (dR>340 || c.s<=0.2 || c.s>=c.H.L-0.2){ cyrFree(c); CYR.list.splice(k,1); continue; }
+  for (let k=CYR.list.length-1;k>=0;k--){ const c=CYR.list[k]; c.t+=dt; if (c.ex && !window.OLD_CYREXT) try{ cyrExtend(c); }catch(e){ c.ex=null; } const [x,z,hd]=spzAt(c.H,c.s), dR=Math.hypot(x-P.x,z-P.z);
+    const endR=c.s<=0.2 || c.s>=c.H.L-0.2; if (dR>340 || (endR && (window.OLD_CYREXT || dR>90))){ cyrFree(c); CYR.list.splice(k,1); continue; }
+    if (endR) continue;   /* Weg zu Ende (Wasser/Abzweig), aber noch nah: kurz stehen statt vor deinen Augen zu verschwinden */
     if (!c.fig.W){ if (altFig(c.fig)){ c.g=cyrBike(c.fig.W.R.L); worldGroup.add(c.g); c.g.add(c.fig.W.G); c.fig.W.G.position.set(0,0,0); c.fig.W.G.rotation.set(0,0,0); } else continue; }
     /* nicht in den Fahrer fahren: hinter ihm (gleiche Richtung, unter 7 m) auf sein Tempo */
     let v=c.v; const fx=Math.sin(hd)*c.dir, fz=Math.cos(hd)*c.dir, ahead=(P.x-x)*fx+(P.z-z)*fz; if (ahead>0 && ahead<7 && Math.abs((P.x-x)*fz-(P.z-z)*fx)<1.6) v=Math.min(v, Math.max(0,(S.speed||0)-0.3));
@@ -11774,6 +11775,14 @@ function cyrStep(dt){ if (window.OLD_CYR || !altOn() || !S.running || typeof me=
     for (const ch of u.ck.children) if (ch.userData.pe && !window.OLD_CYRBEIN) ch.rotation.x=-u.ck.rotation.x;   /* 0.174: Pedale bleiben waagrecht */
     const W=c.fig.W, gl=altGlance(c.fig,dR); W.look=gl?_altLook.set(P.x,P.y+1.4,P.z).clone():null; WALK.ride(W, ddt, g); }
   ALT.st.radler=CYR.list.length; }
+/* 0.177.0 (Heiko 09.12.: „wenn ich einen Radfahrer überholt habe … ist er plötzlich weg … er muss natürlich weiterfahren“): sein Weg war nur 120–140 m über den Startpunkt hinaus vorausberechnet,
+   danach wurde er gelöscht, auch direkt hinter dir. Jetzt wird der Weg in Fahrtrichtung des Radlers stückweise verlängert, solange die Straße weitergeht. Alt: window.OLD_CYREXT */
+function cyrExtend(c){ const E=c.ex, H=c.H; if (c.dir>0){ if (c.s<H.L-50 || E.a1>E.a0+2400) return; const N=spzPath(E.a1, E.a1+100, E.side, -0.65, E.base, E.dir); E.a1+=100; if (!N){ c.ex=null; return; }
+      const q=H.P[H.P.length-1]; let i=0; while (i<N.P.length && Math.hypot(N.P[i][0]-q[0],N.P[i][1]-q[1])<0.5) i++; if (i<N.P.length && Math.hypot(N.P[i][0]-q[0],N.P[i][1]-q[1])>6){ c.ex=null; return; }
+      for (; i<N.P.length; i++){ const a=H.P[H.P.length-1], b=N.P[i]; H.P.push(b); H.c.push(H.c[H.c.length-1]+Math.hypot(b[0]-a[0],b[1]-a[1])); } H.L=H.c[H.c.length-1]; }
+  else { if (c.s>50 || E.a0<E.a1-2400) return; const N=spzPath(E.a0-100, E.a0, E.side, -0.65, E.base, E.dir); E.a0-=100; if (!N){ c.ex=null; return; }
+      const q=H.P[0]; let j=N.P.length-1; while (j>=0 && Math.hypot(N.P[j][0]-q[0],N.P[j][1]-q[1])<0.5) j--; if (j>=0 && Math.hypot(N.P[j][0]-q[0],N.P[j][1]-q[1])>6){ c.ex=null; return; }
+      const add=N.P.slice(0,j+1); if (!add.length) return; const P=add.concat(H.P), C=[0]; for (let i=1;i<P.length;i++) C.push(C[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1])); c.s+=C[add.length]; H.P=P; H.c=C; H.L=C[C.length-1]; } }
 function cyrFree(c){ altRel(c.fig); if (c.g && c.g.parent) c.g.parent.remove(c.g); }
 /* 0.174.0 (Heiko 09.12.2026: „bin durch ihn durchgefahren … immer drum herumfahren, wie um Autos … nie durch irgendwas durchfahren, was lebendig ist“):
    Alltagsradler und Fußgänger als Hindernisse für Fahrer (überholt links wie bei langsamen Autos), Begleitfahrer (weichen seitlich aus) und Netzautos (fahren dahinter her). Alt: window.OLD_ALTPASS */
@@ -11781,6 +11790,18 @@ function altObst(){ const L=[]; if (window.OLD_ALTPASS) return L; try{ for (cons
   for (const w of SPZ.list){ const M=w.kind?w.m:[w.fig]; for (const m of M){ const G=m.W&&m.W.G; if (G && G.parent) L.push({x:G.position.x, z:G.position.z, hx:Math.sin(G.rotation.y), hz:Math.cos(G.rotation.y), v:w.v||1, w:0.3}); } } }catch(e){} return L; }
 /* relative Lage zu einem Fahrer an Punkt p mit Blickrichtung H: rel = voraus, lat = nach links (wie rLane/Spur) */
 function altRelOf(o, p, H){ const fx=Math.sin(H), fz=Math.cos(H), dx=o.x-p.x, dz=o.z-p.z; return {rel:dx*fx+dz*fz, lat:dx*fz-dz*fx, dot:o.hx*fx+o.hz*fz}; }
+/* 0.177.0 (Heiko 09.12.2026 23:31: „3 Meter Abstand ist viel zu viel … ich maximal 1 Meter, Autos 1,50 … sonst komme ich auf die Gegenfahrbahn … wenn Gegenverkehr kommt, warten … Fußgänger am Rand 50 cm“):
+   statt der allgemeinen Überholspur (Fahrbahnviertel links) nur so weit raus, dass ca. 1 m Platz zum Radler bleibt (Mitte zu Mitte 1,2 m), an Fußgängern auf der Fahrbahn 0,5 m.
+   Läge die Spur dann über der Mittellinie und kommt Gegenverkehr: dahinter bleiben (Tempo auf das des Radlers), bis frei ist. Alt: window.OLD_ALTGAP (zurück zu 0.174.0) */
+const ALT_GAP={cy:1.2, ped:0.85, car:1.5};
+function altOncoming(p, H, ahead){ let m=1e9; for (const c of TRAFFIC.act.concat(TRAFFIC.nv.cars||[])){ if (!c.o || c.mode==='stop') continue; const q=c.o.position; if (Math.abs(q.x-p.x)>ahead+20 || Math.abs(q.z-p.z)>ahead+20) continue;
+    const r=altRelOf({x:q.x, z:q.z, hx:Math.sin(c.hd||0), hz:Math.cos(c.hd||0)}, p, H); if (r.dot<-0.5 && r.rel>-6 && r.rel<ahead && r.lat>-1.2) m=Math.min(m, r.rel); } return m; }
+function altRiderPlan(p, H, rLaneN, rv, W0){ let lt=null, hold=null; for (const o of altObst()){ const r=altRelOf(o,p,H); if (Math.abs(r.lat)>W0/2+(o.w>0.34?0.6:0.15)) continue; const vo=o.v*r.dot, cy=o.w>0.34;
+    const off=cy?ALT_GAP.cy:ALT_GAP.ped, need=r.lat+off; if (need<=rLaneN+0.05) continue;   /* liegt sowieso weit genug rechts */
+    const coming=r.rel>-1.8 && r.rel<6+2.5*Math.max(0,rv-vo) && vo<rv-0.2, beside=r.rel>-2.5 && r.rel<2.5;
+    if (!coming && !beside) continue; if (lt==null || need>lt) lt=need;
+    if (coming && r.rel>1.2 && need>-0.3){ const oc=altOncoming(p, H, 40+rv*6); if (oc<1e9 && (!hold || r.rel<hold.rel)) hold={rel:r.rel, v:Math.max(0,vo)}; } }
+  return {lt, hold}; }
 function altPassFor(p, H, myLane, rRight, rv, W0){ for (const o of altObst()){ const r=altRelOf(o,p,H); if (Math.abs(r.lat)>W0/2+(o.w>0.34?0.6:0.15)) continue;
     const vo=o.v*r.dot; if (r.rel>-1.8 && r.rel<7+2.5*Math.max(0,rv-vo) && vo<rv-0.2 && r.lat<rRight+1.3) return true;   /* langsamer vor mir rechts: links vorbei */
     if (r.rel>-2.5 && r.rel<2.5 && r.lat<myLane-0.4 && myLane>rRight+0.4) return true; }   /* er ist neben mir: draußen bleiben */
@@ -11790,16 +11811,18 @@ function altPassFor(p, H, myLane, rRight, rv, W0){ for (const o of altObst()){ c
 function altCarCy(TR, c, T, vt, W, half, p){ const hc=headingAt(c.d)+(c.cd<0?Math.PI:0), cw=(T.w||1.9)/2; let best=null, onc=false;
   for (const o of altObst()){ if (o.w<0.34 || Math.abs(o.x-p.x)>90 || Math.abs(o.z-p.z)>90) continue; const r=altRelOf(o,p,hc);
     if (r.dot<-0.3){ if (r.rel>-5 && r.rel<80 && r.lat>0) onc=true; continue; } if (r.rel<-(T.len+12) || r.rel>110) continue;
-    if (!best || r.rel<best.rel) best={rel:r.rel, lat:r.lat, v:o.v*Math.max(0,r.dot), near:Math.min(Math.abs(r.lat-c.lat),Math.abs(r.lat-c.latT))<cw+0.35+0.6};   /* auch Ziel-Spur: nach dem Überholen des Fahrers nicht vor dem Radler einscheren */ }
+    if (!best || r.rel<best.rel) best={rel:r.rel, lat:r.lat, v:o.v*Math.max(0,r.dot), near:Math.min(Math.abs(r.lat-c.lat),Math.abs(r.lat-c.latT))<cw+0.35+(window.OLD_ALTGAP?0.6:ALT_GAP.car-0.05)};   /* auch Ziel-Spur: nach dem Überholen des Fahrers nicht vor dem Radler einscheren */ }
   const back=()=>{ c.cyP=0; if (c.mode==='drive') c.latT=TR.bLat(c,W); };
-  const gap=best?best.rel-T.len*0.5-1.5:1e9, follow=()=>Math.min(vt, gap<1.2?0:Math.max(0, best.v+(gap-7)*0.4)), roomy=best&&Math.abs(best.lat-c.lat)>cw+0.35+1.0;
-  if (c.cyP){ if (!best || best.rel<-(T.len*0.5+6)){ back(); return vt; } return (best.rel>0 && !roomy)?Math.min(vt, best.v+Math.max(0,gap-3)*0.6):vt; }   /* erst seitlich Platz, dann vorbei */
+  const gap=best?best.rel-T.len*0.5-1.5:1e9, follow=()=>Math.min(vt, gap<1.2?0:Math.max(0, best.v+(gap-7)*0.4)), roomy=best&&Math.abs(best.lat-c.lat)>cw+0.35+(window.OLD_ALTGAP?1.0:ALT_GAP.car-0.1);
+  if (c.cyP){ if (!best || best.rel<-(T.len*0.5+6)){ back(); return vt; } if (!window.OLD_ALTGAP && best.rel<30) c.latT=Math.max(c.latT, Math.min(half-0.9, best.lat+0.35+ALT_GAP.car+cw));   /* Lage des Radlers nah genauer (in Kurven war sie fern verzerrt) */
+    return (best.rel>0 && !roomy)?Math.min(vt, best.v+Math.max(0,gap-3)*0.6):vt; }   /* erst seitlich Platz, dann vorbei */
   if (!best || best.rel<0 || !best.near) return vt;
-  let free=W>=4.4 && !onc && c.ampW==null; if (free) for (const o of TR.act){ if (o===c || o.cd===c.cd) continue; const dw=((((o.d-c.d)*c.cd)%L)+L)%L; if (dw<240){ free=false; break; } }
-  if (free && best.rel<Math.max(40, c.v*4.5)){ c.cyP=1; c.latT=Math.max(0.9, Math.min(W/4+0.3, half-0.9)); return Math.min(vt, best.v+Math.max(0,gap-3)*0.6); }
+  const pl=window.OLD_ALTGAP?Math.max(0.9, Math.min(W/4+0.3, half-0.9)):Math.min(half-0.9, best.lat+0.35+ALT_GAP.car+cw), cross=pl+cw>0.15;   /* 0.177.0: 1,5 m Luft zum Radler, nur so weit raus wie nötig */
+  let free=W>=(window.OLD_ALTGAP||cross?4.4:3.0) && c.ampW==null && (!onc || !cross); if (free && (window.OLD_ALTGAP || cross)) for (const o of TR.act){ if (o===c || o.cd===c.cd) continue; const dw=((((o.d-c.d)*c.cd)%L)+L)%L; if (dw<240){ free=false; break; } }   /* über die Mitte nur ohne Gegenverkehr */
+  if (free && best.rel<Math.max(40, c.v*4.5)){ c.cyP=1; c.latT=pl; return Math.min(vt, best.v+Math.max(0,gap-3)*0.6); }
   return follow(); }
 function altBotAvoid(b, dt){ if (window.OLD_ALTPASS){ b.ao=0; return 0; } const L=altObst(); let t=0; if (L.length){ const d=b.d, p=posAt(d), H=headingAt(d), W0=roadWAt(d), ln=b.lane+(b.ao||0);
-    for (const o of L){ const r=altRelOf(o,p,H); if (r.rel>-2 && r.rel<9 && Math.abs(r.lat-ln)<1.15) t=Math.max(t, Math.min(W0/2-0.4, r.lat+1.25)-b.lane); } }
+    for (const o of L){ const r=altRelOf(o,p,H), off=window.OLD_ALTGAP?1.25:(o.w>0.34?ALT_GAP.cy:ALT_GAP.ped); if (r.rel>-2 && r.rel<9 && Math.abs(r.lat-ln)<off-0.05) t=Math.max(t, Math.min(W0/2-0.4, r.lat+off)-b.lane); } }   /* 0.177.0: Radler 1,2 m, Fußgänger 0,85 m Mitte zu Mitte */
   b.ao=(b.ao||0)+Math.sign(t-(b.ao||0))*Math.min(Math.abs(t-(b.ao||0)), 1.4*dt); return b.ao; }
 function cyrClear(){ CYR.list.forEach(cyrFree); CYR.list=[]; }
 function vlbDog(o, D, d, dt, P){ const l=o.l, an=D.o.userData.an; let J=D.st[0]==='j'; if (d>110 && !J && (FRC+o.i)%3) return; dt=Math.min(dt*(d>110&&!J?3:1),0.15); D.T-=dt; D.bT-=dt;
@@ -16410,11 +16433,14 @@ const TRAFFIC={ rRight(W0){ return W0<3.4 ? -Math.max(0, Math.min(0.3, W0/2-0.6)
     if (nvm){ if (this.xact.length) [...this.xact].forEach(c=>this.xKill(c)); try{ const q=this.nvStep(dt, active); drf=Math.min(drf,q.drf); pass=pass||q.pass; if (q.snd>snd){ snd=q.snd; sndV=q.sndV; } }catch(e){ this._nveN=(this._nveN||0)+1; this._nveMsg=String(e&&e.stack||e).slice(0,500); if (!this._nve){ this._nve=1; console.warn('netzverkehr',e); } } }
     else try{ this.xStep(dt, active && !onW); }catch(e){ if (!this._xe){ this._xe=1; console.warn('querverkehr',e); } }
     if (!pass && !window.OLD_MPSYNC && MP.peers.size) try{ pass=MP.passFor(rp, headingAt(S.dist)+(s<0?Math.PI:0), this.rLane+(WF.add||0), this.rRight(W0), rv); }catch(e){}   /* 0.63.0: auch echte Mitfahrer links überholen */
-    if (!pass && !window.OLD_ALTPASS) try{ pass=altPassFor(rp, headingAt(S.dist)+(s<0?Math.PI:0), this.rLane+(WF.add||0), this.rRight(W0), rv, W0); }catch(e){}   /* 0.174.0 Radler/Fußgänger links überholen */
+    let altP=null; if (!window.OLD_ALTPASS){ if (window.OLD_ALTGAP){ if (!pass) try{ pass=altPassFor(rp, headingAt(S.dist)+(s<0?Math.PI:0), this.rLane+(WF.add||0), this.rRight(W0), rv, W0); }catch(e){} }   /* 0.174.0 Radler/Fußgänger links überholen */
+      else try{ altP=altRiderPlan(rp, headingAt(S.dist)+(s<0?Math.PI:0), this.rRight(W0), rv, W0); }catch(e){ altP=null; } }   /* 0.177.0: knapp vorbei, bei Gegenverkehr dahinter */
+    this.altHold=0; if (altP && altP.hold){ const gap=altP.hold.rel-1.9, vmax=Math.max(altP.hold.v, altP.hold.v+(gap-2.5)*0.7); if (gap<25){ this.altHold=1; if (meP.v>vmax) meP.v=Math.max(vmax, meP.v-4*dt); } }
     /* Ziel-Spur des Fahrers */
     let ln=null; if (s>0 && !S.ut){ this._lnT=(this._lnT||0)-dt; if (this._lnT<=0){ this._lnT=0.2; try{ this._ln=this.lnWant(S.dist, rv, true); }catch(e){ this._ln=null; if (!this._lnE){ this._lnE=1; console.warn('einordnen',e); } } } ln=this._ln; } else this._ln=null;
     if (ln && ln.w<0 && ln.ah<70) pass=false;   /* kurz vor dem Rechtsabbiegen nicht mehr links überholen */
-    this.rLaneT = pass ? Math.min(W0/4, W0/2-0.9) : W0<3.4 ? -Math.max(0, Math.min(0.3, W0/2-0.6)) : -Math.max(0.3, W0/2-(WORLD&&WORLD.id==='dolo'&&!window.OLD_RLANE?1.0:0.5));   /* 0.25.9 Dolomiten: 1 m vom Fahrbahnrand, in Kurven sonst auf dem Pflasterstreifen */   /* 0.15.0: schmale Wege mittig */   /* Hicore: rechts fahren, ca. 50 cm vom Fahrbahnrand */
+    const _rLN = W0<3.4 ? -Math.max(0, Math.min(0.3, W0/2-0.6)) : -Math.max(0.3, W0/2-(WORLD&&WORLD.id==='dolo'&&!window.OLD_RLANE?1.0:0.5));
+    this.rLaneT = pass ? Math.min(W0/4, W0/2-0.9) : (altP && altP.lt!=null && !altP.hold) ? Math.min(W0/2-0.5, Math.max(_rLN, altP.lt)) : W0<3.4 ? -Math.max(0, Math.min(0.3, W0/2-0.6)) : -Math.max(0.3, W0/2-(WORLD&&WORLD.id==='dolo'&&!window.OLD_RLANE?1.0:0.5));   /* 0.25.9 Dolomiten: 1 m vom Fahrbahnrand, in Kurven sonst auf dem Pflasterstreifen */   /* 0.15.0: schmale Wege mittig */   /* Hicore: rechts fahren, ca. 50 cm vom Fahrbahnrand */
     { let rate=0.9; if (this._lnLook>0) this._lnLook-=dt;
       if (ln && ln.w>0){ const lt=Math.max(this.rLaneT, Math.min(this.lnPos(ln,W0), W0/2-0.9)); if (!this._lnGo && this.lnFree(rp, headingAt(S.dist)+(s<0?Math.PI:0))){ this._lnGo=1; if (lt-this.rLane>1.2) this._lnLook=0.9; } if (this._lnGo) this.rLaneT=lt; this._lnAh=ln.ah; this._lnW=1; }
       else { if (this._lnW && this._lnGo && this._lnAh<14 && this.rLane>this.rLaneT+0.4 && !pass && !this.lnTwo(this.owAt(S.dist+8))) this._lnF=2.5;   /* abgebogen: im Bogen zügig auf die rechte Seite der neuen Straße */ this._lnW=0; this._lnGo=0; }
@@ -19103,7 +19129,7 @@ function worldStats(def){
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
   try{ SZN.menu(); }catch(e){}   /* 0.163.0 */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.176.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.177.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();
