@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.161.0 (aus UEBERGABE.md verschoben am 09.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.161.0** | **Klang: Motorhörweite, nahtlose Motorschleifen, Insekten/Vögel nach Lebensraum** (Heiko 09.12. 17:16: Fahrzeuge von hinten viel zu früh hörbar; 17:17: Motoren mit Aussetzern, überall Schmetterlinge, in der Stadt zu viel Vogel-/Tierstimmen; Thread „Motorgeräusche von hinten realistischer“). `TRAFFIC.sndFall(d,far)`: 1/d × exp(−d/L), L = 70 m × far^0,75, dazu Verdeckung durch Fahrtwind g²/(g+m), m = 0,004+0,016·min(1,S.speed/12); normales Auto 50 m −23 dB (alt −16), 100 m −38 (alt −21), Sonderklänge (far 2,2) 100 m −22; Tiefpass steiler, Tonquellen erst ab 240/420 m (alt 330/560). Alt `OLD_CARSND`. Motorschleifen: liefen ohne loopStart/End, Nahtsprung bis 0,055 und Pegelsprung am Anfang → `AMB.seam(b)` baut je Aufnahme einmal eine Schleife (leise Ränder weg, 250 ms gleichleistungs-überblendet), Naht jetzt ≤ 0,016 wie im Inneren; alt `OLD_ENGSEAM`. Lebensraum `faunaHab(x,z)` (1×/s, LCD-Bodenbedeckung 2 Wiese/4 Siedlung + `gnInner`-Anteil bis 600 m): urb (Stadt), vill (Dorf), mead, bf. Schmetterlinge: Dorf bis 8 (je nach Wiese), Land ≤ 2, Stadt 0, nur über Wiese/Acker (vorher immer 16), andere Welten 7 nahe Häusern, sonst 2. In der Stadt Vogelrufe bis 4× seltener, Vogel-Lebensraum zählt Häuser nicht, Grillen/Bienen −85 %, Tierrufe 80 % seltener. Alt `OLD_FAUNA`. Prüfen `tests/tklang161.js` (Schleifen, Abfall alt/neu, Lebensraum Hauptrunde + Stadtpunkte: Ring/Markt/Neustadt urb 1, Mittelherwigsdorf Dorf 8 Falter, Hauptrunde Mittel 4,9 statt 16), `tfz72ton.js`. Bild vorschau/614. **iPad-Urteil offen** (Hörweite, Aussetzer weg?). |
+
 ## Versionsnotiz 0.160.0 (aus UEBERGABE.md verschoben am 09.12.2026)
 
 | Version | Inhalt |
