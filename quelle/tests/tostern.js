@@ -13,8 +13,8 @@ const {chromium}=require('playwright'); const serve=require('./serve');
  const info=await p.evaluate((TY)=>{ const P=me.g.position, s=sun.position.clone().normalize(); const o={types:[],V:[]};
    (TREE_LOD.types||[]).forEach(ty=>{ let best=null; for (let i=0;i<ty.st.c;i++){ const x=ty.pos[i*2], z=ty.pos[i*2+1], d=Math.hypot(x-P.x,z-P.z); if (d>6 && (!best||d<best[0])) best=[d,x,ty.st.mats[i].elements[13],z,ty.st.mats[i].elements[5]]; }
      o.types.push([ty.st.k,ty.st.c,best?Math.round(best[0]):null]);
-     if (best && (!TY || TY.includes(ty.st.k))){ const [,x,y,z,sc]=best; const r=Math.max(3.5,sc*5); o.V.push([ty.st.k, x+s.z*r, y+sc*2.2+0.8, z-s.x*r, x, y+sc*1.6, z]); } });
+     if (best && (!TY || TY.includes(ty.st.k))){ const [,x,y,z,sc]=best; const r=Math.max(2.2,sc*3.2); o.V.push([ty.st.k, x+s.z*r, y+sc*2.2+0.8, z-s.x*r, x, y+sc*1.6, z]); } });
    return o; }, process.env.TYPES?process.env.TYPES.split(','):null);
- console.log('ARTEN [art, anzahl, nächste m]'); info.types.forEach(t=>console.log('  '+JSON.stringify(t)));
- for (const v of info.V){ await p.evaluate(v=>{ window._camFix=v.slice(1); window.__F0=FRC; },v); await p.waitForFunction(()=>FRC>=window.__F0+6,null,{timeout:1600000}); await p.screenshot({timeout:300000,path:out+'/'+(process.env.W||'zittau')+'_'+v[0]+'_'+tag+'.jpg',quality:85}); }
+ console.log('VLA', JSON.stringify(await p.evaluate(()=>window.VLA&&VLA.st))); console.log('ARTEN [art, anzahl, nächste m]'); info.types.forEach(t=>console.log('  '+JSON.stringify(t)));
+ for (const v of info.V){ await p.evaluate(v=>{ if (!window.__lodW){ window.__lodW=1; const o=updateTreeLOD; updateTreeLOD=function(cp,f){ return o(window.__lodC||cp,f); }; } window.__lodC={x:v[4],z:v[6]}; try{ updateTreeLOD(window.__lodC,true); }catch(e){} window._camFix=v.slice(1); window.__F0=FRC; },v); await p.waitForFunction(()=>FRC>=window.__F0+6,null,{timeout:1600000}); await p.screenshot({timeout:300000,path:out+'/'+(process.env.W||'zittau')+'_'+v[0]+'_'+tag+'.jpg',quality:85}); }
  console.log('FEHLER', errs.length?errs.slice(0,8).join('\n'):'none'); await b.close(); })();

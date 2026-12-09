@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.182.0 (aus UEBERGABE.md verschoben am 10.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.182.0** | **Regenjacke wie eine Jacke, Kleidung matt** (Heiko 10.12. 00:15/00:16 zu 0.178.0: „Anfang gut“, Tuch soll Jacke mit Ärmeln sein, am Körper kaum Unterschied → schwarz mit Reflexstreifen; schwebendes Teil hinter dem Kopf; 00:25 Kleidung glänzt wie Lack/Gummi). **Schwebeteil:** `gestJacket` setzte `visible=null` (GT null) und three zeichnet nur bei `=== false` nicht → jetzt `!!`. **Jacke in der Hand:** Rumpfteil + 2 Ärmelröhren `R._jks` (`jkTube`/`jkTubeGeo`, hängen an den oberen Ecken, gebogen, Länge × (1−Füllwert des Ärmels)), rechter Ärmel ab tt 7,4 an der rechten Schulter nach hinten unten. Material Streifentextur `jkTex` (Canvas 8×128) + leichtes Leuchten bei Regen (emissiveMap). **Am Körper:** Regenjacke `jr` fast schwarz + `KLEID.jkStripe` (Rücken y 1,29–1,325 und 1,04–1,056, Unterarm s 0,80–0,825), Glanz 0,62 statt 0,32; alt `window.OLD_JKLOOK`. **Matt:** in makeGLBRider metalness 0, metalnessMap/roughnessMap weg, roughness 0,93 (die KI-GLB hatte Metall-/Glanzbild), Bots-Regenjacke 0,62; alt `window.OLD_MATT`. Zusammengeführt mit 0.181.0 (Schnee auf dem Fahrer, `cJ`). Bilder vorschau/670–672. **iPad-Urteil offen** (Jacke in der Hand, Streifen, Stoff matt genug?). Grundlage 0.178.0 (Archiv): Ablauf `JK_KF`/`JK_P`/`jkTarget`, `jkUp`, `jkFill`, Regel 60 s.
+
 ## Versionsnotiz 0.181.0 (aus UEBERGABE.md verschoben am 10.12.2026)
 
 | Version | Inhalt |
