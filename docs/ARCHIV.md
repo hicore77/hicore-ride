@@ -1,5 +1,17 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.172.1 (aus UEBERGABE.md verschoben am 09.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.172.1** | **Regionsflüsse: Wasser wieder sichtbar, Radweg nicht mehr in der Luft** (Heiko 09.12. 20:35–20:37, iPad Chrome, Neißetal-Radweg Richtung St. Marienthal, IMG_3478–3483; Thread „Neiße am Radweg St. Marienthal reparieren“). Ursache 1: Spiegel aus wasser.bin streng fallend (region_wasser.py: cummin nach Mündungen/Brücken hebt die 1,5-m-Kappe auf) → Neiße Hirschfelde–Marienthal 9 km bis 24 m unter dem 25-m-DEM, nah unsichtbar, fern über `zfFar` aufs Gelände gehoben (Wasser „wandert voraus“); regionweit 169 km Linien >5 m unter Gelände. Ursache 2: dunkelgrüne Fläche = `rgPano` (Zellminimum −4 m) im Flussloch über Sohle/Spiegel. Ursache 3: Radweg 21 m neben der Flussmitte bei 44 m Breite → Weg über dem Maskenloch. Fix nur im Spiel (`rwLine`, alt `window.OLD_RWTIEF`, keine neue wasser.bin, Overture-Cache fehlt im Container): Spiegel ≥ min(Gelände Mitte, ±(60 % HW, max 8)+1,5 m) − 2,2 m (Bäche 1,4), Sohle wandert mit; kein Durchreichen fallend mehr (`s.rgT`, auch in `zfPlanFlow`); Brücken senken lokal mit 6-%-Rampe ±60 m; Fluss neben Weg/Straße verengt (Wegrand ≥ Wasserkante + Böschung 0,7–6 m + 1,1 m, min. 45 %, `RW.st.verengt`); `rgPanoLow` senkt Fernsicht-Ecken unter Sohle −3,5 m (`RW.st.panoTief`, `RG.pano.m`). Prüfen: `AT='[12900,-15800]' node sitzung.js` (springt nach ~[12599,-16638]), Kamera über `window._camFix` (Flusszellen brauchen wait 240), Offline-Bilanz mit DEM: Parser wie `rwPiece` in Python. Bilder vorschau/645–648. Offen: Wehrstufen, wo der Boden angehoben hat, verschwinden; 8,7 km Wasser >1 m über Geländemitte (Wehre/Mündungen, unverändert); kleine Mühlgraben-Becken am Kloster hellblau flach. **iPad-Urteil offen.** |
+
+## Versionsnotiz 0.172.0 (aus UEBERGABE.md verschoben am 09.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.172.0** | **Winterbäume ohne Striche, Herbstlaub nur um Bäume, Windstöße** (Heiko 09.12. 21:21/21:27, iPad Chrome WebGPU). Winter Sonneninsel: riesige schräge Laubstriche in der Luft nur unter WebGPU (Cloud-WebGL zeigt sie nicht, WebGPU-Bild in der Cloud leer, Ursache nicht sicher gefunden). Jetzt `szLeafVis()`: im Winter Materialien mit `szK` l/c/f (Laubkarten, Kronenkerne, Früchte, auch Dither-Klone) `visible=false` statt Verwerfen im Shader, aufgerufen in `SZN.resolve` und nach `setupTreeLOD`; Bildbaum-Zweigwerk lichter (Schwelle 0,9). Alt `window.OLD_SZHIDE`. Herbst: Laubkarte `SZLM` 1024² (1,4 m), Fleck je Laubbaum 5,5 m × Größe voll bis 0,4 R, weich bis 1,6 R, Sträucher 2,2 m und nur 0,3 Gewicht, Schwelle 0,22–0,8, Straße Grunddichte 0,3; Aufwirbeln nur ab Laubwert 0,22, im Haufen stärker. Windstoß `WF.gT` (wayFeelFx): alle 20–75 s, nur wo Laub liegt, 6–16 Blätter von einer Seite quer über die Straße. Alt `window.OLD_SZLM2`/`OLD_SZGUST`. Bild vorschau/641. **iPad-Urteil offen (Striche weg?)** Falls die Striche bleiben: Bildbäume (Impostor) verdächtigen. |
+
 ## Versionsnotiz 0.170.0 (aus UEBERGABE.md verschoben am 09.12.2026)
 
 | Version | Inhalt |
