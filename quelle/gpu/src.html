@@ -664,7 +664,7 @@ function gpuLostMark(m){ if (window.OLD_DIAGBAR){ STG('GPU verloren: '+m); retur
    In der Cloud nicht nachstellbar (tests/tstack.js: Zeichnen und Shader-Übersetzen brauchen weniger als ein Zehntel des Stapels, auch nach Weltwechsel). Deshalb wird beim
    ersten Zeichenfehler einer Serie der Aufrufstapel gekürzt gemerkt (Name@Zeile:Spalte der index.html dieser Version, sich wiederholendes Muster nur einmal) samt Lage
    (Welt, km, Sekunden seit Fahrtbeginn, Zeichenziel, laufende Übersetzungen). Steht im Leistungstest unter „Letzter GPU-Verlust“ und in localStorage hicoreRide.gfxErr. */
-const HR_VER='0.181.1';   /* 0.137.0: stand seit 0.67.0 still (Ladeprotokoll und Schlüssel der Geländehülle). Bei jeder Version mit „Version 0.x.y Beta“ zusammen ändern */ try{ if (!(Error.stackTraceLimit>=60)) Error.stackTraceLimit=60; }catch(e){}   /* Chrome merkt sonst nur 10 Zeilen */
+const HR_VER='0.183.1';   /* 0.137.0: stand seit 0.67.0 still (Ladeprotokoll und Schlüssel der Geländehülle). Bei jeder Version mit „Version 0.x.y Beta“ zusammen ändern */ try{ if (!(Error.stackTraceLimit>=60)) Error.stackTraceLimit=60; }catch(e){}   /* Chrome merkt sonst nur 10 Zeilen */
 function gfxStackTxt(e){ const L=String(e&&e.stack||'').split('\n').map(l=>l.trim()).filter(l=>l && /:\d+:\d+\)?$|\[native code\]/.test(l)).map(l=>{ const m=l.match(/([^\/\s()@]*):(\d+):(\d+)\)?$/);
     const nm=(/^at /.test(l)?((l.match(/^at (?:async )?(?:new )?(.*?) \(/)||[])[1]||''):(l.indexOf('@')>=0?l.split('@')[0]:'')).slice(0,22); if (!m) return (nm||'?')+'@nativ';
     const f=m[1].split('?')[0]; return (nm||'?')+'@'+(/^index\.html$|^$/.test(f)?'':f.slice(0,10)+':')+m[2]+':'+m[3]; });
@@ -2376,7 +2376,7 @@ if (window.GPU_MODE) try{ const sm=THREE.InstancedMesh.prototype.setMatrixAt; TH
 if (window.GPU_MODE) try{ const sc=THREE.InstancedMesh.prototype.setColorAt; THREE.InstancedMesh.prototype.setColorAt=function(i,c){ sc.call(this,i,c); if (this._icPow){ const a=this.instanceColor.array; for (let k=i*3;k<i*3+3;k++) a[k]=Math.pow(Math.max(0,a[k]),2.2); } }; }catch(e){}
 /* 0.12.0 (Hicore): Schnee. Art je Material: t Gelände, r Straße, g Gras, b Baumlaub, h alles andere (Dächer, Autos, Mauern …); Fahrer und Figuren nie */
 function snowKind(m){ const u=m.userData||{}, fx=u.fx||{}; if (u.isWater||u.noSnow||u.lin&&u.noSnowLin) return ''; if (!(m.isMeshLambertMaterial||m.isMeshStandardMaterial||m.isMeshPhongMaterial)) return '';
-  if (fx.terrain||fx.ways) return 't'; if (fx.imp||fx.fwald) return 'b'; if (m.map&&m.map.userData&&m.map.userData.road) return 'r'; if (fx.wind){ if (fx.wind.tree && !window.OLD_SKTREE) return u.szBark?'h':'b'; return fx.wind.hRef<2.5?'g':'b'; }   /* 0.181.1: EZ-Bäume (Wind mit Baumhöhe, hRef 1) galten als Gras und wurden unter tiefem Schnee verworfen: Stämme weg, nur Aststücke blieben (Heiko 10.12. 00:23). Alt: window.OLD_SKTREE */ if (fx.dith&&fx.dith.tree) return 'b'; if (u.snowCar) return 'c'; return 'h'; }
+  if (fx.terrain||fx.ways) return 't'; if (fx.imp||fx.fwald) return 'b'; if (m.map&&m.map.userData&&m.map.userData.road) return 'r'; if (fx.wind){ if (fx.wind.tree && !window.OLD_SKTREE) return u.szBark?'h':'b'; return fx.wind.hRef<2.5?'g':'b'; }   /* 0.183.1: EZ-Bäume (Wind mit Baumhöhe, hRef 1) galten als Gras und wurden unter tiefem Schnee verworfen: Stämme weg, nur Aststücke blieben (Heiko 10.12. 00:23). Alt: window.OLD_SKTREE */ if (fx.dith&&fx.dith.tree) return 'b'; if (u.snowCar) return 'c'; return 'h'; }
 function noSnow(root){ if (root) root.traverse(o=>{ if (o.material) (Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{ if (m&&m.userData) m.userData.noSnow=true; }); }); }
 function gpuSetup(){ const lib=renderer.library, orig=lib.fromMaterial.bind(lib);
   /* 0.4.8: WebGPU bildet den Pipeline-Schlüssel aus den Material-Eigenschaften (Funktionen nur als Quelltext). gpuFx baut Texturen fest ein,
@@ -9834,22 +9834,46 @@ function jkTarget(GT, side, G, B){ const tt=jkTT(GT), KF=side>0?JK_KF.L:JK_KF.R,
   const h=pa&&pb? pa.lerp(pb,u) : (pa||pb); const pl=nm=>{ const q=JK_POLE[nm]; return q?V(q[0],q[1],q[2]):V(side*0.8,-0.5,-0.2); };
   return {h, k, f:V(side*0.02,-0.05,0.07), pole:pl(a[1]).lerp(pl(b[1]),u).normalize()}; }
 /* Jacke zwischen den Händen: Bündel in der rechten Hand, dann Tuch (oben zwischen zwei Punkten, hängt nach unten, flattert) */
-function gestJacket(R, G, hand, GT){ const jk=GT && (GT.id==='jkAn'||GT.id==='jkAus'), tt=jk?jkTT(GT):-1;
-  const bun=jk && tt>1.95 && tt<3.45, clo=jk && tt>=3.3 && tt<8.15;
+function jkTex(){ if (jkTex.t) return jkTex.t; const c=document.createElement('canvas'); c.width=8; c.height=128; const g=c.getContext('2d'); g.fillStyle='#16181c'; g.fillRect(0,0,8,128);
+  g.fillStyle='#c9ced6'; g.fillRect(0,58,8,6); g.fillRect(0,107,8,4);   /* Reflexstreifen: Rücken oben, unten (Ärmel: Oberarm, Bündchen) */
+  const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; return (jkTex.t=t); }
+function jkTube(m, p0, dir, len, r0, tt, ph){ const NR=7, NS=7, P=m.geometry.attributes.position, d=dir.clone().normalize(), a=Math.abs(d.y)<0.9?new THREE.Vector3(0,1,0):new THREE.Vector3(1,0,0), e1=a.clone().cross(d).normalize(), e2=d.clone().cross(e1).normalize();
+  for (let j=0;j<=NS;j++){ const v=j/NS, c=p0.clone().addScaledVector(d,len*v); c.x+=Math.sin(tt*9+ph+v*2.5)*0.03*v+(ph?-1:1)*0.05*v*v; c.z+=Math.sin(tt*7+ph*1.7+v*2)*0.03*v-0.07*v*v; const r=r0*(1-0.3*v);
+    for (let i=0;i<=NR;i++){ const w=i/NR*Math.PI*2, q=c.clone().addScaledVector(e1,Math.cos(w)*r).addScaledVector(e2,Math.sin(w)*r*0.8); P.setXYZ(j*(NR+1)+i,q.x,q.y,q.z); } }
+  P.needsUpdate=true; m.geometry.computeVertexNormals(); }
+function jkTubeGeo(){ const NR=7, NS=7, g=new THREE.BufferGeometry(), uv=[], idx=[]; for (let j=0;j<=NS;j++) for (let i=0;i<=NR;i++) uv.push(i/NR, 1-(0.3+0.68*j/NS));
+  for (let j=0;j<NS;j++) for (let i=0;i<NR;i++){ const a=j*(NR+1)+i; idx.push(a,a+NR+1,a+1, a+1,a+NR+1,a+NR+2); }
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array((NR+1)*(NS+1)*3),3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv,2)); g.setIndex(idx); return g; }
+/* 0.179.0 Jacke zwischen den Händen wie eine Jacke: Bündel in der rechten Hand, dann Rumpfteil (oben zwischen zwei Punkten, hängt, flattert) mit zwei hängenden Ärmeln,
+   die kürzer werden, sobald ein Arm hineinfährt. Schwarz mit Reflexstreifen. Sichtbarkeit immer als echtes true/false (null zeichnet three trotzdem: schwebendes Teil 0.178.0). */
+function gestJacket(R, G, hand, GT){ const jk=!!(GT && (GT.id==='jkAn'||GT.id==='jkAus')), tt=jk?jkTT(GT):-1, F=jk?jkFill(tt):[0,0,0,0,0];
+  const bun=jk && tt>1.95 && tt<3.45, clo=jk && tt>=3.3 && tt<8.15, sl=jk && tt>=3.3 && F[0]<0.985, sr=jk && tt>=3.3 && F[1]<0.985;
   if (!R._jkb && !bun && !clo) return;
-  if (!R._jkb){ const mt=new THREE.MeshStandardMaterial({color:0x2e333b, roughness:0.35, side:THREE.DoubleSide}); const b=new THREE.Mesh(new THREE.SphereGeometry(0.05,10,8), mt); b.scale.set(1,0.75,1.3); b.castShadow=true; G.add(b); R._jkb=b;
-    const NX=8, NY=10, g=new THREE.BufferGeometry(), pos=new Float32Array((NX+1)*(NY+1)*3), idx=[]; for (let j=0;j<NY;j++) for (let i=0;i<NX;i++){ const a=j*(NX+1)+i; idx.push(a,a+1,a+NX+1, a+1,a+NX+2,a+NX+1); }
-    g.setAttribute('position', new THREE.BufferAttribute(pos,3)); g.setIndex(idx); const c=new THREE.Mesh(g, mt); c.castShadow=true; c.frustumCulled=false; c.userData.N=[NX,NY]; G.add(c); R._jkc=c; }
-  const b=R._jkb, c=R._jkc; b.visible=bun; c.visible=clo; if (!jk) return;
-  if (bun){ b.position.copy(hand).add(new THREE.Vector3(0.01,-0.04,0.02)); b.scale.setScalar(1).multiply(new THREE.Vector3(1,0.75,1.3)).multiplyScalar(1+0.6*_sst(3.0,3.4,tt)); }
-  if (!clo) return; const B=R.B, J=jkPts(G,B), hL=(R._wr&&R._wr.Left)||J.SL, hR=hand; let A, Bp, len, amp, dn=new THREE.Vector3(0,-1,0);
-  if (tt<4.6){ A=hL.clone(); Bp=hR.clone(); len=0.12+0.42*_sst(3.3,3.9,tt); amp=0.05+0.05*_sst(3.4,3.7,tt)*(1-_sst(4.2,4.5,tt)); }
+  if (!R._jkb){ const tx=jkTex(), mt=new THREE.MeshStandardMaterial({color:0xffffff, map:tx, emissive:0xffffff, emissiveMap:tx, emissiveIntensity:0.0, roughness:0.7, side:THREE.DoubleSide}); R._jkMt=mt;
+    const b=new THREE.Mesh(new THREE.SphereGeometry(0.05,10,8), new THREE.MeshStandardMaterial({color:0x16181c, roughness:0.4})); b.scale.set(1,0.75,1.3); b.castShadow=true; G.add(b); R._jkb=b;
+    const NX=8, NY=10, g=new THREE.BufferGeometry(), pos=new Float32Array((NX+1)*(NY+1)*3), uv=[], idx=[]; for (let j=0;j<=NY;j++) for (let i=0;i<=NX;i++) uv.push(i/NX, 1-j/NY);
+    for (let j=0;j<NY;j++) for (let i=0;i<NX;i++){ const a=j*(NX+1)+i; idx.push(a,a+1,a+NX+1, a+1,a+NX+2,a+NX+1); }
+    g.setAttribute('position', new THREE.BufferAttribute(pos,3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv,2)); g.setIndex(idx); const c=new THREE.Mesh(g, mt); c.castShadow=true; c.frustumCulled=false; c.userData.N=[NX,NY]; G.add(c); R._jkc=c;
+    R._jks=[0,1].map(()=>{ const t=new THREE.Mesh(jkTubeGeo(), mt); t.castShadow=true; t.frustumCulled=false; t.visible=false; G.add(t); return t; }); }
+  const b=R._jkb, c=R._jkc, [tL,tR]=R._jks; b.visible=!!bun; c.visible=!!clo; tL.visible=!!sl; tR.visible=!!sr; if (!jk) return;
+  try{ R._jkMt.emissiveIntensity=0.12+0.35*Math.min(1,(ATMO.rainAmt||0)+(1-Math.min(1,ATMO.dayK!=null?ATMO.dayK:1))); }catch(e){}
+  if (bun){ b.position.copy(hand).add(new THREE.Vector3(0.01,-0.04,0.02)); b.scale.set(1,0.75,1.3).multiplyScalar(1+0.6*_sst(3.0,3.4,tt)); }
+  if (!(clo||sl||sr)) return; const B=R.B, J=jkPts(G,B), hL=(R._wr&&R._wr.Left)||J.SL, hR=hand; let A, Bp, len, amp, dn=new THREE.Vector3(0,-1,0);
+  const un=_sst(3.3,3.9,tt);   /* Entfalten */
+  if (tt<4.6){ A=hL.clone(); Bp=hR.clone(); len=0.12+0.42*un; amp=0.05+0.05*_sst(3.4,3.7,tt)*(1-_sst(4.2,4.5,tt)); }
   else if (tt<6.6){ const f=_sst(4.6,5.2,tt); A=hL.clone().lerp(J.SL,f); Bp=hR.clone(); len=0.54; amp=0.035; dn.set(0,-1,0.15); }
   else { const f=_sst(6.6,7.6,tt); A=J.SL.clone(); Bp=hR.clone().lerp(J.SR,_sst(7.4,8.0,tt)); len=0.54-0.1*f; amp=0.03; dn.set(0,-1,-0.35*f).normalize(); }
-  const [NX,NY]=c.userData.N, P=c.geometry.attributes.position, ab=Bp.clone().sub(A), nrm=ab.clone().cross(dn).normalize(), sh=1-_sst(7.6,8.1,tt);
-  for (let j=0;j<=NY;j++) for (let i=0;i<=NX;i++){ const u=i/NX, v=j/NY, p=A.clone().addScaledVector(ab,u).addScaledVector(dn,len*v*sh);
-    p.addScaledVector(nrm, (Math.sin(tt*11+u*5+v*3)*amp*v + Math.sin(u*Math.PI)*0.04)*sh); p.y-=Math.sin(u*Math.PI)*0.05*v; P.setXYZ(j*(NX+1)+i, p.x, p.y, p.z); }
-  P.needsUpdate=true; c.geometry.computeVertexNormals(); c.geometry.computeBoundingSphere(); }
+  const ab=Bp.clone().sub(A), nrm=ab.clone().cross(dn).normalize(), sh=1-_sst(7.6,8.1,tt);
+  if (clo){ const [NX,NY]=c.userData.N, P=c.geometry.attributes.position;
+    for (let j=0;j<=NY;j++) for (let i=0;i<=NX;i++){ const u=i/NX, v=j/NY, p=A.clone().addScaledVector(ab,u).addScaledVector(dn,len*v*sh);
+      p.addScaledVector(nrm, (Math.sin(tt*11+u*5+v*3)*amp*v + Math.sin(u*Math.PI)*0.04)*sh); p.y-=Math.sin(u*Math.PI)*0.05*v; P.setXYZ(j*(NX+1)+i, p.x, p.y, p.z); }
+    P.needsUpdate=true; c.geometry.computeVertexNormals(); c.geometry.computeBoundingSphere(); }
+  /* Ärmel: hängen an den oberen Ecken (Schulternähte), seitlich etwas nach außen; fährt der Arm hinein, wird der hängende Rest kürzer */
+  const out=ab.clone().normalize(), sw=amp*1.5;
+  if (sl){ const p0=A.clone().addScaledVector(out,-0.03).addScaledVector(dn,0.03*un), d=dn.clone().addScaledVector(out,-0.25).addScaledVector(nrm,Math.sin(tt*10)*sw); jkTube(tL, p0, d, (0.08+0.44*un)*(1-F[0]), 0.042, tt, 0.0); }
+  if (sr){ const late=_sst(7.4,8.0,tt), p0=(tt<7.4?Bp.clone().addScaledVector(out,0.03):J.SR.clone().addScaledVector(new THREE.Vector3(0,-0.02,-0.06),late)),
+      d=tt<7.4? dn.clone().addScaledVector(out,0.25).addScaledVector(nrm,Math.sin(tt*10+1)*sw) : new THREE.Vector3(-0.25,-1,-0.45);
+    jkTube(tR, p0, d, (0.08+0.44*un)*(1-F[1]), 0.042, tt, 1.3); } }
 function gestBottle(R, G, hand, GT){ const dr=GT && GT.id==='drink', ck=dr||R._btlCk?drinkCage(G):null, on=dr && drinkHeld(GT.t);
   if (ck){ ck.b.m.forEach(m=>m.visible=!on); R._btlCk=on; }
   if (!R._btl){ if (!on) return; const blk=!!(ck&&ck.b.black), g=new THREE.Group(), bm=blk?new THREE.MeshStandardMaterial({color:0x121314, roughness:0.55}):new THREE.MeshStandardMaterial({color:0xf2f4f6, roughness:0.35, transparent:true, opacity:0.93}), m=new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.035,0.2,16), bm), lb=new THREE.Mesh(new THREE.CylinderGeometry(0.0362,0.0362,0.06,16), new THREE.MeshLambertMaterial({color:blk?0x2a2b2e:0xff7a1a})), c=new THREE.Mesh(new THREE.CylinderGeometry(0.02,0.022,0.03,12), new THREE.MeshLambertMaterial({color:0x15171c})), n=new THREE.Mesh(new THREE.CylinderGeometry(0.008,0.011,0.02,10), c.material);
@@ -9921,6 +9945,7 @@ function makeGLBRider(gltf, opt){ opt=opt||{};
   // Haut: eigene Farbtextur mit Hautstruktur + Normal-Map, etwas matter
   if (!opt.real) root.traverse(o=>{ if(!o.isMesh || !o.material || !o.material.map || o.userData.skinTex) return; o.userData.skinTex=true; const m=o.material, S=window.RIDER_SKIN;
     m.roughness=Math.max(m.roughness||1,1)*1.25;
+    if (!window.OLD_MATT){ m.metalness=0; m.metalnessMap=null; m.roughnessMap=null; m.roughness=0.93; m.needsUpdate=true; }   /* 0.179.0 (Heiko 10.12. 00:25): Kleidung glänzte wie Lack/Gummi → matter Stoff, kein Metall-/Glanzbild der KI-GLB */
     if (!S) return; const old=m.map, oldN=m.normalMap;
     const mk=(b64,ref,onl)=>{ const img=new Image(); img.onload=()=>{ const t=new THREE.Texture(img); t.flipY=false; t.encoding=ref.encoding; t.wrapS=ref.wrapS; t.wrapT=ref.wrapT; t.needsUpdate=true; onl(t); }; img.src='data:image/jpeg;base64,'+b64; };
     const setB=t=>{ const cur=m.map===old; m.userData.map0=t; if(cur){ m.map=t; m.needsUpdate=true; } };   /* 0.39.0: Haut komprimiert (eine Textur für alle Fahrer) */
@@ -10138,8 +10163,8 @@ const KLEID={ tex:null, dum:null, mk:[], rs:[], L:0,
         const lum=dot(c0, vec3(0.3,0.59,0.11)), warm=vec3(0.006,0.006,0.007).add(lum.mul(0.03));   /* schwarzer Stoff, Falten aus der Haut-/Trikot-Helligkeit */
         let c=mix(c0, warm, mk.x.mul(k.a)); c=mix(c, warm, mk.y.mul(k.l));
         const jv=this.jkVis(k), zl=this.jkZip(k);   /* 0.178.0: Ärmel/Rücken/Vorderseite/Reißverschluss einzeln */
-        const jw=k.jc.add(lum.mul(0.006)), jr=c.mul(0.28).add(vec3(0.018,0.021,0.028));   /* Winterjacke dunkel / Regenjacke rauchgrau durchscheinend */
-        const cJ=mix(c, mix(jw, jr, k.rn).mul(zl.mul(2.2).add(1.0)).add(zl.mul(0.01)), mk.z.mul(jv)); if (window.OLD_RSNOW) return vec4(cJ, 1.0);
+        const jw=k.jc.add(lum.mul(0.006)), jr0=window.OLD_JKLOOK? c.mul(0.28).add(vec3(0.018,0.021,0.028)) : vec3(0.011,0.012,0.014).add(lum.mul(0.014)), jr=window.OLD_JKLOOK? jr0 : mix(jr0, vec3(0.46,0.48,0.52), this.jkStripe(k));   /* Winterjacke dunkel / Regenjacke 0.179.0 schwarz mit Reflexstreifen (alt rauchgrau durchscheinend: OLD_JKLOOK) */
+        const cJ=mix(c, mix(jw, jr, k.rn).mul(zl.mul(2.2).add(1.0)).add(zl.mul(0.03)), mk.z.mul(jv)); if (window.OLD_RSNOW) return vec4(cJ, 1.0);
         /* 0.181.0 (Heiko 09.12.): Schnee sammelt sich beim Fahren auf Helm, Schultern, Rücken (oben) und vorn an Brust/Schultern (Fahrtwind); k.sn 0..1 = dünn gesprenkelt … ca. 1 cm geschlossen */
         const H=gpuHelpers(), pg=T.positionGeometry, nW=T.normalize(T.normalWorld), smo=T.smoothstep;
         const nz=H.vnz(T.vec2(pg.x.add(pg.y.mul(0.71)), pg.z.sub(pg.y.mul(0.53))).mul(55.0)).mul(0.55).add(H.vnz(T.vec2(pg.x.sub(pg.z.mul(0.4)), pg.y.add(pg.z.mul(0.8))).mul(16.0)).mul(0.45));
@@ -10147,7 +10172,7 @@ const KLEID={ tex:null, dum:null, mk:[], rs:[], L:0,
         const ar=T.max(smo(0.35,0.8,nW.y), smo(0.45,0.85,dot(nW,k.fw)).mul(0.8)).mul(up), th=T.float(1.0).sub(k.sn.mul(0.72)), cv=ar.mul(smo(th, th.add(0.16), nz)).mul(T.step(0.001,k.sn));
         return vec4(mix(cJ, vec3(0.82,0.85,0.9).mul(nz.mul(0.1).add(0.92)), clamp(cv.mul(0.85),0.0,0.85)), 1.0); };
       m.userData.rghNode=()=>{ const T=TSL, uv=T.uv(), mk=this.maskNode(uv), jv=this.jkVis(k);
-        const r0=m.roughnessMap? T.materialRoughness.mul(T.texture(m.roughnessMap, uv).g) : T.materialRoughness; return T.mix(r0, T.float(0.32), mk.b.mul(jv).mul(k.rn)); };   /* Regenjacke glänzt */
+        const r0=m.roughnessMap? T.materialRoughness.mul(T.texture(m.roughnessMap, uv).g) : T.materialRoughness; return T.mix(r0, T.float(window.OLD_MATT?0.32:0.62), mk.b.mul(jv).mul(k.rn)); };   /* Regenjacke glänzt */
       this.rs.push({R, r, k}); }); },
   /* 0.178.0 Sichtbarkeit der Jacke je Stelle (Ruhelage der Figur: +x links, +z vorn). Ärmel füllen sich vom Handgelenk zur Schulter (Arm schlüpft hinein),
      Rücken und Vorderseite getrennt, vorn bleibt über dem Reißverschluss ein Spalt offen */
@@ -10155,9 +10180,14 @@ const KLEID={ tex:null, dum:null, mk:[], rs:[], L:0,
     const sd=select(pg.x.greaterThan(0.0), k.jj.x, k.jj.y), vArm=smoothstep(0.0,0.08, s.sub(1.0).add(sd.mul(1.12)));
     const back=smoothstep(-0.03,-0.07,pg.z), zy=mix(float(0.95),float(1.62),k.zp), gap=float(1.0).sub(smoothstep(0.03,0.05,ax)).mul(smoothstep(zy,zy.add(0.01),pg.y)).mul(float(1.0).sub(back));
     const vT=mix(k.jj.w.mul(float(1.0).sub(gap)), k.jj.z, back); return mix(vT, vArm, armW); },
+  /* 0.179.0 Reflexstreifen der Regenjacke: breiter Streifen quer über den Rücken (Schulterblatthöhe), schmaler unten, je ein Streifen am Unterarm */
+  jkStripe(k){ const T=TSL, {abs,clamp,smoothstep,float}=T, pg=T.positionGeometry, ax=abs(pg.x), s=clamp(ax.sub(0.17).div(0.30),0.0,1.0), armW=smoothstep(0.15,0.22,ax), back=smoothstep(-0.02,-0.06,pg.z);
+    const band=(y,a,b)=>smoothstep(a-0.004,a,y).mul(float(1.0).sub(smoothstep(b,b+0.004,y)));
+    const bk=band(pg.y,1.29,1.325).add(band(pg.y,1.04,1.056)).mul(back).mul(float(1.0).sub(armW)), arm=band(s,0.80,0.825).mul(armW);
+    return clamp(bk.add(arm),0.0,1.0); },
   jkZip(k){ const T=TSL, pg=T.positionGeometry, ax=T.abs(pg.x), back=T.smoothstep(-0.03,-0.07,pg.z); return T.float(1.0).sub(T.smoothstep(0.004,0.008,ax)).mul(T.float(1.0).sub(back)).mul(T.float(1.0).sub(T.smoothstep(0.9,0.95,T.float(1.0).sub(pg.y.sub(0.95))))).mul(T.step(pg.y, T.mix(T.float(0.95),T.float(1.6),k.zp))).mul(T.smoothstep(0.95,1.0,pg.y.add(0.04))); },
   /* Bots aus Grundformen: Materialien tauschen */
-  botMat(){ if (!this.bm){ const std=(c,r)=>new THREE.MeshStandardMaterial({color:c, roughness:r}); this.bm={w:std(0x0c0c0e,0.8), j:std(0x111216,0.7), r:std(0x2c3038,0.35)}; } return this.bm; },
+  botMat(){ if (!this.bm){ const std=(c,r)=>new THREE.MeshStandardMaterial({color:c, roughness:r}); this.bm={w:std(0x0c0c0e,0.8), j:std(0x111216,0.7), r:std(0x15171b,0.62)}; } return this.bm; },
   botApply(r, L, rain){ if (!r || !r.legs || !r.arms) return; const key=L+'|'+(rain?1:0); if (r._klK===key) return; r._klK=key; const M=this.botMat();
     const set=(o,mt)=>{ if (!o) return; if (!o.userData.klM0) o.userData.klM0=o.material; o.material=mt||o.userData.klM0; };
     const W=L>=1?M.w:null, J=L>=2?M.j:rain?M.r:null;
@@ -19337,7 +19367,7 @@ function worldStats(def){
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
   try{ SZN.menu(); }catch(e){}   /* 0.163.0 */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.181.1 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.183.1 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();
