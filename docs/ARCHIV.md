@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.173.0 (aus UEBERGABE.md verschoben am 09.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.173.0** | **Wetterzellen, langer Regen, Gischt** (Heiko 09.12. 21:34–21:40, Sonneninsel mit Jahreszeiten). `SZN.at(x,z)` = Wetter an jeder Weltstelle (Felder ziehen mit dem Wolkenwind ca. 4 m/s, man kann ausweichen/umdrehen): Schauerzellen jetzt Maßstab 2200 m (Schnee 1800), gemessen bei 8 m/s Schauer 0,3–7,5 min, Landregen 10–35 min. Neue Tageslagen Herbst „Landregen zieht durch, danach freundlicher“ (12 %) und Frühling „Regengebiet zieht durch“ (10 %): Regenanteil `D.lr` steigt nach 3–10 min für 20–35 min auf 85 % und fällt wieder (`SZN.lrw`). Alt `window.OLD_SZCELL`. Himmel nach Richtung: Wetterkarte `WK.wm` (48², ±7,2 km um die Kamera, alle 1,5 s aus `SZN.at`, `WK.wmUpd`), Kuppel liest Regen an der Stelle, wo der Blick die Wolkenbasis (1,4 km) trifft: dort dichter und dunkler, wo es am eigenen Ort regnet und anderswo nicht, lichter; Regenvorhang am Horizont (2,6/5,2 km). Alt `window.OLD_WXMAP`. Nasse Straße trocknet wie bisher in ca. 12 min ab. Gischt hinter Autos `carSpray`/`CSPR` (alle Welten, Autoobjekt ist `c.o`, Breite `T.w`): graue weiche Wolken je Hinterrad nach Nässe und Tempo, bis 70 m, nicht Motorräder/Kutsche. Alt `window.OLD_CSPRAY`. Windstoß aus 0.172.0 reißt jetzt auch Blätter von den Bäumen (`LEAVES.burst`, Herbst ×7). Alt `window.OLD_SZFALL`. Bild vorschau/642. **iPad-Urteil offen.** Regenjacke (0.171.0) folgt der Regenlage automatisch. |
+
 ## Versionsnotiz 0.172.2 (aus UEBERGABE.md verschoben am 09.12.2026)
 
 | Version | Inhalt |
