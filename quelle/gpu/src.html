@@ -679,6 +679,19 @@ if (!window.OLD_DIAGBAR){ if (PREV_STAGE==='Menü bereit') PREV_STAGE=null;   /*
 { let seen=''; try{ seen=localStorage.getItem('hicoreRide.diagSeen')||''; }catch(e){}
 if (PREV_STAGE && (window.OLD_DIAGBAR || seen!==PREV_STAGE)) setTimeout(()=>{ try{ localStorage.setItem('hicoreRide.diagSeen',PREV_STAGE); }catch(e){} const d=document.createElement('div'); d.style.cssText='position:fixed;left:8px;right:8px;top:8px;z-index:9998;background:#f0b400;color:#111;font:13px/1.35 system-ui;padding:8px 10px;border-radius:8px'; d.innerHTML='<b>Diagnose:</b> letzter Start brach ab bei „'+PREV_STAGE+'“<br>'+PREV_GPU+' · '+(MINI?'Notfallmodus':'normal')+' <button style="float:right;border:0;border-radius:6px;padding:2px 8px" onclick="this.parentNode.remove()">OK</button>'; document.body.appendChild(d); setTimeout(()=>d.remove(),15000); },300); }
 const scene = new THREE.Scene();
+/* 0.154.0 Speicherleck beim Durchfahren (Heiko 08.12.: Speicher muss flach bleiben, Machbarkeit Deutschland). three r187 (WebGPU-Renderer) hängt jedes gezeichnete Objekt als
+   RenderObject an die 'dispose'-Liste von Material und Lichtknoten. Unsere Kacheln teilen Materialien und geben beim Entfernen nur die Geometrie frei: das RenderObject blieb
+   über das gemeinsame Material erreichbar und hielt Objekt, Geometrie und alle Puffer fest (Hin- und Rückfahrt Zittau–Löbau: +130 MB Puffer, Heapabbild-Vergleich).
+   Lösung: ein aus der Szene genommenes Objekt, dessen Geometrie freigegeben ist (gleich oder später), bekommt selbst ein 'dispose'-Ereignis; three löst dann das RenderObject.
+   Objekte, die nur zwischengelagert werden (Geometrie nicht freigegeben), bleiben unberührt. Alt: window.OLD_ROLEAK */
+(()=>{ if (window.OLD_ROLEAK) return; const O=THREE.Object3D.prototype, G=THREE.BufferGeometry.prototype, rem=O.remove, gdisp=G.dispose;
+  const top=o=>{ while (o.parent) o=o.parent; return o; };
+  const free=o=>{ if (o.geometry && !o._hrFreed){ o._hrFreed=true; try{ o.dispatchEvent({type:'dispose'}); }catch(e){} } };
+  const check=o=>{ if (top(o).isScene) return; o.traverse(c=>{ const g=c.geometry; if (!g) return; if (g._hrDisp) free(c); else (g._hrOrph||(g._hrOrph=new Set())).add(c); }); };
+  O.remove=function(...a){ const r=rem.apply(this,a); for (const o of a) if (o && o.isObject3D) Promise.resolve().then(()=>check(o)); return r; };
+  G.dispose=function(){ this._hrDisp=true; const S=this._hrOrph; if (S){ this._hrOrph=null; S.forEach(c=>{ if (c.geometry===this && !top(c).isScene) free(c); }); } return gdisp.call(this); };
+  const add=O.add; O.add=function(...a){ for (const o of a) if (o && o.isObject3D && o._hrFreed) o.traverse(c=>{ c._hrFreed=false; }); return add.apply(this,a); };
+  window.ROLEAK=true; })();
 scene.fog = new THREE.Fog(0xbfe0ff, 120, 1500);
 const camera = new THREE.PerspectiveCamera(62, innerWidth/innerHeight, 0.3, 3000);
 const hemi=new THREE.HemisphereLight(0xdff2ff, 0x5c7a3a, 0.75); hemi.color.convertSRGBToLinear(); hemi.groundColor.convertSRGBToLinear(); scene.add(hemi);
@@ -7165,7 +7178,7 @@ function gnCap(x,z,h){ const d=GN.d; if (!d||!d.sh) return h; const C=40, cx=Mat
       if (r>16) continue; const e=Math.max(0,r), cap=p.y+(q.y-p.y)*t-0.35+0.05*Math.min(e,6)+0.16*Math.max(0,e-6); if (h>cap) h=cap; } }
   return h; }
 const gtCapOn=()=>GT.def&&GT.def.id==='dolo'&&!window.OLD_GTCAP;
-function gtMeshH(x,z){ const c=GT.S/GT.NS, M=GT.mh||(GT.mh=new Map()), i=Math.floor(x/c), j=Math.floor(z/c), fx=x/c-i, fz=z/c-j, rd=GT.def&&GT.def.id==='dolo'&&!window.NO_ROCKD;
+function gtMeshH(x,z){ const c=GT.S/GT.NS, M=GT.mh&&(window.OLD_ZGPCAP||GT.mh.size<300000)?GT.mh:(GT.mh=new Map()), i=Math.floor(x/c), j=Math.floor(z/c), fx=x/c-i, fz=z/c-j, rd=GT.def&&GT.def.id==='dolo'&&!window.NO_ROCKD;
   const N=(a,b)=>{ const k=a*100003+b; let h=M.get(k); if (h===undefined){ const X=a*c, Z=b*c; h=terrainH(X,Z); if (rd) h+=dlRockD(X,Z); if (gtCapOn()) h=gnCap(X,Z,h); M.set(k,h); } return h; };
   if (fx+fz<=1){ const A=N(i,j); return A+(N(i+1,j)-A)*fx+(N(i,j+1)-A)*fz; } const Cc=N(i+1,j+1); return Cc+(N(i,j+1)-Cc)*(1-fx)+(N(i+1,j)-Cc)*(1-fz); }
 function dlWaterMat(){ const T=TSL, H=gpuHelpers(), m=new THREE.MeshLambertNodeMaterial({transparent:true, side:THREE.DoubleSide, depthWrite:false}); m.polygonOffset=true; m.polygonOffsetFactor=-4; m.polygonOffsetUnits=-4;

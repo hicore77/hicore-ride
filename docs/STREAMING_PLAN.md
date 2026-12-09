@@ -117,6 +117,15 @@ Region Nord = 1.784 km befahrbare Straße, 2.860 km gezeichnet, 270.000 Häuser,
 
 **Gemacht in 0.154.0:** 16-m-Straßenraster `XH` (für `xrNear`) und 40-m-Segmentraster `d.sh` (für `gnNear`, Geländeanschluss, Wegeanbindung) enthalten Regionsstraßen nur noch je 1-km-Kachel, beim ersten Zugriff gebaut, ab 4 bzw. 5 km wieder frei (`xhEns`, `shLazy`, Alt `OLD_XHLAZY`/`OLD_SHLAZY`). Ergebnisse bitgleich zum Gesamtraster (`tests/txhlazy_snip.js`, `tests/tshlazy_snip.js`, je 0 Abweichungen). Im Speicher statt 392.000 bzw. 283.000 Einträgen nur noch ca. 2.000–4.000.
 
+**Langfahrt (Kamera alle 1,5 km, Heap nach GC, `tests/tlangfahrt_snip.js`):** Zittau → B178 → Löbau → Görlitz → Bautzen, 88 km.
+| Stand | Heap Start → Ende | Verlauf |
+|---|---|---|
+| 0.152.0-Raster (`OLD_XHLAZY`/`OLD_SHLAZY`) | 1.117 → 1.224 MB | stetig +1,2 MB/km |
+| Raster kachelweise, sonst wie vorher | 1.097 → 1.211 MB | stetig +1,3 MB/km |
+| 0.154.0 komplett | 1.118 → 970 MB | ab km 8 flach 940–971 MB |
+Hin- und Rückfahrt Zittau–Görlitz–Zittau (64 km): vorher zurück am Start 1.243 MB (Start 1.089), mit 0.154.0 1.037 MB (Start 1.103, Startpunkt hat mehr Kacheln vorgeladen).
+Zwei Lecks gefunden: (1) Merkliste `ZGP.m` (befestigter Boden) wuchs mit jedem Geländepunkt der Region (`OLD_ZGPCAP`), Höhenmerkliste `GT.mh` ohne Grenze; (2) **three r187 hält entfernte Objekte fest**: jedes gezeichnete Objekt hängt als RenderObject an der 'dispose'-Liste seines (geteilten) Materials und des Lichtknotens; Kacheln geben nur die Geometrie frei → Objekt, Geometrie und Puffer blieben erreichbar (Heapabbild-Vergleich: +133 MB `JSArrayBufferData` auf 64 km). Fix: Objekt außerhalb der Szene mit freigegebener Geometrie bekommt ein eigenes 'dispose'-Ereignis (`OLD_ROLEAK`). Werkzeuge: `tests/tleak.js` (Stichproben-Profil oder `SNAP=/tmp/hs` Heapabbilder), `tests/tcache_snip.js` (alle globalen Merklisten vor/nach). Das Leck (2) betraf vermutlich alle Welten schon länger, fiel aber bei kurzen Runden kaum auf.
+
 **Noch global (Reihenfolge der nächsten Versionen):**
 1. Höhen/Landbedeckung der Region als 2-km-Kachel-Dateien (wie die Hauspakete), statt ganze Region dekodiert (−17 MB hier, für Deutschland Pflicht).
 2. Geometrie der Regionskanten: Stützpunkte als Typed Arrays je Kachel, Kante lädt ihre Punkte erst bei Bedarf (wie `RGE`/`rgPts` bei Nebenstraßen) und gibt sie fern wieder frei. Dazu müssen ca. 50 Stellen, die heute beim Start über alle Kanten laufen (Kurvenglättung, Kreuzungsflächen, Einbahn, Ampeln, Netzverkehr, Karte/Minikarte, Fernsicht, Wegweiser …), auf „nur Zittau + Kacheln in der Nähe“ oder auf das Grobnetz umgestellt werden. Größter Einzelschritt, 2–3 Versionen.
