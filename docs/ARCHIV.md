@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.164.1 (aus UEBERGABE.md verschoben am 09.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.164.1** | **Radwege Dreiländereck: Rennrad + Anschlüsse** (Heiko 09.12. 18:17: ausgewiesene Radwege fürs Rennrad auch mit Schotter/Pflaster, Berzdorfer See komplett; 18:17: Radwege müssen vom Straßennetz erreichbar sein, Liste). Grundlage 0.162.0 (in docs/ARCHIV.md): `werkzeuge/region_rad.py` → `regionen/nord/rad.json` → `window.RGRAD`, Radlinien in rgBuildWays (ids `RGRAD_ID`+i, `isRadE` jetzt nur bis `RGRAD.n`, vorher zählten Zittauer OSM-Wege um 854 Mio. mit!), Schilder ZK `radschild`, Runden r/g/m_berzdorf/neissetal/talsperre. Neu: `okS3` (alt `OLD_RADAUS`): jede Radlinie außer Lückenschluss fürs Rennrad mit Belag Asphalt/Pflaster/Schotter/unbefestigt, ohne Angabe nur Radweg/Ortsstraße/Radroute; Lückenschluss (`gap`) mit festem Belag oder ohne Angabe unter 400 m; Zittau Klasse 13 auch Schotter. Gravel (`okG`) alle Radlinien. `rdgFac` Rennrad: Radlinien 0,95 (vor Hauptstraße). rgBuildWays: lose Radlinien-Enden bis 8 m neben einer anderen Linie werden verlängert und angebunden (`OLD_RADSNAP`, 143 Stellen). region_rad.py Schritt 3: liest `/tmp/rad/inseln*.json` (aus `tests/tradinsel_snip.js`, je Lauf eigene Netzknoten) und schließt jede Spiel-Insel bis 4 km über Overture-Wege an; Unterführungen ≤80 m bleiben. Ergebnis: Inseln MTB 82→11, Gravel 115→13, Rennrad 184→43; Rennradnetz auf Radwegen 1.543 km; r_berzdorf 14,9 km 100 % Radweg, r_talsperre neu. Liste: /mnt/project-files/radwege/inseln_0162_1.md. Heap Start 924 MB. FALLE: Inseln-Dateien nur mit gleichem Lauf auswerten; nach region_rad.py immer tnetpre_bau.js + build. |
+
 ## Versionsnotiz 0.164.0 (aus UEBERGABE.md verschoben am 09.12.2026)
 
 | Version | Inhalt |
