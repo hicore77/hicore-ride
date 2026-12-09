@@ -5089,7 +5089,7 @@ function gpuLostMark(m){ if (window.OLD_DIAGBAR){ STG('GPU verloren: '+m); retur
    In der Cloud nicht nachstellbar (tests/tstack.js: Zeichnen und Shader-Übersetzen brauchen weniger als ein Zehntel des Stapels, auch nach Weltwechsel). Deshalb wird beim
    ersten Zeichenfehler einer Serie der Aufrufstapel gekürzt gemerkt (Name@Zeile:Spalte der index.html dieser Version, sich wiederholendes Muster nur einmal) samt Lage
    (Welt, km, Sekunden seit Fahrtbeginn, Zeichenziel, laufende Übersetzungen). Steht im Leistungstest unter „Letzter GPU-Verlust“ und in localStorage hicoreRide.gfxErr. */
-const HR_VER='0.167.0';   /* 0.137.0: stand seit 0.67.0 still (Ladeprotokoll und Schlüssel der Geländehülle). Bei jeder Version mit „Version 0.x.y Beta“ zusammen ändern */ try{ if (!(Error.stackTraceLimit>=60)) Error.stackTraceLimit=60; }catch(e){}   /* Chrome merkt sonst nur 10 Zeilen */
+const HR_VER='0.170.0';   /* 0.137.0: stand seit 0.67.0 still (Ladeprotokoll und Schlüssel der Geländehülle). Bei jeder Version mit „Version 0.x.y Beta“ zusammen ändern */ try{ if (!(Error.stackTraceLimit>=60)) Error.stackTraceLimit=60; }catch(e){}   /* Chrome merkt sonst nur 10 Zeilen */
 function gfxStackTxt(e){ const L=String(e&&e.stack||'').split('\n').map(l=>l.trim()).filter(l=>l && /:\d+:\d+\)?$|\[native code\]/.test(l)).map(l=>{ const m=l.match(/([^\/\s()@]*):(\d+):(\d+)\)?$/);
     const nm=(/^at /.test(l)?((l.match(/^at (?:async )?(?:new )?(.*?) \(/)||[])[1]||''):(l.indexOf('@')>=0?l.split('@')[0]:'')).slice(0,22); if (!m) return (nm||'?')+'@nativ';
     const f=m[1].split('?')[0]; return (nm||'?')+'@'+(/^index\.html$|^$/.test(f)?'':f.slice(0,10)+':')+m[2]+':'+m[3]; });
@@ -6853,7 +6853,21 @@ function gpuWater(nm, m){ const T=TSL, nt=m.normalMap; if (!nt) return; const {v
 let SZ_U=null, SZ_DC=null; function szU(){ return SZ_U||(SZ_U=GUR(new THREE.Vector4(0,1,0,0))); } function szDc(){ return SZ_DC||(SZ_DC=GUR(2.0)); }
 let SZ_ON=null; function szOnU(){ return SZ_ON||(SZ_ON=GUR(0.0)); }   /* 0.167.0: 1 nur wenn die Jahreszeiten-Auswahl gilt (Sonneninsel); Felder/Laub sonst wie bisher */
 /* 0.167.0 Herbstlaub am Boden: einzelne Blätter in 31-cm-Zellen (Dichte nach Fleckenrauschen, am Rand mehr), von weitem als mittlere Tönung */
-function szLeaf(H, P, rgb, edge, d0){ const T=TSL, {vec2,vec3,float,mix,smoothstep,length,clamp,cameraPosition}=T, A=szU().z.mul(szOnU()), camD=length(P.sub(cameraPosition.xz));
+/* 0.170.0 (Heiko 09.12. 20:45: Laub nur dort, wo Bäume sind): Laubkarte aus den Laubbaum-/Straucherstandorten (nicht Nadelbäume), 512² über die Baumfläche, je Baum weicher Fleck
+   etwa Krone + Verwehung (Bäume 7 m, Sträucher 3 m). Shader und Blätterwirbel lesen sie. Alt: window.OLD_SZLM (Laub überall wie 0.167.0) */
+const SZLM={N:512, tex:null, rect:null, f:null, x0:0, z0:0, cs:1};
+function szLmTex(){ if (!SZLM.tex){ const N=SZLM.N, d=new Uint8Array(N*N*4); SZLM.tex=new THREE.DataTexture(d,N,N,THREE.RGBAFormat); SZLM.tex.magFilter=SZLM.tex.minFilter=THREE.LinearFilter; SZLM.tex.generateMipmaps=false; SZLM.tex.needsUpdate=true; SZLM.rect=GUR(new THREE.Vector4(0,0,1,1)); } return SZLM.tex; }
+function szLmBuild(sets){ if (window.OLD_SZLM) return; szLmTex(); const pts=[]; let x0=1e9,z0=1e9,x1=-1e9,z1=-1e9;
+  Object.values(sets).forEach(st=>{ if (!st || !st.mats || !st.c || /spruce|pine|fichte|kiefer|palm|fir|larch|zirbe/.test(st.k)) return; const r=st.k.startsWith('bush')?3:7;
+    st.mats.forEach(m=>{ const x=m.elements[12], z=m.elements[14], sc=Math.hypot(m.elements[0],m.elements[1],m.elements[2])||1; pts.push(x,z,r*Math.min(1.6,Math.max(0.6,sc))); if (x<x0) x0=x; if (x>x1) x1=x; if (z<z0) z0=z; if (z>z1) z1=z; }); });
+  const N=SZLM.N, f=new Float32Array(N*N); if (!pts.length){ SZLM.f=f; return; }
+  x0-=30; z0-=30; x1+=30; z1+=30; const cs=Math.max(x1-x0,z1-z0)/N; Object.assign(SZLM,{x0,z0,cs,f});
+  for (let k=0;k<pts.length;k+=3){ const R=pts[k+2], cx=(pts[k]-x0)/cs, cz=(pts[k+1]-z0)/cs, rr=R*1.6/cs, i0=Math.max(0,Math.floor(cx-rr)), i1=Math.min(N-1,Math.ceil(cx+rr)), j0=Math.max(0,Math.floor(cz-rr)), j1=Math.min(N-1,Math.ceil(cz+rr));
+    for (let j=j0;j<=j1;j++) for (let i=i0;i<=i1;i++){ const d=Math.hypot(i-cx,j-cz)*cs/R; if (d>=1.6) continue; const w=d<0.6?1:Math.max(0,1-(d-0.6)); f[j*N+i]=Math.min(1,f[j*N+i]+w*0.8); } }
+  const D=SZLM.tex.image.data; for (let i=0;i<N*N;i++){ const v=Math.round(f[i]*255); D[i*4]=v; D[i*4+3]=255; } SZLM.tex.needsUpdate=true; SZLM.rect.value.set(x0,z0,cs*N,cs*N); GURtouch(); }
+function szLmAt(x,z){ if (window.OLD_SZLM) return 1; const f=SZLM.f; if (!f) return 0; const N=SZLM.N, i=Math.floor((x-SZLM.x0)/SZLM.cs), j=Math.floor((z-SZLM.z0)/SZLM.cs); return i<0||j<0||i>=N||j>=N?0:f[j*N+i]; }
+function szLeaf(H, P, rgb, edge, d0){ const T=TSL, {vec2,vec3,float,mix,smoothstep,length,clamp,cameraPosition}=T, camD=length(P.sub(cameraPosition.xz));
+  let A=szU().z.mul(szOnU()); if (!window.OLD_SZLM){ szLmTex(); const R=SZLM.rect, uv=P.sub(vec2(R.x,R.y)).div(vec2(R.z,R.w)), inR=T.step(0.0,T.min(T.min(uv.x,uv.y),T.min(float(1.0).sub(uv.x),float(1.0).sub(uv.y)))); A=A.mul(smoothstep(0.1,0.65,T.texture(SZLM.tex, clamp(uv,0.0,1.0)).r).mul(H.vnz(P.mul(0.15)).mul(0.4).add(0.8)).mul(inR)); }
   const g=P.mul(3.2), ci=T.floor(g), f=T.fract(g).sub(0.5), h1=H.h21(ci), h2=H.h21(ci.add(vec2(17.1,3.3))), h3=H.h21(ci.add(vec2(5.7,29.9))), h4=H.h21(ci.add(vec2(41.3,11.7)));
   const pat=smoothstep(0.2,0.7,H.vnz(P.mul(0.06)).mul(0.7).add(H.vnz(P.mul(0.31)).mul(0.3))), dens=clamp(float(d0).add(edge.mul(0.6)).mul(pat.mul(0.85).add(0.15)).mul(A),0.0,0.85);
   const an=h3.mul(6.283), cs=T.cos(an), sn=T.sin(an), o=f.sub(vec2(h2.sub(0.5),h4.sub(0.5)).mul(0.3)), r=vec2(o.x.mul(cs).sub(o.y.mul(sn)), o.x.mul(sn).add(o.y.mul(cs))).mul(vec2(1.0,1.7));
@@ -6871,7 +6885,7 @@ function szFx(nm, u, col, impK, H){ const T=TSL, {vec2,vec3,vec4,float,mix,smoot
   const iL=K==='i'?(()=>{ const pg=T.positionGeometry, iS=T.attribute('iS','vec4'), iP=T.attribute('iP','vec4'); return vec2(pg.x.mul(iS.x), pg.y.mul(iS.y)).add(iP.xz.mul(0.37)); })():null;   /* 0.167.0 Bildbaum: Rauschen in Metern auf der Bildfläche (Weltlage gab auf der flachen Fläche Streifen) */
   const t1=K==='i'?H.vnz(iL.mul(1.35)):H.vnz(vec2(Pw.x.add(Pw.y.mul(0.71)), Pw.z.sub(Pw.y.mul(0.43))).mul(1.35)), t2=H.vnz(vec2(Pw.x.sub(Pw.y.mul(0.3)), Pw.z.add(Pw.y.mul(0.2))).mul(0.21).add(vec2(5.3,1.7))), t3=H.vnz(Pw.xz.mul(0.045).add(vec2(2.2,8.4)));
   /* Laub-Anteil: Karten ganz, Bildbaum nach Grünanteil und nur Laubbaum-Zeilen */
-  let lf=float(1.0); if (K==='i'){ const row=T.attribute('iS','vec4').w; lf=smoothstep(0.004,0.04,rgb.g.sub(max(rgb.r,rgb.b).mul(0.92))).mul(step(szDc().sub(0.5),row)); }
+  let lf=float(1.0); if (K==='i'){ const row=T.attribute('iS','vec4').w; lf=smoothstep(0.004,0.04,rgb.g.sub(max(rgb.r,rgb.b).mul(0.92))); if (!window.OLD_SZWI) lf=max(lf, smoothstep(0.05,0.12,rgb.g.sub(rgb.b))); lf=lf.mul(step(szDc().sub(0.5),row)); }   /* 0.170.0: auch gelbgrüne Laubstellen zählen (blieben im Winter gelb stehen) */
   const bY=[0,0.25,0.05,0,0,0.1,0.15,0.1][sp]||0, bR=[0,-0.2,-0.05,-0.25,0.25,-0.1,0.1,0.15][sp]||0;   /* Art: Hang zu Gelb/Orange bzw. Rot */
   const Y=vec3(0.95,0.70,0.10), O=vec3(0.92,0.42,0.06), R=vec3(0.80,0.15,0.05), B=vec3(0.55,0.34,0.13);
   let ac=mix(Y, O, smoothstep(0.35,0.7,t2.add(-bY)));
@@ -6881,8 +6895,8 @@ function szFx(nm, u, col, impK, H){ const T=TSL, {vec2,vec3,vec4,float,mix,smoot
   if (K==='c'){   /* Kronenkern (Fernstufe) */
     const cA=mix(Y,O,smoothstep(0.35,0.7,t2)).mul(lumA.mul(0.8));
     rgb=mix(rgb, rgb.mul(vec3(1.06,1.14,0.8)), fr); rgb=mix(rgb, mix(rgb,cA,kT), he);
-    const tw=vec3(0.25,0.23,0.22).mul(lum.mul(1.6).add(0.62)); rgb=mix(rgb, tw, wi);
-    const keep=H.vnz(vec2(Pw.x.add(Pw.y), Pw.z.sub(Pw.y.mul(0.6))).mul(2.6)).greaterThan(wi.mul(0.62)); nm.maskNode=nm.maskNode?nm.maskNode.and(keep):keep;
+    const tw=window.OLD_SZWI?vec3(0.25,0.23,0.22).mul(lum.mul(1.6).add(0.62)):vec3(0.18,0.165,0.155).mul(lum.mul(0.9).add(0.75)); rgb=mix(rgb, tw, wi);
+    const keep=window.OLD_SZWI?H.vnz(vec2(Pw.x.add(Pw.y), Pw.z.sub(Pw.y.mul(0.6))).mul(2.6)).greaterThan(wi.mul(0.62)):H.vnz(vec2(Pw.x.add(Pw.y), Pw.z.sub(Pw.y.mul(0.6))).mul(5.0)).greaterThan(wi.mul(0.7)); nm.maskNode=nm.maskNode?nm.maskNode.and(keep):keep;
     return vec4(rgb,a); }
   /* Frühling: zartes, helleres Grün, Blüten */
   const blF=[0,0,0,0,0,0.9,0.9,0.6][sp]||0, t4=H.vnz(Pw.xz.mul(0.05).add(vec2(9.1,3.3))), blK=blF>0?float(blF):smoothstep(0.54,0.6,t4).mul(0.85);   /* Obstbäume/Sträucher blühen, von den übrigen Laubbäumen etwa jeder vierte */
@@ -6896,14 +6910,14 @@ function szFx(nm, u, col, impK, H){ const T=TSL, {vec2,vec3,vec4,float,mix,smoot
   let rgbS=rgb; rgbS=mix(rgbS,cF,fr); rgbS=mix(rgbS,cH,he); rgbS=mix(rgbS,cW,wi);
   rgb=mix(rgb, rgbS, lf);
   /* lichter: Karten nach Rauschen verwerfen (Frühling 18 %, Herbst 25 %, Winter fast alles) */
-  const thr=fr.mul(0.5).add(he.mul(0.34)).add(wi.mul(0.88)), drop=t1.lessThan(thr);
+  const thr=fr.mul(0.5).add(he.mul(0.34)).add(wi.mul(window.OLD_SZWI?0.88:1.01)), drop=t1.lessThan(thr);   /* 0.170.0 (Heiko 09.12.: Winterbäume „komisch“): Laub im Winter ganz weg, die braunen Reste wirkten wie Dreckflecken in der Luft. Alt: window.OLD_SZWI */
   if (K==='i'){   /* Bildbaum: Laubstellen im Winter zu lichtem Zweigwerk */
-    const tw=vec3(0.26,0.24,0.23).mul(lum.mul(1.5).add(0.55)), twk=H.vnz(iL.mul(3.1)).greaterThan(0.58);   /* 0.167.0: Rauschen im Bild statt in Weltlage (flache Bildbäume zeigten sonst Streifen) */
+    const OW=!!window.OLD_SZWI, tw=OW?vec3(0.26,0.24,0.23).mul(lum.mul(1.5).add(0.55)):vec3(0.17,0.155,0.145).mul(lum.mul(0.8).add(0.75)), twk=OW?H.vnz(iL.mul(3.1)).greaterThan(0.58):H.vnz(iL.mul(7.0)).add(H.vnz(iL.mul(2.2)).mul(0.35)).greaterThan(0.78);   /* 0.170.0: Zweigwerk dunkel und fein statt hellgrauer Punkte */   /* 0.167.0: Rauschen im Bild statt in Weltlage (flache Bildbäume zeigten sonst Streifen) */
     rgb=mix(rgb, T.select(drop, tw, rgb), lf.mul(wi)); a=mix(a, T.select(drop, T.select(twk,a,float(0.0)), a), lf.mul(wi)); a=mix(a, T.select(drop,float(0.0),a), lf.mul(fr.add(he)));
     rgb=mix(col.rgb, rgb, smoothstep(0.02,0.3,col.a)); return vec4(rgb,a); }
   /* 0.167.0: durchsichtige/verworfene Kartenstellen behalten ihre (dunkle) Ausgangsfarbe, sonst leuchteten Kartenränder im Frühling/Herbst als Streifen (vormultipliertes Alpha) */
   rgb=mix(col.rgb, rgb, smoothstep(0.02,0.3,col.a)); rgb=T.select(drop, col.rgb.mul(0.0), rgb); a=T.select(drop, float(0.0), a); return vec4(rgb,a); }
-function gpuFx(nm, m){ const T=TSL, u=m.userData||{}, fx=u.fx||{}; if (u.posNode) try{ nm.positionNode=u.posNode(); }catch(e){ console.warn('posNode',e); } if (u.colNode){ try{ nm.colorNode=u.colNode(); if (u.nrmNode) nm.normalNode=u.nrmNode(); if (u.opaNode) nm.opacityNode=u.opaNode(); }catch(e){ console.warn('colNode',e); } return; }   /* 0.100.0 Grashalme: Farbe/Normale fertig aus dem Knoten */ if (u.isWater){ gpuWater(nm,m); return; } const lin=!!u.lin, prep=!!u.pbrPrep, gam=prep && !lin && !(fx.terrain), ao=!!u.worldAO && !(fx.terrain);   /* Gelände: im alten Spiel griffen Gamma und AO nie (Anker im Shader ersetzt) -> hier auch nicht */
+function gpuFx(nm, m){ const T=TSL, u=m.userData||{}, fx=u.fx||{}; if (u.posNode) try{ nm.positionNode=u.posNode(); }catch(e){ console.warn('posNode',e); } if (u.colNode){ try{ nm.colorNode=u.colNode(); if (u.nrmNode) nm.normalNode=u.nrmNode(); if (u.rghNode) nm.roughnessNode=u.rghNode(); if (u.opaNode) nm.opacityNode=u.opaNode(); }catch(e){ console.warn('colNode',e); } return; }   /* 0.100.0 Grashalme: Farbe/Normale fertig aus dem Knoten */ if (u.isWater){ gpuWater(nm,m); return; } const lin=!!u.lin, prep=!!u.pbrPrep, gam=prep && !lin && !(fx.terrain), ao=!!u.worldAO && !(fx.terrain);   /* Gelände: im alten Spiel griffen Gamma und AO nie (Anker im Shader ersetzt) -> hier auch nicht */
   const {vec2,vec3,vec4,float,texture,positionWorld,positionGeometry,positionLocal,cameraPosition,smoothstep,mix,clamp,length,normalize,dot,max,pow,Discard,If,screenCoordinate,modelWorldMatrixInverse}=T;
   const isRoad=!!(m.map&&m.map.userData&&m.map.userData.road), sk=snowKind(m); const need=gam||ao||fx.mask||fx.dynh||fx.terrain||fx.ways||fx.wind||fx.dith||fx.imp||fx.fwald||isRoad||sk; if (!need) return;
   const H=gpuHelpers();
@@ -7148,7 +7162,7 @@ function gpuFx(nm, m){ const T=TSL, u=m.userData||{}, fx=u.fx||{}; if (u.posNode
     cov=cov.mul(mix(smoothstep(0.25,0.8,fn).mul(0.75).add(0.15), float(1.0), S.d));   /* angezuckert: Boden schimmert durch */
     if (sk==='b'){ const old=window.OLD_LEAFSNOW||/[?&]oldleaf=1/.test(location.search); cov=cov.mul(old?mix(float(0.55),float(0.92),S.d):mix(float(0.3),float(0.65),S.d));
       /* 0.13.0 (Hicore: Laubbäume leuchten grell hellgrün vor Schnee): weniger flächiges Weiß (das ergab Pastell-Hellgrün), Laub bei Schneelage dunkler, oliv und entsättigt */
-      if (!old){ const lu=dot(col.rgb,vec3(0.3,0.59,0.11)); col=vec4(mix(col.rgb, mix(vec3(lu),col.rgb,0.55).mul(vec3(0.66,0.68,0.6)), on), col.a); } }
+      if (!old){ const lu=dot(col.rgb,vec3(0.3,0.59,0.11)), onB=window.OLD_SZWI?on:on.mul(float(1.0).sub(szU().w.mul(szOnU()))); col=vec4(mix(col.rgb, mix(vec3(lu),col.rgb,0.55).mul(vec3(0.66,0.68,0.6)), onB), col.a); } }   /* 0.170.0: Jahreszeit Winter ohne die Oliv-Tönung (Fichten/Kronen wurden gelb bis orange) */
     if (sk==='c'){ /* 0.13.0 (Hicore): fahrende Autos: Scheiben, Reifen, Grill frei (im Modellbild dunkel), Blech nur mit dünner, vom Fahrtwind zerzauster Schicht */
       if (m.map){ const tl=texture(m.map).rgb, lum=dot(tl,vec3(0.3,0.59,0.11)); cov=cov.mul(smoothstep(0.12,0.3,lum)); } cov=cov.mul(0.75); }
     const scol=mix(vec3(0.84,0.87,0.93), vec3(0.56,0.58,0.6), S.m.mul(0.55)).mul(H.vnz(P.mul(0.7)).mul(0.08).add(0.94));
@@ -7836,7 +7850,7 @@ function setupTreeLOD(sets, kit, grp, def){ const IMPI=impAtlas(ezOn(def)||ezBOn
     /* 0.20.0: Schatten werfen nur Bäume im Schattenbereich (nearS, Radius TREE_SHR um die Kamera). Vorher liefen alle Instanzen bis ca. 1 km (nah und fern) jedes Bild ein zweites Mal durch den Schattendurchgang. Alt: window.OLD_TREESH */
     return {st, imp:IMPI&&IMPI[st.k]||null, near:mkSet(kit.TYPES[st.k](),false,false), nearS:window.OLD_TREESH?null:mkSet(kit.TYPES[st.k](),false,true), far:mkSet(kit.FAR[st.k](),true,false), pos}; });
   let I=null; if (IMPI){ const n=types.reduce((a,t)=>a+(t.imp?t.st.c:0),0); if (n){ I=impSet(n); grp.add(I.m); } }   /* 0.21.0: Bild-Bäume der Streckenbäume, ein Zeichenaufruf */
-  TREE_LOD={types, last:null, R:GFX_TREE_R, I}; updateTreeLOD(new THREE.Vector3(1e9,0,1e9)); }
+  TREE_LOD={types, last:null, R:GFX_TREE_R, I}; updateTreeLOD(new THREE.Vector3(1e9,0,1e9)); if (def && def.id==='insel') try{ szLmBuild(sets); }catch(e){ console.warn('laubkarte',e); } }
 function updateTreeLOD(cp, force){ const T=TREE_LOD; if (!T) return; if (!force && T.last && Math.hypot(cp.x-T.last.x,cp.z-T.last.z)<(LITE?10:25)) return; const LM=LITE?12:LOD_M; T.last={x:cp.x,z:cp.z}; const R2=T.R*T.R;
   const SHR=window.TREE_SHR||80, I=T.I, RI=Math.max(impR(),SHR); if (I) I.n=0; for (const t of T.types){ let a=0, b=0, cs=0; const st=t.st;
     for (let i=0;i<st.c;i++){ const dx=t.pos[i*2]-cp.x, dz=t.pos[i*2+1]-cp.z, rf=st.rf&&st.rf[i]||1, Rt=T.R*Math.sqrt(rf), d=Math.sqrt(dx*dx+dz*dz);
@@ -14161,7 +14175,8 @@ const GEST={id:null, t:0, dur:0};
 const GEST_DUR={wave:1.9, thumb:1.7, vorbei:2.3, drink:4.6, stretch:2.8};
 function gestStart(id){ if (!S || !S.running) return; if (id==='stretch' && !(me && me.stopK>0.7)){ toast('Strecken geht nur im Stand'); return; } GEST.id=id; GEST.t=0; GEST.dur=GEST_DUR[id]||2; try{ TRAFFIC.gesture(id); }catch(e){} }
 function gestStep(dt){ if (!GEST.id) return; GEST.t+=dt; if (GEST.t>GEST.dur) GEST.id=null; }
-function gestState(r){ if (r!==me || !GEST.id || r.stairK>0.05) return null; const t=GEST.t, d=GEST.dur, w=Math.min(1, t/0.35, Math.max(0,(d-t)/0.45)); return {id:GEST.id, t, w:w*w*(3-2*w)}; }
+function gestState(r){ if (r && r._kg && !(r.stairK>0.05)){ const K=r._kg, t=K.t, d=K.dur, w=Math.min(1, t/0.8, Math.max(0,(d-t)/0.8)); return {id:K.id, t, w:w*w*(3-2*w)}; }   /* 0.171.0 Regenjacke: eigene Geste je Fahrer */
+  if (r!==me || !GEST.id || r.stairK>0.05) return null; const t=GEST.t, d=GEST.dur, w=Math.min(1, t/0.35, Math.max(0,(d-t)/0.45)); return {id:GEST.id, t, w:w*w*(3-2*w)}; }
 function gestTarget(GT, side, shL, G, B){ const V=(x,y,z)=>new THREE.Vector3(x,y,z), t=GT.t, L=side>0;
   switch(GT.id){
     case 'wave': if (!L) return null; return {h:V(0.30+0.035*Math.sin(t*10), shL.y+0.16, shL.z+0.10), f:V(0.0,0.11,0.03), pole:V(0.8,-0.4,-0.1)};
@@ -14171,6 +14186,9 @@ function gestTarget(GT, side, shL, G, B){ const V=(x,y,z)=>new THREE.Vector3(x,y
       const ax=drinkAxis(ck,up), hand=mouth.clone().addScaledVector(ax,-0.15); const cg=ck?ck.top.clone().addScaledVector(ck.ax,-0.03).add(V(-0.05,0.02,0)):V(-0.06,0.62,0.35); const mid=cg.clone().lerp(hand,0.5).add(V(-0.12,0.05,0.12));
       const h=up<0.5? cg.clone().lerp(mid, up*2): mid.lerp(hand,(up-0.5)*2); return {h, f:V(0.02,0.04,-0.09), pole:V(-0.7,-0.4,-0.3)}; }
     case 'stretch': return {h:V(side*0.16, shL.y+0.58, shL.z+0.02), f:V(0,0.1,0), pole:V(side*0.8,0,-0.3)};
+    case 'jkAn': case 'jkAus': { if (L) return null; const J=jkPts(G,B,shL), an=GT.id==='jkAn';   /* 0.171.0 Regenjacke: rechte Hand in die Trikottasche, vor die Brust, zurück */
+      const u=an? _sst(1.0,1.7,t) : 1-_sst(1.9,2.7,t), h=J.P.clone().lerp(J.C,u), wig=an?_sst(1.7,2.0,t)*(1-_sst(3.0,3.4,t)):_sst(0.6,0.9,t)*(1-_sst(1.6,1.9,t)); h.y+=0.025*Math.sin(t*9)*wig; h.z+=0.02*Math.sin(t*7+1)*wig;
+      return {h, f:u<0.5?V(0,-0.06,-0.07):V(0.06,-0.02,0.05), pole:V(-0.75,0.55,-0.45).lerp(V(-0.85,-0.35,-0.2),u)}; }
   } return null; }
 /* 0.10.4 Trinken (Hicore): Flasche aus dem Halter am Unterrohr, hoch zum Mund, Kopf in den Nacken, zurück in den Halter */
 const _sst=(a,b,t)=>{ const u=Math.min(1,Math.max(0,(t-a)/(b-a))); return u*u*(3-2*u); };
@@ -14178,6 +14196,12 @@ function drinkUp(t){ return _sst(1.0,1.75,t)*(1-_sst(3.0,3.8,t)); }
 function drinkHeld(t){ return t>0.95 && t<3.95; }
 function drinkCage(G){ let o=G; while (o && !(o.userData&&o.userData.btl)) o=o.parent; if (!o) return null; const b=o.userData.btl, w=v=>G.worldToLocal(b.bike.localToWorld(v.clone())); const bot=w(b.bot), top=w(b.top); return {o, b, bot, top, c:bot.clone().lerp(top,0.5), ax:top.clone().sub(bot).normalize()}; }
 function drinkAxis(ck,up){ const a0=ck?ck.ax.clone():new THREE.Vector3(0,0.8,0.6).normalize(), a1=new THREE.Vector3(0,-0.38,-1).normalize(), a2=new THREE.Vector3(0,1,0.25).normalize(); return (up<0.5? a0.lerp(a2,up*2): a2.lerp(a1,(up-0.5)*2)).normalize(); }
+/* 0.171.0 Regenjacke: Tasche (Rücken, über der Hüfte) und Brustpunkt in Rad-Koordinaten; Bündel in der Hand */
+function jkPts(G,B,shL){ const hp=G.worldToLocal(B.Hips.getWorldPosition(new THREE.Vector3())), sc=new THREE.Vector3(0,shL.y,shL.z), d=sc.clone().sub(hp).normalize(), n=new THREE.Vector3(0,d.z,-d.y);
+  const P=hp.clone().lerp(sc,0.3).addScaledVector(n,0.14); P.x=-0.07; const C=new THREE.Vector3(-0.12, shL.y-0.05, shL.z+0.2); return {P,C}; }
+function gestJacket(R, G, hand, GT){ const on=GT && ((GT.id==='jkAn' && GT.t>0.85 && GT.t<1.95) || (GT.id==='jkAus' && GT.t>1.75 && GT.t<3.2));
+  if (!R._jkb){ if (!on) return; const m=new THREE.Mesh(new THREE.SphereGeometry(0.045,10,8), new THREE.MeshStandardMaterial({color:0x22262c, roughness:0.45})); m.scale.set(1,0.75,1.3); m.castShadow=true; G.add(m); R._jkb=m; }
+  R._jkb.visible=!!on; if (on){ R._jkb.position.copy(hand).add(new THREE.Vector3(0.01,-0.035,0.02)); } }
 function gestBottle(R, G, hand, GT){ const dr=GT && GT.id==='drink', ck=dr||R._btlCk?drinkCage(G):null, on=dr && drinkHeld(GT.t);
   if (ck){ ck.b.m.forEach(m=>m.visible=!on); R._btlCk=on; }
   if (!R._btl){ if (!on) return; const blk=!!(ck&&ck.b.black), g=new THREE.Group(), bm=blk?new THREE.MeshStandardMaterial({color:0x121314, roughness:0.55}):new THREE.MeshStandardMaterial({color:0xf2f4f6, roughness:0.35, transparent:true, opacity:0.93}), m=new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.035,0.2,16), bm), lb=new THREE.Mesh(new THREE.CylinderGeometry(0.0362,0.0362,0.06,16), new THREE.MeshLambertMaterial({color:blk?0x2a2b2e:0xff7a1a})), c=new THREE.Mesh(new THREE.CylinderGeometry(0.02,0.022,0.03,12), new THREE.MeshLambertMaterial({color:0x15171c})), n=new THREE.Mesh(new THREE.CylinderGeometry(0.008,0.011,0.02,10), c.material);
@@ -14406,7 +14430,7 @@ function poseGLB(R, G, crank, effort, opt){
     const fing=gOpen?hand.clone().add(gOpen):hand.clone().add(new THREE.Vector3(side*R._fing.x,R._fing.y,R._fing.z));   // Finger umgreifen Oberlenker / Bremsgriff / Unterlenker
     const kids=B[s+'Hand'].children.filter(c=>c.isBone); if (kids.length) aimBone(B[s+'Hand'], kids[0], W(fing));
     if (!window.OLD_HANDS) B[s+'Hand'].scale.setScalar(gOpen?1:0.02);
-    if (s==='Right') gestBottle(R, G, hand, opt.gest);   /* starre Figur-Hand ausblenden, greifende Hand übernimmt */
+    if (s==='Right'){ gestBottle(R, G, hand, opt.gest); try{ gestJacket(R, G, hand, opt.gest); }catch(e){} }   /* starre Figur-Hand ausblenden, greifende Hand übernimmt */
   });
   if (!window.OLD_HANDS) placeGripHands(R, G, gw, low);
 }
@@ -14465,19 +14489,33 @@ const KLEID={ tex:null, dum:null, mk:[], rs:[], L:0,
         const lum=dot(c0, vec3(0.3,0.59,0.11)), warm=vec3(0.006,0.006,0.007).add(lum.mul(0.03));   /* schwarzer Stoff, Falten aus der Haut-/Trikot-Helligkeit */
         let c=mix(c0, warm, mk.x.mul(k.a)); c=mix(c, warm, mk.y.mul(k.l));
         const s=clamp(abs(T.positionGeometry.x).sub(0.17).div(0.30),0.0,1.0), jv=clamp(k.j.mul(1.35).sub(s).div(0.35),0.0,1.0);   /* 0 Rumpf/Schulter … 1 Handgelenk */
-        const jw=k.jc.add(lum.mul(0.006)), jr=c.mul(0.45).add(vec3(0.012,0.014,0.018));   /* Winterjacke dunkel / Regenjacke rauchgrau durchscheinend */
+        const jw=k.jc.add(lum.mul(0.006)), jr=c.mul(0.28).add(vec3(0.018,0.021,0.028));   /* Winterjacke dunkel / Regenjacke rauchgrau durchscheinend */
         return vec4(mix(c, mix(jw, jr, k.rn), mk.z.mul(jv)), 1.0); };
+      m.userData.rghNode=()=>{ const T=TSL, uv=T.uv(), mk=this.maskNode(uv), s=T.clamp(T.abs(T.positionGeometry.x).sub(0.17).div(0.30),0.0,1.0), jv=T.clamp(k.j.mul(1.35).sub(s).div(0.35),0.0,1.0);
+        const r0=m.roughnessMap? T.materialRoughness.mul(T.texture(m.roughnessMap, uv).g) : T.materialRoughness; return T.mix(r0, T.float(0.32), mk.b.mul(jv).mul(k.rn)); };   /* Regenjacke glänzt */
       this.rs.push({R, r, k}); }); },
   /* Bots aus Grundformen: Materialien tauschen */
-  botMat(){ if (!this.bm){ const std=(c,r)=>new THREE.MeshStandardMaterial({color:c, roughness:r}); this.bm={w:std(0x0c0c0e,0.8), j:std(0x111216,0.7)}; } return this.bm; },
+  botMat(){ if (!this.bm){ const std=(c,r)=>new THREE.MeshStandardMaterial({color:c, roughness:r}); this.bm={w:std(0x0c0c0e,0.8), j:std(0x111216,0.7), r:std(0x2c3038,0.35)}; } return this.bm; },
   botApply(r, L, rain){ if (!r || !r.legs || !r.arms) return; const key=L+'|'+(rain?1:0); if (r._klK===key) return; r._klK=key; const M=this.botMat();
     const set=(o,mt)=>{ if (!o) return; if (!o.userData.klM0) o.userData.klM0=o.material; o.material=mt||o.userData.klM0; };
-    const W=L>=1?M.w:null, J=(L>=2||rain)?M.j:null;
+    const W=L>=1?M.w:null, J=L>=2?M.j:rain?M.r:null;
     r.legs.forEach(l=>{ set(l.kneeSkin,W); set(l.knee,W); set(l.calf,W); });
     r.arms.forEach(a=>{ set(a.elbow,J||W); set(a.fore,J||W); set(a.upper,J); set(a.cuff,J); });
     if (r.M) r.body.children.forEach(o=>{ if (o.isMesh && (o.userData.klM0||o.material)===r.M.jersey) set(o,J); else if (o.isMesh && (o.userData.klM0||o.material)===r.M.sleeve && o!==r.arms[0].upper && o!==r.arms[1].upper) set(o,J); }); },
+  /* 0.171.0 Regenjacke (Heiko 09.12.): regnet es länger (RAIN_ON s), greift der Fahrer in die Trikottasche und zieht die Regenjacke an (Jacke läuft vom Rumpf zu den Handgelenken ein),
+     ist es RAIN_OFF s trocken, zieht er sie aus und steckt sie weg. Je Fahrer eigene Verzögerung. Nicht bei Winterjacke. Test: window.KLEID_RAIN (Regenstärke), KLEID_FAST (Sekunden statt 75/50). */
+  RAIN_ON:75, RAIN_OFF:50, wetT:0, dryT:0,
+  rainStep(dt, L){ const ra=window.KLEID_RAIN!=null?+window.KLEID_RAIN:(ATMO.rainAmt||0), F=window.KLEID_FAST?+window.KLEID_FAST:0, ON=F||this.RAIN_ON, OFF=F||this.RAIN_OFF;
+    if (ra>0.12 && !(window.OLD_KLEIDRAIN)){ this.wetT+=dt; this.dryT=0; } else { this.dryT+=dt; this.wetT=Math.max(0,this.wetT-dt*0.5); }
+    const want=r=>{ if (r.dl==null) r.dl=r===me?0:Math.random()*(F?2:25); return L<2 && this.wetT>ON+r.dl ? 1 : this.dryT>OFF+r.dl ? 0 : -1; };
+    for (const e of this.rs){ const r=e.r; if (r._kg){ r._kg.t=window.KLEID_TFIX!=null?+window.KLEID_TFIX:r._kg.t+dt; const K=r._kg, t=K.t; e.j=K.id==='jkAn'? _sst(1.6,3.4,t) : 1-_sst(0.3,1.9,t); if (t>K.dur){ r._kg=null; e.j=e.st; } continue; }
+      const w=want(r), busy=(r===me && GEST.id) || r.stairK>0.05 || r.carry;
+      if (w===1 && !e.st && !busy){ e.st=1; e.rn=1; r._kg={id:'jkAn', t:0, dur:4.6}; } else if (w===0 && e.st && !busy){ e.st=0; r._kg={id:'jkAus', t:0, dur:4.6}; }
+      else if (L>=2 && e.st){ e.st=0; e.j=0; }
+      if (!r._kg) e.j=e.st?1:0; if (!e.st && !r._kg) e.rn=0; }
+    try{ bots.forEach(b=>{ const w=want(b.r); if (w===1) b.r._rain=true; else if (w===0) b.r._rain=false; }); }catch(e){} },
   step(dt){ if (!window.GPU_MODE) return; const L=this.on()?this.want():0; this.L=L; let touch=false;
-    this.rs=this.rs.filter(e=>e.r && e.r.glb && e.r.glb===e.R && !e.r.dead);
+    this.rs=this.rs.filter(e=>e.r && e.r.glb && e.r.glb===e.R && !e.r.dead); if (this.on()) this.rainStep(dt, L);
     for (const e of this.rs){ const k=e.k, a=L>=1?1:0, j=L>=2?1:(e.j||0), rn=L>=2?0:(e.rn||0);
       if (k.a.value!==a){ k.a.value=a; k.l.value=a; touch=true; } if (k.j.value!==j){ k.j.value=j; touch=true; } if (k.rn.value!==rn){ k.rn.value=rn; touch=true; }
       for (const tn of k.tns) if (tn.value!==k.m.map && k.m.map) tn.value=k.m.map; }
@@ -23289,7 +23327,7 @@ function worldStats(def){
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
   try{ SZN.menu(); }catch(e){}   /* 0.163.0 */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.169.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.171.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();
@@ -23956,7 +23994,7 @@ function wayFeelFx(dt){ if (!scene || !camera || !me || !me.g || !(dt>0)) return
     if (WF.inP){ const nn=Math.min(10, Math.ceil(dt*v*9)); for (let k=0;k<nn;k++){ const sg=Math.random()<0.5?-1:1, rear=Math.random()<0.5, z0=rear?-0.5:0.6, w=0.8+Math.random()*1.6+v*0.12, mu=WF.unp?0.55:0.85;
         add(o.x+fx*z0+fz*sg*0.04, o.y+0.04, o.z+fz*z0-fx*sg*0.04, fz*sg*w+fx*v*0.3, 0.8+Math.random()*1.6, -fx*sg*w+fz*v*0.3, 0.55, 0.012+Math.random()*0.02, 0.62*mu+0.2, 0.62*mu+0.18, 0.6*mu+0.14); } }
     /* 0.167.0 Herbst (Jahreszeiten Sonneninsel): Laub am Boden wirbelt hinter den Rädern auf, segelt mit Luftwiderstand und Flattern zurück und bleibt kurz liegen. Alt: window.OLD_SZN */
-    if (!window.OLD_SZN && SZN.on && SZN.opt==='herbst' && v>2){ WF.lAcc=(WF.lAcc||0)+dt*Math.min(20, v*1.6)*(0.6+0.8*Math.max(0,Math.sin((S.dist||0)*0.021)+Math.sin((S.dist||0)*0.0067)*0.6));
+    if (!window.OLD_SZN && SZN.on && SZN.opt==='herbst' && v>2){ const lmv=szLmAt(o.x,o.z); WF.lAcc=(WF.lAcc||0)+dt*Math.min(20, v*1.6)*(window.OLD_SZLM?(0.6+0.8*Math.max(0,Math.sin((S.dist||0)*0.021)+Math.sin((S.dist||0)*0.0067)*0.6)):Math.min(1.6,lmv*2));   /* 0.170.0: nur wo Laub liegt */
       const LC=[[0.95,0.70,0.10],[0.92,0.42,0.06],[0.80,0.15,0.05],[0.55,0.34,0.13],[0.85,0.55,0.08]];
       while (WF.lAcc>=1){ WF.lAcc-=1; const rear=Math.random()<0.7, z0=rear?-0.55:0.55, sd=(Math.random()-0.5)*0.5, up=0.8+Math.random()*1.8+v*0.05, b=(0.15+Math.random()*0.35)*v*(rear?1:0.5), side=(Math.random()-0.5)*1.4, c=LC[(Math.random()*LC.length)|0], sh=0.55+Math.random()*0.45;
         const i=add(o.x+fx*z0+fz*sd, o.y+0.03, o.z+fz*z0-fx*sd, fx*b+fz*side, up, fz*b-fx*side, 4+Math.random()*2.5, 0.035+Math.random()*0.025, c[0]*sh, c[1]*sh, c[2]*sh); F.D[i]=2.2+Math.random()*1.5; F.Q[i]=Math.random()*6.283; } }
@@ -24042,7 +24080,10 @@ const LEAVES={ cols:[], im:null, n:90, L:[], acc:0, scanT:0, near:[], wind:new T
     this.scanT-=dt; if (this.scanT<=0 && typeof TREE_LOD!=='undefined' && TREE_LOD){ this.scanT=0.5; this.near.length=0; const a=posAt(S.dist+18);
       for (const ty of TREE_LOD.types){ if (ty.st.k.startsWith('bush')||ty.st.k==='spruce'||ty.st.k==='pine') continue; const ps=ty.pos; for (let i=0;i<ps.length;i+=2){ const dx=ps[i]-a.x, dz=ps[i+1]-a.z; if (dx*dx+dz*dz<30*30){ const e=ty.st.mats[i/2].elements; this.near.push([ps[i],ps[i+1],e[13],Math.hypot(e[4],e[5],e[6])]); if (this.near.length>40) break; } } } }
     // neue Blätter (mehr bei Böen)
-    if (active && this.near.length){ this.acc+=dt*(0.4+4.5*Math.pow(gust,3))*Math.min(1,this.near.length/4); while (this.acc>=1){ this.acc-=1; const s=this.L.find(l=>!l.on); if (!s) break;
+    const szo=(!window.OLD_SZN && typeof SZN!=='undefined' && SZN.on)?SZN.opt:null, sf=szo==='winter'?0:szo==='fruehling'?0.15:szo==='herbst'?3:1;   /* 0.170.0 Jahreszeiten: Winter keine fallenden Blätter (wirkten wie Flecken in der Luft), Herbst dreimal so viele, bunt */
+    if (sf===0) for (const l of this.L) if (l.on) l.on=false;   /* Wechsel zu Winter: übrige Blätter sofort weg */
+    if (active && this.near.length && sf>0){ this.acc+=dt*sf*(0.4+4.5*Math.pow(gust,3))*Math.min(1,this.near.length/4); while (this.acc>=1){ this.acc-=1; const si=this.L.findIndex(l=>!l.on), s=si>=0?this.L[si]:null; if (!s) break;
+      if (szo){ const AP=[[0.95,0.70,0.10],[0.92,0.42,0.06],[0.80,0.15,0.05],[0.55,0.34,0.13],[0.85,0.55,0.08]], SP=[[0.42,0.55,0.18],[0.55,0.6,0.2],[0.78,0.62,0.18],[0.62,0.4,0.16],[0.48,0.33,0.15],[0.7,0.52,0.2]], pp=(szo==='herbst'?AP:SP)[Math.floor(Math.random()*(szo==='herbst'?AP:SP).length)], f=0.75+Math.random()*0.35; this.cols[si*3]=pp[0]*f; this.cols[si*3+1]=pp[1]*f; this.cols[si*3+2]=pp[2]*f; }
       const tr=this.near[Math.floor(Math.random()*this.near.length)], R=Math.random; s.on=true; s.x=tr[0]+(R()-0.5)*6*tr[3]; s.z=tr[1]+(R()-0.5)*6*tr[3]; s.y=tr[2]+(3+R()*5)*tr[3]; s.vy=0; s.ph=R()*6.28; s.sp=2+R()*3; s.rx=R()*6; s.ry=R()*6; s.rz=R()*6; s.life=0; s.gy=this.groundH(s.x,s.z); s.gT=0; s.land=false; s.sz=0.8+R()*0.6; } }
     // bewegen
     const m=new THREE.Matrix4(), q=new THREE.Quaternion(), e=new THREE.Euler(), v=new THREE.Vector3(), sc=new THREE.Vector3(); let k=0;
