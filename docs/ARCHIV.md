@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.155.0 (aus UEBERGABE.md verschoben am 09.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.155.0** | **Wolken fügen sich ein, nur Sonneninsel** (Heiko 09.12. 08:18, IMG_3471: einzelne Quellwolken „wie reingemalt, drauf gesetzt“ – weiße Wolke hart vor grauer Decke). `CLD` bekommt 5. Lichtvariante `D` (diffus von oben, `LV.D`, Licht 0,62+0,16·NY), `CLD.lt` nimmt sie bei `WK.P.L>0,3` (Decke/Schleier); Bildschlüssel `k*8+l`. Alpha weicher (`ss(0,1,A·(0,4+1,05·fr))·0,92`). In `WK.step`: nach `CLD.tint()` Schatten-/Fernfarbe je nach Decke (`dd=(L−0,15)/0,6`) zu `cSh` 50 %/`cHor` 35 % gezogen → grau und im Dunst. twk aufgelockert+bedeckt fehlerfrei, Bild `vorschau/600`. Alt `window.OLD_WK` (ganzer neuer Himmel). **iPad-Urteil offen.** |
+
 ## Versionsnotiz 0.152.0 (aus UEBERGABE.md verschoben am 09.12.2026)
 
 | Version | Inhalt |
