@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.166.0 (aus UEBERGABE.md verschoben am 09.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.166.0** | **Kloster St. Marienthal** (Heiko 09.12.: „Kloster St. Mariental. Das ist auch wunderschön“; Thread „Kloster St. Marienthal bauen“). Prozedural in RB_GEO wie die Zittauer Ring-Bauten, kein Higgsfield, 0 Credits. Grundrisse aus OSM (Higgsfield-Sandbox, OSM-API), Vorlagen Wikimedia Commons nur zur Anschauung. Block `0.166.0 Kloster St. Marienthal` am Ende von RB_GEN: Rahmen `KO=[13060,-16420]`, `KA=0.21468` (u ≈ Ost, v = Süd), Gruppe `F.gr='km'` (Netze `ringbau_kmw/kmg`). Schlüssel kmkirche (Kirche mit Westturm 42,6 m, Kupferhaube, Apsis), kmabtei (Abtei, Abteitor, geschwungene Mauer), kmkonvent (5 Flügel einzeln: km_konvent/_s/_o/_so/_v), kmkapelle (Kreuzkapelle, Kuppel, Uhr), kmjoseph (Josephsbau, Ehrenhofmauer mit Gittertor), kmpropst (Propstei, Orangerie), kmgesinde (Gesindehäuser, Hedwigs-/Clemenshaus), kmbrau (Brauerei, Franziskushaus), kmhof (Pflaster 1-m-Felder ohne OSM-Rasen/Gebäude, Kieswege um die Rasen, Dreifaltigkeitsbrunnen, Nepomuk). Neue Helfer im Block: `groundM` (Mittelhöhe aus 5×5 Proben statt Minimum, sonst bis 7,9 m Sockel am schrägen 25-m-DEM; Gelände bewusst nicht eingeebnet, Wasserhöhen hängen daran), `kFac`, `kRoof` (Mansarde + Gauben), `kTurret`, `kDome`, `kPav`, `kCross`. 16 Region-Häuser weg über `KM_NOBLD` in `rgKcApply`. Die gepflasterte Klosterstraße (rad.json, Radweg 3,2 m) bleibt befahrbar, Pflaster hält 2,8 m Abstand zur Achse. +42.000 Dreiecke. RB_KEYS erneuert (56 Schlüssel, trbkeys gleich). Prüfen: `cd quelle/tests; AT='[12880,-16462]' node sitzung.js`, dann `cp tkm_snip.js /tmp/sess/in/k.js` (nach „BEREIT“): 17 Teile gebaut, Sockel ≤2,4 m, 0 Ecken auf Fahrbahn/Radweg, Region-Kästen weg. Nicht nachgebaut (normale Region-Häuser): Beamtenhaus, Kolbe-Haus, Mühle, Brücke. Geschätzt: Höhen, Fensterachsen, Turmform, Farben nach Fotos. Alt `window.OLD_KLOSTER`. Bilder vorschau/621–624. **Heikos iPad-Urteil offen.** |
+
 ## Versionsnotiz 0.165.0 (aus UEBERGABE.md verschoben am 09.12.2026)
 
 | Version | Inhalt |
