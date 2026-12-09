@@ -6393,7 +6393,11 @@ function buildRgPano(grp){ if (window.OLD_RGPANO || !RG.dem || !RG.lc) return; c
   const idx=[]; for (let j=0;j<nz-1;j++) for (let i=0;i<nx-1;i++){ const a=j*nx+i, b=a+1, c=a+nx, dd=c+1, xa=x0+i*cs, za=z0+j*cs; if (xa>-inner && xa+cs<inner && za>-inner && za+cs<inner) continue; idx.push(a,c,b, b,c,dd); }
   const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.BufferAttribute(pos,3)); geo.setAttribute('color',new THREE.BufferAttribute(col,3)); geo.setIndex(idx); geo.computeVertexNormals(); geo.computeBoundingSphere();
   const mat=new THREE.MeshLambertMaterial({vertexColors:true}); mat.userData.noSnow=true; const m=new THREE.Mesh(geo,mat); m.name='rgPano'; m.receiveShadow=false; m.castShadow=false; m.frustumCulled=false; grp.add(m);
-  RG.pano={n:idx.length/3, ms:Math.round(performance.now()-t0)}; }
+  RG.pano={n:idx.length/3, ms:Math.round(performance.now()-t0), m, x0, z0, cs, nx, nz}; }
+/* 0.171.1: Fernsicht unter Regionsgewässern absenken (Sohle + 3 m). Sonst ragte das grobe Netz (Zellminimum − 4 m) im Flussloch der Nahkacheln über Sohle/Spiegel: dunkelgrüne Fläche statt Wasser. Alt: window.OLD_RWTIEF */
+function rgPanoLow(X,Z,Y,n){ const P=RG.pano; if (!P || !P.m || window.OLD_RWTIEF) return 0; const a=P.m.geometry.attributes.position, A=a.array; let ch=0, lo=1e9, hi=-1;
+  for (let i=0;i<n;i++){ const c0=Math.floor((X[i]-P.x0)/P.cs), r0=Math.floor((Z[i]-P.z0)/P.cs); for (let u=0;u<=1;u++) for (let v=0;v<=1;v++){ const c=c0+u, r=r0+v; if (c<0||r<0||c>=P.nx||r>=P.nz) continue; const k=(r*P.nx+c)*3+1; if (A[k]>Y[i]){ A[k]=Y[i]; ch++; lo=Math.min(lo,k); hi=Math.max(hi,k); } } }
+  if (ch){ a.needsUpdate=true; RW.st.panoTief=(RW.st.panoTief||0)+ch; } return ch; }
 function gdemH(x,z){ const h=gdemH0(x,z); return GN.bed?(GN.bed.zf?zfBedH(x,z,h):dlBedH(x,z,h)):h; }
 function gdemH0(x,z){ const d=GN.dem; if (!d) return 0; if (RG.dem && WORLD && WORLD.id==='zittau' && (x<d.x0||z<d.z0||x>d.x0+(d.nx-1)*d.cell||z>d.z0+(d.nz-1)*d.cell)) return rgDemH(x,z);   /* 0.148.0 Region Nord außerhalb des Zittauer Höhenmodells */
   const gx=clamp((x-d.x0)/d.cell,0,d.nx-1.001), gz=clamp((z-d.z0)/d.cell,0,d.nz-1.001); const ix=gx|0, iz=gz|0, fx=gx-ix, fz=gz-iz, n=d.nx, H=d.H;
@@ -7797,7 +7801,7 @@ function zfJunctions(){ const G=new Map(), C=12, key=(x,z)=>Math.floor(x/C)*1000
   return {anschluesse:n, endeAngehoben:up, anfangGesenkt:dn, zuGross:big}; }
 /* Strömung (m/s), Flachheit (breiter = flacher, steiniger), Zusatzschaum an Wehren und die Hindernisse eines Wasserlaufs */
 function zfPlanFlow(s, WRL){ const n=s.n, X=s.X, Z=s.Z, HW=s.HW, WY=s.WY, SS=s.SS, FL=s.FL, riv=s.riv, FS=s.FS=new Float32Array(n), SH=s.SH=new Float32Array(n), FO=s.FO=new Float32Array(n), SL=new Float32Array(n);
-  for (let i=1;i<n;i++) if (WY[i]>WY[i-1]) WY[i]=WY[i-1];   /* nach Wehren und Mündungen nochmals: in Fließrichtung nie steigend */
+  if (!s.rgT) for (let i=1;i<n;i++) if (WY[i]>WY[i-1]) WY[i]=WY[i-1];   /* nach Wehren und Mündungen nochmals: in Fließrichtung nie steigend (0.171.1: Regionslinien folgen dem Gelände, s.rgT) */
   const ps=new Float64Array(n+1); for (let i=0;i<n;i++) ps[i+1]=ps[i]+HW[i];
   const ditch=!riv && s.w<=0.8 && !s.nm;
   for (let i=0;i<n;i++){ const a=Math.max(0,i-15), b=Math.min(n-1,i+15), hm=(ps[b+1]-ps[a])/(b-a+1), wi=HW[i]/hm, ia=Math.max(0,i-3), ib=Math.min(n-1,i+3), sl=Math.max(0,(s.WB[ia]-s.WB[ib])/Math.max(1,SS[ib]-SS[ia]));
@@ -8090,8 +8094,25 @@ function rwLine(p, T){ const {n, X, Z, WY, WB, FL, SS, riv, w0}=p, HW=new Float3
   for (let i=0;i<n;i++){ HW[i]=riv?Math.max(2,p.W[i]/2)*(0.94+0.12*dlVN(SS[i]/23,sd)):w0/2*(0.75+0.5*dlVN(SS[i]/(7+w0),sd+11.7)); if (FL[i]&64) continue;
     const g=gnNear(X[i],Z[i],40), e=g.k>=0?g.d-g.w/2:99; RD[i]=g.k>=0?g.d:99; RY[i]=g.y;
     if (riv){ if (e<1.2) FL[i]|=8; else if (!window.OLD_RWSBR){ const q=rwSideSeg(X[i],Z[i],0.6); if (q){ FL[i]|=8; SB[i]=1; RD[i]=Math.max(0,q.e+q.hw); } } } else if (e<HW[i]+2.6 || waysNear(X[i],Z[i],HW[i]+1.6)) FL[i]|=4; }
-  const BR=[]; if (riv) for (let i=0;i<n;i++){ if (!(FL[i]&8)) continue; let j=i; while (j+1<n && (FL[j+1]&8)) j++; if (j-i>14){ for (let k=i;k<=j;k++) FL[k]=(FL[k]&~8)|4; } else { let ic=i; for (let k=i;k<=j;k++) if (RD[k]<RD[ic]) ic=k; const side=!!SB[ic]; if (side){ const R=rwSideRoad(X[ic],Z[ic]); if (R) for (let k=i;k<=j;k++){ WY[k]=Math.min(WY[k],R.y-2.0); } } else for (let k=i;k<=j;k++) WY[k]=Math.min(WY[k],RY[k]-2.5); BR.push([i,j,ic,side]); } i=j; }
-  for (let i=1;i<n;i++) if (WY[i]>WY[i-1]) WY[i]=WY[i-1]; for (let i=0;i<n;i++) if (WB[i]>WY[i]) WB[i]=WY[i];
+  /* 0.171.1 (Heiko 09.12.2026, Neißetal vor St. Marienthal: Flussbett leer, Wasser „wandert“ voraus): Der Spiegel aus wasser.bin folgt streng bergab. Wo das 25-m-Höhenmodell im engen Tal
+     wieder ansteigt (Neiße Hirschfelde–Marienthal 9 km lang), lag das Wasser bis 24 m unter dem gezeichneten Gelände: nah unsichtbar in einer Schlucht, erst in der Ferne (zfFar hebt auf das Gelände) sichtbar.
+     Jetzt höchstens TD unter dem tiefsten Geländepunkt quer über den Lauf (Mitte und je 60 % der halben Breite, höchstens 9,5 m daneben); die Sohle wandert um denselben Betrag mit. Alt: window.OLD_RWTIEF */
+  const NEWT=!window.OLD_RWTIEF, LIM=NEWT?new Float32Array(n).fill(1e9):null;
+  if (NEWT){ const TD=riv?2.2:1.4; let up=0;
+    for (let i=0;i<n;i++){ if (FL[i]&64) continue; const ia=Math.max(0,i-1), ib=Math.min(n-1,i+1), dx=X[ib]-X[ia], dz=Z[ib]-Z[ia], l=Math.hypot(dx,dz)||1, nx=-dz/l, nz=dx/l, o=Math.min(HW[i]*0.6,8)+1.5;
+      const t=Math.min(terrMeshY(X[i],Z[i]), terrMeshY(X[i]+nx*o,Z[i]+nz*o), terrMeshY(X[i]-nx*o,Z[i]-nz*o)), f=t-TD; if (WY[i]<f){ const d=f-WY[i]; WY[i]=f; WB[i]+=d; up=Math.max(up,d); } }
+    st.angehoben=Math.max(st.angehoben||0, Math.round(up*10)/10); }
+  /* 0.171.1: Weg/Straße neben dem Fluss (z. B. Oder-Neiße-Radweg vor St. Marienthal, 21 m neben der Flussmitte bei 44 m Flussbreite) lag im Flussloch und hing in der Luft.
+     Fluss dort schmaler: Wegrand außerhalb von Wasserkante + Böschung (Breite wie zfCell aus dem Höhenunterschied, 0,7–6 m) + Lochrand, höchstens auf 45 % verengt, weich über ±6 Punkte. */
+  if (NEWT && riv){ const H2=HW.slice(); let nk=0;
+    for (let i=0;i<n;i++){ if (FL[i]&(8|64)) continue; let e=99, py=null; if (RD[i]<90){ const g=gnNear(X[i],Z[i],40); e=g.d-(g.w||6)/2; py=g.y; } const q=rwSideSeg(X[i],Z[i],HW[i]+14); if (q && q.e<e){ e=q.e; py=terrMeshY(q.qx,q.qz); }
+      if (e<1.2 || py===null) continue; const m=1.1+clamp(0.7+(py-WY[i]-0.12)*0.8,0.7,6); if (e>=HW[i]+m) continue; H2[i]=Math.max(HW[i]*0.45, e-m); nk++; }
+    if (nk){ for (let i=0;i<n;i++){ let m=H2[i]; for (let k=Math.max(0,i-6);k<=Math.min(n-1,i+6);k++) m=Math.min(m,H2[k]+0.35*Math.abs(k-i)); HW[i]=Math.min(HW[i],m); } st.verengt=(st.verengt||0)+nk; } }
+  const BR=[]; if (riv) for (let i=0;i<n;i++){ if (!(FL[i]&8)) continue; let j=i; while (j+1<n && (FL[j+1]&8)) j++; if (j-i>14){ for (let k=i;k<=j;k++) FL[k]=(FL[k]&~8)|4; } else { let ic=i; for (let k=i;k<=j;k++) if (RD[k]<RD[ic]) ic=k; const side=!!SB[ic]; if (side){ const R=rwSideRoad(X[ic],Z[ic]); if (R) for (let k=i;k<=j;k++){ WY[k]=Math.min(WY[k],R.y-2.0); if (LIM) LIM[k]=Math.min(LIM[k],R.y-2.0); } } else for (let k=i;k<=j;k++){ WY[k]=Math.min(WY[k],RY[k]-2.5); if (LIM) LIM[k]=Math.min(LIM[k],RY[k]-2.5); } BR.push([i,j,ic,side]); } i=j; }
+  if (!NEWT){ for (let i=1;i<n;i++) if (WY[i]>WY[i-1]) WY[i]=WY[i-1]; }
+  else {   /* Brücke: Spiegel darunter abgesenkt, davor/danach mit 6 % Rampe statt bis zum Ende der Linie (die alte Regel trug jede Senke flussab weiter) */
+    for (let i=0;i<n;i++){ if (LIM[i]>=1e8) continue; for (let k=i-1;k>=0 && SS[i]-SS[k]<60;k--) WY[k]=Math.min(WY[k],LIM[i]+0.06*(SS[i]-SS[k])); for (let k=i+1;k<n && SS[k]-SS[i]<60;k++) WY[k]=Math.min(WY[k],LIM[i]+0.06*(SS[k]-SS[i])); } }
+  for (let i=0;i<n;i++) if (WB[i]>WY[i]) WB[i]=WY[i];
   if (p.fl&2 && !riv && !(FL[0]&4)) FL[0]|=16; if (p.fl&4 && !riv && !(FL[n-1]&4)) FL[n-1]|=32;
   const dep=riv?0.55:0.2+0.06*w0; let HD=null, RE=null;
   /* befestigtes Ufer im Ort (wie 0.76.0 Zittau): Straße oder Weg bis 12 m neben dem Ufer → Mauer mit Geländer, Streifen bis zur Straße gepflastert */
@@ -8105,8 +8126,9 @@ function rwLine(p, T){ const {n, X, Z, WY, WB, FL, SS, riv, w0}=p, HW=new Float3
       i=0; while (i<n){ if (!(HD[i]&b)){ i++; continue; } let j=i; while (j<n && (HD[j]&b)) j++; if (j-i<4) for (let k=i;k<j;k++) HD[k]&=~b; else st.uferHartM=(st.uferHartM||0)+(SS[j-1]-SS[i]); i=j; } }
     for (let s2=0;s2<2;s2++) for (let i=0;i<n;i++){ if (!(HD[i]&(1<<s2)) || RE[i*2+s2]>=0) continue; let a=-1, b=-1; for (let k=1;k<=6 && a<0;k++){ if (i-k<0 || !(HD[i-k]&(1<<s2))) break; if (RE[(i-k)*2+s2]>=0) a=i-k; } for (let k=1;k<=6 && b<0;k++){ if (i+k>=n || !(HD[i+k]&(1<<s2))) break; if (RE[(i+k)*2+s2]>=0) b=i+k; } if (a>=0 && b>=0) RE[i*2+s2]=RE[a*2+s2]+(RE[b*2+s2]-RE[a*2+s2])*(i-a)/(b-a); }
     let any=false; for (let i=0;i<n && !any;i++) if (HD[i]&3) any=true; if (!any){ HD=null; RE=null; } }
-  const s={riv, nm:RW.names[p.ni]||'', w:w0, n, X, Z, HW, WY, WB, WR:p.WR, FL, SS, HD, RE, dep, dir:1, di:p.di+5000, rg:1};
+  const s={riv, nm:RW.names[p.ni]||'', w:w0, n, X, Z, HW, WY, WB, WR:p.WR, FL, SS, HD, RE, dep, dir:1, di:p.di+5000, rg:1, rgT:NEWT?1:0};
   try{ zfPlanFlow(s, []); }catch(e){ console.warn('region strömung',e); }
+  if (NEWT){ const YY=new Float32Array(n); for (let i=0;i<n;i++) YY[i]=Math.min(WY[i],WB[i])-dep-3.5; try{ rgPanoLow(X,Z,YY,n); }catch(e){ console.warn('region fernsicht tief',e); } }
   const si=RW.free.length?RW.free.pop():ZF.S.length; ZF.S[si]=s; T.si.push(si);
   const CS=ZF.CS[riv?'r':'s'], lay=riv?'r':'s', Ly=ZF.lay[lay], ck=i=>Math.floor(X[i]/CS)+','+Math.floor(Z[i]/CS); let i0=0, k0=ck(0);
   for (let i=1;i<n;i++){ const k=ck(i); if (k!==k0 || i===n-1){ let l=Ly.get(k0); if (!l) Ly.set(k0,l=[]); l.push([si,i0,i]); T.lk.push(lay+k0); i0=i; k0=k; } }
@@ -18901,7 +18923,7 @@ function worldStats(def){
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
   try{ SZN.menu(); }catch(e){}   /* 0.163.0 */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.171.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.171.1 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();

@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.169.0 (aus UEBERGABE.md verschoben am 09.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.169.0** | **Fahrerkleidung je Jahreszeit** (Heiko 09.12. 20:51, Thread „Fahrerkleidung je Jahreszeit und Regen“, Stufe 1). Herbst: schwarze Arm- und Beinlinge zum Trikot, Winter dazu dunkle Jacke (lange Ärmel, Kragen, Bund knapp über der Hose). Alle Welten, Regel `KLEID.want()`: Sonneninsel mit Jahreszeiten `SZN.act` (herbst 1, winter 2), sonst echtes Wetter nach `RWX.tc` (neu: Temperatur gemerkt; <12 °C Linge, <4 °C Jacke), sonst Schnee (`ATMO.sn`/wx schnee/graupel) = Winter. Technik: Maske `quelle/rtex/kleid.png` (34 KB, `window.RIDER_KLEID`, erzeugt mit `werkzeuge/kleid_maske.py` aus Skin-Gewichten + Hautfarbe von rtex/base2.jpg: R Armhaut, G Beinhaut, B Jacke) im UV-Raum der GLB-Figur; Shader über `userData.colNode` (`KLEID.setup` in onRider/attachGLB), Werte je Fahrer als GUR (`k.a/l/j/rn/jc`), Trikotwechsel über `k.tns` nachgeführt. `k.j` lässt die Jacke von Rumpf zu Handgelenk einlaufen (`positionGeometry.x`), `k.rn` = Regenjacke (für Stufe 2). Bots aus Grundformen tauschen Materialien (`KLEID.botApply`, makeRider gibt jetzt `M` zurück). Admin-Schalter Grafik „Fahrerkleidung“ (`hicoreRide.kleid` an/aus), alt `window.OLD_KLEID`, Test-Hook `window.KLEID_LVL=0/1/2`. Prüfen: `W=insel node sitzung.js`, Schnipsel mit `KLEID_LVL` + `window.camOverride=[x,y,z,tx,ty,tz]` (Fahrer-lokal), max. 2 Bilder je Sitzung. Kosten: eine Texturabfrage mehr am Fahrer, 0 Credits. Bilder vorschau/638–640. **iPad-Urteil offen** (Stoff zu grau/zu schwarz? Jacke zu dunkel?). |
+
 ## Versionsnotiz 0.168.0 (aus UEBERGABE.md verschoben am 09.12.2026)
 
 | Version | Inhalt |
