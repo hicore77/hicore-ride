@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.158.0 (aus UEBERGABE.md verschoben am 09.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.158.0** | **Gewässer Dreiländereck** (Heiko 09.12. 08:27: ganze Infrastruktur; Thread „Gewässer im Dreiländereck bauen“). `werkzeuge/region_wasser.py` (Overture-Cache /tmp/ov water/seg/infra, `OVBB`) → `regionen/nord/wasser.bin` (gzip 1,4 MB, RGFILES.wasser): 2.837 km Linien (Flüsse 299, Bäche 2.199, Gräben 339 km; Tunnel/Durchlässe weg, Enden Flag 2/4), Flussbreite quer aus Uferpolygon (4–70 m), Spiegel wie zfInit (nie steigend, Seepunkte Flag 64), 177 Wehre/Wasserfälle (Port zfWeirsOn), Mündungen (Port zfJunctions), 3.114 Seen/Teiche als Ringe, 631 Brücken aus Overture is_bridge (Ortsstraßen/Autobahn/Fuß über Wasser), Kacheln 2 km außerhalb des Zittau-Rechtecks. Spiel: Modul `RW` (vor „0.25.8 Blockfelder“): Kacheln im Umkreis (Linien 2,6 km, Seen 7 km, Brücken 2,6 km), Generator-Zeitscheiben 4 ms (`RW_BUD`), Linien in ZF.S-Plätzen (`RW.free`, `s.rg`), Bett `rwBedQ` (Fallback in dlBedQ), Seen mit eigenem Abstandsraster + seeWaterMat-Wellen (`rwLakeH` in terrainH, `rwLakeAt` in zwWet), harte Ufer innerorts (`rgInner`), Brücken mit Deck/Geländer/Widerlager/Pfeilern (`rwBridge`), Ortsstraßen-Brücken über `rwSideRoad` in zfBridge. Alt `OLD_RWASSER` (ganz), `OLD_RWHARD`, `OLD_RWSBR`. `RW.st` zeigt Zahlen. Langfahrt 88 km (`tests/trwlang_snip.js` = tlangfahrt + RW-Spalten, `GC=1 node sitzung.js`; Bild Wehr `trwwehr_snip.js`): neu flach 957–984 MB, alt 940–954 MB. Offen: 342 Mündungen > 2,5 m Höhensprung, Talsperren-Staumauer nicht eigens gebaut, Gewässer der Region fehlen auf der Karte, einzelne Regionshäuser am Ufer. **iPad-Urteil offen.** |
+
 ## Versionsnotiz 0.157.0 (aus UEBERGABE.md verschoben am 09.12.2026)
 
 | Version | Inhalt |
