@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.180.0 (aus UEBERGABE.md verschoben am 10.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.180.0** | **Ruderwelt realistisch** (Heiko 09.12. 23:35: Bäume/Sträucher/Gras/Wasser wie in der Radwelt, Ruderer unbedingt realistisch wie der Radfahrer; 23:40: Boot viel realistischer, „richtig in die Vollen“). Nur `quelle/rudern/index.html` + Texturen `rudern/tex/ez_*` (EZ-Tree MIT, Lizenz dabei). **Ruderer** = `data/rider.glb` (Fahrerfigur) per Knochen gestellt: `rgLoad/rgMake/rgAttachAll`, `Crew.poseGLB` (Hüfte+Neigung, Wirbelsäule Bézier, Kopf, Beine/Arme `ik2` mit GLB-Längen, Hände an Griffen), `Crew.setPose` merkt Ziele (`pp`) und nimmt echte Schulterlage (`shO`). Helm per `rgCap` zur weißen Ruderkappe (Helmecken auf Ellipsoid, Kappe+Schirm am Head-Knochen über boneInverses·bindMatrix; Atlas teilt Helm/Brille → nicht übermalen). Alt `?alt=1`/`OLD_RGLB`, `OLD_RGHELM`. **Boot** `buildSkiff`+`oarGeo2`: Klarlack-Rumpf 160×26, Zierstreifen, Wellenbrecher, Bugball, Flosse, Rollsitz mit Rollen, Stemmbrett mit Schuhen, Carbon-Flügelausleger, Dollen drehen mit (`o.gate`), Skulls mit Hackebeil-Blatt. Alt `?altboot=1`/`OLD_BOOT`. **Bäume** EZ-Tree-Port (`ezGrow`, `EZ_MAP` Pappel→Espe, Weide→Esche, Linde/Buche→Eiche), Fenster 70/110/170 m je Stufe, 60-m-Abschnitte, Karten-Bäume im Fenster ausgeblendet, ohne Schatten. Alt `?altbaum=1`/`OLD_RBAUM`. **Gras** FluffyGrass ca. 177 k Büschel (Ufer + hinter dem Kiesweg), Fenster 60/95/130 m. Alt `?altgras=1`/`OLD_RGRAS`. **Wasser** Gerstner/JONSWAP-Windwellen (5 Züge) wie Radspiel-See. Alt `OLD_RWELLE`. Cloud: 5,4 Mio. Dreiecke, 985 Zeichenaufrufe (vorher 2,4–2,9 Mio.), Bau 1,1 s. Test `tests/truderpose.js` (Schlagphasen aus fester Kamera, Hook `window.CAMFIX`). Bilder vorschau/663–666. **iPad-FPS ungemessen** (bei Ruckeln Grafikstufe Niedrig bzw. alt-Schalter). |
+
 ## Versionsnotiz 0.177.0 (aus UEBERGABE.md verschoben am 10.12.2026)
 
 | Version | Inhalt |
