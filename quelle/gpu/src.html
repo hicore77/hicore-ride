@@ -12004,9 +12004,10 @@ const ALT_GAP={cy:1.2, ped:0.85, car:1.5};
 function altOncoming(p, H, ahead){ let m=1e9; for (const c of TRAFFIC.act.concat(TRAFFIC.nv.cars||[])){ if (!c.o || c.mode==='stop') continue; const q=c.o.position; if (Math.abs(q.x-p.x)>ahead+20 || Math.abs(q.z-p.z)>ahead+20) continue;
     const r=altRelOf({x:q.x, z:q.z, hx:Math.sin(c.hd||0), hz:Math.cos(c.hd||0)}, p, H); if (r.dot<-0.5 && r.rel>-6 && r.rel<ahead && r.lat>-1.2) m=Math.min(m, r.rel); } return m; }
 function altRiderPlan(p, H, rLaneN, rv, W0){ let lt=null, hold=null; for (const o of altObst()){ const r=altRelOf(o,p,H); if (Math.abs(r.lat)>W0/2+(o.w>0.34?0.6:0.15)) continue; if (!window.OLD_ALTSIDE && r.lat>-0.1) continue;   /* 0.179.0 (Heiko 10.12. 00:00: „natürlich nur, wenn sie auf meiner Seite … laufen“): Leute auf der Gegenseite übergehen */ const vo=o.v*r.dot, cy=o.w>0.34;
-    const off=cy?ALT_GAP.cy:ALT_GAP.ped, need=r.lat+off; if (need<=rLaneN+0.05) continue;   /* liegt sowieso weit genug rechts */
+    const off=cy?ALT_GAP.cy:ALT_GAP.ped; let need=r.lat+off; if (need<=rLaneN+0.05) continue;   /* liegt sowieso weit genug rechts */
+    let block=false; if (!window.OLD_ALTHALF && need>-0.45){ if (r.lat+(cy?0.85:0.6)>-0.45) block=true; else need=-0.45; }   /* 0.184.0 (Heiko 10.12. 00:39: „lande im Gegenverkehr … soll auf keinen Fall passieren“): nie über die eigene Fahrbahnhälfte; reicht der Platz nicht, dahinter bleiben. Alt: window.OLD_ALTHALF */
     const coming=r.rel>-1.8 && r.rel<6+2.5*Math.max(0,rv-vo) && vo<rv-0.2, beside=r.rel>-2.5 && r.rel<2.5;
-    if (!coming && !beside) continue; if (lt==null || need>lt) lt=need;
+    if (!coming && !beside) continue; if (block){ if (coming && r.rel>1.2 && (!hold || r.rel<hold.rel)) hold={rel:r.rel, v:Math.max(0,vo)}; continue; } if (lt==null || need>lt) lt=need;
     if (coming && r.rel>1.2 && need>-0.3){ const oc=altOncoming(p, H, 40+rv*6); if (oc<1e9 && (!hold || r.rel<hold.rel)) hold={rel:r.rel, v:Math.max(0,vo)}; } }
   return {lt, hold}; }
 function altPassFor(p, H, myLane, rRight, rv, W0){ for (const o of altObst()){ const r=altRelOf(o,p,H); if (Math.abs(r.lat)>W0/2+(o.w>0.34?0.6:0.15)) continue;
@@ -12015,17 +12016,22 @@ function altPassFor(p, H, myLane, rRight, rv, W0){ for (const o of altObst()){ c
   return false; }
 /* Begleitfahrer: seitlicher Zusatzversatz b.ao, damit sie links um Radler/Fußgänger herumfahren */
 /* Streckenautos (Sonneninsel): Radler gleicher Richtung auf der eigenen Spur → bei freier Gegenspur links mit Abstand vorbei (c.cyP), sonst dahinter bleiben */
+/* 0.184.0 (Heiko 10.12. 00:39: „wenn der Gegenverkehr jemanden überholt, der am Rand fährt, dann fährt er in mich rein … muss anhalten und warten, bis ich vorbei bin“):
+   kommen du oder ein Mitfahrer dem Auto entgegen, gilt die Gegenspur als belegt. Alt: window.OLD_CYFRONT */
+function altRiderAhead(p, hc, look){ if (window.OLD_CYFRONT) return false; const L=[]; try{ if (typeof me!=='undefined' && me.g) L.push([me.g.position, headingAt(S.dist)+((S.dir||1)<0?Math.PI:0)]); for (const b of bots){ if (b.r && b.r.g) L.push([b.r.g.position, headingAt(b.d)+((S.dir||1)<0?Math.PI:0)]); } }catch(e){}
+  for (const [q,h] of L){ const r=altRelOf({x:q.x, z:q.z, hx:Math.sin(h), hz:Math.cos(h)}, p, hc); if (r.dot<-0.3 && r.rel>-4 && r.rel<look && Math.abs(r.lat)<8+0.35*Math.max(0,r.rel)) return true; } return false; }
 function altCarCy(TR, c, T, vt, W, half, p){ const hc=headingAt(c.d)+(c.cd<0?Math.PI:0), cw=(T.w||1.9)/2; let best=null, onc=false;
-  for (const o of altObst()){ if (o.w<0.34 || Math.abs(o.x-p.x)>90 || Math.abs(o.z-p.z)>90) continue; const r=altRelOf(o,p,hc);
+  const rAh=look=>{ if (window.OLD_CYFRONT || c.cd===(S.dir||1)) return false; const rc=TR.rel(c.d); if (rc>-4 && rc<look) return true; for (const b of bots){ const db=rc-TR.rel(b.d); if (db>-4 && db<look) return true; } return false; };   /* Strecke: du/Mitfahrer kommen dem Auto entgegen */
+  for (const o of altObst()){ if (o.w<0.34 || Math.abs(o.x-p.x)>90 || Math.abs(o.z-p.z)>90) continue; const r=altRelOf(o,p,hc); if (!window.OLD_CYFRONT && r.rel>12){ const d2=c.d+c.cd*r.rel, p2=posAt(d2); r.lat=altRelOf(o,p2,headingAt(d2)+(c.cd<0?Math.PI:0)).lat; }   /* 0.184.0: Seitenlage an der Stelle des Radlers (in Kurven war sie aus der Ferne verzerrt → Auto scherte bis an den Gegenrand aus) */
     if (r.dot<-0.3){ if (r.rel>-5 && r.rel<80 && r.lat>0) onc=true; continue; } if (r.rel<-(T.len+12) || r.rel>110) continue;
     if (!best || r.rel<best.rel) best={rel:r.rel, lat:r.lat, v:o.v*Math.max(0,r.dot), near:Math.min(Math.abs(r.lat-c.lat),Math.abs(r.lat-c.latT))<cw+0.35+(window.OLD_ALTGAP?0.6:ALT_GAP.car-0.05)};   /* auch Ziel-Spur: nach dem Überholen des Fahrers nicht vor dem Radler einscheren */ }
   const back=()=>{ c.cyP=0; if (c.mode==='drive') c.latT=TR.bLat(c,W); };
   const gap=best?best.rel-T.len*0.5-1.5:1e9, follow=()=>Math.min(vt, gap<1.2?0:Math.max(0, best.v+(gap-7)*0.4)), roomy=best&&Math.abs(best.lat-c.lat)>cw+0.35+(window.OLD_ALTGAP?1.0:ALT_GAP.car-0.1);
-  if (c.cyP){ if (!best || best.rel<-(T.len*0.5+6)){ back(); return vt; } if (!window.OLD_ALTGAP && best.rel<30) c.latT=Math.max(c.latT, Math.min(half-0.9, best.lat+0.35+ALT_GAP.car+cw));   /* Lage des Radlers nah genauer (in Kurven war sie fern verzerrt) */
+  if (c.cyP){ if (!best || best.rel<-(T.len*0.5+6)){ back(); return vt; } if (!window.OLD_ALTGAP && best.rel>T.len*0.5-1 && Math.abs(best.lat-c.lat)<cw+0.35+ALT_GAP.car-0.3 && (c.latT+cw>0.15) && (rAh(90+c.v*3) || altRiderAhead(p, hc, 90+c.v*3))){ back(); return Math.min(vt, best.v+Math.max(0,gap-7)*0.4); }   /* noch nicht daneben und du kommst entgegen: abbrechen, dahinter bleiben */ if (!window.OLD_ALTGAP && best.rel<30) c.latT=Math.max(c.latT, Math.min(half-0.9, best.lat+0.35+ALT_GAP.car+cw));   /* Lage des Radlers nah genauer (in Kurven war sie fern verzerrt) */
     return (best.rel>0 && !roomy)?Math.min(vt, best.v+Math.max(0,gap-3)*0.6):vt; }   /* erst seitlich Platz, dann vorbei */
   if (!best || best.rel<0 || !best.near) return vt;
   const pl=window.OLD_ALTGAP?Math.max(0.9, Math.min(W/4+0.3, half-0.9)):Math.min(half-0.9, best.lat+0.35+ALT_GAP.car+cw), cross=pl+cw>0.15;   /* 0.177.0: 1,5 m Luft zum Radler, nur so weit raus wie nötig */
-  let free=W>=(window.OLD_ALTGAP||cross?4.4:3.0) && c.ampW==null && (!onc || !cross); if (free && (window.OLD_ALTGAP || cross)) for (const o of TR.act){ if (o===c || o.cd===c.cd) continue; const dw=((((o.d-c.d)*c.cd)%L)+L)%L; if (dw<240){ free=false; break; } }   /* über die Mitte nur ohne Gegenverkehr */
+  let free=W>=(window.OLD_ALTGAP||cross?4.4:3.0) && c.ampW==null && (!onc || !cross); if (free && cross && !window.OLD_ALTGAP && (rAh(250) || altRiderAhead(p, hc, 250))) free=false; if (free && (window.OLD_ALTGAP || cross)) for (const o of TR.act){ if (o===c || o.cd===c.cd) continue; const dw=((((o.d-c.d)*c.cd)%L)+L)%L; if (dw<240){ free=false; break; } }   /* über die Mitte nur ohne Gegenverkehr */
   if (free && best.rel<Math.max(40, c.v*4.5)){ c.cyP=1; c.latT=pl; return Math.min(vt, best.v+Math.max(0,gap-3)*0.6); }
   return follow(); }
 function altBotAvoid(b, dt){ if (window.OLD_ALTPASS){ b.ao=0; return 0; } const L=altObst(); let t=0; if (L.length){ const d=b.d, p=posAt(d), H=headingAt(d), W0=roadWAt(d), ln=b.lane+(b.ao||0);
@@ -16943,7 +16949,7 @@ const TRAFFIC={ rRight(W0){ return W0<3.4 ? -Math.max(0, Math.min(0.3, W0/2-0.6)
       const sg=this.nvSegAt(B,c.s), E=sg.E, W=E.w||6, half=W/2; if (!window.OLD_EINORD){ if (this.lnTwo(E)){ c.lnT=(c.lnT||0)-dt; if (c.lnT<=0){ c.lnT=0.35+Math.random()*0.2; let w=0; try{ w=this.nvLnWant(c); }catch(e){} if (w && (w>0)!==!!c.lane && !c.passing && c.mode==='drive'){ let fr=Math.hypot(mp.x-p0.x,mp.z-p0.z)>9; if (fr) for (const o of others){ if (o===c || !o.o) continue; const q=o.o.position; if (Math.abs(q.x-p0.x)<11 && Math.abs(q.z-p0.z)<11 && Math.hypot(q.x-p0.x,q.z-p0.z)<(this.types[o.ti].len+T.len)*0.5+4.5 && (o.nv?!!o.lane===(w>0):true)){ fr=false; break; } } if (fr) c.lane=w>0?1:0; } } }
         else if (c.lane){ c.lane=0; c.lnF=2.5; }
         if (!window.OLD_TL98){ c.tlT=(c.tlT||0)-dt; if (c.tlT<=0){ c.tlT=0.35+Math.random()*0.2; let fr=null; try{ fr=this.nvTL(c); }catch(e){} if (fr==null){ c.tlFr=null; } else if (fr!==c.tlFr || c.tlE!==sg.k){ let ok=c.tlE===sg.k && c.tlFr!=null && Math.abs(fr-c.tlFr)*W<0.5; if (!ok && c.mode==='drive' && !c.passing){ ok=true; for (const o of others){ if (o===c || !o.o) continue; const q=o.o.position; if (Math.abs(q.x-p0.x)<11 && Math.abs(q.z-p0.z)<11 && Math.hypot(q.x-p0.x,q.z-p0.z)<(this.types[o.ti].len+T.len)*0.5+4.5){ ok=false; break; } } } if (ok){ c.tlFr=fr; c.tlE=sg.k; } } } } else c.tlFr=null; }   /* 0.98.0: Abbiegespuren auf Straßen mit Gegenverkehr (nvTL) */   /* 0.69.0: Einordnen vor dem Abbiegen; nach dem Linksabbiegen aus der linken Spur zügig nach rechts */
-      if (c.mode==='drive'){ const lt=this.nvLane(c,sg); if (c.latT!==lt && !c.passing) c.latT=lt; }
+      if (c.mode==='drive'){ const lt=this.nvLane(c,sg); if (c.latT!==lt && !c.passing && !c.cyP) c.latT=lt; }
       c.twT=(c.twT||0)-dt; if (c.twT<=0){ c.twT=1; c.tw=this.town(p0.x,p0.z); }
       let vt=E.kind==='s'?(E.c===25?2.8:c.tw?8.3:13.9):(T.slow?c.vS:(c.tw?c.vU:c.vR)); if (c.police && c.tw) vt=50/3.6; if (W<5) vt*=0.85; const RS=c.ras && !c.tw && E.kind==='r' && W>=5.4; if (RS) vt=c.ras;   /* 0.147.0 Raser */
       if (c.lights){ const on=ATMO.dark(); if (c.lights.visible!==on) c.lights.visible=on; }
@@ -16967,7 +16973,22 @@ const TRAFFIC={ rRight(W0){ return W0<3.4 ? -Math.max(0, Math.min(0.3, W0/2-0.6)
       for (const o of others){ if (o===c || !o.o) continue; const q=o.o.position; if (Math.abs(q.x-p0.x)>(c.ras?300:140) || Math.abs(q.z-p0.z)>(c.ras?300:140)) continue; const pr=this.nvProjB(B,q.x,q.z,c.s-2,c.s+(c.ras?Math.max(120,c.v*c.v/10+40):120)); if (!pr || pr.s<c.s) continue;
         const ol=o.lat!=null&&o.nv?o.lat:0, dot=Math.sin(o.hd||0)*pr.tx+Math.cos(o.hd||0)*pr.tz; if ((c.ras&&dot>-0.3?Math.min(Math.abs(pr.la-c.lat),Math.abs(pr.la-c.latT)):Math.abs(pr.la-c.lat))>(c.bus&&!window.OLD_BUSLEAD?(T.w+(this.types[o.ti].w||1.9))/2+0.15:1.7)+(dot<0?0.2:0)) continue; const gap=pr.s-c.s-(this.types[o.ti].len+T.len)*0.5;   /* 0.164.0 Bus ist breiter: seitliche Reichweite nach Breite */
         if (dot>-0.3){ if (gap<lead){ lead=gap; leadV=Math.max(0,o.v*Math.max(0,dot)); } } else if (gap<opp) opp=gap; }
-      if (!window.OLD_ALTPASS && CYR.list.length) for (const o of altObst()){ if (o.w<0.34) continue; if (Math.abs(o.x-p0.x)>60 || Math.abs(o.z-p0.z)>60) continue; const pr=this.nvProjB(B,o.x,o.z,c.s-2,c.s+50); if (!pr || pr.s<c.s) continue; if (Math.abs(pr.la-c.lat)>T.w/2+0.35+0.55) continue; const gap=pr.s-c.s-T.len*0.5-1.0, dt2=o.hx*pr.tx+o.hz*pr.tz; if (dt2>-0.3 && gap<lead){ lead=gap; leadV=o.v*Math.max(0,dt2); } }   /* 0.174.0 Radler: nicht hindurch, dahinter bleiben */
+      if (!window.OLD_ALTPASS && CYR.list.length){ if (window.OLD_NVCYP) c.cyP=0; let cb=null;
+        for (const o of altObst()){ if (o.w<0.34) continue; if (Math.abs(o.x-p0.x)>60 || Math.abs(o.z-p0.z)>60) continue; const pr=this.nvProjB(B,o.x,o.z,c.s-T.len-8,c.s+50); if (!pr) continue; const dt2=o.hx*pr.tx+o.hz*pr.tz; if (dt2<=-0.3) continue;
+          if (window.OLD_NVCYP){ if (pr.s<c.s || Math.abs(pr.la-c.lat)>T.w/2+0.35+0.55) continue; const gap=pr.s-c.s-T.len*0.5-1.0; if (gap<lead){ lead=gap; leadV=o.v*Math.max(0,dt2); } continue; }   /* 0.174.0 Radler: nicht hindurch, dahinter bleiben */
+          if (!cb || pr.s<cb.s) cb={s:pr.s, la:pr.la, v:o.v*Math.max(0,dt2)}; }
+        /* 0.184.0 (Heiko 10.12. 00:37: Netzautos in Zittau sollen Radler auch überholen, wie auf der Sonneninsel): 1,5 m Luft, über die Mitte nur ohne Gegenverkehr, nicht vor Kreuzungen; sonst dahinter. Alt: window.OLD_NVCYP */
+        if (!window.OLD_NVCYP){ const need=T.w/2+0.35+ALT_GAP.car, pl=cb?Math.min(half-0.9, cb.la+need):0;
+          if (c.cyP && (!cb || cb.s<c.s-(T.len*0.5+6) || c.mode!=='drive')){ c.cyP=0; if (c.mode==='drive') c.latT=this.nvLane(c,sg); }
+          if (cb && cb.s>=c.s-(T.len*0.5+6)){ const gap=cb.s-c.s-T.len*0.5-1.0, side=Math.abs(cb.la-c.lat), near=Math.min(side, Math.abs(cb.la-c.latT))<need-0.05;
+            if (c.cyP){ if (cb.s-c.s<30) c.latT=Math.max(c.latT, pl); if (gap>0 && side<need-0.1){ lead=Math.min(lead, Math.max(gap,2.4)); leadV=Math.max(leadV, cb.v+Math.max(0,gap-3)*0.6); } }
+            else if (near && gap>-1){ const ow=this.nvOw(E), cross=pl+T.w/2>0.15; let free=c.mode==='drive' && !c.passing && !c.ov && c.ampW==null && !c.dead && pl<=half-0.9+1e-6 && pl+T.w/2<=half-0.3 && W>=(cross?4.4:3.0) && gap<Math.max(40,c.v*4.5);
+              if (free && cross && !ow){ const look=gap+T.len+150; for (const o of others){ if (o===c || !o.o) continue; const q=o.o.position; if (Math.hypot(q.x-p0.x,q.z-p0.z)>look+20) continue; const pr=this.nvProjB(B,q.x,q.z,c.s-5,c.s+look); if (!pr || Math.abs(pr.la)>W) continue; const dot=Math.sin(o.hd||0)*pr.tx+Math.cos(o.hd||0)*pr.tz; if (dot<0){ free=false; break; } } }
+              if (free && cross && altRiderAhead(p0, c.hd||0, gap+T.len+150)) free=false;
+              if (free){ for (const g of B.seg){ if (g.s0>c.s && g.s0<cb.s+25 && g.E!==E && g.E.kind!=='r'){ free=false; break; } } }
+              if (free){ const q0=this.nvAt(B,c.s), q1=this.nvAt(B,cb.s+30); let dh=Math.atan2(q1.tx,q1.tz)-Math.atan2(q0.tx,q0.tz); if (Math.abs(Math.atan2(Math.sin(dh),Math.cos(dh)))>0.6) free=false; }
+              if (free){ c.cyP=1; c.latT=pl; }
+              if (gap<lead){ lead=gap; leadV=c.cyP?cb.v+Math.max(0,gap-3)*0.6:cb.v; } } } } }
       if (lead<1e8) vt=Math.min(vt, lead<2.3?0:Math.max(0, c.ras?leadV+Math.sqrt(2*5*Math.max(0,lead-2.3-leadV*0.8)):leadV+(lead-2.3-c.v*0.8)*0.5));
       if (opp<200) vt=Math.min(vt, opp<20?0:Math.max(0,(opp-20)*0.25));   /* kommt einer auf der eigenen Spur entgegen (Überholer): bremsen */
       { const pr=this.nvProjB(B,mp.x,mp.z,c.s-60,c.s+(c.ras?280:110)); if (pr && pr.d<half+25){ const dot=rhx*pr.tx+rhz*pr.tz; rA={al:pr.s-c.s, la:pr.la, dot, d:pr.d}; } }
@@ -19367,7 +19388,7 @@ function worldStats(def){
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
   try{ SZN.menu(); }catch(e){}   /* 0.163.0 */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.183.1 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.184.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();

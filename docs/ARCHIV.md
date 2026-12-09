@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.181.0 (aus UEBERGABE.md verschoben am 10.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.181.0** | **Winter Sonneninsel** (Heiko 09.12. 23:25/23:27). Nur Insel, alt je Teil: `OLD_SZW175` (Wintertage alt), `OLD_SZBARK` (Rinde), `OLD_RSNOW` (Fahrerschnee), `OLD_WINTKL` (Kleidung), `OLD_WSZ` (Schneemann/Rodeln/Haufen). **Schneefall:** `SZN.DAYS.winter` neu, Tageslage „Schneefall zieht durch“ (`lx`, Hüllkurve `SZN.lxw` 18–37 min, wie Landregen `lr`), Schauerzellen `fx`. Schneelage `SN0` dicker (a 1,0–1,1). **Rinde:** Materialien mit `userData.szBark` (trunkM, ezBarkN, Dither-Klone, gpuTexKey 'RB'): Schnee oben auf waagerechten Ästen + windseitig (`SNWD`), sonst normale Rinde. **Fahrer:** `KLEID` Uniform `k.sn` 0..1 (Helm, Schultern, Rücken, vorn Brust über `k.fw` Fahrtrichtung), wächst nur bei `ATMO.snowAmt>0,05` in ca. 10 min, dann `shake` (Pose wackelt, Teilchen in wayFeelFx), ohne Schneefall nach 30–60 s abgeschüttelt. Test `RSNOW`=Wert, `RSNOW_FAST`. **Kleidung:** `altWinterGear` für alle WALK-Figuren (Mütze mit Bommel, Schal, Jacke, Kinder Stiefel; nicht über Regencape), Test `WINT_KL`. **WSZ:** `wszPlan` je Fahrt (`wszReset` vor `SZN.resolve`): 1–3 Schneemänner in Vorgärten (VLA.lots) + 1–2 auf Wiesen mit Kindern, Rodelhang 18–34 m/8–30 % baumfrei mit zwei Kindern (runter/stehen/hoch), seltene Überraschung (nie verraten, `WSZ_BALL`), Haufen an Türwegen/Zufahrten, Schneewälle am Rand nur bei geräumter Straße, Strandleute am See im Winter aus. Kinder nur bis 150 m und tagsüber. Geprüft per sitzung.js (Figuren brauchen beim Test Symlink `quelle/gpu/figuren` → `../../webgpu-spiel/figuren`, vor Commit löschen; Fahrer fürs Bild `meP.v=0; S.paused=true`). Offen gesehen: gelb-braune Kiefern fern, grau gesprenkelte Bildbäume (alt). **iPad-Urteil offen.** |
+
 ## Versionsnotiz 0.180.0 (aus UEBERGABE.md verschoben am 10.12.2026)
 
 | Version | Inhalt |
