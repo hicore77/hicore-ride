@@ -1,5 +1,17 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.161.0 (aus UEBERGABE.md verschoben am 09.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.161.0** | **Klang: Motorhörweite, nahtlose Motorschleifen, Insekten/Vögel nach Lebensraum** (Heiko 09.12. 17:16: Fahrzeuge von hinten viel zu früh hörbar; 17:17: Motoren mit Aussetzern, überall Schmetterlinge, in der Stadt zu viel Vogel-/Tierstimmen; Thread „Motorgeräusche von hinten realistischer“). `TRAFFIC.sndFall(d,far)`: 1/d × exp(−d/L), L = 70 m × far^0,75, dazu Verdeckung durch Fahrtwind g²/(g+m), m = 0,004+0,016·min(1,S.speed/12); normales Auto 50 m −23 dB (alt −16), 100 m −38 (alt −21), Sonderklänge (far 2,2) 100 m −22; Tiefpass steiler, Tonquellen erst ab 240/420 m (alt 330/560). Alt `OLD_CARSND`. Motorschleifen: liefen ohne loopStart/End, Nahtsprung bis 0,055 und Pegelsprung am Anfang → `AMB.seam(b)` baut je Aufnahme einmal eine Schleife (leise Ränder weg, 250 ms gleichleistungs-überblendet), Naht jetzt ≤ 0,016 wie im Inneren; alt `OLD_ENGSEAM`. Lebensraum `faunaHab(x,z)` (1×/s, LCD-Bodenbedeckung 2 Wiese/4 Siedlung + `gnInner`-Anteil bis 600 m): urb (Stadt), vill (Dorf), mead, bf. Schmetterlinge: Dorf bis 8 (je nach Wiese), Land ≤ 2, Stadt 0, nur über Wiese/Acker (vorher immer 16), andere Welten 7 nahe Häusern, sonst 2. In der Stadt Vogelrufe bis 4× seltener, Vogel-Lebensraum zählt Häuser nicht, Grillen/Bienen −85 %, Tierrufe 80 % seltener. Alt `OLD_FAUNA`. Prüfen `tests/tklang161.js` (Schleifen, Abfall alt/neu, Lebensraum Hauptrunde + Stadtpunkte: Ring/Markt/Neustadt urb 1, Mittelherwigsdorf Dorf 8 Falter, Hauptrunde Mittel 4,9 statt 16), `tfz72ton.js`. Bild vorschau/614. **iPad-Urteil offen** (Hörweite, Aussetzer weg?). |
+
+## Versionsnotiz 0.160.0 (aus UEBERGABE.md verschoben am 09.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.160.0** | **Ortsnamen auf der Karte** (Heiko 09.12. 17:40: „auf der Karte fehlen die ganzen Orte“; Thread „Ortsnamen auf der großen Karte zeigen“). `werkzeuge/region_orte.py` (Overture divisions/division, Cache /tmp/ov/division.parquet, Holen wie 0.158.0 mit theme=divisions/type=division) → `regionen/nord/orte.json` → `window.RGORTE` (zittau.js): 766 Einträge [rang,name,x,z], Rang 0 Stadt ≥20.000 EW (Görlitz, Bautzen, Zgorzelec, Bogatynia), 1 Kleinstadt, 2 Dorf, 3 Weiler, 4 Orts-/Stadtteil (neighborhood/macrohood, kursiv). Overture ohne Klasse: Gemeindeverbände raus, Handliste `FIX`/`SKIP`, sorbische Doppelnamen → deutscher Teil. Im Zittau-Rechteck gilt ZGNET.pois (Zittau Rang 0), Overture nur ergänzend. Spiel: `mapOrte()` (ZGNET + RGORTE, nur DATA.cur zittau), `mapOrtePaint()` zeichnet nach Rang mit Zoomschwelle je Rang (`ORTE_ST`: Kleinstadt ab sc 0,011, Dorf 0,03, Weiler 0,09, Ortsteil 0,05) und Kollisionsprüfung; große Karte (bmDraw, ersetzt Orts-pois, Gipfel bleiben), Minikarte max. 4 Namen ohne Ortsteile (`MM_ORTE_ST`), Startname `bmPlace` nutzt sie auch. Wetter-Ortsname/Wegweiser-Ziele (GN.d.vill/town) bewusst unverändert. Alt `OLD_ORTE`. Prüfen `tests/torte_snip.js` in sitzung.js. Bilder vorschau/609–611. Offen: Gewässer/Bahn der Region auf der Karte, Ortsteil-Auswahl von Overture teils lückenhaft (z. B. fehlen manche Ortsteile, andere doppelt mit Ort). **iPad-Urteil offen.** |
+
 ## Versionsnotiz 0.158.0 (aus UEBERGABE.md verschoben am 09.12.2026)
 
 | Version | Inhalt |
