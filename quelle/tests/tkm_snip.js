@@ -1,4 +1,4 @@
-// 0.165.0 Kloster St. Marienthal: Schnipsel für sitzung.js (AT='[12880,-16462]' node sitzung.js; cp tkm_snip.js /tmp/sess/in/k.js).
+// 0.166.0 Kloster St. Marienthal: Schnipsel für sitzung.js (AT='[12880,-16462]' node sitzung.js; cp tkm_snip.js /tmp/sess/in/k.js).
 // Prüft: Bauten gebaut (Dreiecke, Sockel, Höhe), Region-Kästen weg, keine bodennahe Ecke auf einer Fahrbahn/einem Radweg (alle Kanten aus gnRG im Umkreis, Rand M=0,3 m), Netze in der Szene.
 (()=>{ const M=0.3, C=[13020,-16450], out={bau:[], kasten:[], netze:[]}; const E=gnRG().edges.filter(e=>e.P&&e.P.some(p=>Math.hypot(p.x-C[0],p.z-C[1])<260));
  out.kanten=E.length;

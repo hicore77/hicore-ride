@@ -191,6 +191,74 @@ def main():
                     if not sel[i]: sel[i] = 'gap'; added += 1
     print('Lückenschluss: Segmente', added)
 
+    # ---------- 3. Inseln im Spiel (0.162.1, Heiko 09.12.: „man muss zu den Radwegen hinkommen“) ----------
+    # tests/tradinsel_snip.js schreibt je Rad die Teilnetze außerhalb des großen Netzes (Knoten) und die Knoten des großen Netzes → /tmp/rad/inseln.json.
+    # Für jede Insel kürzester Weg über alle Overture-Wege (Ortsstraßen bevorzugt, fürs Rennrad unbefestigt teurer) bis zu einem Knoten des großen Netzes; die Stücke kommen als Lückenschluss dazu.
+    import glob
+    IJ = sorted(glob.glob(os.environ.get('INSELN', '/tmp/rad/inseln*.json'))); IJ = [f for f in IJ if 'ergebnis' not in f]; ISL_RES = []
+    if IJ:
+        D = {'typ': collections.defaultdict(list), 'big': {}}
+        for f in IJ:
+            d = json.load(open(f)); D['big'][f] = d['big']
+            for b, L in d['typ'].items():
+                for I in L: I['lauf'] = f; D['typ'][b].append(I)
+        cpos = {}
+        for s in segs:
+            for c, at in s['con']:
+                if c not in cpos: q = s['L'].interpolate(at, normalized=True); cpos[c] = (q.x, q.y)
+        grid = collections.defaultdict(list)
+        for c, (x, z) in cpos.items(): grid[(int(x // 8), int(z // 8))].append(c)
+        def near(x, z, r=4.0):
+            out = []
+            for gx in range(int((x - r) // 8), int((x + r) // 8) + 1):
+                for gz in range(int((z - r) // 8), int((z + r) // 8) + 1):
+                    for c in grid.get((gx, gz), ()):
+                        px, pz = cpos[c]
+                        if (px - x) ** 2 + (pz - z) ** 2 <= r * r: out.append(c)
+            return out
+        BIGC = {}
+        for f, B in D['big'].items():
+            BIGC[f] = set()
+            for x, z in B: BIGC[f].update(near(x, z))
+        UNP = ('gravel', 'unpaved', 'dirt', 'ground', 'grass', 'sand')
+        def cost(i, road):
+            k = segcost(i)
+            if road and segs[i]['sf'] in UNP and not (segs[i]['cl'] == 'cycleway' or segs[i]['bd'] or segs[i]['rt']): k *= 4
+            return k
+        def reach2(src, road, bigc, maxd=4000):
+            dist = {}; prev = {}; hq = []
+            for n in src: dist[n] = 0; heapq.heappush(hq, (0, n))
+            while hq:
+                d, n = heapq.heappop(hq)
+                if d > dist.get(n, 1e18): continue
+                if n in bigc and n not in src:
+                    path = []
+                    while n in prev: i, m = prev[n]; path.append(i); n = m
+                    return path, d
+                if d > maxd: break
+                for i, m, l in adj[n]:
+                    nd = d + l * cost(i, road)
+                    if nd < dist.get(m, 1e18): dist[m] = nd; prev[m] = (i, n); heapq.heappush(hq, (nd, m))
+            return None, None
+        n3 = 0
+        for b in ('mtb', 'gravel', 'road'):
+            for I in D['typ'].get(b, []):
+                bigc = BIGC[I['lauf']]; src = set()
+                for x, z in I['n']: src.update(near(x, z))
+                cx = sum(p[0] for p in I['n']) / len(I['n']); cz = sum(p[1] for p in I['n']) / len(I['n'])
+                r = dict(rad=b, m=I['m'], x=round(cx), z=round(cz), lauf=os.path.basename(I['lauf']))
+                if not src: r['ergebnis'] = 'keine Overture-Knoten'; ISL_RES.append(r); continue
+                if src & bigc: r['ergebnis'] = 'berührt Netz (Belag)'; ISL_RES.append(r); continue
+                path, d = reach2(src, b == 'road', bigc)
+                if path is None: r['ergebnis'] = 'kein Weg bis 4 km'; ISL_RES.append(r); continue
+                new = [i for i in path if not sel[i]]
+                for i in new: sel[i] = 'gap'; n3 += 1
+                r['ergebnis'] = 'angeschlossen'; r['weg_m'] = round(sum(segs[i]['L'].length for i in new)); r['ueber'] = sorted(set(segs[i]['cl'] for i in new))
+                ISL_RES.append(r)
+        added += n3
+        print('Inseln aus dem Spiel: Segmente', n3, collections.Counter((r['rad'], r['ergebnis']) for r in ISL_RES))
+        json.dump(ISL_RES, open('/tmp/rad/inseln_ergebnis.json', 'w'), ensure_ascii=False)
+
     # ---------- Belag kurzer Stücke ohne Angabe (Rennrad soll den Seerundweg nicht wegen 80 m ohne surface verlassen) ----------
     # gleicher Name: Belag des Nachbarn übernehmen; bis 250 m zwischen zwei befestigten Stücken: befestigt. Sonst bleibt der Belag offen (Rennrad dort nicht).
     byc = collections.defaultdict(list)
@@ -261,6 +329,7 @@ def main():
         return 'w', 11, 2.0, (255 if sf is None else sf)
     for i, s in enumerate(segs):
         if not sel[i]: continue
+        # Lückenschluss über Straßen der Klasse trunk…tertiary bleibt als Linie: wo das Spiel die Straße hat, fallen die Punkte auf der Fahrbahn weg; wo nicht (Teile CZ/PL, Zittau-Rechteck), verbindet sie
         kind, c, w, sf = attr(s)
         L = s['L']
         # Abschnitte: Tunnel weg, Brücken eigene Stücke
@@ -268,7 +337,7 @@ def main():
         for a, b in zip(cuts, cuts[1:]):
             if b - a < 1e-6: continue
             m = (a + b) / 2
-            if any(x <= m <= y for x, y in s['tu']): st['tunnel'] += 1; continue
+            if any(x <= m <= y for x, y in s['tu']) and s['L'].length * (b - a) > 80: st['tunnel'] += 1; continue   # 0.162.1: kurze Unterführungen (≤ 80 m) bleiben als Weg, sonst Insel
             isbr = any(x <= m <= y for x, y in s['br'])
             part = substring(L, a, b, normalized=True)
             if part.geom_type != 'LineString' or part.length < 1: continue
