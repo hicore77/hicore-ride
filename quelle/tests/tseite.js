@@ -1,4 +1,4 @@
-// 0.178.0 Ausweichen nur bei Leuten auf der eigenen Fahrbahnseite (Fahrer altRiderPlan, Bots altBotAvoid). PRE=window.OLD_ALTSIDE=1 = alt
+// 0.179.0 Ausweichen nur bei Leuten auf der eigenen Fahrbahnseite (Fahrer altRiderPlan, Bots altBotAvoid). PRE=window.OLD_ALTSIDE=1 = alt
 const {chromium}=require('playwright');
 (async()=>{ const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']});
  const ctx=await b.newContext({viewport:{width:480,height:270}}); await require("./serve")(ctx); const p=await ctx.newPage(); p.on('pageerror',e=>console.log('PE '+e.message));
