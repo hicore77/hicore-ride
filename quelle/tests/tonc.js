@@ -1,4 +1,4 @@
-// 0.175.0 Gegenverkehr: Fahrer wartet hinter Alltagsradler, bis ein entgegenkommendes Auto vorbei ist. Geisterauto in TRAFFIC.nv.cars. RV=Fahrertempo
+// 0.177.0 Gegenverkehr: Fahrer wartet hinter Alltagsradler, bis ein entgegenkommendes Auto vorbei ist. Geisterauto in TRAFFIC.nv.cars. RV=Fahrertempo
 const {chromium}=require('playwright');
 (async()=>{ const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']});
  const ctx=await b.newContext({viewport:{width:480,height:270}}); await require("./serve")(ctx); const p=await ctx.newPage(); p.on('pageerror',e=>console.log('PE '+e.message));

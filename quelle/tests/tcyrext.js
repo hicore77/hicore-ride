@@ -1,4 +1,4 @@
-// 0.175.0 Alltagsradler fährt nach dem Überholtwerden weiter (Weg wird verlängert). PRE=window.OLD_CYREXT=1 = alt
+// 0.177.0 Alltagsradler fährt nach dem Überholtwerden weiter (Weg wird verlängert). PRE=window.OLD_CYREXT=1 = alt
 const {chromium}=require('playwright');
 (async()=>{ const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']});
  const ctx=await b.newContext({viewport:{width:480,height:270}}); await require("./serve")(ctx); const p=await ctx.newPage(); p.on('pageerror',e=>console.log('PE '+e.message));
