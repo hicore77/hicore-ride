@@ -113,6 +113,7 @@ if os.path.exists(RGD+'net.json'):
     sj+='window.RGNET='+open(RGD+'net.json').read()+';window.RGFILES='+json.dumps(rf)+';'
     if os.path.exists(RGD+'orte.json'): sj+='window.RGORTE='+open(RGD+'orte.json').read()+';'   # 0.160.0 Ortsnamen der Region für die Karten (werkzeuge/region_orte.py)
     if os.path.exists(RGD+'tram.json'): sj+='window.RGTRAM='+open(RGD+'tram.json').read()+';'   # 0.157.0 Straßenbahn Görlitz (werkzeuge/tram_goerlitz.py)
+sj+=('window.BUSL='+open(D+'bus/bus.json').read()+';') if os.path.exists(D+'bus/bus.json') else ''   # 0.162.0 Buslinien (werkzeuge/osm_busse.py)
 zs=wfile('zittau.js', sj)
 # 0.137.0 Ladeumbau Zittau Schritt 2: vorberechnetes Wegenetz (quelle/zg2/netpre.bin, gzip, erzeugt von tests/tnetpre_bau.js nach einem Bau). Fehlt oder veraltet: Spiel rechnet live.
 NPJS=''
