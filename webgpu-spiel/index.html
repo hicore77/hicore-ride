@@ -14210,7 +14210,7 @@ const GEST={id:null, t:0, dur:0};
 const GEST_DUR={wave:1.9, thumb:1.7, vorbei:2.3, drink:4.6, stretch:2.8};
 function gestStart(id){ if (!S || !S.running) return; if (id==='stretch' && !(me && me.stopK>0.7)){ toast('Strecken geht nur im Stand'); return; } GEST.id=id; GEST.t=0; GEST.dur=GEST_DUR[id]||2; try{ TRAFFIC.gesture(id); }catch(e){} }
 function gestStep(dt){ if (!GEST.id) return; GEST.t+=dt; if (GEST.t>GEST.dur) GEST.id=null; }
-function gestState(r){ if (r && r._kg && !(r.stairK>0.05)){ const K=r._kg, t=K.t, d=K.dur, w=Math.min(1, t/0.8, Math.max(0,(d-t)/0.8)); return {id:K.id, t, w:w*w*(3-2*w)}; }   /* 0.171.0 Regenjacke: eigene Geste je Fahrer */
+function gestState(r){ if (r && r._kg && !(r.stairK>0.05)){ const K=r._kg; return {id:K.id, t:K.t, w:1}; }   /* 0.171.0 Regenjacke: eigene Geste je Fahrer */
   if (r!==me || !GEST.id || r.stairK>0.05) return null; const t=GEST.t, d=GEST.dur, w=Math.min(1, t/0.35, Math.max(0,(d-t)/0.45)); return {id:GEST.id, t, w:w*w*(3-2*w)}; }
 function gestTarget(GT, side, shL, G, B){ const V=(x,y,z)=>new THREE.Vector3(x,y,z), t=GT.t, L=side>0;
   switch(GT.id){
@@ -14221,9 +14221,7 @@ function gestTarget(GT, side, shL, G, B){ const V=(x,y,z)=>new THREE.Vector3(x,y
       const ax=drinkAxis(ck,up), hand=mouth.clone().addScaledVector(ax,-0.15); const cg=ck?ck.top.clone().addScaledVector(ck.ax,-0.03).add(V(-0.05,0.02,0)):V(-0.06,0.62,0.35); const mid=cg.clone().lerp(hand,0.5).add(V(-0.12,0.05,0.12));
       const h=up<0.5? cg.clone().lerp(mid, up*2): mid.lerp(hand,(up-0.5)*2); return {h, f:V(0.02,0.04,-0.09), pole:V(-0.7,-0.4,-0.3)}; }
     case 'stretch': return {h:V(side*0.16, shL.y+0.58, shL.z+0.02), f:V(0,0.1,0), pole:V(side*0.8,0,-0.3)};
-    case 'jkAn': case 'jkAus': { if (L) return null; const J=jkPts(G,B,shL), an=GT.id==='jkAn';   /* 0.171.0 Regenjacke: rechte Hand in die Trikottasche, vor die Brust, zurück */
-      const u=an? _sst(1.0,1.7,t) : 1-_sst(1.9,2.7,t), h=J.P.clone().lerp(J.C,u), wig=an?_sst(1.7,2.0,t)*(1-_sst(3.0,3.4,t)):_sst(0.6,0.9,t)*(1-_sst(1.6,1.9,t)); h.y+=0.025*Math.sin(t*9)*wig; h.z+=0.02*Math.sin(t*7+1)*wig;
-      return {h, f:u<0.5?V(0,-0.06,-0.07):V(0.06,-0.02,0.05), pole:V(-0.75,0.55,-0.45).lerp(V(-0.85,-0.35,-0.2),u)}; }
+    case 'jkAn': case 'jkAus': return jkTarget(GT, side, G, B);
   } return null; }
 /* 0.10.4 Trinken (Hicore): Flasche aus dem Halter am Unterrohr, hoch zum Mund, Kopf in den Nacken, zurück in den Halter */
 const _sst=(a,b,t)=>{ const u=Math.min(1,Math.max(0,(t-a)/(b-a))); return u*u*(3-2*u); };
@@ -14231,12 +14229,46 @@ function drinkUp(t){ return _sst(1.0,1.75,t)*(1-_sst(3.0,3.8,t)); }
 function drinkHeld(t){ return t>0.95 && t<3.95; }
 function drinkCage(G){ let o=G; while (o && !(o.userData&&o.userData.btl)) o=o.parent; if (!o) return null; const b=o.userData.btl, w=v=>G.worldToLocal(b.bike.localToWorld(v.clone())); const bot=w(b.bot), top=w(b.top); return {o, b, bot, top, c:bot.clone().lerp(top,0.5), ax:top.clone().sub(bot).normalize()}; }
 function drinkAxis(ck,up){ const a0=ck?ck.ax.clone():new THREE.Vector3(0,0.8,0.6).normalize(), a1=new THREE.Vector3(0,-0.38,-1).normalize(), a2=new THREE.Vector3(0,1,0.25).normalize(); return (up<0.5? a0.lerp(a2,up*2): a2.lerp(a1,(up-0.5)*2)).normalize(); }
-/* 0.171.0 Regenjacke: Tasche (Rücken, über der Hüfte) und Brustpunkt in Rad-Koordinaten; Bündel in der Hand */
-function jkPts(G,B,shL){ const hp=G.worldToLocal(B.Hips.getWorldPosition(new THREE.Vector3())), sc=new THREE.Vector3(0,shL.y,shL.z), d=sc.clone().sub(hp).normalize(), n=new THREE.Vector3(0,d.z,-d.y);
-  const P=hp.clone().lerp(sc,0.3).addScaledVector(n,0.14); P.x=-0.07; const C=new THREE.Vector3(-0.12, shL.y-0.05, shL.z+0.2); return {P,C}; }
-function gestJacket(R, G, hand, GT){ const on=GT && ((GT.id==='jkAn' && GT.t>0.85 && GT.t<1.95) || (GT.id==='jkAus' && GT.t>1.75 && GT.t<3.2));
-  if (!R._jkb){ if (!on) return; const m=new THREE.Mesh(new THREE.SphereGeometry(0.045,10,8), new THREE.MeshStandardMaterial({color:0x22262c, roughness:0.45})); m.scale.set(1,0.75,1.3); m.castShadow=true; G.add(m); R._jkb=m; }
-  R._jkb.visible=!!on; if (on){ R._jkb.position.copy(hand).add(new THREE.Vector3(0.01,-0.035,0.02)); } }
+/* 0.178.0 Regenjacke richtig anziehen (Heiko 09.12. 23:43): aufrichten (Beine treten weiter), Jacke aus der Trikottasche, ausschütteln, linker Arm in den Ärmel, Jacke hinter den Rücken schwingen,
+   rechter Arm in den Ärmel, vorn zusammenziehen, Reißverschluss von unten nach oben, zurück an den Lenker. Ausziehen = dieselbe Abfolge rückwärts. Zeit JK_T s.
+   Hände über Schlüsselbilder je Seite (Punkt relativ zur Schultermitte, k = Anteil weg vom Lenker), Jacke dazwischen als flatterndes Tuch (jkCloth), am Körper über Füllwerte je Teil (jkFill). */
+const JK_T=13.0;
+const JK_KF={
+  R:[[0,'bar',0],[0.5,'bar',0],[1.6,'pock',1],[2.2,'pock',1],[3.0,'chestR',1],[3.35,'shakeR',1],[4.5,'shakeR',1],[5.0,'colL',1],[6.3,'colL',1],[6.9,'over',1],[7.5,'back',1],[8.3,'rin1',1],[9.2,'rin2',1],[9.7,'bellyR',1],[10.3,'bellyR',1],[11.3,'collar',1],[11.7,'collar',1],[12.6,'bar',0]],
+  L:[[0,'bar',0],[2.5,'bar',0],[3.1,'chestL',1],[3.35,'shakeL',1],[4.5,'shakeL',1],[5.2,'lin1',1],[6.1,'lin2',1],[6.7,'lhold',1],[9.4,'lhold',1],[9.8,'bellyL',1],[11.4,'bellyL',1],[12.4,'bar',0]] };
+const JK_P={ chestR:[-0.07,-0.2,0.28], chestL:[0.07,-0.2,0.28], shakeR:[-0.17,-0.06,0.36], shakeL:[0.17,-0.06,0.36], colL:[0.1,0.03,0.17], lin1:[0.3,-0.32,0.2], lin2:[0.34,-0.2,0.42],
+  lhold:[0.1,-0.24,0.3], over:[-0.2,0.1,0.02], back:[-0.27,-0.2,-0.17], rin1:[-0.37,-0.33,0.04], rin2:[-0.33,-0.2,0.4], bellyR:[-0.05,-0.43,0.25], bellyL:[0.05,-0.43,0.25], collar:[-0.02,-0.05,0.21] };
+const JK_POLE={ pock:[-0.6,0.6,-0.5], over:[-0.5,0.8,-0.3], back:[-0.7,0.5,-0.5], rin1:[-0.8,0.2,-0.5], colL:[-0.6,-0.6,0.1] };
+function jkTT(GT){ return GT.id==='jkAn'? GT.t : JK_T-GT.t; }
+function jkUp(tt){ return _sst(0.2,1.3,tt)*(1-_sst(11.7,12.8,tt)); }
+/* Füllwerte am Körper: linker Ärmel, rechter Ärmel, Rücken, Vorderseite, Reißverschluss */
+function jkFill(tt){ return [_sst(4.9,6.3,tt), _sst(7.9,9.3,tt), _sst(6.9,8.0,tt), _sst(9.3,10.2,tt), _sst(10.35,11.35,tt)]; }
+function jkPts(G,B){ const w=n=>G.worldToLocal(B[n].getWorldPosition(new THREE.Vector3())), SL=w('LeftArm'), SR=w('RightArm'), C=SL.clone().add(SR).multiplyScalar(0.5), hp=w('Hips');
+  const d=C.clone().sub(hp).normalize(), n=new THREE.Vector3(0,d.z,-d.y); const P=hp.clone().lerp(C,0.3).addScaledVector(n,0.14); P.x=-0.07; return {C,SL,SR,P}; }
+function jkTarget(GT, side, G, B){ const tt=jkTT(GT), KF=side>0?JK_KF.L:JK_KF.R, J=jkPts(G,B), V=(x,y,z)=>new THREE.Vector3(x,y,z);
+  const pt=nm=>{ if (nm==='pock') return J.P.clone(); const o=JK_P[nm]; if (!o) return null; const p=V(J.C.x+o[0], J.C.y+o[1], J.C.z+o[2]);
+    if (nm.startsWith('shake')){ const a=_sst(3.4,3.7,tt)*(1-_sst(4.2,4.5,tt)); p.y+=0.055*Math.sin(tt*19)*a; p.z+=0.02*Math.sin(tt*19+1.2)*a; } return p; };
+  let i=0; while (i<KF.length-2 && tt>KF[i+1][0]) i++; const a=KF[i], b=KF[i+1], u=_sst(a[0],b[0],tt);
+  const pa=pt(a[1]), pb=pt(b[1]), k=a[2]+(b[2]-a[2])*u; if (k<0.001) return null;
+  const h=pa&&pb? pa.lerp(pb,u) : (pa||pb); const pl=nm=>{ const q=JK_POLE[nm]; return q?V(q[0],q[1],q[2]):V(side*0.8,-0.5,-0.2); };
+  return {h, k, f:V(side*0.02,-0.05,0.07), pole:pl(a[1]).lerp(pl(b[1]),u).normalize()}; }
+/* Jacke zwischen den Händen: Bündel in der rechten Hand, dann Tuch (oben zwischen zwei Punkten, hängt nach unten, flattert) */
+function gestJacket(R, G, hand, GT){ const jk=GT && (GT.id==='jkAn'||GT.id==='jkAus'), tt=jk?jkTT(GT):-1;
+  const bun=jk && tt>1.95 && tt<3.45, clo=jk && tt>=3.3 && tt<8.15;
+  if (!R._jkb && !bun && !clo) return;
+  if (!R._jkb){ const mt=new THREE.MeshStandardMaterial({color:0x2e333b, roughness:0.35, side:THREE.DoubleSide}); const b=new THREE.Mesh(new THREE.SphereGeometry(0.05,10,8), mt); b.scale.set(1,0.75,1.3); b.castShadow=true; G.add(b); R._jkb=b;
+    const NX=8, NY=10, g=new THREE.BufferGeometry(), pos=new Float32Array((NX+1)*(NY+1)*3), idx=[]; for (let j=0;j<NY;j++) for (let i=0;i<NX;i++){ const a=j*(NX+1)+i; idx.push(a,a+1,a+NX+1, a+1,a+NX+2,a+NX+1); }
+    g.setAttribute('position', new THREE.BufferAttribute(pos,3)); g.setIndex(idx); const c=new THREE.Mesh(g, mt); c.castShadow=true; c.frustumCulled=false; c.userData.N=[NX,NY]; G.add(c); R._jkc=c; }
+  const b=R._jkb, c=R._jkc; b.visible=bun; c.visible=clo; if (!jk) return;
+  if (bun){ b.position.copy(hand).add(new THREE.Vector3(0.01,-0.04,0.02)); b.scale.setScalar(1).multiply(new THREE.Vector3(1,0.75,1.3)).multiplyScalar(1+0.6*_sst(3.0,3.4,tt)); }
+  if (!clo) return; const B=R.B, J=jkPts(G,B), hL=(R._wr&&R._wr.Left)||J.SL, hR=hand; let A, Bp, len, amp, dn=new THREE.Vector3(0,-1,0);
+  if (tt<4.6){ A=hL.clone(); Bp=hR.clone(); len=0.12+0.42*_sst(3.3,3.9,tt); amp=0.05+0.05*_sst(3.4,3.7,tt)*(1-_sst(4.2,4.5,tt)); }
+  else if (tt<6.6){ const f=_sst(4.6,5.2,tt); A=hL.clone().lerp(J.SL,f); Bp=hR.clone(); len=0.54; amp=0.035; dn.set(0,-1,0.15); }
+  else { const f=_sst(6.6,7.6,tt); A=J.SL.clone(); Bp=hR.clone().lerp(J.SR,_sst(7.4,8.0,tt)); len=0.54-0.1*f; amp=0.03; dn.set(0,-1,-0.35*f).normalize(); }
+  const [NX,NY]=c.userData.N, P=c.geometry.attributes.position, ab=Bp.clone().sub(A), nrm=ab.clone().cross(dn).normalize(), sh=1-_sst(7.6,8.1,tt);
+  for (let j=0;j<=NY;j++) for (let i=0;i<=NX;i++){ const u=i/NX, v=j/NY, p=A.clone().addScaledVector(ab,u).addScaledVector(dn,len*v*sh);
+    p.addScaledVector(nrm, (Math.sin(tt*11+u*5+v*3)*amp*v + Math.sin(u*Math.PI)*0.04)*sh); p.y-=Math.sin(u*Math.PI)*0.05*v; P.setXYZ(j*(NX+1)+i, p.x, p.y, p.z); }
+  P.needsUpdate=true; c.geometry.computeVertexNormals(); c.geometry.computeBoundingSphere(); }
 function gestBottle(R, G, hand, GT){ const dr=GT && GT.id==='drink', ck=dr||R._btlCk?drinkCage(G):null, on=dr && drinkHeld(GT.t);
   if (ck){ ck.b.m.forEach(m=>m.visible=!on); R._btlCk=on; }
   if (!R._btl){ if (!on) return; const blk=!!(ck&&ck.b.black), g=new THREE.Group(), bm=blk?new THREE.MeshStandardMaterial({color:0x121314, roughness:0.55}):new THREE.MeshStandardMaterial({color:0xf2f4f6, roughness:0.35, transparent:true, opacity:0.93}), m=new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.035,0.2,16), bm), lb=new THREE.Mesh(new THREE.CylinderGeometry(0.0362,0.0362,0.06,16), new THREE.MeshLambertMaterial({color:blk?0x2a2b2e:0xff7a1a})), c=new THREE.Mesh(new THREE.CylinderGeometry(0.02,0.022,0.03,12), new THREE.MeshLambertMaterial({color:0x15171c})), n=new THREE.Mesh(new THREE.CylinderGeometry(0.008,0.011,0.02,10), c.material);
@@ -14383,7 +14415,7 @@ function poseGLB(R, G, crank, effort, opt){
   const hipL=new THREE.Vector3(hx, K.hipY+bob+0.03*st, _lerp(-0.23,-0.19,low)+0.2*st);
   const sh=new THREE.Vector3(sx, _lerp(1.37,1.12,low)+bob*0.6+0.07*st, _lerp(0.36,0.50,low)+0.05*st);
   if (!K.road){ const th=_lerp(K.th[0],K.th[1],low)*Math.PI/180; sh.y=K.hipY+0.64*Math.sin(th)+bob*0.6+0.07*st; sh.z=-0.21+0.64*Math.cos(th)+0.05*st; }   /* 0.16.0: Gravel/MTB aufrechter, Winkel je Rad */
-  const kS=opt.stop||0, lkY=opt.look||0, lkP=opt.lookP||0; const _dg=opt.gest&&opt.gest.id==='drink'?opt.gest:null, _dUp=_dg?drinkUp(_dg.t)*_dg.w:0, _dRe=_dg?_dg.w*(1-drinkUp(_dg.t))*(_sst(0.2,0.8,_dg.t)*(1-_sst(3.7,4.3,_dg.t))):0; if (_dRe>0){ sh.y-=0.2*_dRe; sh.x-=0.09*_dRe; sh.z+=0.04*_dRe; } if (kS>0){ hipL.lerp(new THREE.Vector3(0.035,1.0,-0.06),kS); sh.lerp(new THREE.Vector3(0.025,1.49,0.19),kS); }   /* Stand: vom Sattel nach vorn über das Oberrohr, aufrechter */
+  const kS=opt.stop||0, lkY=opt.look||0, lkP=opt.lookP||0; const _jkU=opt.gest&&(opt.gest.id==='jkAn'||opt.gest.id==='jkAus')?jkUp(jkTT(opt.gest)):0; if (_jkU>0) sh.lerp(new THREE.Vector3(sx, hipL.y+0.63, hipL.z+0.05), _jkU);   /* 0.178.0 Regenjacke: aufrichten */ const _dg=opt.gest&&opt.gest.id==='drink'?opt.gest:null, _dUp=_dg?drinkUp(_dg.t)*_dg.w:0, _dRe=_dg?_dg.w*(1-drinkUp(_dg.t))*(_sst(0.2,0.8,_dg.t)*(1-_sst(3.7,4.3,_dg.t))):0; if (_dRe>0){ sh.y-=0.2*_dRe; sh.x-=0.09*_dRe; sh.z+=0.04*_dRe; } if (kS>0){ hipL.lerp(new THREE.Vector3(0.035,1.0,-0.06),kS); sh.lerp(new THREE.Vector3(0.025,1.49,0.19),kS); }   /* Stand: vom Sattel nach vorn über das Oberrohr, aufrechter */
   const CY=opt.carry&&opt.carry.k>0.001?opt.carry:null; R._ghF=null; R._wr={}; if (CY) carryBody(CY,L,hipL,sh);
   const gw=opt.gw||[0,1,0], GP=K.road?(window.GRIPS||GRIPS):K.grips; R._hand=new THREE.Vector3(); R._fing=new THREE.Vector3();
   for (let i=0;i<3;i++){ R._hand.addScaledVector(GP[i].w,gw[i]); R._fing.addScaledVector(GP[i].f,gw[i]); }
@@ -14404,7 +14436,7 @@ function poseGLB(R, G, crank, effort, opt){
   const tdir=new THREE.Vector3().subVectors(sh,ctrl).normalize();
   const nd=tdir.clone().lerp(new THREE.Vector3(0,_lerp(0.62,0.55,low),0.79).normalize(),0.6).normalize();
   const neckP=B.neck.getWorldPosition(new THREE.Vector3());
-  if (kS>0) nd.lerp(new THREE.Vector3(0,0.93,0.36),kS).normalize(); if (CY) nd.lerp(new THREE.Vector3(0,0.95,0.3),_sst(0,1,CY.k)).normalize(); if (_dUp>0) nd.lerp(new THREE.Vector3(0,1,0.05),_dUp*0.8).normalize();
+  if (kS>0) nd.lerp(new THREE.Vector3(0,0.93,0.36),kS).normalize(); if (_jkU>0) nd.lerp(new THREE.Vector3(0,0.95,0.3),_jkU*0.8).normalize(); if (CY) nd.lerp(new THREE.Vector3(0,0.95,0.3),_sst(0,1,CY.k)).normalize(); if (_dUp>0) nd.lerp(new THREE.Vector3(0,1,0.05),_dUp*0.8).normalize();
   aimBone(B.neck, B.Head, neckP.clone().add(dirW(nd)));
   const headP=B.Head.getWorldPosition(new THREE.Vector3());
   { const hv=new THREE.Vector3(-lean*0.6,_lerp(0.86,0.8,low),_lerp(0.5,0.6,low)); if (kS>0) hv.lerp(new THREE.Vector3(0,0.97,0.22+lkP),kS); if (CY) hv.lerp(new THREE.Vector3(0,0.86,0.48),_sst(0,1,CY.k)); if (_dUp>0) hv.lerp(new THREE.Vector3(0,0.8,-0.6),_dUp).normalize();
@@ -14452,7 +14484,7 @@ function poseGLB(R, G, crank, effort, opt){
       if (side>0) R._hand.set(hand.x, hand.y, hand.z); }
     /* 0.10.1 Gesten (Hicore): Grüßen, Daumen hoch, Vorbei-Wink, Trinken, Strecken */
     let gOpen=null; R._ghHide=R._ghHide||{}; R._ghHide[s]=false;
-    { const GT=opt.gest; if (GT && GT.w>0.001){ const tg=gestTarget(GT, side, shL, G, B); if (tg && tg.keep){ elbow=ik3(shL, hand, L.upper, L.fore, pole.clone().lerp(tg.pole,GT.w), new THREE.Vector3()); } else if (tg){ hand.lerp(tg.h, GT.w); elbow=ik3(shL, hand, L.upper, L.fore, pole.clone().lerp(tg.pole||new THREE.Vector3(side*0.7,-0.5,-0.2),GT.w), new THREE.Vector3()); if (GT.w>0.45){ gOpen=tg.f; R._ghHide[s]=true; } } } }
+    { const GT=opt.gest; if (GT && GT.w>0.001){ const tg=gestTarget(GT, side, shL, G, B); if (tg && tg.keep){ elbow=ik3(shL, hand, L.upper, L.fore, pole.clone().lerp(tg.pole,GT.w), new THREE.Vector3()); } else if (tg){ const ew=GT.w*(tg.k==null?1:tg.k); hand.lerp(tg.h, ew); elbow=ik3(shL, hand, L.upper, L.fore, pole.clone().lerp(tg.pole||new THREE.Vector3(side*0.7,-0.5,-0.2),ew), new THREE.Vector3()); if (ew>0.45){ gOpen=tg.f; R._ghHide[s]=true; } } } }
     if (CR && CR.H[s]){ const Hh=CR.H[s], pl=pole.clone().lerp(Hh.pole,CR.w); let hc;
       if (Hh.F){ const F=Hh.F, pc=F.c.clone().addScaledVector(F.Y,0.022).addScaledVector(F.X,0.024); hc=pc.clone(); if (Hh.E) pl.lerp(Hh.E.clone().sub(shL.clone().add(pc).multiplyScalar(0.5)).normalize(),CR.w); let ec=ik3(shL,hc,L.upper,L.fore,pl,new THREE.Vector3());
         for (let it=0;it<3;it++){ const dd=pc.clone().sub(ec).normalize(), up=new THREE.Vector3(0,1,0).addScaledVector(dd,-dd.y).normalize(); hc=pc.clone().addScaledVector(dd,-WRIST_HL).addScaledVector(up,WRIST_FLEX); ec=ik3(shL,hc,L.upper,L.fore,pl,new THREE.Vector3()); }
@@ -14519,16 +14551,23 @@ const KLEID={ tex:null, dum:null, mk:[], rs:[], L:0,
     const n=T.texture(this.tex||this.dum, uv); this.mk.push(n); return n; },
   /* GLB-Figur vorbereiten (vor dem ersten Zeichnen aufrufen) */
   setup(R, r){ if (!this.on() || !R || !R.holder) return; R.holder.traverse(o=>{ if (!o.isSkinnedMesh || !o.material || !o.material.map || o.material.userData.kl) return; const m=o.material;
-      const k={a:GUR(0), l:GUR(0), j:GUR(0), rn:GUR(0), jc:GUR(new THREE.Color(0.009,0.010,0.013)), tns:[], m}; m.userData.kl=k;
+      const k={a:GUR(0), l:GUR(0), jj:GUR(new THREE.Vector4()), zp:GUR(0), rn:GUR(0), jc:GUR(new THREE.Color(0.009,0.010,0.013)), tns:[], m}; m.userData.kl=k;
       m.userData.colNode=()=>{ const T=TSL, {vec3,vec4,mix,clamp,abs,dot}=T, uv=T.uv(), tn=T.texture(m.map, uv); k.tns.push(tn); const mk=this.maskNode(uv).rgb, c0=tn.rgb;
         const lum=dot(c0, vec3(0.3,0.59,0.11)), warm=vec3(0.006,0.006,0.007).add(lum.mul(0.03));   /* schwarzer Stoff, Falten aus der Haut-/Trikot-Helligkeit */
         let c=mix(c0, warm, mk.x.mul(k.a)); c=mix(c, warm, mk.y.mul(k.l));
-        const s=clamp(abs(T.positionGeometry.x).sub(0.17).div(0.30),0.0,1.0), jv=clamp(k.j.mul(1.35).sub(s).div(0.35),0.0,1.0);   /* 0 Rumpf/Schulter … 1 Handgelenk */
+        const jv=this.jkVis(k), zl=this.jkZip(k);   /* 0.178.0: Ärmel/Rücken/Vorderseite/Reißverschluss einzeln */
         const jw=k.jc.add(lum.mul(0.006)), jr=c.mul(0.28).add(vec3(0.018,0.021,0.028));   /* Winterjacke dunkel / Regenjacke rauchgrau durchscheinend */
-        return vec4(mix(c, mix(jw, jr, k.rn), mk.z.mul(jv)), 1.0); };
-      m.userData.rghNode=()=>{ const T=TSL, uv=T.uv(), mk=this.maskNode(uv), s=T.clamp(T.abs(T.positionGeometry.x).sub(0.17).div(0.30),0.0,1.0), jv=T.clamp(k.j.mul(1.35).sub(s).div(0.35),0.0,1.0);
+        return vec4(mix(c, mix(jw, jr, k.rn).mul(zl.mul(2.2).add(1.0)).add(zl.mul(0.01)), mk.z.mul(jv)), 1.0); };
+      m.userData.rghNode=()=>{ const T=TSL, uv=T.uv(), mk=this.maskNode(uv), jv=this.jkVis(k);
         const r0=m.roughnessMap? T.materialRoughness.mul(T.texture(m.roughnessMap, uv).g) : T.materialRoughness; return T.mix(r0, T.float(0.32), mk.b.mul(jv).mul(k.rn)); };   /* Regenjacke glänzt */
       this.rs.push({R, r, k}); }); },
+  /* 0.178.0 Sichtbarkeit der Jacke je Stelle (Ruhelage der Figur: +x links, +z vorn). Ärmel füllen sich vom Handgelenk zur Schulter (Arm schlüpft hinein),
+     Rücken und Vorderseite getrennt, vorn bleibt über dem Reißverschluss ein Spalt offen */
+  jkVis(k){ const T=TSL, {abs,clamp,smoothstep,mix,select,float}=T, pg=T.positionGeometry, ax=abs(pg.x), s=clamp(ax.sub(0.17).div(0.30),0.0,1.0), armW=smoothstep(0.15,0.22,ax);
+    const sd=select(pg.x.greaterThan(0.0), k.jj.x, k.jj.y), vArm=smoothstep(0.0,0.08, s.sub(1.0).add(sd.mul(1.12)));
+    const back=smoothstep(-0.03,-0.07,pg.z), zy=mix(float(0.95),float(1.62),k.zp), gap=float(1.0).sub(smoothstep(0.03,0.05,ax)).mul(smoothstep(zy,zy.add(0.01),pg.y)).mul(float(1.0).sub(back));
+    const vT=mix(k.jj.w.mul(float(1.0).sub(gap)), k.jj.z, back); return mix(vT, vArm, armW); },
+  jkZip(k){ const T=TSL, pg=T.positionGeometry, ax=T.abs(pg.x), back=T.smoothstep(-0.03,-0.07,pg.z); return T.float(1.0).sub(T.smoothstep(0.004,0.008,ax)).mul(T.float(1.0).sub(back)).mul(T.float(1.0).sub(T.smoothstep(0.9,0.95,T.float(1.0).sub(pg.y.sub(0.95))))).mul(T.step(pg.y, T.mix(T.float(0.95),T.float(1.6),k.zp))).mul(T.smoothstep(0.95,1.0,pg.y.add(0.04))); },
   /* Bots aus Grundformen: Materialien tauschen */
   botMat(){ if (!this.bm){ const std=(c,r)=>new THREE.MeshStandardMaterial({color:c, roughness:r}); this.bm={w:std(0x0c0c0e,0.8), j:std(0x111216,0.7), r:std(0x2c3038,0.35)}; } return this.bm; },
   botApply(r, L, rain){ if (!r || !r.legs || !r.arms) return; const key=L+'|'+(rain?1:0); if (r._klK===key) return; r._klK=key; const M=this.botMat();
@@ -14539,20 +14578,20 @@ const KLEID={ tex:null, dum:null, mk:[], rs:[], L:0,
     if (r.M) r.body.children.forEach(o=>{ if (o.isMesh && (o.userData.klM0||o.material)===r.M.jersey) set(o,J); else if (o.isMesh && (o.userData.klM0||o.material)===r.M.sleeve && o!==r.arms[0].upper && o!==r.arms[1].upper) set(o,J); }); },
   /* 0.171.0 Regenjacke (Heiko 09.12.): regnet es länger (RAIN_ON s), greift der Fahrer in die Trikottasche und zieht die Regenjacke an (Jacke läuft vom Rumpf zu den Handgelenken ein),
      ist es RAIN_OFF s trocken, zieht er sie aus und steckt sie weg. Je Fahrer eigene Verzögerung. Nicht bei Winterjacke. Test: window.KLEID_RAIN (Regenstärke), KLEID_FAST (Sekunden statt 75/50). */
-  RAIN_ON:75, RAIN_OFF:50, wetT:0, dryT:0,
+  RAIN_ON:60, RAIN_OFF:50, wetT:0, dryT:0,
   rainStep(dt, L){ const ra=window.KLEID_RAIN!=null?+window.KLEID_RAIN:(ATMO.rainAmt||0), F=window.KLEID_FAST?+window.KLEID_FAST:0, ON=F||this.RAIN_ON, OFF=F||this.RAIN_OFF;
     if (ra>0.12 && !(window.OLD_KLEIDRAIN)){ this.wetT+=dt; this.dryT=0; } else { this.dryT+=dt; this.wetT=Math.max(0,this.wetT-dt*0.5); }
     const want=r=>{ if (r.dl==null) r.dl=r===me?0:Math.random()*(F?2:25); return L<2 && this.wetT>ON+r.dl ? 1 : this.dryT>OFF+r.dl ? 0 : -1; };
-    for (const e of this.rs){ const r=e.r; if (r._kg){ r._kg.t=window.KLEID_TFIX!=null?+window.KLEID_TFIX:r._kg.t+dt; const K=r._kg, t=K.t; e.j=K.id==='jkAn'? _sst(1.6,3.4,t) : 1-_sst(0.3,1.9,t); if (t>K.dur){ r._kg=null; e.j=e.st; } continue; }
+    for (const e of this.rs){ const r=e.r; if (r._kg){ r._kg.t=window.KLEID_TFIX!=null?+window.KLEID_TFIX:r._kg.t+dt; const K=r._kg, t=K.t; e.jf=jkFill(jkTT(K)); if (t>K.dur){ r._kg=null; e.jf=null; } continue; }
       const w=want(r), busy=(r===me && GEST.id) || r.stairK>0.05 || r.carry;
-      if (w===1 && !e.st && !busy){ e.st=1; e.rn=1; r._kg={id:'jkAn', t:0, dur:4.6}; } else if (w===0 && e.st && !busy){ e.st=0; r._kg={id:'jkAus', t:0, dur:4.6}; }
-      else if (L>=2 && e.st){ e.st=0; e.j=0; }
-      if (!r._kg) e.j=e.st?1:0; if (!e.st && !r._kg) e.rn=0; }
+      if (w===1 && !e.st && !busy){ e.st=1; e.rn=1; r._kg={id:'jkAn', t:0, dur:JK_T}; } else if (w===0 && e.st && !busy){ e.st=0; r._kg={id:'jkAus', t:0, dur:JK_T}; }
+      else if (L>=2 && e.st){ e.st=0; }
+      if (!r._kg) e.jf=null; if (!e.st && !r._kg) e.rn=0; }
     try{ bots.forEach(b=>{ const w=want(b.r); if (w===1) b.r._rain=true; else if (w===0) b.r._rain=false; }); }catch(e){} },
   step(dt){ if (!window.GPU_MODE) return; const L=this.on()?this.want():0; this.L=L; let touch=false;
     this.rs=this.rs.filter(e=>e.r && e.r.glb && e.r.glb===e.R && !e.r.dead); if (this.on()) this.rainStep(dt, L);
-    for (const e of this.rs){ const k=e.k, a=L>=1?1:0, j=L>=2?1:(e.j||0), rn=L>=2?0:(e.rn||0);
-      if (k.a.value!==a){ k.a.value=a; k.l.value=a; touch=true; } if (k.j.value!==j){ k.j.value=j; touch=true; } if (k.rn.value!==rn){ k.rn.value=rn; touch=true; }
+    for (const e of this.rs){ const k=e.k, a=L>=1?1:0, f=L>=2?[1,1,1,1,1]:(e.jf||(e.st?[1,1,1,1,1]:[0,0,0,0,0])), rn=L>=2?0:(e.rn||0);
+      if (k.a.value!==a){ k.a.value=a; k.l.value=a; touch=true; } const q=k.jj.value; if (q.x!==f[0]||q.y!==f[1]||q.z!==f[2]||q.w!==f[3]||k.zp.value!==f[4]){ q.set(f[0],f[1],f[2],f[3]); k.zp.value=f[4]; touch=true; } if (k.rn.value!==rn){ k.rn.value=rn; touch=true; }
       for (const tn of k.tns) if (tn.value!==k.m.map && k.m.map) tn.value=k.m.map; }
     if (touch) GURtouch();
     try{ bots.forEach(b=>this.botApply(b.r, L, b.r._rain)); if (me && !me.glb) this.botApply(me, L, false); }catch(e){} }
@@ -23555,7 +23594,7 @@ function worldStats(def){
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
   try{ SZN.menu(); }catch(e){}   /* 0.163.0 */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.177.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.178.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();
