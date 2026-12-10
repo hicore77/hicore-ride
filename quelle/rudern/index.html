@@ -118,12 +118,12 @@ a{color:#79c0ff}
    → Wasser (Spiegelung + Kielwasser-Simulation WK) → Spritzer (SPL) → Ton (SND) → Kamera (CAM) → HUD.
    Später: weitere Welten (WORLDS) und Boote (BOATS), Startauswahl Rad/Laufen/Rudern/Skilanglauf (Hicore E-Games).
    ===================================================================== */
-const VERSION='0.188.0';
+const VERSION='0.191.0';
 const $=id=>document.getElementById(id);
 const clamp=(v,a,b)=>v<a?a:v>b?b:v, lerp=(a,b,t)=>a+(b-a)*t, sstep=(a,b,x)=>{ const t=clamp((x-a)/(b-a),0,1); return t*t*(3-2*t); };
 const TAU=Math.PI*2, DEG=Math.PI/180;
 const Q=new URLSearchParams(location.search);
-if (Q.get('altkontrast')==='1') window.OLD_KONTRAST=1; if (Q.get('altgriff')==='1') window.OLD_GRIFF=1; if (Q.get('althdr')==='1') window.OLD_HDR=1; if (Q.get('althaut')==='1') window.OLD_HAUT=1; if (Q.get('altwmuster')==='1') window.OLD_WMUSTER=1; if (Q.get('alttech')==='1') window.OLD_RUDTECH=1;   /* 0.186.0 Vergleichsschalter */
+if (Q.get('altkontrast')==='1') window.OLD_KONTRAST=1; if (Q.get('altgriff')==='1') window.OLD_GRIFF=1; if (Q.get('althdr')==='1') window.OLD_HDR=1; if (Q.get('altibl')==='1') window.OLD_IBL=1; if (Q.get('altanzug')==='1') window.OLD_ANZUG=1; if (Q.get('althaut')==='1') window.OLD_HAUT=1; if (Q.get('altwmuster')==='1') window.OLD_WMUSTER=1; if (Q.get('alttech')==='1') window.OLD_RUDTECH=1;   /* 0.186.0 Vergleichsschalter */
 function rng(seed){ let s=seed>>>0; return ()=>{ s=(s+0x6D2B79F5)>>>0; let t=s; t=Math.imul(t^(t>>>15),t|1); t^=t+Math.imul(t^(t>>>7),t|61); return ((t^(t>>>14))>>>0)/4294967296; }; }
 function hash2(x,z){ let h=Math.imul((x|0)*374761393 ^ (z|0)*668265263, 1274126177); h^=h>>>13; h=Math.imul(h,1274126177); return ((h^(h>>>16))>>>0)/4294967296; }
 function vnoise(x,z){ const xi=Math.floor(x), zi=Math.floor(z), fx=x-xi, fz=z-zi, u=fx*fx*(3-2*fx), v=fz*fz*(3-2*fz);
@@ -517,14 +517,25 @@ function rgSuit(root){ if (window.OLD_RGSUIT || /[?&]altsuit=1/.test(location.se
     const hb=new Set(sk.bones.map((b,i)=>/Hand/.test(b.name)?i:-1).filter(i=>i>=0)), fb=new Set(sk.bones.map((b,i)=>/ForeArm/.test(b.name)?i:-1).filter(i=>i>=0)), n=si.count, H=new Float32Array(n);
     for (let v=0;v<n;v++){ let h=0, f=0; for (let k=0;k<4;k++){ const bi=si.getComponent(v,k), w=sw.getComponent(v,k); if (hb.has(bi)) h+=w; if (fb.has(bi)) f+=w; } H[v]=clamp(h+f*0.35,0,1); }
     g.setAttribute('rgH',new THREE.BufferAttribute(H,1));
+    /* 0.191.0 Rumpfmaske (Becken/Wirbel/Oberarme) für den Einteiler, Kappenmaske (füllt rgCap) */
+    const tb=new Set(sk.bones.map((b,i)=>/^(Hips|Spine|Spine01|Spine02|LeftArm|RightArm|LeftShoulder|RightShoulder)$/.test(b.name)?i:-1).filter(i=>i>=0)), T=new Float32Array(n);
+    const ps=g.attributes.position, XA=window.RG_TORX||0.17; for (let v=0;v<n;v++){ let w=0; for (let k=0;k<4;k++){ const bi=si.getComponent(v,k); if (tb.has(bi) && (!/Arm|Shoulder/.test(sk.bones[bi].name) || Math.abs(ps.getX(v))<XA)) w+=sw.getComponent(v,k); } T[v]=clamp(w,0,1)+(w>0.3&&ps.getY(v)<(window.RG_TORY||1.44)?1:0); }   /* +1 = unterhalb des Halses: dort gibt es keine Haut, alles wird Anzug */
+    g.setAttribute('rgT',new THREE.BufferAttribute(T,1)); if (!g.attributes.rgC) g.setAttribute('rgC',new THREE.BufferAttribute(new Float32Array(n),1));
     const m0=o.material, m=new THREE.MeshStandardNodeMaterial({map:m0.map, normalMap:m0.normalMap||null, roughness:m0.roughness, metalness:m0.metalness||0, side:THREE.FrontSide});
     const tx=texture(m0.map,uv()), r=tx.r.max(0.001), br=tx.b.div(r), gr=tx.g.div(r), lum=dot(tx.rgb,vec3(0.3,0.59,0.11));
     const orange=smoothstep(0.1,0.05,br).mul(smoothstep(0.5,0.38,gr)).mul(smoothstep(0.08,0.2,tx.r));
     const navy=(window.OLD_KONTRAST?vec3(0.018,0.032,0.085):vec3(0.045,0.07,0.15)).mul(lum.div(0.32).clamp(0.45,1.6));
     let c=mix(tx.rgb,navy,orange);
     const mx=max(max(tx.r,tx.g),tx.b).max(0.001), sat=mx.sub(min(min(tx.r,tx.g),tx.b)).div(mx);
-    const hw=smoothstep(0.35,0.7,attribute('rgH','float')).mul(smoothstep(0.55,0.35,sat));
-    const skin=vec3(0.60,0.34,0.22).mul(lum.div(0.25).clamp(0.85,1.1));
+    const NA=!window.OLD_ANZUG, rH=attribute('rgH','float');
+    const hw=NA?smoothstep(0.35,0.7,rH).mul(mix(smoothstep(0.55,0.35,sat),float(1.0),smoothstep(0.48,0.72,rH))):smoothstep(0.35,0.7,rH).mul(smoothstep(0.55,0.35,sat));
+    const skin=vec3(0.60,0.34,0.22).mul(NA?lum.div(0.25).clamp(0.93,1.04):lum.div(0.25).clamp(0.85,1.1));
+    if (NA){ /* 0.191.0 Einteiler ohne Radtrikot-Reste: am Rumpf alles, was nicht Haut ist (helles Brustband, Reißverschluss, orange Kanten), wird
+         Anzugstoff; Stofffalten bleiben über die Helligkeit erhalten. Kappe einfarbig hell ohne Lüftungsschlitze. Alt: window.OLD_ANZUG bzw. ?altanzug=1 */
+      const aT=attribute('rgT','float'), rT=smoothstep(0.55,0.85,aT.min(1.0)), fT=smoothstep(1.3,1.6,aT), skinL=smoothstep(0.16,0.26,br).mul(smoothstep(0.75,0.6,br)).mul(smoothstep(0.42,0.52,gr)).mul(smoothstep(0.9,0.78,gr)).mul(smoothstep(0.06,0.12,tx.r));
+      const fold=lum.div(0.1).clamp(0.75,1.15), suit=vec3(0.045,0.07,0.15).mul(fold);
+      c=mix(c,suit,rT.mul(float(1.0).sub(skinL.mul(float(1.0).sub(fT)))).mul(float(1.0).sub(hw)));
+      const capC=vec3(0.80,0.82,0.85).mul(lum.div(0.6).clamp(0.9,1.03)); c=mix(c,capC,smoothstep(0.5,0.9,attribute('rgC','float'))); }
     c=mix(c,skin,hw);
     if (!window.OLD_HAUT){ /* 0.188.0 Haut realistischer: Hautton erkennen (r>g>b, kein Trikot-Orange), weniger rau (Talg-Glanz statt Ton/Lehm), etwas heller,
          Rot im Durchlicht (Subsurface-Ersatz: warmes Eigenleuchten an Kanten und in Schattenseiten), Kantenlicht zum Himmel. Alt: window.OLD_HAUT */
@@ -541,7 +552,7 @@ function rgCap(root){ if (window.OLD_RGHELM) return; root.traverse(o=>{ if (!o.i
   for (let v=0; v<pos.count; v++){ const y=pos.getY(v); if (y<1.655) continue; let w=0; for (let k=0;k<4;k++) if (si.getComponent(v,k)===H) w+=sw.getComponent(v,k); if (w<0.5) continue; hd[v]=1;
     const dx=(pos.getX(v)-C[0])/A[0], dy=(y-C[1])/A[1], dz=(pos.getZ(v)-C[2])/A[2], r=Math.sqrt(dx*dx+Math.max(dy,0)*dy*(dy>0?1:0)+dz*dz+(dy<0?dy*dy*0:0)); if (r<=1) continue;
     const f=1/r, up=dy>0?1:0; pos.setXYZ(v, C[0]+(pos.getX(v)-C[0])*f, up?C[1]+(y-C[1])*f:y, C[2]+(pos.getZ(v)-C[2])*f); mv[v]=1; n++; }
-  pos.needsUpdate=true; o.geometry.computeVertexNormals(); RG.capN=n;
+  pos.needsUpdate=true; o.geometry.computeVertexNormals(); RG.capN=n; const cA=o.geometry.attributes.rgC; if (cA){ for (let v=0;v<pos.count;v++) if (mv[v] && pos.getY(v)>(window.RG_CAPY||1.70)) cA.setX(v,1); cA.needsUpdate=true; }
   /* Kappe als eigenes Teil am Kopfknochen (Übermalen ging nicht: Atlas teilt Helm- und Brillenflächen) */
   const hb=o.skeleton.bones[H]; const Mi=new THREE.Matrix4().copy(o.skeleton.boneInverses[H]).multiply(o.bindMatrix);   /* Bindungsraum (Meter) → Kopfknochen */
   const cm=new THREE.MeshStandardMaterial({color:window.RG_CAPCOL||(window.OLD_KONTRAST?0xf1f2f4:0xdfe2e6), roughness:0.85}), bm=new THREE.MeshStandardMaterial({color:0xe9eaec, roughness:0.7, side:THREE.DoubleSide});
@@ -680,9 +691,26 @@ function wxStep(dt){ if (window.OLD_WX){ U.cc.value=0.56; U.deck.value=0; U.sv.v
   WX.svN+=dt*0.035; const nz=vnoise(WX.svN,3.7)*0.65+vnoise(WX.svN*2.3,9.1)*0.35, hid=smoothstep01(clamp((nz-(1-WX.cur.var))/0.12+0.5,0,1));
   const want=WX.cur.sun*(1-hid*0.85); WX.sv+=(want-WX.sv)*(1-Math.exp(-dt/2.5));
   U.cc.value=WX.cur.cc; U.deck.value=WX.cur.deck; U.sv.value=WX.sv;
-  const KL=window.OLD_KONTRAST?[3.0,1.15]:window.OLD_HDR?[2.35,1.55]:[2.05,2.35]; if (sun) sun.intensity=KL[0]*WX.sv; if (hemi) hemi.intensity=KL[1]*(1+0.18*(1-WX.sv))*(1-0.28*WX.cur.deck);
+  iblPaint(); const KL=window.OLD_KONTRAST?[3.0,1.15]:window.OLD_HDR?[2.35,1.55]:(IBL.tex?[2.05,window.RG_HEMI??0.95]:[2.05,2.35]); if (sun) sun.intensity=KL[0]*WX.sv; if (hemi) hemi.intensity=KL[1]*(1+0.18*(1-WX.sv))*(1-0.28*WX.cur.deck);
   const fc=_wxc.copy(HOR).lerp(_wxg,WX.cur.deck*0.9); if (scene.fog){ scene.fog.color.copy(fc); scene.fog.near=700-400*WX.cur.deck; scene.fog.far=15000-9000*WX.cur.deck; } if (scene.background&&scene.background.isColor) scene.background.copy(fc); }
 const _wxc=new THREE.Color(), _wxg=new THREE.Color().setRGB(0.6,0.63,0.68);
+/* 0.191.0 (Heiko 10.12. abends: „könnte noch realistischer sein“) Himmel als Umgebungsbild (Bildbasierte Beleuchtung): Boot, Haut, Kleidung und
+   Skulls bekommen Licht und Spiegelungen aus dem echten Himmel (blau oben, heller Horizont, Wasser/Ufer unten, Sonnenhof) statt nur aus zwei
+   Farben. Wird bei Wetteränderung neu gemalt. Himmels- und Aufhelllicht entsprechend schwächer. Alt: window.OLD_IBL bzw. ?altibl=1 */
+const IBL={ tex:null, deck:-1, sv:-1 };
+function iblPaint(){ if (window.OLD_IBL||!scene) return; const d=WX.cur.deck, sv=WX.sv; if (IBL.tex && Math.abs(d-IBL.deck)<0.04 && Math.abs(sv-IBL.sv)<0.12) return; IBL.deck=d; IBL.sv=sv;
+  const W=128, H=64, c=IBL.cv||(IBL.cv=document.createElement('canvas')); c.width=W; c.height=H; const g=c.getContext('2d'), im=g.createImageData(W,H), S=SUN, enc=x=>Math.round(255*Math.pow(clamp(x,0,1),1/2.2));
+  for (let y=0;y<H;y++){ const el=(0.5-(y+0.5)/H)*Math.PI, e=Math.sin(el), ce=Math.cos(el);
+    for (let x=0;x<W;x++){ const az=((x+0.5)/W-0.5)*2*Math.PI, dx=ce*Math.cos(az), dz=ce*Math.sin(az), dy=e;   /* wie equirectUV in three: u=atan(z,x)/2π+0,5 */ let r,gg,b;
+      if (dy>=0){ const t=Math.pow(smoothstep01(clamp((dy+0.03)/0.73,0,1)),0.55); r=lerp(HOR.r,ZEN.r,t); gg=lerp(HOR.g,ZEN.g,t); b=lerp(HOR.b,ZEN.b,t);
+        const dc=lerp(0.66,0.5,smoothstep01(clamp(dy/0.6,0,1))); r=lerp(r,dc,d*0.92); gg=lerp(gg,dc+0.03,d*0.92); b=lerp(b,dc+0.08,d*0.92);
+        const sd=Math.max(0,dx*S.x+dy*S.y+dz*S.z); const sg=Math.pow(sd,8)*0.9*sv+Math.pow(sd,64)*3*sv; r+=sg; gg+=sg*0.92; b+=sg*0.8; }
+      else { const t=clamp(-dy/0.25,0,1); r=lerp(0.2,0.05,t); gg=lerp(0.25,0.1,t); b=lerp(0.24,0.11,t); }
+      const i=(y*W+x)*4; im.data[i]=enc(r/1.6); im.data[i+1]=enc(gg/1.6); im.data[i+2]=enc(b/1.6); im.data[i+3]=255; } }
+  g.putImageData(im,0,0);
+  if (!IBL.tex){ IBL.tex=new THREE.CanvasTexture(c); IBL.tex.mapping=THREE.EquirectangularReflectionMapping; IBL.tex.colorSpace=THREE.SRGBColorSpace; scene.environment=IBL.tex; }
+  else IBL.tex.needsUpdate=true;
+  scene.environmentIntensity=1.6*(window.RG_IBLK||1); }
 function smoothstep01(x){ return x*x*(3-2*x); }
 
 /* ===================== Gelände ===================== */
@@ -1289,7 +1317,7 @@ function update(dt){ clock+=dt; U.t.value=clock; wxStep(dt); try{ zsStep(dt); }c
   if (RACE.cheer>0) RACE.cheer-=dt; const nearF=RACE.seg==='race'?sstep(1500,1800,me.x)*(1-sstep(2150,2250,me.x)):0; crowdStep(dt,me.x,Math.max(nearF*0.4,RACE.cheer>0?1:0));
   sndStep(dt,me.v*surge,seatV,wet,Math.max(nearF*0.35,RACE.cheer>0?Math.min(1,RACE.cheer/3):0)*sstep(400,60,Math.abs(me.x-1940)));
   if (sun){ sun.position.set(me.x+SUN.x*60,SUN.y*60,me.z+SUN.z*60); sun.target.position.set(me.x,0,me.z); }
-  if (GFX.fill){ const cp=camera.position; GFX.fill.position.set(cp.x,cp.y+1.5,cp.z); GFX.fill.target.position.set(me.x,0.6,me.z); GFX.fill.intensity=0.7*(0.75+0.25*WX.sv)+0.25*WX.cur.deck; }
+  if (GFX.fill){ const cp=camera.position; GFX.fill.position.set(cp.x,cp.y+1.5,cp.z); GFX.fill.target.position.set(me.x,0.6,me.z); GFX.fill.intensity=(0.7*(0.75+0.25*WX.sv)+0.25*WX.cur.deck)*(IBL.tex?(window.RG_FILLK??0.55):1); }
   if (msgT>0){ msgT-=dt; if (msgT<=0) $('msg').style.opacity=0; } if (CAM.lab>0){ CAM.lab-=dt; if (CAM.lab<=0) $('camN').style.opacity=0.35; } }
 let hudT=0;
 function hud(dt){ hudT-=dt; if (hudT>0) return; hudT=0.25; if (SES.d0==null) SES.d0=RW.dist; const d=RW.dist-SES.d0;

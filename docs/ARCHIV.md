@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.188.0 (aus UEBERGABE.md verschoben am 10.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.188.0** | **Ruderwelt: weicher Kontrast, Hände am Griff, Haut, Wasser** (Heiko 10.12. 01:13, Bild IMG_3498: immer noch zu viel Kontrast, „mehr Richtung HDR“; Hände sollen die Skullstange umschließen; Haut/Figur realistischer; Wasser von oben zu musterhaft). Nur `quelle/rudern/index.html`. Licht: Aufhelllicht aus Kamerarichtung ohne Schatten (`GFX.fill`, folgt der Kamera), Himmelslicht 2,35 / Sonne 2,05, Bodenfarbe heller, Belichtung 0,9 (alt `?althdr=1`/`OLD_HDR`). Griff: `rgGrip` biegt die Finger einmalig in der Grundgeometrie um einen gedachten Zylinder (ab Knöchel t0 0,10, Radius 2,7 cm, max. 3 rad, Daumen etwas eingedreht), alte Lenkerkrümmung herausgerechnet; `poseGLB` dreht die Hand (Handachse quer zum Skull, Handfläche nach unten) und setzt das Handgelenk so, dass die Griffmitte in der Fingerbeuge liegt (`R.grip[s].off`, 2 IK-Durchgänge; alt `?altgriff=1`/`OLD_GRIFF`). Haut: Erkennung r>g>b in `rgSuit`, Rauheit 0,52, Subsurface-Ersatz per `emissiveNode` (Kanten warm), alt `?althaut=1`. Wasser: Kräuselkarten gedreht/verzerrt mit krummen Maßstäben, Böenflecken (`gust`/`gA`), 7 Wellenzüge mit gebogenen Kämmen (`wph`), alt `?altwmuster=1`. Test `/tmp`-Skript Handnahbild (CAMFIX an `RightHand`), truderpose/tblick/truderlogik/trudern ok. Bilder vorschau 681–684. **Heikos iPad-Urteil offen** (FPS mit Zusatzlicht, Hand bei allen Kameras, Reste der Handschuhkanten).
+
 ## Versionsnotiz 0.185.0 (aus UEBERGABE.md verschoben am 10.12.2026)
 
 | Version | Inhalt |
