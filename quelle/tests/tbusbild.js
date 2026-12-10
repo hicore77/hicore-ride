@@ -1,4 +1,4 @@
-// 0.200.0 Bild eines haltenden Linienbusses mit sitzenden Fahrgästen (Fahrplanbus). OUT=Präfix, CLOCK=Minuten (Standard 8*60), AT='[x,z]' Fahrerstandort
+// 0.201.0 Bild eines haltenden Linienbusses mit sitzenden Fahrgästen (Fahrplanbus). OUT=Präfix, CLOCK=Minuten (Standard 8*60), AT='[x,z]' Fahrerstandort
 const {chromium}=require('playwright'); const serve=require('./serve');
 (async()=>{ const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']}); const ctx=await b.newContext({viewport:{width:1100,height:620}}); await serve(ctx);
  const p=await ctx.newPage(); p.on('pageerror',e=>console.log('PE',e.message));

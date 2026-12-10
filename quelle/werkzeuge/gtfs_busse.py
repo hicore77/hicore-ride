@@ -1,4 +1,4 @@
-"""0.200.0 Busfahrplan für die Linien aus bus.json (werkzeuge/osm_busse.py).
+"""0.201.0 Busfahrplan für die Linien aus bus.json (werkzeuge/osm_busse.py).
 Quelle: GTFS Deutschland Nahverkehr von gtfs.de (Daten DELFI e.V., Lizenz CC BY 4.0), https://download.gtfs.de/germany/nv_free/latest.zip (ca. 350 MB).
 Aus der Cloud gesperrt: in der Higgsfield-Sandbox laufen lassen (nv.zip und bus.json im selben Ordner), Ergebnis fahrplan.json (ca. 100 KB, 19 KB gz) nach quelle/bus/.
   python3 gtfs_busse.py filtern   # Halte im Rechteck 50,70–51,30° N / 14,25–15,10° O, deren stop_times, Fahrten, Linien, Kalender → region.json

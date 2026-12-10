@@ -120,7 +120,7 @@ if os.path.exists(RGD+'net.json'):
     if os.path.exists(RGD+'rad.json'): sj+='window.RGRAD='+open(RGD+'rad.json').read()+';'   # 0.161.0 Radwege, Radrouten, Radwegweiser (werkzeuge/region_rad.py), synchron wegen rgBuildWays/netpre   # 0.160.0 Ortsnamen der Region für die Karten (werkzeuge/region_orte.py)
     if os.path.exists(RGD+'tram.json'): sj+='window.RGTRAM='+open(RGD+'tram.json').read()+';'   # 0.157.0 Straßenbahn Görlitz (werkzeuge/tram_goerlitz.py)
 sj+=('window.BUSL='+open(D+'bus/bus.json').read()+';') if os.path.exists(D+'bus/bus.json') else ''   # 0.164.0 Buslinien (werkzeuge/osm_busse.py)
-sj+=('window.BUSFP='+open(D+'bus/fahrplan.json').read()+';') if os.path.exists(D+'bus/fahrplan.json') else ''   # 0.200.0 Busfahrplan (werkzeuge/gtfs_busse.py, DELFI/gtfs.de CC BY 4.0)
+sj+=('window.BUSFP='+open(D+'bus/fahrplan.json').read()+';') if os.path.exists(D+'bus/fahrplan.json') else ''   # 0.201.0 Busfahrplan (werkzeuge/gtfs_busse.py, DELFI/gtfs.de CC BY 4.0)
 zs=wfile('zittau.js', sj)
 # 0.137.0 Ladeumbau Zittau Schritt 2: vorberechnetes Wegenetz (quelle/zg2/netpre.bin, gzip, erzeugt von tests/tnetpre_bau.js nach einem Bau). Fehlt oder veraltet: Spiel rechnet live.
 NPJS=''

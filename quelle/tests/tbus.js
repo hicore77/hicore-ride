@@ -1,6 +1,6 @@
 // 0.164.0 Linienbusse im Zeitraffer (ohne Zeichnen): folgen sie ihrer Linie, halten sie an Halten (Warnblinker, Türen, Dauer), wartet der Fahrer hinter
 // einem haltenden Bus, Abstände zu Fahrer/Autos, Kosten. SIM=Sekunden (Standard 600), RV=Fahrertempo m/s (7), ORT=stadt|land, PRE='window.BUS_ALLSTOP=1' u. a.
-// 0.200.0: Fahrplan: PRE='window.BUS_CLOCK=8*60;window.BUS_DAY=1' (Uhrzeit in Minuten, Mo=0), Zeile tl zeigt Fahrt (Linie:Start) und Fahrgäste; alt PRE='window.OLD_BUSFP=1'.
+// 0.201.0: Fahrplan: PRE='window.BUS_CLOCK=8*60;window.BUS_DAY=1' (Uhrzeit in Minuten, Mo=0), Zeile tl zeigt Fahrt (Linie:Start) und Fahrgäste; alt PRE='window.OLD_BUSFP=1'.
 // Vorher: cp -r webgpu-spiel/figuren quelle/gpu/ (Fahrgäste). Ausgabe JSON.
 const {chromium}=require('playwright');
 (async()=>{ const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']});
