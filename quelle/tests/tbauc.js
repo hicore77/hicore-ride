@@ -1,0 +1,16 @@
+// 0.202.0 Ladezeit Teil 2: gemerkte Bauteile (BAUC) prüfen. Ein Browserprofil, 3 Starts: 1 rechnet und merkt, 2 setzt aus dem Gerätespeicher ein, 3 alt (OLD_BAUC).
+// Lauf 2 mit window.BAUC_CHECK=1: jeder Treffer wird zusätzlich frisch gerechnet und Wert für Wert verglichen (chk, bad). Dazu Bildpunkte aller Wolkenbilder, Zeiten. Aufruf: W=insel node tbauc.js
+const {chromium}=require('playwright');
+(async()=>{ const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']});
+ const ctx=await b.newContext({viewport:{width:480,height:270},userAgent:'Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1', hasTouch:true}); await require('./serve')(ctx);
+ await ctx.addInitScript(()=>{ try{ localStorage.setItem('hicoreRide.gfx','0.7'); localStorage.setItem('hicoreRide.gfxUser','1'); }catch(e){} }); const out=[], errs=[];
+ const SEQ=(process.env.SEQ||'n,c,o').split(','); /* SEQ=o,n,n,o: Reihenfolge-Effekt (warme Caches) ausgleichen. n=neu, c=neu mit Prüfung, o=alt */
+ for (let k=0;k<SEQ.length;k++){ const p=await ctx.newPage(); p.on('pageerror',e=>errs.push(e.message)); const md=SEQ[k]==='c'&&process.env.NOCHK?'n':SEQ[k]; if (md==='c') await p.addInitScript(()=>{ window.BAUC_CHECK=1; }); if (md==='o') await p.addInitScript(()=>{ window.OLD_BAUC=1; });
+  await p.goto('http://127.0.0.1:8765/index.html?gl=1&ktx=uastc&gter=2'); await p.waitForFunction(()=>window.glbRiderReady,null,{timeout:800000}); await p.evaluate(async()=>{ await (window.PROPS_READY||0); await (window.KZ_READY||0); }); await p.waitForTimeout(2000);
+  await p.evaluate(w=>{ selWorld=w; $('bots').value='0'; BIKE='road'; $('bSim').click(); },process.env.W||'insel'); await p.waitForFunction(()=>S.running,null,{timeout:1500000,polling:100}); await p.waitForTimeout(7000);
+  out.push(await p.evaluate(()=>{ const H=a=>{ let h=0; for (let i=0;i<a.length;i++) h=(Math.imul(h,31)+a[i])|0; return h; }; const f=new Float64Array(1), u=new Uint32Array(f.buffer); const HF=a=>{ let h=0; for (let i=0;i<a.length;i++){ f[0]=a[i]; h=(Math.imul(h,31)+(u[0]^u[1]))|0; } return h; };
+    const wo=(WK.spr||[]).map(L=>L.map(t=>{ const c=t.image, x=c.getContext('2d').getImageData(0,0,c.width,c.height).data; return H(x); }));
+    const lp=TRAFFIC.types.map(T=>T._lp===undefined?'-':JSON.stringify(T._lp)); const geo=[]; worldGroup.traverse(m=>{ if (m.isMesh && m.geometry && m.geometry.attributes.position && m.geometry.attributes.position.count>50) geo.push(HF(m.geometry.attributes.position.array)); }); geo.sort((a,b)=>a-b);
+    return {bauen:Math.round(LOADT.b), autos:Math.round(LOADT.a||0), bauc:BAUC.info(), chk:BAUC.chk.n, bad:BAUC.chk.bad.slice(0,10), wolken:H(wo.flat()), nwo:wo.flat().length, lampen:H(lp.join('').split('').map(c=>c.charCodeAt(0))), nlp:lp.filter(x=>x!=='-').length, geo:H(geo), ngeo:geo.length}; })); await p.close(); }
+ console.log(JSON.stringify(out,null,1)); const same=out.every(o=>o.wolken===out[0].wolken) && out.every(o=>!o.bad.length) && (!SEQ.includes('c') || out[SEQ.indexOf('c')].chk>0);
+ console.log(same?'GLEICH: gerechnet, gemerkt und alt':'ABWEICHUNG'); console.log(errs.length?errs.slice(0,5).join('\n'):'Fehler: none'); await b.close(); process.exit(same?0:1); })();
