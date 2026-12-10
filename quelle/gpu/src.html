@@ -9700,7 +9700,8 @@ function poseRider(r, effort){
   if (r.glb){   // echte Figur: nur Pedale setzen, Skelett per IK
     [-1,1].forEach(s=>{ const a=r.crankAng+(s>0?0:Math.PI); r.pedals[s>0?1:0].position.set(s*0.125, r.BB.y-Math.cos(a)*CL, r.BB.z-Math.sin(a)*CL); });
     { const g4=r.gw||[0,1,0,0], l=r.low==null?0.33:r.low, le=(r.rig&&r.rig.flat)?l:g4[0]*Math.min(l,0.12)+g4[1]*Math.max(l,0.42)+g4[3]*Math.max(l,0.95)+g4[2]*Math.max(l,0.82), gw=[g4[0],g4[1]+(g4[3]||0),g4[2]]; const cy=(r===me && r.stairK>0.001 && r.stairM && r.stairM!=='ride')?stairCarry(r):null; if (!cy && r.bikeG && r.bikeG.userData.cm){ r.bikeG.position.set(0,0,0); r.bikeG.quaternion.identity(); r.bikeG.userData.cm=false; }
-      poseGLB(r.glb, r.g, r.crankAng, effort, {rig:r.rig, low:le, stand:r.stand||0, lean:r.lean||0, gw, stop:r.stopK||0, look:r.look||0, lookP:r.lookPi||0, gest:gestState(r), carry:cy}); } return;
+      const jkF=!!(r._kg && !window.OLD_JKPOSE && !cy);   /* 0.189.0: während der Jacken-Stoffsimulation feste Grundhaltung wie bei der Aufnahme (sitzen, Bremsgriffe, kein Wiegetritt/Stand/Umschauen), sonst liegt die Jacke neben dem Körper */
+      poseGLB(r.glb, r.g, r.crankAng, effort, {rig:r.rig, low:jkF?0.42:le, stand:jkF?0:(r.stand||0), lean:jkF?0:(r.lean||0), gw:jkF?[0,1,0]:gw, stop:jkF?0:(r.stopK||0), look:jkF?0:(r.look||0), lookP:jkF?0:(r.lookPi||0), gest:gestState(r), carry:cy}); } return;
   }
   // Vorwärts treten: oben nach vorn, unten nach hinten.
   // Winkel 0 = rechtes Pedal unten. Pedal-Position: y = -cos(a), z = -sin(a)
@@ -9860,7 +9861,39 @@ function jkTubeGeo(){ const NR=7, NS=7, g=new THREE.BufferGeometry(), uv=[], idx
   g.setAttribute('position', new THREE.BufferAttribute(new Float32Array((NR+1)*(NS+1)*3),3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv,2)); g.setIndex(idx); return g; }
 /* 0.179.0 Jacke zwischen den Händen wie eine Jacke: Bündel in der rechten Hand, dann Rumpfteil (oben zwischen zwei Punkten, hängt, flattert) mit zwei hängenden Ärmeln,
    die kürzer werden, sobald ein Arm hineinfährt. Schwarz mit Reflexstreifen. Sichtbarkeit immer als echtes true/false (null zeichnet three trotzdem: schwebendes Teil 0.178.0). */
+/* 0.189.0 Regenjacke mit echter Stoffsimulation (Heiko 10.12. 01:19 „Blender-Weg“): Anzieh-Bewegung aus dem Spiel aufgezeichnet (tests/tjkcap.js), Jacke aus der Figur gebaut (werkzeuge/jacke_bau.py, Blender),
+   Stoff offline simuliert und gebacken (werkzeuge/jacke_sim.py: Kanten/Biegung/Schwerkraft/Fahrtwind/Körperkollision, Hände halten, Ärmel, um die Seite hinter den Rücken, Schultern, Reißverschluss).
+   data/jacke.bin: 15 Bilder/s ab Echtzeit t0, int16 in Fahrer-Koordinaten; Bezugspunkt Brust je Bild → Verschiebung, wenn der Fahrer sich anders hält (Kurve, Griff). Am Ende geht es nahtlos in die Shader-Jacke über.
+   Wird beim ersten längeren Regen geladen (2,4 MB); fehlt sie noch, läuft die alte Tuch-Darstellung. Alt: window.OLD_JKSIM. */
+const JKB={st:0, d:null,
+  load(){ if (this.st || !window.JACKE_BIN || window.OLD_JKSIM) return; this.st=1; fetch(JACKE_BIN).then(r=>r.arrayBuffer()).then(b=>this.parse(b)).catch(e=>{ console.warn('Jacke', e); this.st=-1; }); },
+  parse(b){ const dv=new DataView(b); if (String.fromCharCode(dv.getUint8(0),dv.getUint8(1),dv.getUint8(2),dv.getUint8(3))!=='JK01') { this.st=-1; return; }
+    const N=dv.getUint32(4,true), NF=dv.getUint32(8,true), NFr=dv.getUint32(12,true), refIdx=dv.getUint32(16,true), fps=dv.getUint32(20,true), fA=dv.getUint32(24,true), sc=dv.getFloat32(28,true); let o=36;
+    const cut=(T,n,bytes)=>{ const a=new T(b.slice(o,o+n*bytes)); o+=n*bytes; return a; };
+    const idx=cut(Uint16Array,NF*3,2), st=cut(Uint8Array,N,1); cut(Float32Array,NFr,4); const ref=cut(Float32Array,NFr*3,4), q=cut(Int16Array,NFr*N*3,2);
+    this.d={N,NF,NFr,refIdx,fps,t0:fA/30,sc,idx,st,ref,q}; this.st=2; },
+  ok(){ return this.st===2 && !window.OLD_JKSIM; },
+  tEnd(){ const d=this.d; return d.t0+(d.NFr-1)/d.fps; },
+  real(GT){ return GT.id==='jkAn'? GT.t : JK_T-GT.t; },
+  fill(GT){ return this.real(GT)>=this.tEnd()? [1,1,1,1,1] : [0,0,0,0,0]; },
+  step(R, G, hand, GT){ const d=this.d, t=this.real(GT), tt=jkTT(GT), bun=tt>1.95 && t<d.t0+0.06, on=t>=d.t0 && t<this.tEnd();
+    if (!R._jkb){ const b=new THREE.Mesh(new THREE.SphereGeometry(0.05,10,8), new THREE.MeshStandardMaterial({color:0x16181c, roughness:0.62})); b.scale.set(1,0.75,1.3); b.castShadow=true; G.add(b); R._jkb=b; }
+    if (!R._jkm){ const g=new THREE.BufferGeometry(), col=new Float32Array(d.N*3); for (let i=0;i<d.N;i++){ const v=d.st[i]; col[i*3]=v?0.42:0.012; col[i*3+1]=v?0.44:0.013; col[i*3+2]=v?0.48:0.016; }
+      g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(d.N*3),3)); g.setAttribute('color', new THREE.BufferAttribute(col,3)); g.setIndex(new THREE.BufferAttribute(d.idx,1));
+      const m=new THREE.Mesh(g, new THREE.MeshStandardMaterial({color:0xffffff, vertexColors:true, roughness:0.9, metalness:0, side:THREE.DoubleSide})); m.castShadow=true; m.frustumCulled=false; G.add(m); R._jkm=m;
+      R.holder.traverse(o=>{ if (o.isSkinnedMesh && !R._skm) R._skm=o; }); }
+    R._jkb.visible=!!bun; R._jkm.visible=!!on; if (R._jkc) R._jkc.visible=false; if (R._jks) R._jks.forEach(x=>x.visible=false);
+    if (bun){ R._jkb.position.copy(hand).add(new THREE.Vector3(0.01,-0.04,0.02)); R._jkb.scale.set(1,0.75,1.3).multiplyScalar(1+0.6*_sst(3.0,3.3,tt)); }
+    if (!on) return; const f=Math.min(d.NFr-1.001, (t-d.t0)*d.fps), i0=Math.floor(f), a=f-i0, i1=i0+1, N=d.N, q=d.q, sc=d.sc, P=R._jkm.geometry.attributes.position, A=P.array;
+    let dx=0, dy=0, dz=0; if (R._skm && d.ref){ try{ G.updateMatrixWorld(true); R._skm.skeleton.update(); const v=R._skm.getVertexPosition(this.refI(R), new THREE.Vector3());   /* Knochen frisch, sonst hinkt der Bezugspunkt bei Fahrt ein Bild hinterher */ v.applyMatrix4(R._skm.matrixWorld); G.worldToLocal(v); const r=d.ref;
+      dx=v.x-(r[i0*3]*(1-a)+r[i1*3]*a); dy=v.y-(r[i0*3+1]*(1-a)+r[i1*3+1]*a); dz=v.z-(r[i0*3+2]*(1-a)+r[i1*3+2]*a); if (Math.abs(dx)+Math.abs(dy)+Math.abs(dz)>0.5){ dx=dy=dz=0; } }catch(e){} }
+    const o0=i0*N*3, o1=i1*N*3; for (let k=0;k<N*3;k+=3){ A[k]=(q[o0+k]*(1-a)+q[o1+k]*a)*sc+dx; A[k+1]=(q[o0+k+1]*(1-a)+q[o1+k+1]*a)*sc+dy; A[k+2]=(q[o0+k+2]*(1-a)+q[o1+k+2]*a)*sc+dz; }
+    P.needsUpdate=true; R._jkm.geometry.computeVertexNormals(); R._jkm.geometry.computeBoundingSphere(); },
+  refI(R){ return this.d.refIdx; }
+};
 function gestJacket(R, G, hand, GT){ const jk=!!(GT && (GT.id==='jkAn'||GT.id==='jkAus')), tt=jk?jkTT(GT):-1, F=jk?jkFill(tt):[0,0,0,0,0];
+  if (jk && JKB.ok()){ JKB.step(R, G, hand, GT); return; }
+  if (R._jkm) R._jkm.visible=false;
   const bun=jk && tt>1.95 && tt<3.45, clo=jk && tt>=3.3 && tt<9.95, sl=jk && tt>=3.3 && F[0]<0.985, sr=jk && tt>=3.3 && F[1]<0.985;
   if (!R._jkb && !bun && !clo) return;
   if (!R._jkb){ const tx=jkTex(), mt=new THREE.MeshStandardMaterial({color:0xffffff, map:tx, emissive:0xffffff, emissiveMap:tx, emissiveIntensity:0.0, roughness:0.7, side:THREE.DoubleSide}); R._jkMt=mt;
@@ -10214,9 +10247,9 @@ const KLEID={ tex:null, dum:null, mk:[], rs:[], L:0,
      ist es RAIN_OFF s trocken, zieht er sie aus und steckt sie weg. Je Fahrer eigene Verzögerung. Nicht bei Winterjacke. Test: window.KLEID_RAIN (Regenstärke), KLEID_FAST (Sekunden statt 75/50). */
   RAIN_ON:60, RAIN_OFF:50, wetT:0, dryT:0,
   rainStep(dt, L){ const ra=window.KLEID_RAIN!=null?+window.KLEID_RAIN:(ATMO.rainAmt||0), F=window.KLEID_FAST?+window.KLEID_FAST:0, ON=F||this.RAIN_ON, OFF=F||this.RAIN_OFF;
-    if (ra>0.12 && !(window.OLD_KLEIDRAIN)){ this.wetT+=dt; this.dryT=0; } else { this.dryT+=dt; this.wetT=Math.max(0,this.wetT-dt*0.5); }
+    if (ra>0.12 && !(window.OLD_KLEIDRAIN)){ this.wetT+=dt; this.dryT=0; if (this.wetT>3) JKB.load(); } else { this.dryT+=dt; this.wetT=Math.max(0,this.wetT-dt*0.5); }
     const want=r=>{ if (r.dl==null) r.dl=r===me?0:Math.random()*(F?2:25); return L<2 && this.wetT>ON+r.dl ? 1 : this.dryT>OFF+r.dl ? 0 : -1; };
-    for (const e of this.rs){ const r=e.r; if (r._kg){ r._kg.t=window.KLEID_TFIX!=null?+window.KLEID_TFIX:r._kg.t+dt; const K=r._kg, t=K.t; e.jf=jkFill(jkTT(K)); if (t>K.dur){ r._kg=null; e.jf=null; } continue; }
+    for (const e of this.rs){ const r=e.r; if (r._kg){ r._kg.t=window.KLEID_TFIX!=null?+window.KLEID_TFIX:r._kg.t+dt; const K=r._kg, t=K.t; e.jf=JKB.ok()? JKB.fill(K) : jkFill(jkTT(K)); if (t>K.dur){ r._kg=null; e.jf=null; } continue; }
       const w=want(r), busy=(r===me && GEST.id) || r.stairK>0.05 || r.carry;
       if (w===1 && !e.st && !busy){ e.st=1; e.rn=1; r._kg={id:'jkAn', t:0, dur:JK_T}; } else if (w===0 && e.st && !busy){ e.st=0; r._kg={id:'jkAus', t:0, dur:JK_T}; }
       else if (L>=2 && e.st){ e.st=0; }
@@ -19408,7 +19441,7 @@ function worldStats(def){
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
   try{ SZN.menu(); }catch(e){}   /* 0.163.0 */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.188.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.189.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();
