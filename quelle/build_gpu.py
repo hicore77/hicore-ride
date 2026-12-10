@@ -43,6 +43,9 @@ rj=rj+'window.JERSEY_JPG='+json.dumps(jj)+';'
 if os.path.exists(D+'rtex/kleid.png'): rj=rj+'window.RIDER_KLEID='+json.dumps(imgf(D+'rtex/kleid.png','rider_kleid.png'))+';'   # 0.169.0 Fahrerkleidung
 if os.path.exists(D+'rtex/jacke.bin'): rj=rj+'window.JACKE_BIN='+json.dumps(glbf(D+'rtex/jacke.bin','jacke.bin'))+';'   # 0.188.0 Regenjacke Stoffsimulation (werkzeuge/jacke_sim.py)
 rj=rj+'window.TEX_JPG='+json.dumps(tj)+';'
+# 0.192.0 Figuren (liegen nur in webgpu-spiel/figuren) mit Inhalts-Hash laden, damit der Service Worker sie dauerhaft zwischenspeichern darf
+_fd=D+'../webgpu-spiel/figuren/'
+if os.path.isdir(_fd): rj=rj+'window.FIG_H='+json.dumps({f[:-3]:_hl.md5(open(_fd+f,'rb').read()).hexdigest()[:8] for f in sorted(os.listdir(_fd)) if f.endswith('.js')},separators=(',',':'))+';'
 tp={}
 if os.path.isdir(D+'texjpg_ph/'):
     for f in sorted(os.listdir(D+'texjpg_ph/')):
@@ -147,5 +150,6 @@ shutil.rmtree(D+'gpu/handy',ignore_errors=True); os.makedirs(D+'gpu/handy',exist
 for f in ('index.html','qrcode.js','login.html','strava.html'): shutil.copy(D+'handy/'+f, D+'gpu/handy/'+f)
 shutil.copy(D+'sbtest/package/dist/umd/supabase.js', D+'gpu/handy/supabase.js')
 # 0.176.0 Ruderwelt (eigene Seite gpu/rudern/, teilt nur das three-Bündel)
+# 0.192.0 Service Worker liegt als Quelle direkt in gpu/sw.js (beim Veröffentlichen nach webgpu-spiel/ kopieren)
 shutil.rmtree(D+'gpu/rudern',ignore_errors=True); shutil.copytree(D+'rudern',D+'gpu/rudern'); shutil.copy(D+'gpu/three187gpu.js',D+'gpu/rudern/three187gpu.js')
 print('handy', sorted(os.listdir(D+'gpu/handy')))
