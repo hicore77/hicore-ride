@@ -442,11 +442,39 @@ const LDP={ props:0,
   show(L){ if (!ADMUI.on() || window.NO_LDP) return; const s=x=>((x||0)/1000).toFixed(1)+' s'; const M=this.bytes(0,L.tS), W=this.bytes(L.tS,performance.now());
     const tot=(performance.now()-L.tS); const esc=x=>String(x).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'})[c]);
     const rows=[['Version', HR_VER], ['Gesamt ab Losfahren', s(tot)], ['Warten auf Dateien (Menü noch nicht fertig, Weltdaten)', s(L.pre)], ['Welt bauen (Gelände, Straßen, Häuser'+(L.hc?', Geländehülle gemerkt':'')+')', s(L.b-(L.kc||0))], ...(L.w0==='Dolomiten'||HULLC.st?[['Geländehülle', HULLC.info()]]:[]), ...(NETPRE.st?[['Netz vorberechnet', NETPRE.info()]]:[]), ...(ZK.kinds.length?[['Kacheln Straßen/Bauten', ZK.info()+(ZK.st.t0!=null?' · Start '+Math.round(ZK.st.t0)+' ms':'')]]:[]), ['Umgebung nachladen (Kacheln)', s(L.kc)], ['Shader übersetzen', s(L.c)], ['Autos vorbereiten', s(L.a)], ['Shader vorwärmen', s(L.v)], ['Erstes Bild', s(L.w)], ['Sonstiges (Zwischenbilder, Texturen vorbereiten)', s(tot-(L.pre||0)-(L.b||0)-(L.c||0)-(L.a||0)-(L.v||0)-(L.w||0))],
-      ...LDP.diag(),
+      ...LDP.diag(), ...SWC.rows(L),
       ['Im Menü geladen', this.mb(M.net)+' Netz, '+this.mb(M.cache)+' Cache ('+M.n+' Dateien)'], ['Menü fertig nach', this.props?s(this.props):'noch nicht'], ['Beim Start geladen', this.mb(W.net)+' Netz, '+this.mb(W.cache)+' Cache ('+W.n+' Dateien)']];
     let el=document.getElementById('ldpBox'); if (!el){ el=document.createElement('div'); el.id='ldpBox'; el.style.cssText='position:fixed;left:50%;top:12%;transform:translateX(-50%);z-index:60;background:rgba(15,18,24,.92);color:#fff;border:1px solid #f97316;border-radius:12px;padding:12px 16px;font:13px/1.45 system-ui,sans-serif;max-width:92vw;cursor:pointer'; el.onclick=()=>el.remove(); document.body.appendChild(el); }
     el.innerHTML='<b>Ladeprotokoll '+(L.w0||'')+'</b> <span style="opacity:.6">(antippen schließt)</span><table style="border-collapse:collapse;margin-top:6px">'+rows.map(r=>'<tr><td style="padding:1px 14px 1px 0;opacity:.8">'+esc(r[0])+'</td><td style="text-align:right;white-space:normal;max-width:52vw">'+esc(r[1])+'</td></tr>').join('')+'</table>';
-    try{ localStorage.setItem('hicoreRide.ldp', JSON.stringify({v:'0.61.2', w:L.w0, t:Math.round(tot), rows})); }catch(e){} } };
+    try{ localStorage.setItem('hicoreRide.ldp', JSON.stringify({v:'0.61.2', w:L.w0, t:Math.round(tot), rows})); }catch(e){}
+    if (!L._sw && SWC.st!=='aus'){ L._sw=1; SWC.pull().then(()=>{ if (document.getElementById('ldpBox')) LDP.show(L); }); } } };
+/* 0.192.0 Dauer-Cache für Welt-Dateien (Heiko 10.12.: Ladeprotokoll Dolomiten „Cache 0 MB“, 37 MB jedes Mal aus dem Netz). Service Worker sw.js legt jede Datei mit
+   Inhalts-Hash (?h=…) im Cache Storage ab; geänderte Dateien haben einen neuen Hash und werden neu geladen, Spielseite immer mit Server-Abgleich (ETag).
+   Ohne Service Worker (z. B. App ohne Freigabe dafür): fetch()-Dateien über window.caches (Bilder/Skripte dann nur Browser-Cache).
+   Aus: window.OLD_SW oder ?nosw=1 (meldet ab, löscht den Cache). Auf 127.0.0.1 nur mit &sw=1 (Cloud-Tests liefern über page.route aus). */
+const SWC={st:'aus', ev:[], pers:null, est:null, fbOn:0,
+  off(){ const q=location.search; return !!window.OLD_SW || /[?&]nosw=1/.test(q) || (/^(127\.0\.0\.1|localhost)$/.test(location.hostname) && !/[?&]sw=1/.test(q)); },
+  init(){ if (this.off()){ if (/[?&]nosw=1/.test(location.search)) this.kill(); return; }
+    try{ const S=navigator.storage; if (S && S.persist) S.persisted().then(p=>p||S.persist()).then(p=>{ this.pers=p; }).catch(()=>{}); }catch(e){}
+    const W=navigator.serviceWorker; if (!W){ this.st='nicht verfügbar'; this.fallback(); return; }
+    this.st='wird eingerichtet'; W.addEventListener('controllerchange',()=>{ this.st='aktiv'; });
+    W.register('sw.js').then(()=>{ this.st=W.controller?'aktiv':'eingerichtet, wirkt ab jetzt'; }).catch(e=>{ this.st='Fehler '+String(e&&e.message||e).slice(0,50); this.fallback(); }); },
+  kill(){ try{ navigator.serviceWorker && navigator.serviceWorker.getRegistrations().then(R=>R.forEach(r=>r.unregister())); }catch(e){} try{ window.caches && caches.keys().then(K=>K.forEach(k=>{ if (k.startsWith('hr-')) caches.delete(k); })); }catch(e){} this.st='abgeschaltet (?nosw=1)'; },
+  fallback(){ if (this.fbOn || !window.caches) return; this.fbOn=1; this.st+=' · Cache über die Seite'; const F=window.fetch.bind(window), me=this, RE=/^(data|props|figuren)\/[^?]*\?(.*&)?h=[0-9a-f]{8}(&|$)/;
+    window.fetch=function(u,o){ if (typeof u==='string' && RE.test(u) && !(o&&o.method&&o.method!=='GET')) return me.fbGet(F,u).catch(()=>F(u,o)); return F(u,o); }; },
+  async fbGet(F,s){ const url=new URL(s,location.href).href, c=await caches.open('hr-dat-1'); const h=await c.match(url); if (h){ this.ev.push([Date.now(),1,+(h.headers.get('x-hr-len')||0),'d']); return h; }
+    const r=await F(s); if (r.ok && r.status===200) r.clone().blob().then(async b=>{ const hh=new Headers(r.headers); hh.set('x-hr-len',String(b.size)); hh.delete('content-encoding'); hh.delete('content-length');
+        await c.put(url,new Response(b,{status:200,headers:hh})); this.ev.push([Date.now(),0,b.size,'d']); const p=new URL(url).pathname; for (const k of await c.keys()){ const v=new URL(k.url); if (v.pathname===p && k.url!==url) c.delete(k); } }).catch(()=>{});
+    return r; },
+  ask(msg){ const c=navigator.serviceWorker&&navigator.serviceWorker.controller; if (!c) return Promise.resolve(null);
+    return new Promise(res=>{ const ch=new MessageChannel(), t=setTimeout(()=>res(null),2000); ch.port1.onmessage=e=>{ clearTimeout(t); res(e.data); }; try{ c.postMessage(msg,[ch.port2]); }catch(e){ clearTimeout(t); res(null); } }); },
+  async pull(){ const r=await this.ask({t:'ev'}); if (r && r.ev) this.ev=r.ev; try{ if (navigator.storage && navigator.storage.estimate) this.est=await navigator.storage.estimate(); }catch(e){} },
+  /* Ladeprotokoll: Treffer/neu geladen je Phase (Zeit in ms seit 1970) */
+  sum(t0,t1){ let h=0, hb=0, n=0, nb=0; for (const e of this.ev){ if (e[0]<t0 || e[0]>=t1) continue; if (e[1]){ h++; hb+=e[2]; } else { n++; nb+=e[2]; } } return {h,hb,n,nb}; },
+  rows(L){ if (this.st==='aus') return []; const T0=performance.timeOrigin||(Date.now()-performance.now()), tS=T0+L.tS, mb=b=>LDP.mb(b), f=s=>s.h+s.n?s.h+' Treffer '+mb(s.hb)+', neu '+s.n+' ('+mb(s.nb)+')':'nichts';
+    const R=[['Dauer-Cache', this.st+(this.pers==null?'':this.pers?' · dauerhaft':' · nicht dauerhaft')+(this.est?' · belegt '+mb(this.est.usage||0):'')]];
+    if (this.ev.length) R.push(['Dauer-Cache Menü', f(this.sum(0,tS))], ['Dauer-Cache Start', f(this.sum(tS,Date.now()+1))]); return R; } };
+SWC.init();
 let toastT; function toast(m){ const t=$('toast'); t.textContent=m; t.classList.add('show'); try{ hudStack(); }catch(e){} clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('show'),2600); }
 
 // ================= Live state =================
@@ -664,7 +692,7 @@ function gpuLostMark(m){ if (window.OLD_DIAGBAR){ STG('GPU verloren: '+m); retur
    In der Cloud nicht nachstellbar (tests/tstack.js: Zeichnen und Shader-Übersetzen brauchen weniger als ein Zehntel des Stapels, auch nach Weltwechsel). Deshalb wird beim
    ersten Zeichenfehler einer Serie der Aufrufstapel gekürzt gemerkt (Name@Zeile:Spalte der index.html dieser Version, sich wiederholendes Muster nur einmal) samt Lage
    (Welt, km, Sekunden seit Fahrtbeginn, Zeichenziel, laufende Übersetzungen). Steht im Leistungstest unter „Letzter GPU-Verlust“ und in localStorage hicoreRide.gfxErr. */
-const HR_VER='0.183.1';   /* 0.137.0: stand seit 0.67.0 still (Ladeprotokoll und Schlüssel der Geländehülle). Bei jeder Version mit „Version 0.x.y Beta“ zusammen ändern */ try{ if (!(Error.stackTraceLimit>=60)) Error.stackTraceLimit=60; }catch(e){}   /* Chrome merkt sonst nur 10 Zeilen */
+const HR_VER='0.192.0';   /* 0.137.0: stand seit 0.67.0 still (Ladeprotokoll und Schlüssel der Geländehülle). Bei jeder Version mit „Version 0.x.y Beta“ zusammen ändern */ try{ if (!(Error.stackTraceLimit>=60)) Error.stackTraceLimit=60; }catch(e){}   /* Chrome merkt sonst nur 10 Zeilen */
 function gfxStackTxt(e){ const L=String(e&&e.stack||'').split('\n').map(l=>l.trim()).filter(l=>l && /:\d+:\d+\)?$|\[native code\]/.test(l)).map(l=>{ const m=l.match(/([^\/\s()@]*):(\d+):(\d+)\)?$/);
     const nm=(/^at /.test(l)?((l.match(/^at (?:async )?(?:new )?(.*?) \(/)||[])[1]||''):(l.indexOf('@')>=0?l.split('@')[0]:'')).slice(0,22); if (!m) return (nm||'?')+'@nativ';
     const f=m[1].split('?')[0]; return (nm||'?')+'@'+(/^index\.html$|^$/.test(f)?'':f.slice(0,10)+':')+m[2]+':'+m[3]; });
@@ -12969,7 +12997,7 @@ const WALK={
     return {run, cad, D:0.62+(0.36-0.62)*run - 0.04*clamp((v-3)/3,0,1), lean:0.05+0.08*run+0.02*clamp((v-3)/3,0,1), elb:0.35+(1.45-0.35)*run, swing:0.28+0.12*run+0.1*clamp((v-3)/3,0,1), lift:0.07+run*(0.2+0.3*clamp((v-2.5)/3.5,0,1)), bob:0.025+0.025*run }; },
   /* eigene Figuren (Higgsfield, mit Skelett) werden erst bei Bedarf als figuren/<name>.js nachgeladen, damit index.html nicht weiter wächst */
   load(name, cb){ const F=window.FIG_B64||{}; if (F[name]) return cb(true); const q=(this._q=this._q||{}); if (q[name]){ q[name].push(cb); return; } q[name]=[cb];
-    const sc=document.createElement('script'); sc.src='figuren/'+name+'.js?v=0107'; sc.onload=()=>{ const ok=!!(window.FIG_B64||{})[name]; q[name].forEach(f=>f(ok)); q[name]=null; }; sc.onerror=()=>{ console.warn('Figur fehlt', name); q[name].forEach(f=>f(false)); q[name]=null; }; document.head.appendChild(sc); },
+    const sc=document.createElement('script'); sc.src='figuren/'+name+'.js?'+((window.FIG_H||{})[name]?'h='+window.FIG_H[name]:'v=0107');   /* 0.192.0 Inhalts-Hash für den Dauer-Cache */ sc.onload=()=>{ const ok=!!(window.FIG_B64||{})[name]; q[name].forEach(f=>f(ok)); q[name]=null; }; sc.onerror=()=>{ console.warn('Figur fehlt', name); q[name].forEach(f=>f(false)); q[name]=null; }; document.head.appendChild(sc); },
   make(done, opt){ opt=opt||{}; if (!THREE.GLTFLoader) return false;
     if (opt.fig){ this.load(opt.fig, ok=>{ if (!ok) return; const bb=(this._buf=this._buf||{}); if (!bb[opt.fig]) bb[opt.fig]=b64ToBuf(window.FIG_B64[opt.fig]); this._mk(bb[opt.fig], true, done, opt); }); return true; }
     if (!window.RIDER_GLB_B64 && !window._glbBuf) return false; if (!window._glbBuf) window._glbBuf=b64ToBuf(window.RIDER_GLB_B64); this._mk(window._glbBuf, false, done, opt); return true; },
@@ -19444,7 +19472,7 @@ function worldStats(def){
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
   try{ SZN.menu(); }catch(e){}   /* 0.163.0 */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.191.1 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.192.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();
