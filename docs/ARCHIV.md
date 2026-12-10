@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.183.0 (aus UEBERGABE.md verschoben am 10.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.183.0** | **Ruderwelt noch realistischer** (Heiko 10.12. 00:21: Spritzer beim Eintauchen künstlich, mehr Gischt; Ruderer detailreicher; mehr Wolken, Wetterlagen; Zuschauer gehend/sitzend; Bäume nicht Reihe an Reihe, Lücken, Hügel; 00:21 Pinch-Zoom springt zurück). Nur `quelle/rudern/index.html`. Basis 0.180.0 (Archiv): Ruderer = `data/rider.glb` per Knochen (`poseGLB`, Kappe `rgCap`), Skiff `buildSkiff`, EZ-Bäume, FluffyGrass, Gerstner-Wellen, Alt-Schalter `?alt=1`/`?altboot=1`/`?altbaum=1`/`?altgras=1`. **Neu:** Pinch: Loslassen beider Finger galt als Doppeltipp (Zoom 1) → Doppeltipp nur echter Einfinger-Tipp, nicht kurz nach Pinch (alt `OLD_PINCH`). **Spritzer** `splCatch/splDrive/splRelease`, Tropfen als Striche entlang Flugrichtung, Nebel, flache Schaumflecken (Art 2, Spitzenmuster), Tropfspur beim Vorrollen, 3.200 Teilchen, nur nahe Boote (alt `OLD_SPRITZ`). **Ruderanzug** `rgSuit`: Orange → Dunkelblau per Farberkennung im Shader, Handschuhe → Haut über Knochengewicht Hand + geringe Sättigung (alt `OLD_RGSUIT`/`?altsuit=1`). **Wetter** `WX` (Menü „Wetter“, `hicoreRow.wx`, URL `&wx=`): zufall/sonnig/heiter/wolkig/bedeckt/wechsel; Uniforms `U.cc/U.deck/U.sv` in Himmel, Wasser-Sonnenglanz, Licht, Nebel (alt `OLD_WX`). **Zuschauer** `ZS` (alt `OLD_ZUSCH`/`?altzusch=1`): 14 Alltagsfiguren aus `../figuren/alltag_XX.js` (keine Kinder; Cloud-Test vorher `cp -r webgpu-spiel/figuren quelle/gpu/`), eigener Gang `zsWalk` und Sitzen `zsSit` (Bank/Decke), Kopf folgt dem Boot, Fenster −320…+560 m ums Boot. Laden in der Cloud ca. 115 s (Software), läuft im Hintergrund. **Ufer** Lückenmaske `gap()` + Baumgruppen (alt `OLD_LUECKE`), Hügel `CONES_NAH` 1,3–2 km (alt `OLD_HUEGEL`). Hook `window.TSCALE` (Zeitlupe). Tests `tspritz.js`, `tzusch.js`, `tblick.js`, `truderpose.js`, `truderlogik.js`, `trudern.js`. Cloud 4,2 Mio. Dreiecke. Bilder vorschau/673–677. **iPad-FPS/Speicher (14 Figuren) ungemessen.** |
+
 ## Versionsnotiz 0.182.0 (aus UEBERGABE.md verschoben am 10.12.2026)
 
 | Version | Inhalt |
