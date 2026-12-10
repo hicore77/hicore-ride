@@ -1,4 +1,4 @@
-// 0.202.0 Ladezeit Teil 2: gemerkte Bauteile (BAUC) prüfen. Ein Browserprofil, 3 Starts: 1 rechnet und merkt, 2 setzt aus dem Gerätespeicher ein, 3 alt (OLD_BAUC).
+// 0.203.0 Ladezeit Teil 2: gemerkte Bauteile (BAUC) prüfen. Ein Browserprofil, 3 Starts: 1 rechnet und merkt, 2 setzt aus dem Gerätespeicher ein, 3 alt (OLD_BAUC).
 // Lauf 2 mit window.BAUC_CHECK=1: jeder Treffer wird zusätzlich frisch gerechnet und Wert für Wert verglichen (chk, bad). Dazu Bildpunkte aller Wolkenbilder, Zeiten. Aufruf: W=insel node tbauc.js
 const {chromium}=require('playwright');
 (async()=>{ const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']});
