@@ -118,12 +118,12 @@ a{color:#79c0ff}
    → Wasser (Spiegelung + Kielwasser-Simulation WK) → Spritzer (SPL) → Ton (SND) → Kamera (CAM) → HUD.
    Später: weitere Welten (WORLDS) und Boote (BOATS), Startauswahl Rad/Laufen/Rudern/Skilanglauf (Hicore E-Games).
    ===================================================================== */
-const VERSION='0.186.0';
+const VERSION='0.188.0';
 const $=id=>document.getElementById(id);
 const clamp=(v,a,b)=>v<a?a:v>b?b:v, lerp=(a,b,t)=>a+(b-a)*t, sstep=(a,b,x)=>{ const t=clamp((x-a)/(b-a),0,1); return t*t*(3-2*t); };
 const TAU=Math.PI*2, DEG=Math.PI/180;
 const Q=new URLSearchParams(location.search);
-if (Q.get('altkontrast')==='1') window.OLD_KONTRAST=1; if (Q.get('alttech')==='1') window.OLD_RUDTECH=1;   /* 0.186.0 Vergleichsschalter */
+if (Q.get('altkontrast')==='1') window.OLD_KONTRAST=1; if (Q.get('altgriff')==='1') window.OLD_GRIFF=1; if (Q.get('althdr')==='1') window.OLD_HDR=1; if (Q.get('althaut')==='1') window.OLD_HAUT=1; if (Q.get('altwmuster')==='1') window.OLD_WMUSTER=1; if (Q.get('alttech')==='1') window.OLD_RUDTECH=1;   /* 0.186.0 Vergleichsschalter */
 function rng(seed){ let s=seed>>>0; return ()=>{ s=(s+0x6D2B79F5)>>>0; let t=s; t=Math.imul(t^(t>>>15),t|1); t^=t+Math.imul(t^(t>>>7),t|61); return ((t^(t>>>14))>>>0)/4294967296; }; }
 function hash2(x,z){ let h=Math.imul((x|0)*374761393 ^ (z|0)*668265263, 1274126177); h^=h>>>13; h=Math.imul(h,1274126177); return ((h^(h>>>16))>>>0)/4294967296; }
 function vnoise(x,z){ const xi=Math.floor(x), zi=Math.floor(z), fx=x-xi, fz=z-zi, u=fx*fx*(3-2*fx), v=fz*fz*(3-2*fz);
@@ -460,7 +460,8 @@ function rgMake(done){ if (!RG.buf) return done(null); new THREE.GLTFLoader().pa
       shFw:(wp('LeftArm').z+wp('RightArm').z)/2-(wp('LeftUpLeg').z+wp('RightUpLeg').z)/2 };
     const sc=0.93/(L.thigh+L.shin); holder.scale.setScalar(sc); for (const k in L) L[k]*=sc; holder.updateMatrixWorld(true);
     holder.rotation.y=-Math.PI/2;   /* Figur schaut im Radspiel nach +z, im Boot sitzt der Ruderer mit Blick zum Heck (−x) */
-    done({holder, root, B, rest, L, sc}); }, e=>{ log('Ruderer GLB: '+e); done(null); }); }
+    let grip=null; try{ grip=rgGrip(root,B); }catch(e){ log('Griff: '+e); }
+    done({holder, root, B, rest, L, sc, grip}); }, e=>{ log('Ruderer GLB: '+e); done(null); }); }
 /* 0.186.0 (Heiko 10.12.: „hebt mit dem Po vom Sitz ab“) Gesäß folgt dem Becken statt dem Oberschenkel: bei angewinkelten Beinen zog das
    Oberschenkel-Gewicht das Gesäß nach oben. Wie gluteFix im Radspiel (makeGLBRider): Gewicht im Gesäßbereich (Ruhehöhe 0,80–0,97 m, hinten) von
    UpLeg auf Hips. Alt: window.OLD_RUDTECH */
@@ -472,6 +473,42 @@ function rgGlute(root){ if (window.OLD_RUDTECH) return; root.traverse(o=>{ if (!
     let h=I.findIndex((x,k)=>x===H&&Wt[k]>0); if (h<0) h=Wt.findIndex(w=>w===0); if (h<0){ let m=0; for (let k=1;k<4;k++) if (Wt[k]<Wt[m]) m=k; mv+=Wt[m]; h=m; Wt[h]=0; }
     I[h]=H; Wt[h]+=mv; si.setXYZW(v,I[0],I[1],I[2],I[3]); sw.setXYZW(v,Wt[0],Wt[1],Wt[2],Wt[3]); n++; }
   si.needsUpdate=true; sw.needsUpdate=true; RG.gluteN=n; }); }
+/* 0.188.0 (Heiko 10.12.: Hände sollen die Stange richtig umschließen) Die Figur hat keine Fingerknochen; die Finger werden deshalb einmalig in der
+   Grundgeometrie um einen gedachten Griff gebogen (Hakengriff: Finger ab den Knöcheln um ca. 170° um einen Zylinder, Radius Griff 1,8 cm + halbe
+   Fingerdicke). Die alte leichte Lenkerkrümmung wird vorher herausgerechnet. Daten für die Pose: Griffmitte relativ zum Handknochen und die
+   Handachsen (a = Richtung Finger, n = zur Handfläche), damit poseGLB die Hand so dreht, dass der Skullgriff genau in den Fingern liegt.
+   Alt: window.OLD_GRIFF bzw. ?altgriff=1 */
+function rgGrip(root,B){ if (window.OLD_GRIFF) return null; let sm=null; root.traverse(o=>{ if (o.isSkinnedMesh && !sm) sm=o; }); if (!sm) return null;
+  root.updateMatrixWorld(true); const sk=sm.skeleton, bn=sk.bones.map(b=>b.name), pos=sm.geometry.attributes.position, nor=sm.geometry.attributes.normal, si=sm.geometry.attributes.skinIndex, sw=sm.geometry.attributes.skinWeight;
+  const out={}; const T0=window.RG_GT0||0.10, RG0=window.RG_GR||0.027, PHM=3.0, WTH=0.05;
+  for (const [nm,s] of [['Left',1],['Right',-1]]){ const H=bn.indexOf(nm+'Hand'), FA=bn.indexOf(nm+'ForeArm'); if (H<0||FA<0) continue;
+    const bpos=i=>new THREE.Vector3().setFromMatrixPosition(sk.boneInverses[i].clone().invert());
+    const wr=bpos(H), a=wr.clone().sub(bpos(FA)).normalize(), idx=[];
+    for (let v=0;v<pos.count;v++){ let w=0; for (let k=0;k<4;k++) if (si.getComponent(v,k)===H) w+=sw.getComponent(v,k); if (w>=0.3) idx.push(v); }
+    /* Handebene: kleinste Streuung quer zur Achse = Handflächennormale; Vorzeichen = Richtung der vorhandenen Fingerkrümmung */
+    let e1=new THREE.Vector3(0,0,1); e1.addScaledVector(a,-e1.dot(a)).normalize(); const e2=new THREE.Vector3().crossVectors(a,e1); let mx=0,my=0; const Q=[];
+    for (const v of idx){ const q=new THREE.Vector3().fromBufferAttribute(pos,v).sub(wr); Q.push(q); mx+=q.dot(e1); my+=q.dot(e2); } mx/=Q.length; my/=Q.length;
+    let cxx=0,cyy=0,cxy=0; for (const q of Q){ const x=q.dot(e1)-mx, y=q.dot(e2)-my; cxx+=x*x; cyy+=y*y; cxy+=x*y; } const th=0.5*Math.atan2(2*cxy,cxx-cyy);
+    const wide=e1.clone().multiplyScalar(Math.cos(th)).addScaledVector(e2,Math.sin(th)); let n=new THREE.Vector3().crossVectors(a,wide).normalize();
+    const BN=24, sm_=new Float32Array(BN), cn=new Float32Array(BN); for (const q of Q){ const t=q.dot(a), b=Math.floor(t/0.01); if (b<0||b>=BN||q.dot(wide)>WTH) continue; sm_[b]+=q.dot(n); cn[b]++; }
+    const mAt=t=>{ let b=clamp(Math.floor(t/0.01),0,BN-1); while (b>0&&!cn[b]) b--; return cn[b]?sm_[b]/cn[b]:0; };
+    if (mAt(0.17)-mAt(0.08)<0){ n.negate(); for (let b=0;b<BN;b++) sm_[b]=-sm_[b]; }
+    const wd=new THREE.Vector3().crossVectors(n,a).normalize(), m0=mAt(T0), R=RG0; let cnt=0;
+    for (let i=0;i<idx.length;i++){ const v=idx[i], q=Q[i], t=q.dot(a), w=q.dot(wd); if (t<=T0 || w>WTH) continue;
+      const h=q.dot(n), hr=h-mAt(t), sL=t-T0, ph=Math.min(sL/R,PHM), rest=Math.max(0,sL-R*PHM), rr=R-hr;
+      let ta=T0+rr*Math.sin(ph), tn=m0+R-rr*Math.cos(ph); ta+=rest*Math.cos(ph); tn+=rest*Math.sin(ph);
+      const np=wr.clone().addScaledVector(a,ta).addScaledVector(n,tn).addScaledVector(wd,w); pos.setXYZ(v,np.x,np.y,np.z);
+      if (nor){ const nv=new THREE.Vector3().fromBufferAttribute(nor,v), qa=new THREE.Quaternion().setFromAxisAngle(wd,-ph); nv.applyQuaternion(qa); nor.setXYZ(v,nv.x,nv.y,nv.z); } cnt++; }
+    /* Daumen (Seite +wd, vor den Knöcheln) legt sich etwas um den Griff: Drehung um die Handachse zur Handfläche hin */
+    let tc=0; for (let i=0;i<idx.length;i++){ const v=idx[i], q=Q[i], t=q.dot(a), w=q.dot(wd); if (w<=0.035 || t<0.03 || t>T0+0.04) continue; const f=clamp((w-0.035)/0.03,0,1)*clamp((t-0.03)/0.04,0,1);
+      const ang=f*(window.RG_GTH??0.9), piv=wr.clone().addScaledVector(a,t).addScaledVector(wd,0.035).addScaledVector(n,q.dot(n)), qa=new THREE.Quaternion().setFromAxisAngle(a,ang*1);
+      const p0=new THREE.Vector3().fromBufferAttribute(pos,v).sub(piv).applyQuaternion(qa).add(piv); pos.setXYZ(v,p0.x,p0.y,p0.z); if (nor){ const nv=new THREE.Vector3().fromBufferAttribute(nor,v).applyQuaternion(qa); nor.setXYZ(v,nv.x,nv.y,nv.z); } tc++; }
+    /* Achsen im Knochenraum, Weltmaßstab */
+    const inv=sk.boneInverses[H], m3=new THREE.Matrix3().setFromMatrix4(inv), toL=d=>d.clone().applyMatrix3(m3).normalize();
+    const aL=toL(a), nL=toL(n); nL.addScaledVector(aL,-nL.dot(aL)).normalize(); const kL=new THREE.Vector3().crossVectors(aL,nL);
+    const Mw=new THREE.Matrix4().multiplyMatrices(B[nm+'Hand'].matrixWorld,inv), sW=Mw.getMaxScaleOnAxis();
+    out[s]={aL,nL,kL,off:[T0*sW,(m0+R)*sW], cnt, tc}; }
+  pos.needsUpdate=true; if (nor) nor.needsUpdate=true; return out; }
 /* 0.183.0 Ruderanzug statt Radtrikot (Heiko 10.12.: Ruderer detailreicher/realistischer): orange Trikotflächen werden dunkelblau (Einteiler-Look mit
    hellem Band und schwarzen Seiten), die Radhandschuhe verschwinden (Ruderer rudern mit bloßen Händen): Handbereich (Knochengewicht Hand) wird Haut.
    Erkennung im Shader nach Farbe (linear: Orange b/r<0,15, g/r<0,45; Haut b/r≈0,3). Alt: window.OLD_RGSUIT bzw. ?altsuit=1 */
@@ -489,6 +526,13 @@ function rgSuit(root){ if (window.OLD_RGSUIT || /[?&]altsuit=1/.test(location.se
     const hw=smoothstep(0.35,0.7,attribute('rgH','float')).mul(smoothstep(0.55,0.35,sat));
     const skin=vec3(0.60,0.34,0.22).mul(lum.div(0.25).clamp(0.85,1.1));
     c=mix(c,skin,hw);
+    if (!window.OLD_HAUT){ /* 0.188.0 Haut realistischer: Hautton erkennen (r>g>b, kein Trikot-Orange), weniger rau (Talg-Glanz statt Ton/Lehm), etwas heller,
+         Rot im Durchlicht (Subsurface-Ersatz: warmes Eigenleuchten an Kanten und in Schattenseiten), Kantenlicht zum Himmel. Alt: window.OLD_HAUT */
+      const sk=smoothstep(0.16,0.26,br).mul(smoothstep(0.75,0.6,br)).mul(smoothstep(0.42,0.52,gr)).mul(smoothstep(0.9,0.78,gr)).mul(smoothstep(0.04,0.1,tx.r)).max(hw).mul(float(1.0).sub(orange));
+      c=mix(c,c.mul(vec3(1.07,1.03,1.0)),sk);
+      const Nv=T_.normalView, Vv=T_.positionViewDirection, fr=float(1.0).sub(max(dot(Nv,Vv),0.0)).pow(2.5);
+      m.emissiveNode=c.mul(vec3(0.3,0.12,0.07)).mul(sk).mul(fr.mul(1.2).add(0.18));
+      m.roughnessNode=mix(float(Math.min(1,m0.roughness||1)),float(0.52),sk); m.metalnessNode=float(0); }
     m.colorNode=c; o.material=m; }); }
 /* Radhelm → enge Kappe: Ecken des Helms (Kopfknochen, oberhalb der Stirn) auf ein Kopf-Ellipsoid ziehen; Ruderer tragen keinen Helm. Alt: window.OLD_RGHELM */
 function rgCap(root){ if (window.OLD_RGHELM) return; root.traverse(o=>{ if (!o.isSkinnedMesh || o.userData.cap) return; o.userData.cap=true;
@@ -544,13 +588,20 @@ Crew.prototype.poseGLB=function(){ const R=this.glb, PP=this.pp; if (!R||!PP) re
     gAim(LG,FT,W(ankT)); const toe=ankT.clone().add(new THREE.Vector3(-0.62,0.78,s*0.06).normalize().multiplyScalar(L.foot)); gAim(FT,TO,W(toe));
     /* Arme: Schulter → Ellbogen (außen unten) → Hand am Skullgriff */
     const AR=B[nm+'Arm'], FA=B[nm+'ForeArm'], HD=B[nm+'Hand'];
-    const shJ=bt.worldToLocal(AR.getWorldPosition(new THREE.Vector3())), hand=PP.hand[s].clone().add(new THREE.Vector3(0.03,0.035,0)); pole.set(0.35,-0.55,s*0.75).normalize();
+    const shJ=bt.worldToLocal(AR.getWorldPosition(new THREE.Vector3())); let hand=PP.hand[s].clone().add(new THREE.Vector3(0.03,0.035,0)); pole.set(0.35,-0.55,s*0.75).normalize();
+    const G=R.grip&&R.grip[s], oar=G&&this.oars&&this.oars.find(o=>o.s===s), dL=oar&&oar.uL?oar.uL.clone().normalize():null; let gA=null, gN=null;
+    if (G&&dL){ /* 0.188.0 Griff in den Fingern: Handachse = Unterarmrichtung quer zum Griff, Handfläche nach unten-hinten, Handgelenk so, dass die Griffmitte in der Fingerbeuge liegt */
+      for (let it=0; it<2; it++){ ik2(shJ,hand,L.upper,L.fore,pole,el); gA=hand.clone().sub(el); gA.addScaledVector(dL,-gA.dot(dL)).normalize();
+        gN=new THREE.Vector3().crossVectors(dL,gA).normalize(); if (gN.y>0) gN.negate();
+        hand=PP.hand[s].clone().addScaledVector(gA,-G.off[0]).addScaledVector(gN,-G.off[1]); } }
     const reach=L.upper+L.fore; if (hand.distanceTo(shJ)>reach-0.004){ /* Griff außer Reichweite: Hand an den Griff, Ellbogen fast gestreckt */ }
     ik2(shJ,hand,L.upper,L.fore,pole,el); gAim(AR,FA,W(el)); const eJ=bt.worldToLocal(FA.getWorldPosition(new THREE.Vector3())); const dh=hand.clone().sub(eJ); const hT=eJ.clone().addScaledVector(dh.normalize(),L.fore);
     gAim(FA,HD,W(hT));
     /* Handgelenk: Hand liegt auf dem Griff, Finger zeigen nach vorn-unten um den Griff */
     const kids=HD.children.filter(c=>c.isBone); const tip=hT.clone().add(dh.clone().normalize().multiplyScalar(0.6).add(new THREE.Vector3(0,-0.75,0)).normalize().multiplyScalar(0.08));
-    if (kids.length) gAim(HD,kids[0],W(tip)); }
+    if (G&&gA){ const aw=Wd(gA), nw=Wd(gN), kw=new THREE.Vector3().crossVectors(aw,nw), md=new THREE.Matrix4().makeBasis(aw,nw,kw), ml=new THREE.Matrix4().makeBasis(G.aL,G.nL,G.kL).transpose();
+      const qd=new THREE.Quaternion().setFromRotationMatrix(md.multiply(ml)); HD.parent.updateMatrixWorld(true); HD.quaternion.copy(HD.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(qd)); HD.updateMatrixWorld(true); }
+    else if (kids.length) gAim(HD,kids[0],W(tip)); }
 };
 </script>
 <script>
@@ -579,11 +630,14 @@ async function initGfx(){
   renderer=new THREE.WebGPURenderer({canvas:$('c'), antialias:true, powerPreference:'high-performance', forceWebGL:forceGL});
   await renderer.init(); GFX.backend=renderer.backend&&renderer.backend.isWebGPUBackend?'WebGPU':'WebGL2';
   /* 0.186.0 (Heiko 10.12.: zu kontrastreich, Weiß blendet, Schwarz zu dunkel) Khronos-Neutral statt ACES, mehr Himmelslicht, weniger Sonne. Alt: window.OLD_KONTRAST */
-  if (window.OLD_KONTRAST || !THREE.NeutralToneMapping){ renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.05; } else { renderer.toneMapping=THREE.NeutralToneMapping; renderer.toneMappingExposure=0.92; }
+  if (window.OLD_KONTRAST || !THREE.NeutralToneMapping){ renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.05; } else { renderer.toneMapping=THREE.NeutralToneMapping; renderer.toneMappingExposure=window.OLD_HDR?0.92:0.9; }
   renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
   scene=new THREE.Scene(); scene.background=HOR.clone(); scene.fog=new THREE.Fog(HOR.clone(), 700, 15000);
   camera=new THREE.PerspectiveCamera(55,1,0.1,40000);
-  hemi=new THREE.HemisphereLight(0xbcd6f5,window.OLD_KONTRAST?0x5d6b3a:0x7f8a62,1.15); scene.add(hemi);
+  hemi=new THREE.HemisphereLight(0xbcd6f5,window.OLD_KONTRAST?0x5d6b3a:(window.OLD_HDR?0x7f8a62:0xa3aca4),1.15); scene.add(hemi);
+  /* 0.188.0 (Heiko 10.12.: „immer noch viel zu viel Kontrast, mehr Richtung HDR“) Aufhelllicht aus Kamerarichtung ohne Schatten: wie ein Reflektor
+     beim Fotografieren, Schattenseiten (Gesicht im Gegenlicht) bleiben lesbar; Boden-/Wasserlicht heller, Sonne etwas schwächer. Alt: window.OLD_HDR */
+  if (!window.OLD_HDR && !window.OLD_KONTRAST){ GFX.fill=new THREE.DirectionalLight(0xe8eef6,0.7); scene.add(GFX.fill); scene.add(GFX.fill.target); }
   sun=new THREE.DirectionalLight(0xfff0d8,3.0); sun.castShadow=true; sun.shadow.mapSize.set(2048,2048); const sc=sun.shadow.camera; sc.left=-14; sc.right=14; sc.top=14; sc.bottom=-14; sc.near=1; sc.far=160; sun.shadow.bias=-0.0004; sun.shadow.normalBias=0.02;
   scene.add(sun); scene.add(sun.target);
   TX.noise=noiseTex(); TX.rip=rippleTex();
@@ -626,7 +680,7 @@ function wxStep(dt){ if (window.OLD_WX){ U.cc.value=0.56; U.deck.value=0; U.sv.v
   WX.svN+=dt*0.035; const nz=vnoise(WX.svN,3.7)*0.65+vnoise(WX.svN*2.3,9.1)*0.35, hid=smoothstep01(clamp((nz-(1-WX.cur.var))/0.12+0.5,0,1));
   const want=WX.cur.sun*(1-hid*0.85); WX.sv+=(want-WX.sv)*(1-Math.exp(-dt/2.5));
   U.cc.value=WX.cur.cc; U.deck.value=WX.cur.deck; U.sv.value=WX.sv;
-  const KL=window.OLD_KONTRAST?[3.0,1.15]:[2.35,1.55]; if (sun) sun.intensity=KL[0]*WX.sv; if (hemi) hemi.intensity=KL[1]*(1+0.18*(1-WX.sv))*(1-0.28*WX.cur.deck);
+  const KL=window.OLD_KONTRAST?[3.0,1.15]:window.OLD_HDR?[2.35,1.55]:[2.05,2.35]; if (sun) sun.intensity=KL[0]*WX.sv; if (hemi) hemi.intensity=KL[1]*(1+0.18*(1-WX.sv))*(1-0.28*WX.cur.deck);
   const fc=_wxc.copy(HOR).lerp(_wxg,WX.cur.deck*0.9); if (scene.fog){ scene.fog.color.copy(fc); scene.fog.near=700-400*WX.cur.deck; scene.fog.far=15000-9000*WX.cur.deck; } if (scene.background&&scene.background.isColor) scene.background.copy(fc); }
 const _wxc=new THREE.Color(), _wxg=new THREE.Color().setRGB(0.6,0.63,0.68);
 function smoothstep01(x){ return x*x*(3-2*x); }
@@ -679,16 +733,26 @@ let water, reflNode=null;
 function buildWater(){ const g=new THREE.PlaneGeometry(CRS.x1-CRS.x0+40,2*CRS.hw+16,8,2); g.rotateX(-Math.PI/2); g.translate((CRS.x0+CRS.x1)/2,0,0);
   const m=new THREE.MeshBasicNodeMaterial({fog:true});
   const P=positionWorld.xz, t=U.t, camD=length(positionWorld.sub(cameraPosition));
-  const r1=texture(TX.rip,P.mul(0.09).add(vec2(t.mul(0.011),t.mul(0.006)))).xy.mul(2.0).sub(1.0), r2=texture(TX.rip,P.mul(0.31).add(vec2(t.mul(-0.019),t.mul(0.015)))).xy.mul(2.0).sub(1.0), r3=texture(TX.rip,P.mul(1.3).add(vec2(t.mul(0.05),t.mul(-0.04)))).xy.mul(2.0).sub(1.0);
+  const WM=!window.OLD_WMUSTER;
+  /* 0.188.0 (Heiko 10.12.: Wasser von oben „zu musterhaft, wiederholte Muster“) Kräuselkarten verdreht und gegeneinander verschoben (krumme Maßstäbe,
+     Gebietsverzerrung), Wind in Böenflecken (Katzenpfoten) mal stärker, mal fast glatt, Wellenkämme gebogen statt parallel. Alt: window.OLD_WMUSTER */
+  const gust=WM?texture(TX.noise,P.div(173.0).add(vec2(t.mul(0.0021),t.mul(0.0013)))).r.mul(0.6).add(texture(TX.noise,P.div(61.0).add(vec2(t.mul(-0.0035),t.mul(0.0024))).add(0.37)).r.mul(0.4)):float(0.5);
+  const gA=WM?smoothstep(0.3,0.72,gust).mul(0.95).add(0.6):float(1.0);
+  const wrp=WM?vec2(texture(TX.noise,P.div(37.0).add(0.13)).r,texture(TX.noise,P.div(41.0).add(0.71)).r).sub(0.5).mul(9.0):vec2(0,0);
+  const rot=(p,a)=>vec2(p.x.mul(Math.cos(a)).sub(p.y.mul(Math.sin(a))),p.x.mul(Math.sin(a)).add(p.y.mul(Math.cos(a))));
+  const P1=WM?rot(P.add(wrp),0.61):P, P2=WM?rot(P.add(wrp.mul(0.5)),-0.93):P, P3=WM?rot(P,2.17):P;
+  const r1=texture(TX.rip,P1.mul(WM?0.0817:0.09).add(vec2(t.mul(0.011),t.mul(0.006)))).xy.mul(2.0).sub(1.0), r2=texture(TX.rip,P2.mul(WM?0.287:0.31).add(vec2(t.mul(-0.019),t.mul(0.015)))).xy.mul(2.0).sub(1.0), r3=texture(TX.rip,P3.mul(WM?1.23:1.3).add(vec2(t.mul(0.05),t.mul(-0.04)))).xy.mul(2.0).sub(1.0);
   const near=float(1.0).sub(smoothstep(40.0,700.0,camD).mul(0.8));
-  const rip=r1.mul(0.5).add(r2.mul(0.4)).add(r3.mul(float(0.25).mul(float(1.0).sub(smoothstep(6.0,40.0,camD))))).mul(U.wind).mul(near).mul(0.32);
+  const rip=r1.mul(0.5).add(r2.mul(0.4)).add(r3.mul(float(0.25).mul(float(1.0).sub(smoothstep(6.0,40.0,camD))))).mul(U.wind).mul(near).mul(0.32).mul(gA);
   const wuv=P.sub(U.wO).div(U.wS), ins=smoothstep(0.0,0.08,wuv.x).mul(smoothstep(0.0,0.08,wuv.y)).mul(smoothstep(0.0,0.08,float(1.0).sub(wuv.x))).mul(smoothstep(0.0,0.08,float(1.0).sub(wuv.y)));
   const wk=texture(WK.tex,wuv), ws=wk.xy.mul(2.0).sub(1.0).mul(ins).mul(U.wkS), foam=wk.z.mul(ins);
   /* 0.180.0 Windwellen wie der See im Radspiel (Gerstner/JONSWAP, fetch-begrenzt): 5 Wellenzüge um die Windrichtung, Licht über die Normalen, fern ausgeblendet. Alt: window.OLD_RWELLE */
   let gx=float(0), gz=float(0);
   if (!window.OLD_RWELLE){ const g=9.81, Uw=2+10*0.35, F=600, X=Math.max(1,g*F/(Uw*Uw)), Tp=0.286*Uw/g*Math.cbrt(X), lp=g*Tp*Tp/(2*Math.PI), Hs=0.0016*Uw*Math.sqrt(F/g), wd=[0.8,0.6];
-    for (const [ang,rl,ra] of [[0,1,0.26],[0.45,0.6,0.19],[-0.62,0.39,0.13],[0.95,0.23,0.085],[-1.25,0.14,0.06]]){ const ca=Math.cos(ang), sa=Math.sin(ang), D=[wd[0]*ca-wd[1]*sa, wd[0]*sa+wd[1]*ca], lam=lp*rl, k=2*Math.PI/lam, ka=Math.min(k*Hs*ra,0.35), w=Math.sqrt(k*g);
-      const f=P.x.mul(D[0]*k).add(P.y.mul(D[1]*k)).sub(t.mul(w)), fade=float(1.0).sub(smoothstep(lam*12.0,lam*40.0,camD)), c=cos(f).mul(ka).mul(fade).mul(U.wind.div(0.35));
+    const WV=WM?[[0,1,0.17,0.6],[0.45,0.73,0.15,1.3],[-0.62,0.53,0.13,2.1],[0.95,0.37,0.1,0.7],[-1.25,0.29,0.08,2.9],[1.7,0.19,0.06,1.9],[-2.1,0.13,0.05,0.4]]:[[0,1,0.26,0],[0.45,0.6,0.19,0],[-0.62,0.39,0.13,0],[0.95,0.23,0.085,0],[-1.25,0.14,0.06,0]];
+    const wph=WM?texture(TX.noise,P.div(83.0).add(0.29)).r.sub(0.5).mul(Math.PI*3.2):float(0);
+    for (const [ang,rl,ra,po] of WV){ const ca=Math.cos(ang), sa=Math.sin(ang), D=[wd[0]*ca-wd[1]*sa, wd[0]*sa+wd[1]*ca], lam=lp*rl, k=2*Math.PI/lam, ka=Math.min(k*Hs*ra,0.35), w=Math.sqrt(k*g);
+      const f=P.x.mul(D[0]*k).add(P.y.mul(D[1]*k)).sub(t.mul(w)).add(wph.mul(po)), fade=float(1.0).sub(smoothstep(lam*12.0,lam*40.0,camD)), c=cos(f).mul(ka).mul(fade).mul(U.wind.div(0.35)).mul(WM?gA.mul(0.8).add(0.2):1.0);
       gx=gx.add(c.mul(D[0])); gz=gz.add(c.mul(D[1])); } }
   const N=normalize(vec3(rip.x.add(ws.x).add(gx).negate(),1.0,rip.y.add(ws.y).add(gz).negate())), V=normalize(cameraPosition.sub(positionWorld)), R=reflect(V.negate(),N);
   const F=float(0.02).add(pow(float(1.0).sub(max(dot(V,N),0.0)),5.0).mul(0.98));
@@ -1225,6 +1289,7 @@ function update(dt){ clock+=dt; U.t.value=clock; wxStep(dt); try{ zsStep(dt); }c
   if (RACE.cheer>0) RACE.cheer-=dt; const nearF=RACE.seg==='race'?sstep(1500,1800,me.x)*(1-sstep(2150,2250,me.x)):0; crowdStep(dt,me.x,Math.max(nearF*0.4,RACE.cheer>0?1:0));
   sndStep(dt,me.v*surge,seatV,wet,Math.max(nearF*0.35,RACE.cheer>0?Math.min(1,RACE.cheer/3):0)*sstep(400,60,Math.abs(me.x-1940)));
   if (sun){ sun.position.set(me.x+SUN.x*60,SUN.y*60,me.z+SUN.z*60); sun.target.position.set(me.x,0,me.z); }
+  if (GFX.fill){ const cp=camera.position; GFX.fill.position.set(cp.x,cp.y+1.5,cp.z); GFX.fill.target.position.set(me.x,0.6,me.z); GFX.fill.intensity=0.7*(0.75+0.25*WX.sv)+0.25*WX.cur.deck; }
   if (msgT>0){ msgT-=dt; if (msgT<=0) $('msg').style.opacity=0; } if (CAM.lab>0){ CAM.lab-=dt; if (CAM.lab<=0) $('camN').style.opacity=0.35; } }
 let hudT=0;
 function hud(dt){ hudT-=dt; if (hudT>0) return; hudT=0.25; if (SES.d0==null) SES.d0=RW.dist; const d=RW.dist-SES.d0;

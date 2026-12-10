@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.185.0 (aus UEBERGABE.md verschoben am 10.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.185.0** | **Blühsträucher in den Villen-Vorgärten** (Heiko 09.12. 23:37: nach dem Entfernen der Kugelbüsche „ein paar richtige Sträucher“, klein, „mit schönen Blüten“, abgeleitet von den EZ-Sträuchern am Wegrand). 4 neue Arten `bushFa`–`bushFd` im ezBOn-Block (EZ-Vorlage bush_1, Laub espe/eiche, Tönung 0xf2f6e6, `sz:7` Strauch), Blüten direkt ins Laubbild: `ezLeafTex('espe~rosa')` → `ezBlueten` malt Dolden (10–17 fünfzählige Blüten, nur auf Laub-Alpha) in `EZ_BL` rosa/weiß/lila/gelb, Textur je Farbe gecacht. Gesetzt in `vlaTrees` (`window.EZ_FLK`) dort, wo bis 0.172.1 `busch_blumen` stand: Tür ±1,5 m bei v 1,6/4,4 und 3 vor dem Haus, Skala 0,72–1,02, Sonneninsel 80 Stück (`VLA.st.bluehStr`). Nur Villen, nur Sonneninsel; keine Kugeln. `setupTreeLOD` überspringt leere Sets. Alt `window.OLD_VLFLOR`. Tests `tests/tostern.js` (W=insel TYPES=bushFa,bushFb,bushFc,bushFd GFX=0.5), terr2 sauber. Kosten: 4 Strauch-Vorlagen + 4 Laubtexturen (je 1024² bzw. 512²). Bild vorschau/678. **iPad-Urteil offen** (Farben zu kräftig/zu blass? Menge?).
+
 ## Versionsnotiz 0.183.0 (aus UEBERGABE.md verschoben am 10.12.2026)
 
 | Version | Inhalt |
