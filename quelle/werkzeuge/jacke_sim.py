@@ -149,5 +149,5 @@ if len(sys.argv) > 5:
         fo.write(struct.pack('<4s6I2f', b'JK01', N, len(F), NFo, ref, 15, fA, SC, 0.0))
         fo.write(F.astype('<u2').tobytes()); fo.write(stripe.astype('u1').tobytes())
         if (N + len(F) * 3 * 2) % 2: pass
-        fo.write(ttv.astype('<f4').tobytes()); fo.write(refp.astype('<f4').tobytes()); fo.write(q.tobytes())
+        fo.write(ttv.astype('<f4').tobytes()); fo.write(refp.astype('<f4').tobytes()); fo.write(q.tobytes()); fo.write(V0.astype('<f4').tobytes())   # 0.190.0: Ruhelage je Punkt hinten angehängt → Reflexstreifen je Bildpunkt wie an der getragenen Jacke
     import os; print('Spieldatei', sys.argv[5], os.path.getsize(sys.argv[5]) // 1024, 'KB, Bilder', NFo, 'Bezugspunkt', ref)
