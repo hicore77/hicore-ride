@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.189.0 (aus UEBERGABE.md verschoben am 10.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.189.0** | **Regenjacke als vorberechnete Stoffsimulation** (Heiko 10.12. 01:18: Jacke verschwindet zwischendurch, Ärmel plötzlich dunkel; wählte „Blender-Weg“). Ablauf: `tests/tjkcap.js` zeichnet die Fahrerfigur beim Anziehen auf (30 Bilder/s, Fahrer-lokal, ca. 25 min), `werkzeuge/jacke_bau.py` (Blender 5.3 bpy, venv) baut das Jackennetz aus der Kleid-Maske (Bereich B, ca. 1.850 Punkte, Front aufgetrennt, an Körperdreiecke gebunden), `werkzeuge/jacke_sim.py` rechnet Stoff (eigener PBD-Löser numpy/scipy, Wind, Kollision, Ablaufplan je Region: Ärmel, Schwung links hinter den Rücken, Schultern, Front, Reißverschluss) und schreibt `quelle/rtex/jacke.bin` (15 Bilder/s, int16, 2,4 MB), `werkzeuge/jacke_bild.py` = Cycles-Prüfbilder (Ansicht „hinten“ zeigt die Vorderseite). Im Spiel `JKB` (lädt bei Regen, `JACKE_BIN`), Netz mit Reflexstreifen per Punktfarbe, Bezugspunkt Brust gleicht Versatz aus; danach übernimmt die Shader-Jacke. FALLE: Aufnahme und Spiel brauchen dieselbe Grundhaltung → während `_kg` feste Haltung (sitzen, Bremsgriffe, kein Wiegetritt/Stand/Umschauen, alt `OLD_JKPOSE`); `getVertexPosition` nur nach `skeleton.update()`. Alt ganz: `OLD_JKSIM`. Cloud: nur 1 Bildschirmfoto je Sitzung. Heikos iPad-Urteil offen. |
+
 ## Versionsnotiz 0.188.0 (aus UEBERGABE.md verschoben am 10.12.2026)
 
 | Version | Inhalt |
