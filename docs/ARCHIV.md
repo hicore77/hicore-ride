@@ -1,5 +1,12 @@
 # Hicore Ride: Archiv
 
+## Versionsnotizen 0.191.1 und 0.191.0 (aus UEBERGABE.md verschoben am 10.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.191.1** | **Ruderer unsichtbar unter WebGPU behoben** (Heiko 10.12. 21:51, iPad Chrome: nur Boot und Skulls). Ursache: 0.191.0 gab dem Ruderer-Mesh 3 Einzelmasken (rgH/rgT/rgC) → 9 Vertex-Puffer, WebGPU erlaubt standardmäßig 8, Pipeline scheitert still (WebGL zeigt alles). Jetzt ein vec3-Attribut `rgM` (x Hand, y Rumpf, z Kappe). **Regel: Skinned-Mesh höchstens 8 Attribute** (Position, Normale, Tangente, UV, skinIndex, skinWeight = 6 + max. 2 eigene; mehr nur gepackt). Prüfweg ohne GPU: WGSL per `THREE.WGSLNodeBuilder` in WebGL-Sitzung erzeugen, `naga` (in ~/.cargo/bin) prüft; `max( vec4, 0.0 )`-Fehler ist Harness-Artefakt (steht auch im Boot-Shader).
+| **0.191.0** | **Ruderwelt noch realistischer** (Heiko 10.12. abends: PM5 gekoppelt und erkannt, Rudern angezeigt; Welt „wirklich weicher und realistischer“, könnte noch realistischer sein). Nur `quelle/rudern/index.html`. Himmel als Umgebungsbild (`IBL`, `iblPaint` malt 128×64 equirect aus HOR/ZEN, Wolkendecke, Sonnenhof, Wasser unten; neu bei Wetteränderung; `scene.environmentIntensity` 1,6, Hemi 0,95, Aufhelllicht ×0,55; alt `?altibl=1`). Einteiler ohne Radtrikot-Reste: Rumpfmaske `rgT` (Hips/Spine*, Arm/Schulter nur |x|<0,17), unterhalb y 1,44 alles Anzug (+1-Kodierung), darüber Haut erkannt; Hände ab rgH 0,48 ganz Haut (Handschuhkanten); Kappe einfarbig über `rgC` (von rgCap verschobene Ecken über y 1,70, darunter Brille) – alt `?altanzug=1`. Tests truderlogik/trudern ok, Bilder vorschau 688–690. Rest: Falte am Handgelenk (Geometrie des alten Handschuhbunds), kleine orange Kante am Kragen. **Heikos iPad-Urteil offen** (FPS mit Umgebungsbild).
+
 ## Versionsnotiz 0.190.0 (aus UEBERGABE.md verschoben am 10.12.2026)
 
 | Version | Inhalt |
