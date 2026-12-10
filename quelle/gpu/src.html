@@ -695,7 +695,7 @@ function gpuLostMark(m){ if (window.OLD_DIAGBAR){ STG('GPU verloren: '+m); retur
    In der Cloud nicht nachstellbar (tests/tstack.js: Zeichnen und Shader-Übersetzen brauchen weniger als ein Zehntel des Stapels, auch nach Weltwechsel). Deshalb wird beim
    ersten Zeichenfehler einer Serie der Aufrufstapel gekürzt gemerkt (Name@Zeile:Spalte der index.html dieser Version, sich wiederholendes Muster nur einmal) samt Lage
    (Welt, km, Sekunden seit Fahrtbeginn, Zeichenziel, laufende Übersetzungen). Steht im Leistungstest unter „Letzter GPU-Verlust“ und in localStorage hicoreRide.gfxErr. */
-const HR_VER='0.195.0';   /* 0.137.0: stand seit 0.67.0 still (Ladeprotokoll und Schlüssel der Geländehülle). Bei jeder Version mit „Version 0.x.y Beta“ zusammen ändern */ try{ if (!(Error.stackTraceLimit>=60)) Error.stackTraceLimit=60; }catch(e){}   /* Chrome merkt sonst nur 10 Zeilen */
+const HR_VER='0.196.0';   /* 0.137.0: stand seit 0.67.0 still (Ladeprotokoll und Schlüssel der Geländehülle). Bei jeder Version mit „Version 0.x.y Beta“ zusammen ändern */ try{ if (!(Error.stackTraceLimit>=60)) Error.stackTraceLimit=60; }catch(e){}   /* Chrome merkt sonst nur 10 Zeilen */
 function gfxStackTxt(e){ const L=String(e&&e.stack||'').split('\n').map(l=>l.trim()).filter(l=>l && /:\d+:\d+\)?$|\[native code\]/.test(l)).map(l=>{ const m=l.match(/([^\/\s()@]*):(\d+):(\d+)\)?$/);
     const nm=(/^at /.test(l)?((l.match(/^at (?:async )?(?:new )?(.*?) \(/)||[])[1]||''):(l.indexOf('@')>=0?l.split('@')[0]:'')).slice(0,22); if (!m) return (nm||'?')+'@nativ';
     const f=m[1].split('?')[0]; return (nm||'?')+'@'+(/^index\.html$|^$/.test(f)?'':f.slice(0,10)+':')+m[2]+':'+m[3]; });
@@ -11607,7 +11607,31 @@ function R1(p){ p._r=(p._r||Math.floor(p.s*1e6)+5)|0; p._r=(p._r*16807)%21474836
       Figuren = WALK-Figuren mit neuen Haltungen WALK.work (bücken, Hände an Werkzeug) und WALK.sit (Schaukel); Kind = kleine Figur mit größerem Kopf. Geräte aus Grundformen. Alt: window.OLD_ALLTAG. Test tests/talltag_snip.js. */
 const ALT={pool:{}, busy:{}, stops:null, grp:[], kids:[], st:{}, t:0, mats:null, geo:{}};
 function altGY(x,z){ try{ return WORLD.graph?Math.max(groundAt(x,z), gtMeshH(x,z)):vlaGH(x,z); }catch(e){ return groundAt(x,z); } }   /* Sonneninsel: Höhe mit Straßenprofil (Bankett/Graben), groundAt kennt nur das Rohgelände → Katzen/Radler steckten im Boden */
-function altMode(){ if (window.OLD_ALLTAG) return 'alt'; return window.ALT_ALLE?'alle':'insel'; }   /* 0.193.0: fest, Schalter weg */
+function altMode(){ if (window.OLD_ALLTAG) return 'alt'; return (window.OLD_ALTZG && !window.ALT_ALLE)?'insel':'alle'; }   /* 0.193.0: fest, Schalter weg; 0.196.0: Zittauer Gebirge/Dreiländereck dabei (alt window.OLD_ALTZG) */
+/* 0.196.0 Dorfprofile im Dreiländereck (Heiko 10.12.2026: „Nicht in jedem Dorf dasselbe, aber irgendwie doch immer wieder mal was“).
+   Jeder Ort (nächster OSM-Ortsname, Reichweite nach Größe) bekommt fest aus seinem Namen ein bis zwei Schwerpunkte. Die verschieben nur Häufigkeiten,
+   die Grundmischung (Spaziergänger, Radler, Katzen, Gartenarbeit, Haltestellen) bleibt überall, damit „immer wieder mal was“ passiert. Alt: window.OLD_DORF, Test window.DORF_FIX='hunde' */
+const DORF_T={
+  garten:{job:{garten:2.4, fegen:1.3}},
+  hunde:{job:{hund:2.2}, spz:0.75, art:{hund:2.2}},
+  radler:{cyr:0.45},
+  familien:{kid:2.6, art:{familie:2.8}, grp:0.75},
+  senioren:{art:{omi:2.6, paar:1.6}, job:{fegen:1.6, steh:1.5}, cyr:1.4},
+  katzen:{kat:0.45},
+  still:{spz:1.7, cyr:1.6, kat:1.3, grp:1.5},
+  lebhaft:{spz:0.7, cyr:0.75, kat:0.8, grp:0.75},
+  ordnung:{job:{fegen:2.2, tonne:1.8}}};
+const DORF_K=Object.keys(DORF_T), DORF={c:new Map(), cur:null, t:0};
+function dorfHash(s){ let h=2166136261; for (let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619); } h^=h>>>13; h=Math.imul(h,0x5bd1e995); return (h^(h>>>15))>>>0; }
+function dorfProf(n){ const fx=window.DORF_FIX; let p=DORF.c.get(fx||n); if (p) return p; const h=dorfHash(n), a=DORF_K[h%DORF_K.length], b=((h>>>8)%3)?DORF_K[(h>>>12)%DORF_K.length]:null, ks=fx?[fx]:(b && b!==a?[a,b]:[a]);
+  p={n, ks, job:{}, art:{}, spz:1, cyr:1, kat:1, kid:1, grp:1};
+  for (const k of ks){ const T=DORF_T[k]||{}; for (const f of ['spz','cyr','kat','kid','grp']) if (T[f]) p[f]*=T[f]; for (const g of ['job','art']) if (T[g]) for (const q in T[g]) p[g][q]=(p[g][q]||1)*T[g][q]; }
+  DORF.c.set(fx||n,p); return p; }
+const DORF_R=[3200,2200,1300,800];   /* Reichweite je Rang: Stadt, Kleinstadt, Dorf, Weiler */
+function dorfAt(x,z){ if (window.OLD_DORF || !WORLD || WORLD.id!=='zittau') return null; let L=null; try{ L=mapOrte(); }catch(e){} if (!L || !L.length) return null; let best=null, bq=1;
+  for (const o of L){ const R=DORF_R[o.r]||800, q=((o.x-x)**2+(o.z-z)**2)/(R*R); if (q<bq){ bq=q; best=o; } } return best?dorfProf(best.n):null; }
+function dorfNow(){ if (!WORLD || WORLD.id!=='zittau' || typeof me==='undefined' || !me.g) return null; const t=performance.now(); if (t-DORF.t>2000){ DORF.t=t; DORF.cur=dorfAt(me.g.position.x, me.g.position.z); } return DORF.cur; }
+function dorfArt(p, base){ if (!p) return null; const a=base.map(([n,w])=>[n,w*(p.art[n]||1)]); let r=a.reduce((s,q)=>s+q[1],0)*Math.random(); for (const [n,w] of a){ if ((r-=w)<=0) return n; } return a[0][0]; }
 function altOn(){ const m=altMode(), id=WORLD&&WORLD.id; if (m==='alt' || MINI) return false; return id==='insel' || (m==='alle' && id==='zittau'); }
 /* kurzer Blick je Vorbeifahrt: entschieden, wenn der Fahrer auf 40 m herankommt, gilt bis er wieder weg ist */
 function altGlance(p, dR){ if (window.OLD_GUCK) return dR<28; if (dR>45){ p.gk=null; return false; } if (p.gk==null) p.gk=Math.random()<0.32; return p.gk && dR<24; }
@@ -11678,10 +11702,11 @@ function altKidFig(R, small){ const K=altSet().kid.filter(f=>!small||f==='alltag
 function altLot(o){ if (o.altDone) return; o.altDone=1; const l=o.l, R=flsRnd((l.seed|0)+4711);
   if (o.pp && R()<0.4){ const sg=l.du>=0?1:-1, cols=[0x6a4428,0x6a4428,0x1c1c1c,0x1c1c1c,0x2552a0]; o.bin={u:l.du-sg*0.2, v:Math.max(1.2,l.sb-0.9), u1:l.du-sg*0.2, v1:VLB.zg?-0.35:l.st===0?-0.3:1.35, out:R()<0.3, col:cols[Math.floor(R()*cols.length)], g:null}; o.bin.v0=o.bin.v; }
   const vill=VLB.zg?!(typeof gnInner==='function' && gnInner(l.cx,l.cz)):true;
-  if (vill && l.sb>=5.6 && l.W>=11 && R()<(VLB.zg?0.1:0.25)){ const sg=l.du>=0?-1:1, u=sg*(l.W/2-1.9), v=Math.min(l.sb-2.0, Math.max(2.3, l.sb/2));
+  if (vill && l.sb>=5.6 && l.W>=11 && R()<(VLB.zg?0.1*((dorfAt(l.cx,l.cz)||{}).kid||1):0.25)){ const sg=l.du>=0?-1:1, u=sg*(l.W/2-1.9), v=Math.min(l.sb-2.0, Math.max(2.3, l.sb/2));
     if (!l.hb || u+1.4<l.hb[0]-0.4 || u-1.4>l.hb[1]+0.4 || v+1<l.hb[2]) o.kid={u, v, A:0.42+R()*0.25, ph:R()*6.28, fig:altNeuFig()?altKidFig(R):ALT_FIGS0[Math.floor(R()*3)], k:altNeuFig()?1:0.6, W:null, g:null, s:R(), seen:-1, out:false}; } }
 function altJob(o, p){ const l=o.l, R=flsRnd(Math.floor(p.s*1e6)+p.seen*131+7), D=o.dog;
   const ops=[['steh',0.12],['geh',0.12],['fegen',0.2],['garten',0.24]]; if (o.bin) ops.push(['tonne',0.22]); if (D && D.o && D.st!=='fence' && D.st[0]!=='j') ops.push(['hund',0.45]);
+  if (o.dorf===undefined) o.dorf=dorfAt(l.cx,l.cz); if (o.dorf) for (const q of ops) q[1]*=(o.dorf.job[q[0]]||1);   /* 0.196.0 Dorfprofil */
   let s=ops.reduce((a,b)=>a+b[1],0)*R(), k='steh'; for (const [n,w] of ops){ if ((s-=w)<=0){ k=n; break; } }
   if (window.ALT_JOB && ops.some(q=>q[0]===window.ALT_JOB)) k=window.ALT_JOB;   /* Test */
   const J={k, t:0, ph:'', T:0, R}; const W2=l.W/2-1.6, vF=Math.max(0.8,Math.min(2.2,l.sb-1.8));
@@ -11796,7 +11821,7 @@ function altStopGeom(s){ if (s.nx!=null) return true; const p=zoPath(s.x,s.z,25)
 function altGroups(dt, P){ const S=altStops(); if (!S.length) return; const day=altDay(), T=VLB.t;
   /* je Haltestelle und 6-min-Fenster fest gewürfelt, ob jemand wartet */
   const cand=[]; for (const s of S){ const d=Math.hypot(s.x-P.x,s.z-P.z); if (d<170) cand.push([s,d]); } cand.sort((a,b)=>a[1]-b[1]);
-  const want=new Set(); for (const [s,d] of cand){ if (want.size>=2) break; const k=Math.floor((T+s.i*37)/360), R=flsRnd(s.i*7919+k*104729+(WORLD.id==='insel'?3:0)); if ((R()<(s.sign?0.85:0.4) && day) || (s.g && d<75)) want.add(s); }
+  const want=new Set(); for (const [s,d] of cand){ if (want.size>=2) break; const k=Math.floor((T+s.i*37)/360), R=flsRnd(s.i*7919+k*104729+(WORLD.id==='insel'?3:0)); const gp=Math.min(0.95,(s.sign?0.85:0.4)/(((s.dp===undefined?(s.dp=dorfAt(s.x,s.z)):s.dp)||{}).grp||1)); if ((R()<gp && day) || (s.g && d<75)) want.add(s); }
   for (let i=ALT.grp.length-1;i>=0;i--){ const g=ALT.grp[i]; if (!want.has(g.s)){ g.m.forEach(altRel); if (g.sg&&g.sg.parent) g.sg.parent.remove(g.sg); g.s.g=null; ALT.grp.splice(i,1); } }
   for (const s of want){ if (s.g || !altStopGeom(s)) continue; const k=Math.floor((T+s.i*37)/360), R=flsRnd(s.i*13+k*7+1), n=2+(R()<0.55?1:0)+(R()<0.2?1:0), c=[s.x+s.nx*1.5+s.ax*(1.3+R()*0.8), s.z+s.nz*1.5+s.az*(1.3+R()*0.8)];
     const g={s, c, m:[], talk:0, tt:2, look:[]}; for (let j=0;j<n;j++){ const a=j/n*6.28+R()*0.5, r=0.5+0.1*n; g.m.push({fig:altNeuFig()?altPickFig():ALT_FIGS0[Math.floor(R()*3)], W:null, x:c[0]+Math.sin(a)*r, z:c[1]+Math.cos(a)*r, lt:0, lk:null, gk:null}); }
@@ -11952,12 +11977,12 @@ function spzStep(dt){ if (window.OLD_SPZ || !altOn() || !S.running || typeof me=
   SPZ.t-=dt; const MAX=LITE?1:2;
   if (SPZ.t<=0 && SPZ.list.length<MAX && altDay()){ SPZ.t=4;   /* Fehlversuch (kein Ort, Haus im Weg): bald wieder probieren; Erfolg setzt 30–75 s */ const n0=SPZ.list.length;
     const side=Math.random()<0.5?1:-1, a=110+Math.random()*120, H=spzPath(a-70, a+70, side, 1.25);
-    const rk=Math.random(), art=window.SPZ_ART||(window.OLD_GRU||rk<0.36?'hund':rk<0.56?'omi':rk<0.76?'paar':'familie');
+    const rk=Math.random(), DP=dorfNow(), art=window.SPZ_ART||(window.OLD_GRU?'hund':(DP?dorfArt(DP,[['hund',0.36],['omi',0.2],['paar',0.2],['familie',0.24]]):(rk<0.36?'hund':rk<0.56?'omi':rk<0.76?'paar':'familie')));
     if (H && art!=='hund'){ const s0=H.L*(0.35+Math.random()*0.3), [x,z]=spzAt(H,s0); if (spzOrt(x,z) && spzOk(x,z)){ SPZ.list.push(gruSpawn(art,H,s0)); SPZ.n++; } }
     else if (H){ const s0=H.L*(0.35+Math.random()*0.3), [x,z]=spzAt(H,s0); if (spzOrt(x,z) && spzOk(x,z)){ const D=spzDog(); if (D.o){ const fig={fig:altPickFig(), W:null};
           const w={H, s:s0, dir:Math.random()<0.5?1:-1, v:0.95+Math.random()*0.3, fig, D, ds:s0+1.5, dog:{st:'geh', T:6+Math.random()*10, x, z, y:0, yaw:0}, poop:Math.random()<(window.SPZ_POOP?1:0.17)?{at:H.L*(0.2+Math.random()*0.6), st:0}:null, t:0, leash:null, wait:0};
           D.o.position.set(x, altGY(x,z), z); worldGroup.add(D.o); SPZ.list.push(w); SPZ.n++; } } }
-    if (SPZ.list.length>n0) SPZ.t=30+Math.random()*45; }
+    if (SPZ.list.length>n0) SPZ.t=(30+Math.random()*45)*((DP&&DP.spz)||1); }
   for (let k=SPZ.list.length-1;k>=0;k--){ const w=SPZ.list[k]; w.t+=dt; const [x,z]=spzAt(w.H,w.s), dR=Math.hypot(x-P.x,z-P.z);
     if (dR>330 || (w.t>8 && (w.s<=0.5 || w.s>=w.H.L-0.5) && dR>60)){ if (w.kind) gruFree(w); else spzFree(w); SPZ.list.splice(k,1); continue; }
     if (w.kind){ if (dR>140 && FRC%3) continue; gruMove(w, Math.min(dt*(dR>140?3:1),0.2), P); continue; }
@@ -12002,7 +12027,7 @@ function spzFree(w){ altRel(w.fig); if (w.D.o && w.D.o.parent) w.D.o.parent.remo
 function spzClear(){ SPZ.list.forEach(w=>w.kind?gruFree(w):spzFree(w)); SPZ.list=[]; }
 /* ---------- Katzen ---------- */
 function katStep(dt){ if (window.OLD_KAT || !altOn() || !S.running || typeof me==='undefined' || !PROP_LIB.katze){ if (KAT.list.length) katClear(); return; } const P=me.g.position;
-  KAT.t-=dt; if (KAT.t<=0 && KAT.list.length<2){ KAT.t=4; const n0=KAT.list.length; katSpawn(P); if (KAT.list.length>n0) KAT.t=25+Math.random()*35; }
+  KAT.t-=dt; if (KAT.t<=0 && KAT.list.length<2){ KAT.t=4; const n0=KAT.list.length; katSpawn(P); if (KAT.list.length>n0) KAT.t=(25+Math.random()*35)*((dorfNow()||{}).kat||1); }
   for (let k=KAT.list.length-1;k>=0;k--){ const c=KAT.list[k], o=c.o, dR=Math.hypot(o.position.x-P.x,o.position.z-P.z); c.t+=dt;
     if (dR>260 || (c.flee && c.t>c.ft+6)){ o.parent&&o.parent.remove(o); KAT.list.splice(k,1); continue; }
     if (dR>120 && FRC%3) continue; katMove(c, Math.min(dt*(dR>120?3:1),0.2), P, dR); }
@@ -12098,7 +12123,7 @@ function cyrBike(L){ const g=new THREE.Group(); g.name='alltag_rad'; const c=[0x
 function cyrStep(dt){ if (window.OLD_CYR || !altOn() || !S.running || typeof me==='undefined'){ if (CYR.list.length) cyrClear(); return; } const P=me.g.position;
   CYR.t-=dt; if (CYR.t<=0 && CYR.list.length<(LITE?1:2) && altDay()){ CYR.t=4; const same=Math.random()<0.5, rs=-(S.dir||1), side=same?rs:-rs, a=same?90+Math.random()*80:160+Math.random()*90;
     const H=spzPath(a-120, a+140, side, -0.65); if (H){ const s0=same?Math.min(H.L-5,120):Math.min(H.L-5,120), c={H, s:s0, dir:same?1:-1, v:3.4+Math.random()*1.6, fig:{fig:altPickFig(f=>f[3]!=='sw' && (window.OLD_CYRSAT || f[2]!=='k')), W:null}, g:null, t:0, ca:Math.random()*6, ex:{base:S.dist, dir:S.dir||1, a0:a-120, a1:a+140, side}};
-      const [x,z]=spzAt(H,s0); if (!altWet(x,z,0.5)){ CYR.list.push(c); CYR.n++; CYR.t=40+Math.random()*50; } } }   /* spzOk hätte den Radler auf der Fahrbahn immer abgelehnt (Zittau) */
+      const [x,z]=spzAt(H,s0); if (!altWet(x,z,0.5)){ CYR.list.push(c); CYR.n++; CYR.t=(40+Math.random()*50)*((dorfNow()||{}).cyr||1); } } }   /* spzOk hätte den Radler auf der Fahrbahn immer abgelehnt (Zittau) */
   for (let k=CYR.list.length-1;k>=0;k--){ const c=CYR.list[k]; c.t+=dt; if (c.ex && !window.OLD_CYREXT) try{ cyrExtend(c); }catch(e){ c.ex=null; } const [x,z,hd]=spzAt(c.H,c.s), dR=Math.hypot(x-P.x,z-P.z);
     const endR=c.s<=0.2 || c.s>=c.H.L-0.2; if (dR>340 || (endR && (window.OLD_CYREXT || dR>90))){ cyrFree(c); CYR.list.splice(k,1); continue; }
     if (endR) continue;   /* Weg zu Ende (Wasser/Abzweig), aber noch nah: kurz stehen statt vor deinen Augen zu verschwinden */
@@ -19516,7 +19541,7 @@ function worldStats(def){
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
   try{ SZN.menu(); }catch(e){}   /* 0.163.0 */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.195.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.196.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();
