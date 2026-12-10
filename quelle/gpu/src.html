@@ -439,11 +439,39 @@ const LDP={ props:0,
   show(L){ if (!ADMUI.on() || window.NO_LDP) return; const s=x=>((x||0)/1000).toFixed(1)+' s'; const M=this.bytes(0,L.tS), W=this.bytes(L.tS,performance.now());
     const tot=(performance.now()-L.tS); const esc=x=>String(x).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'})[c]);
     const rows=[['Version', HR_VER], ['Gesamt ab Losfahren', s(tot)], ['Warten auf Dateien (Menü noch nicht fertig, Weltdaten)', s(L.pre)], ['Welt bauen (Gelände, Straßen, Häuser'+(L.hc?', Geländehülle gemerkt':'')+')', s(L.b-(L.kc||0))], ...(L.w0==='Dolomiten'||HULLC.st?[['Geländehülle', HULLC.info()]]:[]), ...(NETPRE.st?[['Netz vorberechnet', NETPRE.info()]]:[]), ...(ZK.kinds.length?[['Kacheln Straßen/Bauten', ZK.info()+(ZK.st.t0!=null?' · Start '+Math.round(ZK.st.t0)+' ms':'')]]:[]), ['Umgebung nachladen (Kacheln)', s(L.kc)], ['Shader übersetzen', s(L.c)], ['Autos vorbereiten', s(L.a)], ['Shader vorwärmen', s(L.v)], ['Erstes Bild', s(L.w)], ['Sonstiges (Zwischenbilder, Texturen vorbereiten)', s(tot-(L.pre||0)-(L.b||0)-(L.c||0)-(L.a||0)-(L.v||0)-(L.w||0))],
-      ...LDP.diag(),
+      ...LDP.diag(), ...SWC.rows(L),
       ['Im Menü geladen', this.mb(M.net)+' Netz, '+this.mb(M.cache)+' Cache ('+M.n+' Dateien)'], ['Menü fertig nach', this.props?s(this.props):'noch nicht'], ['Beim Start geladen', this.mb(W.net)+' Netz, '+this.mb(W.cache)+' Cache ('+W.n+' Dateien)']];
     let el=document.getElementById('ldpBox'); if (!el){ el=document.createElement('div'); el.id='ldpBox'; el.style.cssText='position:fixed;left:50%;top:12%;transform:translateX(-50%);z-index:60;background:rgba(15,18,24,.92);color:#fff;border:1px solid #f97316;border-radius:12px;padding:12px 16px;font:13px/1.45 system-ui,sans-serif;max-width:92vw;cursor:pointer'; el.onclick=()=>el.remove(); document.body.appendChild(el); }
     el.innerHTML='<b>Ladeprotokoll '+(L.w0||'')+'</b> <span style="opacity:.6">(antippen schließt)</span><table style="border-collapse:collapse;margin-top:6px">'+rows.map(r=>'<tr><td style="padding:1px 14px 1px 0;opacity:.8">'+esc(r[0])+'</td><td style="text-align:right;white-space:normal;max-width:52vw">'+esc(r[1])+'</td></tr>').join('')+'</table>';
-    try{ localStorage.setItem('hicoreRide.ldp', JSON.stringify({v:'0.61.2', w:L.w0, t:Math.round(tot), rows})); }catch(e){} } };
+    try{ localStorage.setItem('hicoreRide.ldp', JSON.stringify({v:'0.61.2', w:L.w0, t:Math.round(tot), rows})); }catch(e){}
+    if (!L._sw && SWC.st!=='aus'){ L._sw=1; SWC.pull().then(()=>{ if (document.getElementById('ldpBox')) LDP.show(L); }); } } };
+/* 0.192.0 Dauer-Cache für Welt-Dateien (Heiko 10.12.: Ladeprotokoll Dolomiten „Cache 0 MB“, 37 MB jedes Mal aus dem Netz). Service Worker sw.js legt jede Datei mit
+   Inhalts-Hash (?h=…) im Cache Storage ab; geänderte Dateien haben einen neuen Hash und werden neu geladen, Spielseite immer mit Server-Abgleich (ETag).
+   Ohne Service Worker (z. B. App ohne Freigabe dafür): fetch()-Dateien über window.caches (Bilder/Skripte dann nur Browser-Cache).
+   Aus: window.OLD_SW oder ?nosw=1 (meldet ab, löscht den Cache). Auf 127.0.0.1 nur mit &sw=1 (Cloud-Tests liefern über page.route aus). */
+const SWC={st:'aus', ev:[], pers:null, est:null, fbOn:0,
+  off(){ const q=location.search; return !!window.OLD_SW || /[?&]nosw=1/.test(q) || (/^(127\.0\.0\.1|localhost)$/.test(location.hostname) && !/[?&]sw=1/.test(q)); },
+  init(){ if (this.off()){ if (/[?&]nosw=1/.test(location.search)) this.kill(); return; }
+    try{ const S=navigator.storage; if (S && S.persist) S.persisted().then(p=>p||S.persist()).then(p=>{ this.pers=p; }).catch(()=>{}); }catch(e){}
+    const W=navigator.serviceWorker; if (!W){ this.st='nicht verfügbar'; this.fallback(); return; }
+    this.st='wird eingerichtet'; W.addEventListener('controllerchange',()=>{ this.st='aktiv'; });
+    W.register('sw.js').then(()=>{ this.st=W.controller?'aktiv':'eingerichtet, wirkt ab jetzt'; }).catch(e=>{ this.st='Fehler '+String(e&&e.message||e).slice(0,50); this.fallback(); }); },
+  kill(){ try{ navigator.serviceWorker && navigator.serviceWorker.getRegistrations().then(R=>R.forEach(r=>r.unregister())); }catch(e){} try{ window.caches && caches.keys().then(K=>K.forEach(k=>{ if (k.startsWith('hr-')) caches.delete(k); })); }catch(e){} this.st='abgeschaltet (?nosw=1)'; },
+  fallback(){ if (this.fbOn || !window.caches) return; this.fbOn=1; this.st+=' · Cache über die Seite'; const F=window.fetch.bind(window), me=this, RE=/^(data|props|figuren)\/[^?]*\?(.*&)?h=[0-9a-f]{8}(&|$)/;
+    window.fetch=function(u,o){ if (typeof u==='string' && RE.test(u) && !(o&&o.method&&o.method!=='GET')) return me.fbGet(F,u).catch(()=>F(u,o)); return F(u,o); }; },
+  async fbGet(F,s){ const url=new URL(s,location.href).href, c=await caches.open('hr-dat-1'); const h=await c.match(url); if (h){ this.ev.push([Date.now(),1,+(h.headers.get('x-hr-len')||0),'d']); return h; }
+    const r=await F(s); if (r.ok && r.status===200) r.clone().blob().then(async b=>{ const hh=new Headers(r.headers); hh.set('x-hr-len',String(b.size)); hh.delete('content-encoding'); hh.delete('content-length');
+        await c.put(url,new Response(b,{status:200,headers:hh})); this.ev.push([Date.now(),0,b.size,'d']); const p=new URL(url).pathname; for (const k of await c.keys()){ const v=new URL(k.url); if (v.pathname===p && k.url!==url) c.delete(k); } }).catch(()=>{});
+    return r; },
+  ask(msg){ const c=navigator.serviceWorker&&navigator.serviceWorker.controller; if (!c) return Promise.resolve(null);
+    return new Promise(res=>{ const ch=new MessageChannel(), t=setTimeout(()=>res(null),2000); ch.port1.onmessage=e=>{ clearTimeout(t); res(e.data); }; try{ c.postMessage(msg,[ch.port2]); }catch(e){ clearTimeout(t); res(null); } }); },
+  async pull(){ const r=await this.ask({t:'ev'}); if (r && r.ev) this.ev=r.ev; try{ if (navigator.storage && navigator.storage.estimate) this.est=await navigator.storage.estimate(); }catch(e){} },
+  /* Ladeprotokoll: Treffer/neu geladen je Phase (Zeit in ms seit 1970) */
+  sum(t0,t1){ let h=0, hb=0, n=0, nb=0; for (const e of this.ev){ if (e[0]<t0 || e[0]>=t1) continue; if (e[1]){ h++; hb+=e[2]; } else { n++; nb+=e[2]; } } return {h,hb,n,nb}; },
+  rows(L){ if (this.st==='aus') return []; const T0=performance.timeOrigin||(Date.now()-performance.now()), tS=T0+L.tS, mb=b=>LDP.mb(b), f=s=>s.h+s.n?s.h+' Treffer '+mb(s.hb)+', neu '+s.n+' ('+mb(s.nb)+')':'nichts';
+    const R=[['Dauer-Cache', this.st+(this.pers==null?'':this.pers?' · dauerhaft':' · nicht dauerhaft')+(this.est?' · belegt '+mb(this.est.usage||0):'')]];
+    if (this.ev.length) R.push(['Dauer-Cache Menü', f(this.sum(0,tS))], ['Dauer-Cache Start', f(this.sum(tS,Date.now()+1))]); return R; } };
+SWC.init();
 let toastT; function toast(m){ const t=$('toast'); t.textContent=m; t.classList.add('show'); try{ hudStack(); }catch(e){} clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('show'),2600); }
 
 // ================= Live state =================
@@ -661,7 +689,7 @@ function gpuLostMark(m){ if (window.OLD_DIAGBAR){ STG('GPU verloren: '+m); retur
    In der Cloud nicht nachstellbar (tests/tstack.js: Zeichnen und Shader-Übersetzen brauchen weniger als ein Zehntel des Stapels, auch nach Weltwechsel). Deshalb wird beim
    ersten Zeichenfehler einer Serie der Aufrufstapel gekürzt gemerkt (Name@Zeile:Spalte der index.html dieser Version, sich wiederholendes Muster nur einmal) samt Lage
    (Welt, km, Sekunden seit Fahrtbeginn, Zeichenziel, laufende Übersetzungen). Steht im Leistungstest unter „Letzter GPU-Verlust“ und in localStorage hicoreRide.gfxErr. */
-const HR_VER='0.192.0';   /* 0.137.0: stand seit 0.67.0 still (Ladeprotokoll und Schlüssel der Geländehülle). Bei jeder Version mit „Version 0.x.y Beta“ zusammen ändern */ try{ if (!(Error.stackTraceLimit>=60)) Error.stackTraceLimit=60; }catch(e){}   /* Chrome merkt sonst nur 10 Zeilen */
+const HR_VER='0.193.0';   /* 0.137.0: stand seit 0.67.0 still (Ladeprotokoll und Schlüssel der Geländehülle). Bei jeder Version mit „Version 0.x.y Beta“ zusammen ändern */ try{ if (!(Error.stackTraceLimit>=60)) Error.stackTraceLimit=60; }catch(e){}   /* Chrome merkt sonst nur 10 Zeilen */
 function gfxStackTxt(e){ const L=String(e&&e.stack||'').split('\n').map(l=>l.trim()).filter(l=>l && /:\d+:\d+\)?$|\[native code\]/.test(l)).map(l=>{ const m=l.match(/([^\/\s()@]*):(\d+):(\d+)\)?$/);
     const nm=(/^at /.test(l)?((l.match(/^at (?:async )?(?:new )?(.*?) \(/)||[])[1]||''):(l.indexOf('@')>=0?l.split('@')[0]:'')).slice(0,22); if (!m) return (nm||'?')+'@nativ';
     const f=m[1].split('?')[0]; return (nm||'?')+'@'+(/^index\.html$|^$/.test(f)?'':f.slice(0,10)+':')+m[2]+':'+m[3]; });
@@ -10307,10 +10335,10 @@ const CLD={ on:false, L:[], spare:{}, t:0, occ:0, R:2500, spd:12, wx:0.9104, wz:
       let e=clamp((R-d)/(0.14*R),0,1); e=e*e*(3-2*e); let lf=clamp((this.cov(c.tb)+0.12*Math.sin(t/53+c.ph)-c.thr+0.1)/0.2,0,1); lf=lf*lf*(3-2*lf);
       const vis=e*lf, a=(0.97-far*0.45)*vis, br=1+0.07*Math.sin(t*0.05+c.ph*3); if (vis>0.5) nv++;
       if (c===ck && this.nl>1 && vis>0){ const l=this.lt(x,z); for (const s of c.sl) if (!s.nx && s.l!==l){ s.nx=this.mk(s.k,l); s.nl=l; s.kf=0; } }
-      const FX=!window.OLD_CLDFLK, ro=FX?-0.49+0.035*(1-clamp(Math.hypot(x,c.y-cy,z)/(R*1.25),0,1)):0;   /* 0.192.0 Flackern: feste Zeichenreihenfolge nach Abstand (vorher je Bild nach Blicktiefe sortiert → beim Kurvenfahren sprangen überlappende Wolkenbilder vor/zurück) */
+      const FX=!window.OLD_CLDFLK, ro=FX?-0.49+0.035*(1-clamp(Math.hypot(x,c.y-cy,z)/(R*1.25),0,1)):0;   /* 0.193.0 Flackern: feste Zeichenreihenfolge nach Abstand (vorher je Bild nach Blicktiefe sortiert → beim Kurvenfahren sprangen überlappende Wolkenbilder vor/zurück) */
       for (let j=0;j<2;j++){ const s=c.sl[j], w=c.w[j]*(j?2-br:br), asp=this.asp?this.asp[s.k]:1.34, aj=a*(j?0.85:1), rj=ro-(j?0.0006:0);
         const px=j?x+c.o[0]*(1+0.25*Math.sin(t*0.031+c.ph)):x, py=j?c.y+c.o[1]:c.y, pz=j?z+c.o[2]*(1+0.25*Math.cos(t*0.027+c.ph)):z;
-        let k1=1; if (s.nx){ s.kf+=dt/6; if (s.kf>=1){ this.free(s.sp); s.sp=s.nx; s.l=s.nl; s.nx=null; } else if (FX){ const q=s.kf*s.kf*(3-2*s.kf); s.nx.renderOrder=rj+0.0003; this.put(s.nx,px,py,pz,w,asp,aj*q,far); }   /* 0.192.0: neue Beleuchtung blendet über der alten ein (vorher beide zugleich voll → Wolke blitzte dichter/heller auf) */
+        let k1=1; if (s.nx){ s.kf+=dt/6; if (s.kf>=1){ this.free(s.sp); s.sp=s.nx; s.l=s.nl; s.nx=null; } else if (FX){ const q=s.kf*s.kf*(3-2*s.kf); s.nx.renderOrder=rj+0.0003; this.put(s.nx,px,py,pz,w,asp,aj*q,far); }   /* 0.193.0: neue Beleuchtung blendet über der alten ein (vorher beide zugleich voll → Wolke blitzte dichter/heller auf) */
           else { k1=Math.min(1,2-2*s.kf); this.put(s.nx,px,py,pz,w,asp,aj*Math.min(1,2*s.kf),far); } }
         if (FX) s.sp.renderOrder=rj; this.put(s.sp,px,py,pz,w,asp,aj*k1,far);
         if (vis>0.02 && sy>0.02){ const dy=py-cy, dd=Math.sqrt(px*px+dy*dy+pz*pz), cs=(px*sx+dy*sy+pz*sz)/dd;   /* steht die Wolke von der Kamera aus vor der Sonne? */
@@ -10336,7 +10364,7 @@ const CLD={ on:false, L:[], spare:{}, t:0, occ:0, R:2500, spd:12, wx:0.9104, wz:
    (2) neue Quellwolken-Bilder WK.spr für CLD: 6 Arten (flach, mittel, mittel 2, aufgetürmt, Gewitterturm mit Amboss, zerrissene Schicht) aus Rauschen mit Selbstschatten statt Kreisen.
    (3) Wetterlagen WK.LG: wechseln von selbst alle 7–15 min (Überblendung ca. 90 s), je nach Wetter aus einer anderen Auswahl.
    Kosten: ein Durchgang über die Himmelsfläche mit ca. 14 Texturzugriffen je Bildpunkt (Rauschbild 256², 256 KB), 24 Wolkenbilder 256×192 (ca. 5 MB). */
-function wkOn(def){ if (window.OLD_WK || !def || def.id!=='insel' || !window.GPU_MODE || typeof TSL==='undefined') return false; return true; }   /* 0.192.0: fest (Heiko 10.12.2026 abgenommen), Schalter weg */
+function wkOn(def){ if (window.OLD_WK || !def || def.id!=='insel' || !window.GPU_MODE || typeof TSL==='undefined') return false; return true; }   /* 0.193.0: fest (Heiko 10.12.2026 abgenommen), Schalter weg */
 const WK={ on:false, dome:null, U:null, N:null, NS:256, t:0, lg:null, lgT:0, lgNext:0, P:null, Q:null, ray:0, rayT:0, rayNext:0, rayLen:0, occD:0,
   /* Wetterlagen: L Decke, A Schäfchen, C Cirrus, V Schleier, gap Aufreißen, dk dunkel, cu Quellwolken-Menge, w Anteile der 6 Quellwolken-Arten */
   LG:{ heiter:{L:0,A:0.06,C:0.38,V:0,gap:0.3,dk:0,cu:0.42,w:[3,3,2,0.4,0,0.5]},
@@ -10465,7 +10493,7 @@ const WK={ on:false, dome:null, U:null, N:null, NS:256, t:0, lg:null, lgT:0, lgN
   step(dt){ if (!this.on||!this.dome) return; const U=this.U, sp=(CLD.spd||12)*wxWindF(); this.t+=dt*(window.CLD_SPD||1);
     const wx=CLD.wx||0.91, wz=CLD.wz||0.41, f=dt*sp*(window.CLD_SPD||1)/1000;   /* Weltmeter → Texturkacheln (Decke 1 Kachel ≈ 1,8 km) */
     U.oL.value.x-=wx*f*0.55; U.oL.value.y-=wz*f*0.55; U.oA.value.x-=wx*f*0.75; U.oA.value.y-=wz*f*0.75; U.oC.value.x-=wx*f*1.3; U.oC.value.y-=wz*f*1.3; U.oB.value.x-=wx*f*0.13; U.oB.value.y-=wz*f*0.13;
-    const PW=window.OLD_CLDFLK?64:100; for (const o of [U.oL,U.oA,U.oC,U.oB]){ if (Math.abs(o.value.x)>PW) o.value.x%=PW; if (Math.abs(o.value.y)>PW) o.value.y%=PW; }   /* 0.192.0: 64 × 0,23 usw. war nicht ganzzahlig → ganze Wolkenschicht sprang beim Umbruch */
+    const PW=window.OLD_CLDFLK?64:100; for (const o of [U.oL,U.oA,U.oC,U.oB]){ if (Math.abs(o.value.x)>PW) o.value.x%=PW; if (Math.abs(o.value.y)>PW) o.value.y%=PW; }   /* 0.193.0: 64 × 0,23 usw. war nicht ganzzahlig → ganze Wolkenschicht sprang beim Umbruch */
     /* Wetterlage wechseln */
     const k=this.wxKey(); this.lgT+=dt*(window.CLD_SPD||1); if (k!==this.wk0 || this.lgT>this.lgNext || (window.WK_LAGE && window.WK_LAGE!==this.lg)){ this.wk0=k; this.lg=this.pickLg(); this.lgT=0; this.lgNext=420+Math.random()*480; }
     const G=this.LG[this.lg]||this.LG.heiter, P=this.P, e=Math.min(1,dt*(window.CLD_SPD||1)/(window.WK_LAGE?2:45));
@@ -10491,7 +10519,7 @@ const WK={ on:false, dome:null, U:null, N:null, NS:256, t:0, lg:null, lgT:0, lgN
    Je Fahrt wird zufällig eine Tageslage gezogen (z. B. Herbst „Nebelfelder, später freundlicher“), die sich langsam verändert. Schauer, Nebel- und Schneefelder liegen als ziehende Felder (ca. 0,5–1,5 km) in der Landschaft:
    je nachdem, wo man fährt, kommt man hinein oder nicht. Die Jahreszeit stellt außerdem die Optik (szU: Laub, Wiese) und im Winter die Schneelage.
    Schalter: Einstellungen › Grafik › „Jahreszeiten Sonneninsel“ (Admin, localStorage hicoreRide.jzSw), alt: window.OLD_SZN. Prüfen: window.SZN_DAY=Index der Tageslage, window.SZN_SPD=Zeitraffer. */
-function szSwitch(){ return !window.OLD_SZN; }   /* 0.192.0: fest (Heiko 10.12.2026 abgenommen), Schalter weg */
+function szSwitch(){ return !window.OLD_SZN; }   /* 0.193.0: fest (Heiko 10.12.2026 abgenommen), Schalter weg */
 const SZN={ sel:_ls('jz','sommer'), on:false, act:false, W:null, SN:{a:0,d:0,m:0}, rd:'geraeumt', key:'sonne', windF:1, day:null, di:-1, t:0, acc:0, c:null, ph:0, thr:{}, storm:null, opt:'sommer',
   NAME:{fruehling:'Frühling',sommer:'Sommer',herbst:'Herbst',winter:'Winter',echt:'Echtes Wetter',genau:'Genaues Wetter'},
   ICO:{fruehling:'🌸',sommer:'🌾',herbst:'🍂',winter:'❄️'},
@@ -11530,7 +11558,7 @@ function R1(p){ p._r=(p._r||Math.floor(p.s*1e6)+5)|0; p._r=(p._r*16807)%21474836
       Figuren = WALK-Figuren mit neuen Haltungen WALK.work (bücken, Hände an Werkzeug) und WALK.sit (Schaukel); Kind = kleine Figur mit größerem Kopf. Geräte aus Grundformen. Alt: window.OLD_ALLTAG. Test tests/talltag_snip.js. */
 const ALT={pool:{}, busy:{}, stops:null, grp:[], kids:[], st:{}, t:0, mats:null, geo:{}};
 function altGY(x,z){ try{ return WORLD.graph?Math.max(groundAt(x,z), gtMeshH(x,z)):vlaGH(x,z); }catch(e){ return groundAt(x,z); } }   /* Sonneninsel: Höhe mit Straßenprofil (Bankett/Graben), groundAt kennt nur das Rohgelände → Katzen/Radler steckten im Boden */
-function altMode(){ if (window.OLD_ALLTAG) return 'alt'; return window.ALT_ALLE?'alle':'insel'; }   /* 0.192.0: fest, Schalter weg */
+function altMode(){ if (window.OLD_ALLTAG) return 'alt'; return window.ALT_ALLE?'alle':'insel'; }   /* 0.193.0: fest, Schalter weg */
 function altOn(){ const m=altMode(), id=WORLD&&WORLD.id; if (m==='alt' || MINI) return false; return id==='insel' || (m==='alle' && id==='zittau'); }
 /* kurzer Blick je Vorbeifahrt: entschieden, wenn der Fahrer auf 40 m herankommt, gilt bis er wieder weg ist */
 function altGlance(p, dR){ if (window.OLD_GUCK) return dR<28; if (dR>45){ p.gk=null; return false; } if (p.gk==null) p.gk=Math.random()<0.32; return p.gk && dR<24; }
@@ -11581,7 +11609,7 @@ const ALT_NF=[['alltag_00','m','a'],['alltag_01','w','e'],['alltag_02','m','a'],
   ['alltag_17','w','e'],['alltag_18','m','t'],['alltag_19','w','t'],['alltag_20','m','k'],['alltag_21','w','k'],['alltag_22','m','k'],['alltag_23','w','k'],['alltag_24','w','a'],['alltag_25','w','e'],
   ['alltag_26','w','e'],['alltag_27','m','e'],['alltag_28','w','e'],['alltag_29','m','a']];
 const ALT_NFI={}; ALT_NF.forEach(f=>ALT_NFI[f[0]]=f);
-function altNeuFig(){ return !window.OLD_ALTFIG; }   /* 0.192.0: fest, Schalter weg */
+function altNeuFig(){ return !window.OLD_ALTFIG; }   /* 0.193.0: fest, Schalter weg */
 /* Auswahl je Weltstart: 14 Große gemischt (mind. 5 Männer, 5 Frauen, 3 Ältere, 1 Jugendliche/r) */
 function altSet(){ const id=(WORLD&&WORLD.id)||''; if (ALT.fset && ALT.fset.id===id) return ALT.fset;
   const R=Math.random, sh=a=>{ a=a.slice(); for (let i=a.length-1;i>0;i--){ const j=Math.floor(R()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
@@ -12004,7 +12032,7 @@ function gruFree(w){ w.m.forEach(altRel); w.props.forEach(p=>p.parent&&p.parent.
    am rechten Fahrbahnrand: in deiner Richtung voraus (du überholst ihn) oder entgegen auf der anderen Seite. Fährt nicht in dich hinein (bremst hinter dir ab). Figur = WALK-Figur mit Haltung WALK.ride.
    Gilt mit dem Schalter „Alltag am Straßenrand“. Alt: window.OLD_CYR */
 const CYR={list:[], t:15, n:0};
-function cyrBike(L){ const g=new THREE.Group(); g.name='alltag_rad'; const c=[0x1f3f6a,0x6a1f24,0x2a4a2a,0xd8d4c8,0x111111,0x8a6a3a][Math.floor(Math.random()*6)], M=0x8c8f94, r=0.31, wb=1.06, cy=0.27, leg=(L.thigh+L.shin), sy=window.OLD_CYRSAT?cy+0.16+leg*0.9+0.04:cy-0.085-0.07+Math.sqrt(Math.max(0.01,(0.93*leg)**2-0.23**2)), hz=wb/2-0.12;   /* 0.192.0 Sattelhöhe: Hüftgelenk–Knöchel unten 93 % der Beinlänge (vorher ca. 130 %, Bein immer gestreckt → pendelte wie beim Gehen; Heiko 10.12.2026), alt OLD_CYRSAT */
+function cyrBike(L){ const g=new THREE.Group(); g.name='alltag_rad'; const c=[0x1f3f6a,0x6a1f24,0x2a4a2a,0xd8d4c8,0x111111,0x8a6a3a][Math.floor(Math.random()*6)], M=0x8c8f94, r=0.31, wb=1.06, cy=0.27, leg=(L.thigh+L.shin), sy=window.OLD_CYRSAT?cy+0.16+leg*0.9+0.04:cy-0.085-0.07+Math.sqrt(Math.max(0.01,(0.93*leg)**2-0.23**2)), hz=wb/2-0.12;   /* 0.193.0 Sattelhöhe: Hüftgelenk–Knöchel unten 93 % der Beinlänge (vorher ca. 130 %, Bein immer gestreckt → pendelte wie beim Gehen; Heiko 10.12.2026), alt OLD_CYRSAT */
   const wheel=(z)=>{ const w=new THREE.Group(); w.position.set(0,r,z); const t=new THREE.Mesh(ALT.geo.tor||(ALT.geo.tor=new THREE.TorusGeometry(1,0.08,6,18)), altMat(0x161616,0.9)); t.scale.setScalar(r); t.rotation.y=Math.PI/2; t.castShadow=true; w.add(t);
     for (let i=0;i<4;i++){ const s=altCyl(w, 0.006, r*1.9, 0,0,0, M); s.rotation.x=i*Math.PI/4; } altCyl(w, 0.03, 0.08, 0,0,0, M, Math.PI/2); g.add(w); return w; };
   const wF=wheel(wb/2), wR=wheel(-wb/2); const seg=(a,b,rad,col)=>{ const A=new THREE.Vector3(...a), B=new THREE.Vector3(...b), m=altCyl(g, rad, A.distanceTo(B), 0,0,0, col); m.position.copy(A).lerp(B,0.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0), B.clone().sub(A).normalize()); return m; };
@@ -12964,7 +12992,7 @@ const WALK={
     return {run, cad, D:0.62+(0.36-0.62)*run - 0.04*clamp((v-3)/3,0,1), lean:0.05+0.08*run+0.02*clamp((v-3)/3,0,1), elb:0.35+(1.45-0.35)*run, swing:0.28+0.12*run+0.1*clamp((v-3)/3,0,1), lift:0.07+run*(0.2+0.3*clamp((v-2.5)/3.5,0,1)), bob:0.025+0.025*run }; },
   /* eigene Figuren (Higgsfield, mit Skelett) werden erst bei Bedarf als figuren/<name>.js nachgeladen, damit index.html nicht weiter wächst */
   load(name, cb){ const F=window.FIG_B64||{}; if (F[name]) return cb(true); const q=(this._q=this._q||{}); if (q[name]){ q[name].push(cb); return; } q[name]=[cb];
-    const sc=document.createElement('script'); sc.src='figuren/'+name+'.js?v=0107'; sc.onload=()=>{ const ok=!!(window.FIG_B64||{})[name]; q[name].forEach(f=>f(ok)); q[name]=null; }; sc.onerror=()=>{ console.warn('Figur fehlt', name); q[name].forEach(f=>f(false)); q[name]=null; }; document.head.appendChild(sc); },
+    const sc=document.createElement('script'); sc.src='figuren/'+name+'.js?'+((window.FIG_H||{})[name]?'h='+window.FIG_H[name]:'v=0107');   /* 0.192.0 Inhalts-Hash für den Dauer-Cache */ sc.onload=()=>{ const ok=!!(window.FIG_B64||{})[name]; q[name].forEach(f=>f(ok)); q[name]=null; }; sc.onerror=()=>{ console.warn('Figur fehlt', name); q[name].forEach(f=>f(false)); q[name]=null; }; document.head.appendChild(sc); },
   make(done, opt){ opt=opt||{}; if (!THREE.GLTFLoader) return false;
     if (opt.fig){ this.load(opt.fig, ok=>{ if (!ok) return; const bb=(this._buf=this._buf||{}); if (!bb[opt.fig]) bb[opt.fig]=b64ToBuf(window.FIG_B64[opt.fig]); this._mk(bb[opt.fig], true, done, opt); }); return true; }
     if (!window.RIDER_GLB_B64 && !window._glbBuf) return false; if (!window._glbBuf) window._glbBuf=b64ToBuf(window.RIDER_GLB_B64); this._mk(window._glbBuf, false, done, opt); return true; },
@@ -19439,7 +19467,7 @@ function worldStats(def){
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
   try{ SZN.menu(); }catch(e){}   /* 0.163.0 */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.192.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.193.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();

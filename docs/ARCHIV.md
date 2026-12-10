@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.190.0 (aus UEBERGABE.md verschoben am 10.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.190.0** | **Reflexstreifen an der Stoffjacke** (Heiko 10.12. 08:48: beim Anziehen keine Streifen, „gefühlt andere Jacke“). Streifen waren je Netzpunkt (zu grob für 1,6–3,5 cm breite Bänder). Jetzt hängt `jacke_sim.py` die Ruhelage je Punkt an `jacke.bin` an (+21 KB), `JKB` rechnet die Bänder wie `jkStripe` je Bildpunkt (MeshStandardNodeMaterial, Attribut `rp`, Rauheit 0,62 wie die getragene Jacke), alt `OLD_JKSTRIPE`. Heikos iPad-Urteil offen. |
+
 ## Versionsnotiz 0.189.0 (aus UEBERGABE.md verschoben am 10.12.2026)
 
 | Version | Inhalt |

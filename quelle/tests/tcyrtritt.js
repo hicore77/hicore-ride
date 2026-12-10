@@ -1,4 +1,4 @@
-// 0.192.0 Alltagsradler: treten sie (Knie beugt/streckt im Pedalkreis) statt Beine gestreckt zu pendeln? W=insel. PRE='window.OLD_CYRSAT=1' = alt. OUT=bild.png Seitenbild
+// 0.193.0 Alltagsradler: treten sie (Knie beugt/streckt im Pedalkreis) statt Beine gestreckt zu pendeln? W=insel. PRE='window.OLD_CYRSAT=1' = alt. OUT=bild.png Seitenbild
 const {chromium}=require('playwright');
 (async()=>{ const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']});
  const ctx=await b.newContext({viewport:{width:640,height:400}}); await require("./serve")(ctx); const p=await ctx.newPage(); p.on('pageerror',e=>console.log('PE '+e.message));
