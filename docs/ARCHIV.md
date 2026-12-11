@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.220.0 (aus UEBERGABE.md verschoben am 11.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.220.0** | **Spuren im Schnee, erst Sonneninsel** (Heiko 11.12. 20:10/21:04: Spur von ihm, Autos, Radlern, Fußtapsen; gemerkt, schneit bei Neuschnee zu; dünner Schleier → Fahrspur nass/dunkel; Breite je Rad). Modul `TRK` (vor `RSD`): R8-`DataTexture` 1024², 12,5 cm je Punkt, 128-m-Fenster um die Kamera (`TRK.cU`, 18 m voraus), wandert in 16-m-Zellen (`move`: neue Zellen leeren + aus `TRK.log` neu zeichnen); Upload höchstens alle 0,12 s und nur bei Änderung (1 MB). `TRK.trk(obj,x,z,kind,…)` verfolgt Objekte per WeakMap (Fahrer `me.g`, Bots, `TRAFFIC.act`/`nv.cars` über `c.o`, `CYR.list`, `SPZ.list` Figuren + Hund), zeichnet kurze Stücke live (`rast`, Kapsel mit Kern `w` + Saum `sk/sv`) und merkt lange Stücke je Zelle (`log`, 64 Reifen-/90 Tapsen-Einträge je Zelle, höchstens 5.000 Zellen). Neuschnee: Uhr `TRK.C` (+`RSD.fall`/0,15), Bild wird alle 1,2 s abgesenkt, gemerkte Stücke verlieren Stärke `1−(C−e.C)`. Shader: Straße `wearA=max(wearA, tv·Verstärkung)` (dünn ×3,4 = Saum fährt frei, tief nur Kern + bläuliche Rille), Gelände (`sk==='t'`) bläuliche Mulde. Reifen: Rennrad `[0.012,0.09,0.2]`, Gravel, MTB `[0.07,0.2,0.34]` (Kern, Saum, Saumwert), Auto 2 Spuren `T.w/2−0,16`. `RSD.wr` (allgemeine Fahrspuren) wächst jetzt langsamer (1/420). Alltagsradler im Winter 2,6× seltener (`OLD_CYRWINT`, alle Welten). Alt `window.OLD_TRK`. Test: Schnipsel mit `TRK.trk` auf erfundene Objekte + `RSD_SET`; echte Fahrt ohne Zeichnen: `window.frame` ersetzen, `__fr(now,true)` in Schleife (60 s Spielzeit ≈ 2 s). Cloud: 60 s Fahrt mit Verkehr = 453 Uploads, 902 gemerkte Stücke in 146 Zellen. Vorschau 730. iPad-FPS/Ruckler durch Uploads ungemessen. **Folgt in diesem Thread:** Schneepflug (max. 2×/h, mind. 15 min Abstand, räumt bis auf Restschnee, bei wenig Schnee streut er; Higgsfield erlaubt, Kosten nennen), Traktor-/Autospuren mit Profil, Spritzer unregelmäßig (Schnee + Regen), Schnee überall gleich beleuchtet (weiße Streifen Geländer/Eingänge/Dächer bei Sonnenuntergang), Winterbäume gleich kahl einblenden, Nebenstraßen Großschönau zu flach weiß (Bild IMG_3516). |
+
 ## Versionsnotiz 0.211.0 (aus UEBERGABE.md verschoben am 11.12.2026)
 
 | Version | Inhalt |
