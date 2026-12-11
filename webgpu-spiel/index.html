@@ -358,6 +358,7 @@ body:not(.oldMenu) #tDev .grid{grid-template-columns:repeat(3,1fr)}
         <div><label>Grafikqualität</label><select id="gfx"><option value="1.25">Ultra (volle Auflösung, beste Schatten, weite Baumdetails)</option><option value="1">Hoch (volle Auflösung)</option><option value="0.7" selected>Mittel</option><option value="0.5">Niedrig (Tablet/Laptop)</option><option value="0.35">Smartphone (minimal, läuft auf fast jedem Handy)</option></select></div>
         
         <div class="admOnly"><label>Fernwald Zittau und Dolomiten (gilt beim nächsten Weltstart)</label><select id="fwSel"><option value="neu" selected>neu (Kronen aus Ballen, Licht/Schatten, Mischwald in Beständen, weicher Übergang)</option><option value="alt">alt (wie bis 0.145)</option></select></div>
+        <div class="admOnly"><label>Schnee auf der Straße Sonneninsel (Versuch)</label><select id="rsdSel"><option value="neu" selected>neu (Straße schneit zu, taut, trocknet ab; gilt ab dem nächsten Weltstart)</option><option value="alt">alt (wie bis 0.217)</option></select></div>
         <div class="admOnly"><label>Fensterlicht nachts Sonneninsel (Versuch)</label><select id="flSel"><option value="neu" selected>neu (in einzelnen Räumen brennt warmes Licht, ab Dämmerung)</option><option value="alt">alt (wie bis 0.211)</option></select></div>
         <div class="admOnly"><label>Texturen komprimiert (gilt nach Neuladen)</label><select id="kzSel"><option value="1">an (weniger Grafikspeicher)</option><option value="0">aus (wie bis 0.38)</option></select></div>
         <div class="admOnly"><label>Neue Technik (alle Welten)</label><select id="vAll"><option value="alt" selected>alt (wie bisher)</option><option value="neu">neu (komprimierte Fotos + feiner Boden; Sonneninsel: Gelände auf dem Grafikchip)</option></select></div>
@@ -5123,7 +5124,7 @@ function gpuLostMark(m){ if (window.OLD_DIAGBAR){ STG('GPU verloren: '+m); retur
    In der Cloud nicht nachstellbar (tests/tstack.js: Zeichnen und Shader-Übersetzen brauchen weniger als ein Zehntel des Stapels, auch nach Weltwechsel). Deshalb wird beim
    ersten Zeichenfehler einer Serie der Aufrufstapel gekürzt gemerkt (Name@Zeile:Spalte der index.html dieser Version, sich wiederholendes Muster nur einmal) samt Lage
    (Welt, km, Sekunden seit Fahrtbeginn, Zeichenziel, laufende Übersetzungen). Steht im Leistungstest unter „Letzter GPU-Verlust“ und in localStorage hicoreRide.gfxErr. */
-const HR_VER='0.217.0';   /* 0.137.0: stand seit 0.67.0 still (Ladeprotokoll und Schlüssel der Geländehülle). Bei jeder Version mit „Version 0.x.y Beta“ zusammen ändern */ try{ if (!(Error.stackTraceLimit>=60)) Error.stackTraceLimit=60; }catch(e){}   /* Chrome merkt sonst nur 10 Zeilen */
+const HR_VER='0.218.0';   /* 0.137.0: stand seit 0.67.0 still (Ladeprotokoll und Schlüssel der Geländehülle). Bei jeder Version mit „Version 0.x.y Beta“ zusammen ändern */ try{ if (!(Error.stackTraceLimit>=60)) Error.stackTraceLimit=60; }catch(e){}   /* Chrome merkt sonst nur 10 Zeilen */
 function gfxStackTxt(e){ const L=String(e&&e.stack||'').split('\n').map(l=>l.trim()).filter(l=>l && /:\d+:\d+\)?$|\[native code\]/.test(l)).map(l=>{ const m=l.match(/([^\/\s()@]*):(\d+):(\d+)\)?$/);
     const nm=(/^at /.test(l)?((l.match(/^at (?:async )?(?:new )?(.*?) \(/)||[])[1]||''):(l.indexOf('@')>=0?l.split('@')[0]:'')).slice(0,22); if (!m) return (nm||'?')+'@nativ';
     const f=m[1].split('?')[0]; return (nm||'?')+'@'+(/^index\.html$|^$/.test(f)?'':f.slice(0,10)+':')+m[2]+':'+m[3]; });
@@ -7266,8 +7267,26 @@ function gpuFx(nm, m){ const T=TSL, u=m.userData||{}, fx=u.fx||{}; if (u.posNode
       let tr=float(0.0); for (const c of [0.2,0.36,0.64,0.8]){ const w=H.vnz(vec2(along.mul(0.25),c*13.0)).sub(0.5).mul(0.05); tr=max(tr, smoothstep(0.07,0.02,T.abs(ac.sub(c).add(w)))); }
       const pk=S.r.mul(smoothstep(0.35,0.8,A)).mul(float(1.0).sub(S.m)).mul(snowR.on), fn=H.vnz(P.mul(4.0)).mul(0.5).add(H.vnz(P.mul(17.0)).mul(0.5));
       const pkc=mix(snowR.scol.mul(0.92), col.rgb.mul(0.7).add(vec3(0.16,0.16,0.17)), tr.mul(smoothstep(0.2,0.7,fn).mul(0.4).add(0.45)));
-      const rc=clamp(max(bank, pk),0.0,1.0);
-      col=vec4(mix(col.rgb, mix(snowR.scol, pkc, pk.mul(float(1.0).sub(bank))), rc), col.a);
+      let rc=clamp(max(bank, pk),0.0,1.0);
+      if (rsdSh()){   /* 0.218.0 Straßenschnee als Verlauf (RSD): dünner Schleier, schließt sich fleckig, Fahrspuren fahren ihn frei (dünn) oder fest (tief), Verwehungen in Windrichtung, Reste an Rand und Mitte */
+        const RS=S.rs, WR=clamp(S.rw,0.0,1.0), eC=T.min(ac,float(1.0).sub(ac));
+        const pn2=H.vnz(P.mul(0.09)).mul(0.55).add(H.vnz(P.mul(0.37)).mul(0.3)).add(fn.mul(0.15));
+        const wq=vec2(P.x.mul(SNWD.x).add(P.y.mul(SNWD.y)), P.y.mul(SNWD.x).sub(P.x.mul(SNWD.y)));
+        const dn=H.vnz(wq.mul(vec2(0.03,0.2))).mul(0.7).add(H.vnz(wq.mul(vec2(0.1,0.55)).add(7.0)).mul(0.3));
+        const drift=smoothstep(0.47,0.74,dn).mul(S.rv);
+        const dep=RS.add(drift.mul(0.9));
+        const wd=mix(float(0.03),float(0.105),WR).add(clamp(S.rw.sub(1.0),0.0,0.5).mul(0.07)).mul(mix(float(1.0),float(0.5),smoothstep(0.25,0.9,dep))); let tk2=float(0.0);   /* tiefer Schnee: schmale Spuren */
+        for (const c of [0.2,0.36,0.64,0.8]){ const w=H.vnz(vec2(along.mul(0.2),c*13.0)).sub(0.5).mul(0.06).add(H.vnz(vec2(along.mul(0.9),c*29.0)).sub(0.5).mul(0.02)); tk2=max(tk2, smoothstep(wd, wd.mul(0.4), T.abs(ac.sub(c).add(w)).add(fn.sub(0.5).mul(0.04)).add(pn2.sub(0.5).mul(0.035)))); }
+        const wearA=tk2.mul(smoothstep(0.0,0.25,S.rw)).mul(float(1.0).sub(drift.mul(0.6)));
+        const depT=dep.sub(wearA.mul(mix(float(0.5),float(0.2),smoothstep(0.15,0.7,dep)))).sub(S.rm.mul(0.12).mul(smoothstep(0.0,0.2,eC)));
+        const resid=S.re.mul(max(smoothstep(0.13,0.03,eC), smoothstep(0.045,0.0,T.abs(ac.sub(0.5)).add(fn.sub(0.5).mul(0.03))).mul(0.6).mul(smoothstep(0.3,0.55,H.vnz(vec2(along.mul(0.11),3.0)).add(S.re.mul(0.35)))))).mul(smoothstep(0.62,0.3,pn2.sub(S.re.mul(0.3))));
+        const d2=max(depT, resid.mul(0.55));
+        const veil=smoothstep(0.012,0.2,d2).mul(fn.mul(0.4).add(0.22));
+        const full=smoothstep(S.rm.mul(0.12).add(0.2),S.rm.mul(0.15).add(0.58),d2.add(pn2.sub(0.5).mul(0.32)));
+        const al=clamp(mix(veil, float(1.0), full),0.0,1.0), comp=wearA.mul(smoothstep(0.3,0.8,dep));
+        const sc2=mix(mix(snowR.scol, snowR.scol.mul(vec3(0.7,0.74,0.83)), comp.mul(smoothstep(0.25,0.75,fn).mul(0.5).add(0.5))), vec3(0.5,0.5,0.52), S.rm.mul(0.35).mul(float(1.0).sub(full.mul(0.5))));
+        col=vec4(mix(col.rgb, sc2, al), col.a); rc=max(rc, al); }
+      col=vec4(mix(col.rgb, mix(snowR.scol, pkc, pk.mul(float(1.0).sub(bank))), clamp(max(bank, pk),0.0,1.0)), col.a);
       const V=normalize(cameraPosition.sub(positionWorld)), hs=H.h21(T.floor(P.mul(26.0)).add(T.floor(V.xz.mul(9.0).add(V.y.mul(5.0)))));
       snowE=vec3(1.3,1.35,1.45).mul(T.step(0.994,hs)).mul(rc).mul(S.gl).mul(smoothstep(25.0,3.0,camW));
       rem=rem.mul(float(1.0).sub(rc.mul(0.85))); }
@@ -7336,7 +7355,9 @@ function gpuFx(nm, m){ const T=TSL, u=m.userData||{}, fx=u.fx||{}; if (u.posNode
 const WET={w:GUR(0), s:GUR(0), p:GUR(0), tw:0, ts:0};
 const LACK={R:GUR(60)};   /* 0.103.0 Autolack: Reichweite des Klarlacks (Glanz läuft davor aus) */   /* 0.17.1: p = Pfützenstand (wächst mit der Regendauer, trocknet langsam) */
 /* 0.12.0 Schnee: a Menge (0-1), d Tiefe (0 angezuckert … 1 dicke Decke), m Tauwetter, r festgefahrene Straße, gl Glitzern (Sonne), y0 Höhe über NN bei y=0 */
-const SNOW={a:GUR(0), d:GUR(0), m:GUR(0), r:GUR(0), gl:GUR(0), y0:GUR(300), t:{a:0,d:0,m:0,r:0}};
+const SNOW={a:GUR(0), d:GUR(0), m:GUR(0), r:GUR(0), gl:GUR(0), y0:GUR(300), t:{a:0,d:0,m:0,r:0}, rs:GUR(0), rw:GUR(0), re:GUR(0), rv:GUR(0), rm:GUR(0)};   /* 0.218.0 rs/rw/re/rv/rm: Straßenschnee als Verlauf (RSD): Menge, Fahrspuren, Reste am Rand, Verwehung, Tauen */
+/* 0.218.0 Straßenschnee als Verlauf, erst nur Sonneninsel (Regel neue Optik). Admin-Schalter „Schnee auf der Straße Sonneninsel“ (hicoreRide.rsd, neu/alt, wirkt beim nächsten Weltstart), alt: window.OLD_RSD */
+function rsdSh(){ if (window.OLD_RSD || !window.GPU_MODE) return false; try{ if (!WORLD || WORLD.id!=='insel') return false; }catch(e){ return false; } try{ if (localStorage.getItem('hicoreRide.rsd')==='alt') return false; }catch(e){} return true; }
 const SNWD=GUR(new THREE.Vector2(-0.91,-0.41));   /* 0.181.0 Windseite für angewehten Schnee an der Rinde (Fläche zeigt gegen den Wind) */
 const WIND={t:GU(0), rp:GU(new THREE.Vector3(1e6,0,1e6)), rv:GU(new THREE.Vector2(0,1)), rs:GU(0), k:GUR(0.6), tr:GUR(0), rpR:GUR(new THREE.Vector3(1e6,0,1e6)), rvR:GUR(new THREE.Vector2(0,1)), rsR:GUR(0)};   /* k: Windstärke für schaukelnde Bäume (0.110.0), nach Wetter */
 function windify(mat, amp, hRef, tree){ hRef=hRef||0.4; const ob=mat.onBeforeCompile; mat.userData.fx=Object.assign({},mat.userData.fx,{wind:{amp,hRef,tree:tree||null}});
@@ -13074,6 +13095,7 @@ function gtxFein(H, n, fU){ const T=TSL, {vec2,vec3,float,normalize,positionWorl
   return {n:normalize(vec3(n.x.add(sx), n.y, n.z.add(sz))), shade:b1.mul(0.6).add(b3.mul(0.4)).sub(0.5).mul(window.OLD_GRASS951?0.16:0.1).mul(fd).add(1.0)}; }
 /* 0.165.0 Landleben Sonneninsel: Schalter #landSel seit 0.175.0 entfernt, fest an (alt nur window.OLD_LAND) */
 try{ const e=document.getElementById('fwSel'); if (e){ try{ e.value=localStorage.getItem('hicoreRide.fwald')==='alt'?'alt':'neu'; }catch(_){} e.addEventListener('change',()=>{ try{ localStorage.setItem('hicoreRide.fwald',e.value); }catch(_){} }); } }catch(e){}   /* 0.146.0 Fernwald Zittau */
+try{ const e=document.getElementById('rsdSel'); if (e){ try{ e.value=localStorage.getItem('hicoreRide.rsd')==='alt'?'alt':'neu'; }catch(_){} e.addEventListener('change',()=>{ try{ localStorage.setItem('hicoreRide.rsd',e.value); }catch(_){} }); } }catch(e){}   /* 0.218.0 Straßenschnee als Verlauf */
 try{ const e=document.getElementById('flSel'); if (e){ try{ e.value=localStorage.getItem('hicoreRide.fl')==='alt'?'alt':'neu'; }catch(_){} e.addEventListener('change',()=>{ try{ localStorage.setItem('hicoreRide.fl',e.value); }catch(_){} try{ FL.t=0; }catch(_){} }); } }catch(e){}   /* 0.212.0 Fensterlicht Sonneninsel */
 try{ const a=document.getElementById('vAll'); if (a){ a.value=(VERS.ktx!=='aus'||VERS.gter)?'neu':'alt'; a.addEventListener('change',()=>{ const n=a.value==='neu'; VERS.ktx=n?'uastc':'aus'; VERS.gter=n?2:0; VERS.save(); }); } }catch(e){} /* 0.37.1: ein Schalter alt/neu; Einzelstufen weiter per URL &ktx=etc1s|uastc&gter=0|1|2 */
 
@@ -14984,7 +15006,7 @@ const KLEID={ tex:null, dum:null, mk:[], rs:[], L:0,
     try{ bots.forEach(b=>{ const w=want(b.r); if (w===1) b.r._rain=true; else if (w===0) b.r._rain=false; }); }catch(e){} },
   /* 0.181.0 Schnee auf dem Fahrer: wächst nur, solange es schneit (Fahrt ca. 10 min bis voll), dann schüttelt er ihn ab (Schultern zucken, Schnee fällt herunter);
      hört es auf zu schneien, schüttelt er den Rest nach 30–60 s ab. Test: window.RSNOW_FAST (Faktor), window.RSNOW (fester Wert 0..1). Alt: window.OLD_RSNOW */
-  snowStep(dt){ const sa=ATMO.snowAmt||0, F=+window.RSNOW_FAST||1;
+  snowStep(dt){ const sa=(ATMO.snowAmt||0)*(1+2*(ATMO.blz||0)), F=+window.RSNOW_FAST||1;   /* 0.218.0 im Schneesturm schneit der Fahrer in 1–2 min ein */
     for (const e of this.rs){ const r=e.r, R=e.R, k=e.k; if (e.sn==null){ e.sn=0; e.dl=r===me?0:Math.random(); e.dry=0; }
       if (R._shk!=null){ R._shk+=dt; e.sn=Math.max(0, e.sn-dt*1.6); if (R._shk>1.3) R._shk=null; }
       else if (sa>0.05){ const v=r===me?(meP&&meP.v||0):(r.v||6); e.sn=Math.min(1.02, e.sn+dt*F*sa/(560+e.dl*120)*(0.55+0.45*Math.min(1,v/7))); e.dry=0; if (e.sn>=1) this.shake(e); }
@@ -15228,6 +15250,24 @@ function szSwitch(){ return !window.OLD_SZN; }
 /* 0.194.0 Jahreszeiten/Wetterzellen in allen Radwelten (Heiko 10.12.2026: „auch ins Dreiländereck übernehmen“, Koordinator: alle Welten wenn sinnvoll). Alt: window.OLD_SZALL (nur Sonneninsel) */
 function szWorldOk(id){ if (!id) return false; if (id==='insel') return true; return !window.OLD_SZALL && ['zittau','dolo','elbe','huegel','pass'].includes(id); }
 function szLW(){ return !!(WORLD && szWorldOk(WORLD.id)); }   /* 0.193.0: fest (Heiko 10.12.2026 abgenommen), Schalter weg */
+/* 0.218.0 Straßenschnee als Verlauf (Heiko 11.12.2026): Straße anfangs frei; wenn es flöckelt, wird sie erst nass, dann langsam weiß (Schleier ca. 4 min, geschlossen ca. 12 min),
+   im Schneesturm in rund einer Minute zu, mit Verwehungen. Verkehr fährt Spuren frei, ohne Schneefall taut es (mit Sonne in Minuten, unter Wolken langsam), die Straße ist dann nass,
+   trocknet ab, Reste bleiben an Rand und Mitte. Werte gehen als Uniforms SNOW.rs/rw/re/rv/rm in den Straßen-Shader. Test: window.RSD_SET={rs,wr,ed,dv,rm,wet} (fest), window.RSD_START (Anfangsmenge), Zeitraffer window.SZN_SPD */
+const RSD={ on:false, rs:0, wr:0, ed:0, dv:0, rm:0, wet:0, day:null, fall:0,
+  chk(){ let on=false; try{ on=rsdSh() && ATMO.wx==='jz' && SZN.act && SZN.sel==='winter'; }catch(e){} if (on && (!this.on || this.day!==SZN.day)) this.reset(); const ch=on!==this.on; this.on=on; if (ch) this.put(); return on; },
+  reset(){ this.day=SZN.day; const r=Math.random(), old=window.RSD_START!=null?+window.RSD_START:(r<0.2?0.3+Math.random()*0.3:0);
+    this.rs=old; this.wr=old?1.15:0; this.ed=old?0.85:0.3+Math.random()*0.3; this.dv=0; this.rm=0; this.wet=old?0.55:(Math.random()<0.5?0.3:0); this.fall=0; },
+  put(){ const o=this.on, F=window.RSD_SET||{}, v=(k,d)=>!o?0:F[k]!=null?+F[k]:d; SNOW.rs.value=v('rs',this.rs); SNOW.rw.value=v('wr',this.wr); SNOW.re.value=v('ed',this.ed); SNOW.rv.value=v('dv',this.dv); SNOW.rm.value=v('rm',this.rm);
+    if (o){ const w=F.wet!=null?+F.wet:this.wet; WET.tw=Math.max(ATMO._twR||0, w); } },
+  step(dt){ if (!this.on) return; dt*=(window.SZN_SPD||1); const c=SZN.c||{}, x=c.x||0, b=c.b||0, sun=ATMO.night()?0:clamp(((ATMO.sunI||0)-0.4)/0.5,0,1);
+    const fall=(x>0.12?0.0011*x+0.0022*x*x:0)+(b>0.04?0.007*b:0), thin=1+1.5*(1-Math.min(1,this.rs/0.4)), melt=fall>0?0:(0.0003+0.0015*sun)*thin; this.fall=fall;
+    this.rs=clamp(this.rs+dt*(fall-melt),0,1.15);
+    this.wr=clamp(this.wr+dt*(1/200-(fall/0.2)*this.wr),0,1.5); if (this.rs<0.01 && fall<=0) this.wr=Math.min(this.wr,0.4);
+    this.ed=clamp(Math.max(this.ed-dt*(0.0001+0.00045*sun), Math.min(1,this.rs*1.3), 0.18),0,1);   /* ein Rest am Rand bleibt, solange ringsum Schnee liegt */
+    const dvT=b>0.25?1:(x>0.5&&SZN.windF>1.5?0.35:0); this.dv=clamp(dvT>this.dv?this.dv+dt*(dvT-this.dv)/45:this.dv-dt*this.dv*(1/700+sun/350),0,1);
+    this.rm+=((fall>0||this.rs<0.01?0:sun)-this.rm)*Math.min(1,dt/20);
+    this.wet=fall>0?0.6:this.rs>0.03?0.5+0.35*sun:this.ed>0.5?0.3:0;
+    this.put(); } };
 const SZN={ sel:_ls('jz','sommer'), on:false, act:false, W:null, SN:{a:0,d:0,m:0}, rd:'geraeumt', key:'sonne', windF:1, day:null, di:-1, t:0, acc:0, c:null, ph:0, thr:{}, storm:null, opt:'sommer',
   NAME:{fruehling:'Frühling',sommer:'Sommer',herbst:'Herbst',winter:'Winter',echt:'Echtes Wetter',genau:'Genaues Wetter'},
   ICO:{fruehling:'🌸',sommer:'🌾',herbst:'🍂',winter:'❄️'},
@@ -15263,11 +15303,13 @@ const SZN={ sel:_ls('jz','sommer'), on:false, act:false, W:null, SN:{a:0,d:0,m:0
   newDay(){ const L=this.DAYS[this.sel]||this.DAYS.sommer; let i=window.SZN_DAY!=null?+window.SZN_DAY:-1; if (!(i>=0&&i<L.length)){ let r=Math.random(), k=0; for (;k<L.length-1;k++){ if ((r-=L[k].p)<=0) break; } i=k; }
     this.di=i; this.day=L[i]; this.t=0; this.acc=99; this.ph=Math.random()*6.28; this.ox=(Math.random()-0.5)*80000; this.oz=(Math.random()-0.5)*80000; this.c=null; this.lrw=null; this.lxw=null;
     this.storm=this.day.st&&Math.random()<0.65?{t0:900+Math.random()*1300, len:420+Math.random()*360}:null;
+    /* 0.218.0 (Heiko 11.12.2026): selten ein Schneesturm, der die Straße in kurzer Zeit zuschneit (nur mit Straßenschnee-Verlauf RSD, erst Sonneninsel). Test: window.SZN_BLZ=Sekunden bis zum Beginn */
+    this.blz=null; if (this.sel==='winter'){ let ok=false; try{ ok=rsdSh(); }catch(e){} const D=this.day, pb=!ok?0:window.SZN_BLZ!=null?1:D.lx?0.45:D.fx>=0.15?0.3:D.fx?0.1:0; if (Math.random()<pb) this.blz={t0:window.SZN_BLZ!=null?+window.SZN_BLZ:300+Math.random()*1300, len:240+Math.random()*260}; }
     if (this.sel==='winter'){ const r=Math.random(); this.SN0=window.OLD_SZW175?(r<0.12?{a:0.62,d:0.6,m:0.8}:r<0.42?{a:0.8,d:0.18,m:0}:r<0.8?{a:0.95,d:0.6,m:0}:{a:1.05,d:1,m:0})
         :(r<0.1?{a:0.86,d:0.55,m:0.3}:r<0.6?{a:1.0,d:0.85,m:0}:{a:1.1,d:1,m:0}); this.rd=Math.random()<0.85?'geraeumt':'fest'; }   /* 0.181.0 (Heiko: gefühlt 5–10 cm): mehr Schnee, kaum noch nur angezuckert */
     else { this.SN0={a:0,d:0,m:0}; this.rd='geraeumt'; }
     this.SN=Object.assign({},this.SN0); this.step(0,true); },
-  info(){ if (!this.act||!this.day) return ''; return this.ICO[this.sel]+' '+this.NAME[this.sel]+': '+this.day.n+(this.sel==='winter'?(this.SN0.m>0.5?', Tauwetter':this.SN0.a>=1?', viel Schnee':this.SN0.a<0.85?', angezuckert':', Schnee liegt')+(this.rd==='fest'?', Straßen festgefahren':''):''); },
+  info(){ if (!this.act||!this.day) return ''; return this.ICO[this.sel]+' '+this.NAME[this.sel]+': '+this.day.n+(this.sel==='winter'?(this.SN0.m>0.5?', Tauwetter':this.SN0.a>=1?', viel Schnee':this.SN0.a<0.85?', angezuckert':', Schnee liegt')+(this.rd==='fest'&&!RSD.on?', Straßen festgefahren':''):''); },
   /* 1×/s: Zielgewichte aus Tageslage + Feldern an der eigenen Stelle, weich nachziehen, Wetter mischen */
   /* Wetter an einer Weltstelle (Felder ziehen mit dem Wind). 0.173.0 (Heiko 09.12. 21:34–21:38): Schauer größer (länger drin, ausweichen möglich), Landregen-Tage mit
      flächigem Regen bis ca. 30 min (Anteil steigt und fällt über die Fahrt). Alt: window.OLD_SZCELL */
@@ -15280,17 +15322,19 @@ const SZN={ sel:_ls('jz','sommer'), on:false, act:false, W:null, SN:{a:0,d:0,m:0
   step(dt,force){ if (!this.act||!this.day) return; dt*=(window.SZN_SPD||1); this.t+=dt; this.acc+=dt; if (!force && this.acc<1) return; const e0=Math.min(1,this.acc/35); this.acc=0;
     const D=this.day, t=this.t, p=this.pos(), A=this.at(p.x,p.z), cl=A.c0, rI=A.r, fI=A.f, xI=A.x;
     let gI=0; if (this.storm){ const q=(t-this.storm.t0)/this.storm.len; if (q>-0.15&&q<1.1) gI=clamp(Math.min((q+0.15)/0.2,(1.1-q)/0.25),0,1); }
-    const tg={cl:Math.max(cl, rI*0.9, xI*0.85, gI), r:rI, f:fI, x:xI, g:gI}, c=this.c||(this.c=Object.assign({},tg)), e=force?1:e0;
-    for (const k in tg) c[k]+=(tg[k]-c[k])*e;
+    let bI=0; if (this.blz){ const q=(t-this.blz.t0)/this.blz.len; if (q>-0.12&&q<1.1) bI=clamp(Math.min((q+0.12)/0.14,(1.1-q)/0.2),0,1); }
+    const tg={cl:Math.max(cl, rI*0.9, xI*0.85, gI, bI), r:rI, f:fI, x:Math.max(xI,bI), g:gI, b:bI}, c=this.c||(this.c=Object.assign({},tg)), e=force?1:e0;
+    for (const k in tg) c[k]=(c[k]||0)+(tg[k]-(c[k]||0))*e;
     const X=ATMO.WX, M=(a,b,f)=>RWX.mix(a.g||!b.g?a:Object.assign({},a,{g:b.g}), b.g||!a.g?b:Object.assign({},b,{g:a.g}), f);   /* Sonne hat keine Graufarbe g */ let W=M(X.sonne,X.wolken,c.cl*0.92);
     if (c.f>0.01) W=M(W,X.nebel,c.f*0.95); if (c.x>0.01) W=M(W,X.schnee,c.x*0.9); if (c.r>0.01) W=M(W,X.regen,c.r*0.88); if (c.g>0.01) W=M(W,X.gewitter,c.g);
     if (c.r>0.12||c.g>0.3) W.rain=Math.max(c.r*(D.ri||0.8), c.g*1.5); else delete W.rain; if (c.g>0.55) W.bolt=1; else delete W.bolt;
-    if (c.x>0.15){ W.snow=0.45+0.6*c.x; delete W.rain; } else delete W.snow; delete W.graupel;
+    if (c.x>0.15){ W.snow=0.45+0.6*c.x+1.0*c.b; delete W.rain; } else delete W.snow; delete W.graupel;
+    if (c.b>0.02){ W.fogF=(W.fogF||1)*(1-0.78*c.b); W.fogN=(W.fogN||1)*(1-0.9*c.b); W.si=(W.si||0)*(1-0.5*c.b); W.gray=Math.max(W.gray||0, 0.95*c.b); }   /* Schneesturm: Sicht bricht ein */ ATMO.blz=c.b||0;
     W.cov=clamp(0.1+0.86*(c.cl+0.25*(c.f+c.x)),0.1,0.98); this.W=W;
     if (this.sel==='winter'){ const S0=this.SN0; this.SN={a:clamp(S0.a+0.06*Math.sin(t/1400+this.ph)+(this.snAdd=Math.min(0.12,(this.snAdd||0)+(c.x>0.4?dt*0.00025:0))),0,1.1), d:S0.d, m:S0.m}; }
-    this.windF=clamp(0.75+0.25*c.cl+0.7*c.r+1.3*c.g+0.3*c.x+(this.sel==='herbst'?0.2:0),0.5,2.4);
+    this.windF=clamp(0.75+0.25*c.cl+0.7*c.r+1.3*c.g+0.3*c.x+1.5*(c.b||0)+(this.sel==='herbst'?0.2:0),0.5,c.b>0.05?3.4:2.4);
     this.key=c.g>0.5?'gewitter':c.x>0.35?'schnee':c.r>0.35?'regen':c.f>0.45?'nebel':c.cl>0.55?'wolken':'sonne';
-    const sig=[c.cl,c.r,c.f,c.x,c.g,this.SN.a].map(v=>v.toFixed(3)).join(); if (force||sig!==this._sig){ this._sig=sig; try{ ATMO.apply(); }catch(e){} } },
+    const sig=[c.cl,c.r,c.f,c.x,c.g,c.b||0,this.SN.a].map(v=>v.toFixed(3)).join(); if (force||sig!==this._sig){ this._sig=sig; try{ ATMO.apply(); }catch(e){} } },
   /* Menü */
   menu(){ const el=id=>document.getElementById(id), js=el('jz'), u=this.use(), adm=ADMUI.on(); if (!js) return;
     const hasG=!!js.querySelector('option[value="genau"]'); if (adm && !hasG){ const o=document.createElement('option'); o.value='genau'; o.textContent='🔧 Genaues Wetter (Admin)'; js.appendChild(o); } else if (!adm && hasG) js.querySelector('option[value="genau"]').remove();
@@ -15334,11 +15378,11 @@ const ATMO={ tod:_ls('tod','nachm'), wx:_ls('wx','sonne'), sn:_ls('snow','keine'
     if (SUN_SPR){ SUN_SPR.visible=W.si>0.5 || (this.night() && W.gray<0.6) || (WK.on && !this.night() && !W.rain && !W.snow); SUN_SPR.material.color.set(this.night()?0xdfe8ff:T.sc); SUN_SPR.scale.set(T.ss,T.ss,1); }
     if (this.lamp) this.lamp.intensity=this.night()?1.8:(this.tod==='abend'||W.rain||W.snow)?0.6:0;
     this.rainAmt=W.rain||0; if (this.rain) this.rain.visible=this.rainAmt>0; WET.tw=W.rain?Math.min(1,0.65+0.35*W.rain):(W.wet||0); WET.ts=W.bolt?1:W.rain>1.1?0.5:0;
-    { const N=this.snowSt(), a=Math.min(1,N.a), fest=(this.wx==='jz'?SZN.rd:this.snRd)==='fest'&&N.m<0.5; SNOW.t={a:N.a, d:N.d, m:N.m, r:fest?1:0};
+    { const dyn=RSD.chk(); if (this.wx!=='jz') this.blz=0; const N=this.snowSt(), a=Math.min(1,N.a), fest=!dyn&&(this.wx==='jz'?SZN.rd:this.snRd)==='fest'&&N.m<0.5; SNOW.t={a:N.a, d:N.d, m:N.m, r:fest?1:0};
       SNOW.gl.value=this.night()?0.12:Math.min(1,(W.si||0)*T.si)*(T.el!=null&&T.el<3?0.4:1);
       if (a>0){ hemi.groundColor.lerp(new THREE.Color(0xb8c4d8).convertSRGBToLinear(), a*0.75); hemi.intensity=this.hi*=1+0.22*a; }   /* Schnee wirft Licht zurück: hellere, bläuliche Schatten */
-      if (a>0.1 && !fest) WET.tw=Math.max(WET.tw, N.m>0.5?0.85:0.4*a);   /* geräumt und gestreut: feucht, bei Tauwetter nass und spiegelnd */
-      this.snowAmt=W.snow||0; if (W.snow && !fest) WET.tw=Math.max(WET.tw,0.35); if (this.flk) this.flk.visible=this.snowAmt>0;
+      this._twR=WET.tw; if (dyn) WET.tw=Math.max(WET.tw, RSD.wet); else if (a>0.1 && !fest) WET.tw=Math.max(WET.tw, N.m>0.5?0.85:0.4*a);   /* geräumt und gestreut: feucht, bei Tauwetter nass und spiegelnd; 0.218.0 RSD: Nässe aus dem Schneeverlauf */
+      this.snowAmt=W.snow||0; if (W.snow && !fest && !dyn) WET.tw=Math.max(WET.tw,0.35); if (this.flk) this.flk.visible=this.snowAmt>0;
       if (this._snInit===undefined){ this._snInit=1; for (const k of ['a','d','m','r']) SNOW[k].value=SNOW.t[k]; try{ roofSnowTick(); }catch(e){} } }
     if (this._wetInit===undefined){ this._wetInit=1; WET.w.value=WET.tw; WET.s.value=WET.ts; }
     const B=this.base; if (!B) return;
@@ -15374,18 +15418,19 @@ const ATMO={ tod:_ls('tod','nachm'), wx:_ls('wx','sonne'), sn:_ls('snow','keine'
       wet(WET.w,WET.tw,720); wet(WET.s,WET.ts,1100);
       /* 0.17.1 (Hicore): Pfützen entstehen erst mit der Regendauer (Regen ca. 18 min bis voll, Gewitter ca. 8 min) und trocknen langsam (ca. 45 min). Test: window.PUD_SET=0..1 */
       { const u=WET.p, tp=WET.tw>0.5?Math.min(1,0.75+0.25*WET.tw+0.3*WET.ts):0; if (window.PUD_SET!=null) u.value=+window.PUD_SET; else if (tp>u.value) u.value=Math.min(tp,u.value+dt*(1+1.3*WET.ts)/1080); else u.value=Math.max(tp,u.value-dt/2700); }
+      try{ RSD.step(dt); }catch(e){ if (!this._rsdE){ this._rsdE=1; console.warn('strassenschnee',e); } }
       for (const k of ['a','d','m','r']){ const u=SNOW[k], t=SNOW.t[k]; u.value+=(t-u.value)*Math.min(1,dt*0.8); if (Math.abs(t-u.value)<0.002) u.value=t; } GURtouch(); try{ roofSnowTick(); }catch(e){} }
-    if (this.flk && this.flk.visible && camera){ const cp=camera.position, W2=this.W(), gp=!!W2.graupel, P=this.flkP, Sz=this.flkS, Ph=this.flkPh, B=34, BH=20, q=this.flk.geometry.attributes.position.array;
+    if (this.flk && this.flk.visible && camera){ const cp=camera.position, W2=this.W(), gp=!!W2.graupel, P=this.flkP, Sz=this.flkS, Ph=this.flkPh, B=34-13*(this.blz||0), BH=20,   /* 0.218.0 Schneesturm: Flocken dichter um die Kamera */ q=this.flk.geometry.attributes.position.array;
       const n=Math.round(this.flkN*Math.min(1,0.35+0.65*this.snowAmt)); const e=camera.matrixWorld.elements, rx=e[0], ry=e[1], rz=e[2], ux=e[4], uy=e[5], uz=e[6];
       if (!this.flk0){ this.flk0=true; for (let i=0;i<this.flkN;i++){ P[i*3]=cp.x+(Math.random()-0.5)*B; P[i*3+1]=cp.y-6+Math.random()*BH; P[i*3+2]=cp.z+(Math.random()-0.5)*B; } }
-      const t=(this._ft=(this._ft||0)+dt), wf=this.wx==='echt'?(RWX.windF||1):this.wx==='jz'?SZN.windF*0.8:0.8, wdx=0.55*wf, wdz=0.25*wf;
+      const t=(this._ft=(this._ft||0)+dt), wf=this.wx==='echt'?(RWX.windF||1):this.wx==='jz'?SZN.windF*0.8:0.8, wdx=0.55*wf, wdz=0.25*wf, bzF=this.blz||0;
       for (let i=0;i<n;i++){ const o=i*3, s=Sz[i], ph=Ph[i];
         if (gp){ P[o+1]-=(3.6+s*1.8)*dt; P[o]+=wdx*1.5*dt; P[o+2]+=wdz*1.5*dt; }
-        else { P[o+1]-=(0.75+s*0.7)*dt; P[o]+=(wdx+Math.sin(t*0.9+ph)*0.45)*dt; P[o+2]+=(wdz+Math.cos(t*0.73+ph*1.7)*0.35)*dt; }
+        else { P[o+1]-=(0.75+s*0.7)*(1+0.9*bzF)*dt; P[o]+=(wdx*(1+7*bzF)+Math.sin(t*0.9+ph)*0.45)*dt; P[o+2]+=(wdz*(1+7*bzF)+Math.cos(t*0.73+ph*1.7)*0.35)*dt; }   /* 0.218.0 Schneesturm: Flocken treiben fast waagerecht */
         let dx=P[o]-cp.x, dz=P[o+2]-cp.z, dy=P[o+1]-cp.y;
         if (dx>B/2) P[o]-=B; else if (dx<-B/2) P[o]+=B; if (dz>B/2) P[o+2]-=B; else if (dz<-B/2) P[o+2]+=B;
         if (dy<-6){ P[o+1]+=BH; P[o]=cp.x+(Math.random()-0.5)*B; P[o+2]=cp.z+(Math.random()-0.5)*B; } else if (dy>BH-6) P[o+1]-=BH;
-        const h=gp?0.008+s*0.007:0.018+s*0.028, x=P[o], y=P[o+1], z=P[o+2], k=i*12;
+        const h=gp?0.008+s*0.007:(0.018+s*0.028)*(1+0.45*bzF), x=P[o], y=P[o+1], z=P[o+2], k=i*12;
         const ax=(rx+ux)*h, ay=(ry+uy)*h, az=(rz+uz)*h, bx=(rx-ux)*h, by=(ry-uy)*h, bz=(rz-uz)*h;
         q[k]=x-ax; q[k+1]=y-ay; q[k+2]=z-az; q[k+3]=x+bx; q[k+4]=y+by; q[k+5]=z+bz; q[k+6]=x+ax; q[k+7]=y+ay; q[k+8]=z+az; q[k+9]=x-bx; q[k+10]=y-by; q[k+11]=z-bz; }
       this.flk.geometry.attributes.position.needsUpdate=true; this.flk.geometry.setDrawRange(0,n*6); this.flk.material.opacity=gp?0.98:0.92; }
@@ -24116,7 +24161,7 @@ const AMB={ ctx:null, on:true, vol:{}, preview:0, t:0, nextBird:2, clickAcc:0, g
     let pk=0; for (let i=0;i<n;i++) pk=Math.max(pk,Math.abs(d[i])); for (let i=0;i<n;i++) d[i]*=0.85/(pk||1); b._ls=0; b._le=n/sr; return b; },
   /* Wie viel Schnee liegt unter den Reifen: Wege/Nebenstraßen wie das Gelände, Hauptstraße nur festgefahren (geräumt: wenig Matsch) */
   snowUnder(){ const a=SNOW.a.value, d=SNOW.d.value, m=SNOW.m.value; if (a<0.35 || window.NO_SNOWSND) return 0; let E=null; try{ if (S.running && NET && NET.graph && GN.rg) E=gEdgeAt(S.dist); }catch(e){}
-    const cov=clamp((a-0.45)/0.4,0,1)*(0.35+0.65*d)*(1-0.5*m); return (!E || E.kind==='r') ? cov*(SNOW.r.value>0.5?1:0.15) : cov; },
+    const cov=clamp((a-0.45)/0.4,0,1)*(0.35+0.65*d)*(1-0.5*m); return (!E || E.kind==='r') ? cov*(RSD.on?Math.max(0.1,clamp((SNOW.rs.value-0.15)/0.4,0,1)*(1-0.6*clamp(SNOW.rw.value,0,1))):SNOW.r.value>0.5?1:0.15) : cov; },
   /* 0.161.0 (Heiko 09.12.: Motoren klingen manchmal wie Aussetzer): Motorschleifen liefen als ganze Datei mit loop=true, ohne loopStart/End.
      Am Nahtpunkt sprang die Wellenform (bis 0,03), Lautstärke am Anfang teils 25 % leiser als am Ende (Chopper), und wo der Browser die
      MP3-Polsterung nicht abschneidet (Safari), entstand eine kurze Lücke. Neu: einmal je Aufnahme eine nahtlose Schleife bauen: leise Ränder
@@ -24811,7 +24856,7 @@ function worldStats(def){
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
   try{ SZN.menu(); }catch(e){}   /* 0.163.0 */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.217.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.218.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();
