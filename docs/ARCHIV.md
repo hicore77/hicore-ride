@@ -1,6 +1,10 @@
 # Hicore Ride: Archiv
 
 
+## Versionsnotiz 0.205.0 (aus UEBERGABE.md verschoben am 11.12.2026)
+
+| **0.205.0** | **Dreiländereck Teil 2b Stufe 2a: Traktoren mit Anhänger + Kutsche als Netzautos** (`OLD_LANDZG`). `landTr(def)` = landOn oder zittau (nur Verkehr; LU/Mähdrescher/Reiter bleiben insel-only), Gewichte/rareTypes damit; `landNvStep` nach `nvPlace` (Anhänger-Winkel und Kutschen-Vorderachse aus `nvAt`-Tangente, `landProcStepRel`), langsame Typen starten mit vS, `kutOk` im Graph: nicht in der Stadt. Test `tests/tland.js` (KM, SD, PRE 'window.KUT_T0=5;window.KUT_ANY=1'). Offen Stufe 2b: Reiter (rtrPath: landUse→gnForest/gnLC, altGY), Mähdrescher auf gnLC-Äckern. |
+
 ## Versionsnotiz 0.203.0 (aus UEBERGABE.md verschoben am 11.12.2026)
 
 | **0.203.0** | **Dreiländereck Teil 2b, Stufe 1: Winterszenen + Wildwechsel** (Heiko 10.12. 20:54: alles von der Sonneninsel ins Dreiländereck). WSZ in zittau (`OLD_WSZZG`): `wszPlan` würfelt je Abschnitt 120–720 m voraus (Lots VLB vorwärts, Schneemänner nur `spzOrt` ohne Haus/Straße, Rodelhang 45 % bei freiem Hang, Schneeballschlacht 4 %, Heaps/Wälle), `wszStep` neu bei >750 m und alles >130 m weg, `wszTreeD` mit gnForest. WW in zittau (`OLD_WWZG`): `wwForest` gnForest, `wwHaus`, Netzautos halten (`wwNvCap` in nvStep), Modelle wildschwein/frischling/fuchs per propNamesFor. Test `tests/t2b.js` (KM, PRE 'window.WW_T0=20;window.WW_ALL=1;window.WSZ_NEAR=1;window.WSZ_BALL=1'): 4 km ohne Fehler, 6 Abschnitte, Querung sau. Überraschungen (Wild, Schneeballschlacht) nicht in Vorschau. Offen Teil 2b Stufe 2: Reiter, Kutsche, Anhänger, Mähdrescher. |
