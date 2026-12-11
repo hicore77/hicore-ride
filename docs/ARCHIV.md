@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.209.0 (aus UEBERGABE.md verschoben am 11.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.209.0** | **Dreiländereck Teil 3: Ampeln, Verkehrszeichen, Wegweiser, Ortstafeln der ganzen Region** (Heiko 09./10.12.). Daten OSM über Higgsfield-Sandbox (Overpass): `werkzeuge/osm_region_schilder.py holen|packen` → `regionen/nord/schilder.json` (550 KB, `window.RGSCH`, Format wie ZGSCH + `amp`): 2.929 Zeichen, 1.326 Ortstafel-Punkte, 1.969 Wegweiser-Ziele, 1.486 Orte, 592 Ampelpunkte; Länderraster DE/PL/CZ 250 m `werkzeuge/region_land.py` → `land.json` (`window.RGLAND`, `rgLand`). Spiel: `schZ()` mischt Region (außerhalb `RG_ZREG`) in Zittau-Schilderdaten; `rgSchOn()` (alt `OLD_RGSCH`). Regionsschilder werden erst beim Kachelbau gestellt (`o.res` in gtFinishStep, ca. 0,12 ms je Schild). Wegweisertafeln an Region-Knoten (gelb, PL/CZ blau mit weißer Schrift per `rgLand`), Zeichen (205/206/274/… auch PL/CZ-Codes in `schCode`), Ortstafeln zweisprachig deutsch/sorbisch (`schSplitNm`, Sorbisch klein darunter) mit „Kreis Bautzen/Görlitz“ (`schKreis`). Ampeln: Regionspunkte in `ampBuild` (32-m-Gruppen, Knotenraster), 136 Anlagen (72 Kreuzung, 64 Fußgänger), 384 Zufahrten, Lampen je 1,2-km-Zelle (`OLD_AMPCELL`). Liste aller 553 Punkte `docs/AMPELN_REGION.md` (499 an, 42 Straße nur gezeichnet, 9 keine Zufahrt mit erlaubter Richtung, 3 Bahnübergang Fußweg). Ladezeit: Schilderbau 6,1 s → 0,9 s Cloud (Dijkstra je Knoten einmal `S.dij1`, gemerkt, Raster; alt `OLD_SCHCALC`, Zittau-Tafeln bitgleich). Heap ohne Mehrverbrauch. Tests `tests/trgsch.js` (Zahlen, OUT=Listen), `tests/trgschbild.js` (WHAT=amp/tw/ort/blau/vz, NEAR). Offen: Vorfahrtzeichen an Knoten ohne Graph (1.421 nicht zugeordnet, stehen trotzdem), Heikos iPad-Urteil. |
+
 ## Versionsnotiz 0.208.0 (aus UEBERGABE.md verschoben am 11.12.2026)
 
 | Version | Inhalt |
