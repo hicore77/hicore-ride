@@ -1,6 +1,6 @@
 # Hicore Ride: Übergabe (aktueller Stand)
 
-Stand: 11.12.2026. Online (main): **0.224.0** (zugefrorener See mit Schlittschuhläufern, Sonneninsel) auf **0.223.0** (gleiches Schneeweiß, kräftigere gemerkte Spuren, Strich am Straßenrand, Brückengehweg) auf **0.222.0** (Schneepflug, Nebenstraßen im Winter, Kästchenmuster-Fix). Ältere Versionen: `docs/ARCHIV.md`.
+Stand: 11.12.2026. Online (main): **0.224.1** (eigene Spur rastergenau unter dem Reifen: schmale Kerne in `TRK.rast` als Rampe über eine Rasterbreite, alt `OLD_TRKSUB`) auf **0.224.0** (zugefrorener See mit Schlittschuhläufern, Sonneninsel) auf **0.223.0** (gleiches Schneeweiß, kräftigere gemerkte Spuren, Strich am Straßenrand, Brückengehweg) auf **0.222.0** (Schneepflug, Nebenstraßen im Winter, Kästchenmuster-Fix). Ältere Versionen: `docs/ARCHIV.md`.
 Diese Datei ist bewusst kurz und enthält nur, was ein neuer Thread zum Weiterarbeiten braucht.
 Alles Ältere (Entscheidungsgeschichte, frühere Versionen, Hardware-Details, Asset-Herkunft) steht in **`docs/ARCHIV.md`**. Nur bei Bedarf gezielt darin suchen (`grep`), nicht ganz lesen.
 
