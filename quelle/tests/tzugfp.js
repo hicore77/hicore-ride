@@ -1,0 +1,26 @@
+// 0.206.0 Züge nach Fahrplan: Zuordnung aller Halteverläufe zum Gleisnetz (Abdeckung je Linie, Rechenzeit) und Zeitraffer an einem Bahnhof.
+// ORT=Name eines GTFS-Halts (Standard „Zittau“), UHR=Minuten (Standard 7*60), TAG=0..6 (Mo=0, Standard 1), SIM=Sekunden (Standard 900). Ausgabe JSON.
+const {chromium}=require('playwright');
+(async()=>{ const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']});
+ const ctx=await b.newContext({viewport:{width:480,height:270}}); await require("./serve")(ctx); const p=await ctx.newPage(); const errs=[]; p.on('pageerror',e=>errs.push('PE '+e.message)); p.on('console',m=>{ if (/zug|rbahn|zsb|db /i.test(m.text())) console.log('C',m.text().slice(0,300)); });
+ await p.addInitScript(`window.BUS_CLOCK=${process.env.UHR||7*60};window.BUS_DAY=${process.env.TAG||1};`+(process.env.PRE||''));
+ await p.goto('http://127.0.0.1:8765/index.html?gl=1'); await p.waitForFunction(()=>window.glbRiderReady,null,{timeout:800000});
+ await p.evaluate(()=>{ selWorld='zittau'; buildWorld(WORLDS.find(w=>w.id==='zittau')); builtWorld='zittau'; $('bSim').click(); });
+ await p.waitForFunction(()=>S.running && typeof RBN!=='undefined' && RBN.H && RBN.on,null,{timeout:400000,polling:2000});
+ const res=await p.evaluate(async([ORT,SIM])=>{ window.requestAnimationFrame=()=>0; const wait=ms=>new Promise(r=>setTimeout(r,ms)); await wait(3000); const out={};
+   const t0=performance.now(); const rows=ZFP.matchAll(); out.msAlle=Math.round(performance.now()-t0); out.graph={knoten:ZFP.st.knoten, kanten:ZFP.st.kanten, ms:ZFP.st.msGraph};
+   const by={}; rows.forEach(([nm,n,c,a,z])=>{ const o=by[nm]||(by[nm]={verl:0, paare:0, ok:0, luecken:[]}); o.verl++; o.paare+=n; o.ok+=c; if (c<n && o.luecken.length<3) o.luecken.push(a+'→'+z+' '+c+'/'+n); }); out.linien=by;
+   /* Durchschnittstempo je Abschnitt (Weg / Fahrplanzeit): Ausreißer = Umweg oder Fahrplanrundung */ const sp=[]; const seenP=new Set(); ZUGFP.T.forEach(t=>{ const k=t[0]*1000+t[3]; if (seenP.has(k) || !ZFP.gauge(t[3])) return; seenP.add(k); const Pt=ZUGFP.P[t[0]];
+     for (const pc of ZFP.M.get(k)||[]) for (let j=1;j<pc.st.length;j++){ const a=pc.st[j-1], c=pc.st[j], D=c.s-a.s, T=(Pt[c.k][1]-Math.max(Pt[a.k][2],Pt[a.k][1]+0.5))*60, S0=ZUGFP.S[Pt[a.k][0]], S1=ZUGFP.S[Pt[c.k][0]], dd=Math.hypot(S0[0]-S1[0],S0[1]-S1[1]); sp.push([+(D/Math.max(T,24)*3.6).toFixed(0), Math.round(D), Math.round(dd), ZUGFP.R[t[3]][0], S0[2]+'→'+S1[2], T]); } });
+   sp.sort((a,b)=>b[0]-a[0]); out.tempoMax=sp.slice(0,15); out.umweg=sp.filter(r=>r[1]>1.5*r[2]+300).slice(0,15); out.tempoVert=[0,40,60,80,100,120,140,999].map((v,i,A)=>i?sp.filter(r=>r[0]>=A[i-1]&&r[0]<v).length:0).slice(1);
+   /* Halte ohne Gleis */ const ohne=[]; const used=new Set(); ZUGFP.P.forEach(P=>P.forEach(q=>used.add(q[0]))); used.forEach(si=>{ const s=ZUGFP.S[si]; const isTram=false; if (!ZFP.cand(si,'s').length && !ZFP.cand(si,'n').length) ohne.push(s[2]); }); out.halteOhneGleis=ohne;
+   /* Zeitraffer am Bahnhof */ const st=ZUGFP.S.find(s=>s[2]===ORT)||ZUGFP.S[0]; const y=terrainH(st[0],st[1]); window._camFix=[st[0]+40,y+12,st[1]+40,st[0],y,st[1]]; me.g.position.set(st[0],y,st[1]); camera.position.set(st[0]+40,y+12,st[1]+40);
+   ZFP.reset(); const dt=0.1, tl=[], ev={maxZuege:0, dampf:0, halte:0, sprung:0, fehler:null}; const last=new Map(); const D0=Date.now(); let simT=0; Date.now=()=>D0+simT*1000; let tStep=0, n=0;
+   for (let t=0;t<SIM;t+=dt){ simT=t; BUSFPS.sim+=dt; const a=performance.now(); try{ RBN.step(dt); ZSB.step(dt); ZFP.step(dt); TRAM.step(dt); }catch(e){ ev.fehler=String(e.stack||e).slice(0,400); break; } tStep+=performance.now()-a; n++;
+     for (const T of RBN.tr){ if (!T.fp) continue; const k=T.fp.key, h=T.cars[0].o.position, L=T.t>0.25?last.get(k):null; if (L && Math.hypot(h.x-L.x,h.z-L.z)>60*dt+5){ ev.sprung++; (ev.sprungInfo=ev.sprungInfo||[]).length<6 && ev.sprungInfo.push([k, Math.round(t), Math.round(Math.hypot(h.x-L.x,h.z-L.z)), Math.round(T.s), T.t.toFixed(1)]); } last.set(k,{x:h.x,z:h.z}); }
+     ev.maxZuege=Math.max(ev.maxZuege, RBN.tr.filter(T=>T.fp).length); if (ZSB.train&&ZSB.train.fp) ev.dampf++;
+     if (n%300===0){ tl.push([Math.round(t), +BUSFPS.clock().toFixed(1), RBN.tr.map(T=>[T.fp?T.fp.nm:'frei', Math.round(T.s), +(T.v||0).toFixed(1), T.wait?1:0, Math.round(Math.hypot(T.cars[0].o.position.x-st[0],T.cars[0].o.position.z-st[1]))]), ZSB.train?[ZSB.train.fp?'DRB':'frei', Math.round(ZSB.train.s), +ZSB.train.v.toFixed(1), Math.round(Math.hypot(ZSB.train.cars[0].o.position.x-st[0],ZSB.train.cars[0].o.position.z-st[1]))]:null, TRAM.on?TRAM.info().bahnen.map(c=>[c.ref, c.nach.replace('Görlitz ',''), c.fahrt?1:0, Math.round(Math.hypot(c.x-st[0],c.z-st[1]))]):null]); }
+     if (ZSB.train&&ZSB.train.fp){ const h=ZSB.train.cars[0].o.position; if (ev._dl && Math.hypot(h.x-ev._dl.x,h.z-ev._dl.z)>6) ev.dsprung=(ev.dsprung||0)+1; ev._dl={x:h.x,z:h.z}; } else ev._dl=null;
+     if (n%50===0) await wait(0); }
+   out.ort=st[2]; out.tl=tl; out.ev=ev; out.msStep=+(tStep/n).toFixed(3); out.info=ZFP.info(); out.tram=TRAM.on?{fahrplan:TRAM.fpSt, on:TRAM.on}:null; return out; }, [process.env.ORT||'Zittau', +(process.env.SIM||900)]);
+ console.log(JSON.stringify(res)); console.log('errs',errs.slice(0,5)); await b.close(); })();
