@@ -10,9 +10,9 @@ const {chromium}=require('playwright');
  await p.waitForTimeout(+(process.env.WT||20000));
  const info=await p.evaluate(()=>({szn:SZN.opt, on:XMAS.on, built:XMAS.built, st:XMAS.st, win:(VLA.win||[]).length, f:+(LAMP.f||0).toFixed(2), row:$('xmasRow').style.display}));
  console.log(JSON.stringify(info));
- const at=await p.evaluate(([WHAT,K])=>{ let t=null; if (WHAT==='tanne' && XMAS.firs){ const m=new THREE.Matrix4(); XMAS.firs.getMatrixAt(K,m); const v=new THREE.Vector3().setFromMatrixPosition(m); t={x:v.x,y:v.y+1.5,z:v.z}; } else if (XMAS.starL){ const L=WHAT==='strasse'?XMAS.starL[XMAS.starL.length-1]:XMAS.starL[K]; t={x:L.x,y:L.y,z:L.z}; }
+ const at=await p.evaluate(([WHAT,K])=>{ let t=null; if (WHAT==='tanne' && XMAS.firs){ const m=new THREE.Matrix4(); XMAS.firs.getMatrixAt(K,m); const v=new THREE.Vector3().setFromMatrixPosition(m); t={x:v.x,y:v.y+1.5,z:v.z}; } else if (XMAS.starL){ const L=WHAT==='strasse'?XMAS.starL[XMAS.starL.length-1]:WHAT==='gross'?XMAS.starL.filter(t=>!t.sm)[K]:WHAT==='klein'?XMAS.starL.filter(t=>t.sm)[K]:XMAS.starL[K]; t={x:L.x,y:L.y,z:L.z}; }
    if (!t) return null; let best=null, bd=1e9; for (let d=0; d<L; d+=4){ const q=posAt(d), dd=Math.hypot(q.x-t.x,q.z-t.z); if (dd<bd){ bd=dd; best=d; } } const q=posAt(best), h=headingAt(best), dir=[Math.sin(h),Math.cos(h)];
-   const cx=q.x-dir[0]*14, cz=q.z-dir[1]*14; window._camFix=[cx, q.y+2.0, cz, t.x, t.y-0.5, t.z]; return {t, d:Math.round(bd)}; }, [process.env.WHAT||'stern', +(process.env.K||0)]);
+   const DI=+(window.XM_DIST||14), cx=q.x-dir[0]*DI, cz=q.z-dir[1]*DI; window._camFix=[cx, q.y+2.0, cz, t.x, t.y-0.5, t.z]; return {t, d:Math.round(bd)}; }, [process.env.WHAT||'stern', +(process.env.K||0)]);
  console.log(JSON.stringify(at));
  if (process.env.OUT){ await p.waitForTimeout(4000); await p.screenshot({path:process.env.OUT+'.jpg', quality:85}); }
  console.log(errs.slice(0,8).join('\n')||'keine Fehler'); await b.close(); })();
