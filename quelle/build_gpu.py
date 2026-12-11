@@ -121,6 +121,7 @@ if os.path.exists(RGD+'net.json'):
     if os.path.exists(RGD+'land.json'): sj+='window.RGLAND='+open(RGD+'land.json').read()+';'   # 0.209.0 Länderraster DE/PL/CZ (werkzeuge/region_land.py)
     if os.path.exists(RGD+'spuren.json'): sj+='window.RGZT='+open(RGD+'spuren.json').read()+';'   # 0.210.0 Abbiegespuren der Region (turn:lanes, werkzeuge/region_spuren.py, OSM ODbL)
     if os.path.exists(RGD+'schilder.json'): sj+='window.RGSCH='+open(RGD+'schilder.json').read()+';'   # 0.209.0 Schilder, Ortstafeln, Wegweiser-Ziele, Orte, Ampelpunkte der Region (werkzeuge/osm_region_schilder.py, OSM ODbL)
+    if os.path.exists(RGD+'objekte.json'): sj+='window.RGOBJ='+open(RGD+'objekte.json').read()+';'   # 0.211.0 Parkplätze, Laternen, Haltestellen, Bänke, Tankstellen, Zäune, Hecken der Region (werkzeuge/region_objekte.py, OSM ODbL)
     if os.path.exists(RGD+'tram.json'): sj+='window.RGTRAM='+open(RGD+'tram.json').read()+';'   # 0.157.0 Straßenbahn Görlitz (werkzeuge/tram_goerlitz.py)
 sj+=('window.BUSL='+open(D+'bus/bus.json').read()+';') if os.path.exists(D+'bus/bus.json') else ''   # 0.164.0 Buslinien (werkzeuge/osm_busse.py)
 sj+=('window.BUSFP='+open(D+'bus/fahrplan.json').read()+';') if os.path.exists(D+'bus/fahrplan.json') else ''   # 0.201.0 Busfahrplan (werkzeuge/gtfs_busse.py, DELFI/gtfs.de CC BY 4.0)
