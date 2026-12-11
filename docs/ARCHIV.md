@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.208.0 (aus UEBERGABE.md verschoben am 11.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.208.0** | **Dolomiten-Reste + Radweg-Inseln** (Heiko 10.12. 23:47 Nachtliste). Durchlass: kurze Bachquerungen (≤45 m, Spiegel höchstens 1,8 m absenken) laufen als Kastendurchlass unter der Straße durch (`buildDoloWater3` UR/URY, `dlCulvBox`: Decke knapp unter der Fahrbahn, Seitenwände, Stirnmauern mit Abdeckung), Rinne und Wasser gehen dahinter weiter; 10 von 15 Querungen an der Runde, 5 behalten die alte Stirnmauer (zu tief/zu lang), alt `OLD_DLCULV2`. Der „Riesen-Baumstamm bei km 0,47“ war sehr wahrscheinlich das Rohr des alten Durchlasses an genau dieser Stelle (Strecke 657 m = Anzeige km 0,47). Balkone-Bug: Brüstung lag mitten vor einer Fensterreihe → Boden auf Geschosshöhe der Fassade (Atlaszeile = 2 Geschosse), Brüstung unten 0,55 m geschlossen, darüber Pfosten + Handlauf, alt `OLD_BALFL`. Lärche: 26 statt 24 Quirle, je Quirl ein Kurztrieb mehr, breitere Büschel, Krone einseitig; Zirbe 3 Nebenballen, 30 statt 24 Karten; ca. +20 % Dreiecke nur an nahen Lärchen, alt `OLD_LARCH2` (in der Cloud nicht im Bild prüfbar, Nahwald rendert dort nicht). Radweg-Inseln: `werkzeuge/rad_anschluss.py` hängt 5 Verbindungsstücke an rad.json (Inseln endeten 3–4 m neben Netzknoten): Hertigswalde 2,8 km, Chřibská, Weigsdorf-Köblitz, bei Ottendorf, Seifhennersdorf; MTB 11→6, Gravel 13→8, Rennrad 43→39 Inseln. Offen mit Grund: Janská/Rousínov/Růžová/Černousy (Kartenrand, Anschluss außerhalb), Bautzen Innenstadt 69 m (168 m durch Bebauung), Mezní Louka 16 m (1,5 km entfernt). netpre neu erzeugt. Tests `tests/tculv.js`, `tests/tbalk.js`. |
+
 ## Versionsnotiz 0.207.0 (aus UEBERGABE.md verschoben am 11.12.2026)
 
 | Version | Inhalt |
