@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.211.0 (aus UEBERGABE.md verschoben am 11.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.211.0** | **Dreiländereck Teil 4: Parkplätze, Laternen, Haltestellen, Bänke, Tankstellen, Zäune, Hecken der ganzen Region** (Heiko 10.12., Region wie Zittau füllen). Daten OSM über Higgsfield-Sandbox (Overpass, 3×3 Teile, je Teil zwischengespeichert): `werkzeuge/region_objekte.py holen|packen` (Sandbox) → `fertig robj.png` (lokal, Abgleich mit ZG_FUEL/Zittauer Kacheln) → `regionen/nord/objekte.json` (1,37 MB, `window.RGOBJ`, zittau.js gzip +430 KB): 4.193 Flächen (3.255 Parkplätze, 938 Unterstände), 2.077 Haltestellen, 2.916 Laternen, 4.995 Bänke, 1.526 Papierkörbe, 386 Unterstände, 4.122 Zäune/Mauern/Leitplanken, 2.125 Hecken, 111 Tankstellen (101 mit Dach). Spiel (`rgObjOn()`, alt `OLD_RGOBJ`): Punkte/Flächen über ZO wie Zittau (`rgObjD()` mischt in ZGOBJ: Parkplatzbelag + geparkte Autos, Haltestellenschild, Bänke …), Wartende an allen Haltestellen (`altStops`), Laternen nur abgeglichen (`LAMP.real` mit Regionslaternen, ergänzte Dorflaternen entfallen bis 48 m um echte). Zäune (gtFenceGen), Hecken (Strauchpunkte Art 6) und Tankstellen (`zgFuelBuild`, eigenes Netz je 2-km-Kachel) kommen in `rgObjKc` beim Kachelladen, `kcDrop`/`rgObjDrop` räumt ab; Tankstellendach-Kasten aus den Regionshäusern entfällt (`fuelRoofHit` mit Region). Liste/Auslassungen `docs/OBJEKTE_REGION.md`. Heap Löbau 1.070 → 1.130 MB (jetzt Zittau-Niveau, 40 Objektzellen statt 0), in Zittau unverändert 1.130 MB. Leitplanken werden an den Rand der Spielfahrbahn gerückt (`rgRailSnap`, alt `OLD_RGRAIL`). Zäune/Hecken erscheinen mit dem Waldbau der Kachel. Vorschau 714–717. Test `tests/trgobj.js` (WHAT=zahl, Bilder park/halt/tank/zaun/leit/nacht, NEAR, ANG). |
+
 ## Versionsnotiz 0.210.0 (aus UEBERGABE.md verschoben am 11.12.2026)
 
 | Version | Inhalt |
