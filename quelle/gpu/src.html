@@ -18470,7 +18470,14 @@ const ZSB={ lines:null, grid:null, C:25, grp:null, chunks:[], train:null, nextT:
       if (l.g==='s' && !window.OLD_UFENV) try{ this.dbTwin(l); }catch(e){ console.warn('zwillingsgleis',e); }
       /* 0.10.4: Unterführungen (Straße als Brücke über dem Gleis) und Bahnbrücken über Straßen */ this.zoneY(l);
       /* Übergang Straße/Gleisbett weich */ const Y=P.map(p=>p.y); for (let i=0;i<n;i++){ let near=false; for (let o=-4;o<=4;o++){ const j=i+o; if (j>=0&&j<n&&P[j].road) near=true; } if (near && !P[i].road){ let a=0,c=0; for (let o=-3;o<=3;o++){ const j=i+o; if (j<0||j>=n) continue; a+=Y[j]; c++; } P[i].y=a/c; } } });
-    if (!window.OLD_BHB) this.lines.forEach(l=>{ if (l.g==='n') try{ this.nTwin(l); }catch(e){ console.warn('ntwin',e); } }); },   /* 0.81.0 */
+    if (!window.OLD_BHB) this.lines.forEach(l=>{ if (l.g==='n') try{ this.nTwin(l); }catch(e){ console.warn('ntwin',e); } });   /* 0.81.0 */
+    if (!window.OLD_DBTIEF) this.lines.forEach(l=>{ if (l.g==='s') try{ this.dbUp(l); }catch(e){ console.warn('gleis frei',e); } }); },
+  /* 0.214.0 (Heiko 11.12.: Regionalzüge teilweise zu tief im Gleisbett): Normalspurgleis lag stellenweise bis 0,45 m unter dem Gelände (Angleichen an das Zwillingsgleis, Glättung am Hang) →
+     Schienen und Räder im Boden. Schienenkopf mindestens 0,12 m über dem Gelände, Anhebung läuft über 40 m aus; nicht an Brücken, Unterführungen, Bahnübergängen. Alt: window.OLD_DBTIEF */
+  dbUp(l){ const P=l.P, n=P.length, cum=l.cum, N=new Float32Array(n); let any=false; const fix=p=>p.br||p.deck||p.road||p.zt;
+    for (let i=0;i<n;i++){ const p=P[i]; if (fix(p)) continue; const d=terrainH(p.x,p.z)-0.05-p.y; if (d>0.01 && d<1.5){ N[i]=d; any=true; } }
+    if (!any) return; const R=40, L=new Float32Array(n); for (let i=0;i<n;i++){ if (!N[i]) continue; for (let j=i;j>=0 && cum[i]-cum[j]<R;j--) L[j]=Math.max(L[j],N[i]*(1-(cum[i]-cum[j])/R)); for (let j=i+1;j<n && cum[j]-cum[i]<R;j++) L[j]=Math.max(L[j],N[i]*(1-(cum[j]-cum[i])/R)); }
+    let m=0, c=0; for (let i=0;i<n;i++){ if (L[i]<0.01 || fix(P[i])) continue; P[i].y+=L[i]; m=Math.max(m,L[i]); c++; } this.upSt=this.upSt||{n:0,max:0}; this.upSt.n+=c; this.upSt.max=Math.max(this.upSt.max,m); },
   /* 0.73.0: Gleis an Brücken waagerecht halten. Das Höhenmodell kennt keine Brücken und kaum Dämme, das Gleis folgte deshalb dem Talboden (Mandau-Viadukt Mittelherwigsdorf: 11 m zu tief, 6 % Gefälle).
      Im Umkreis von 260 m um jede Brücke: Hüllkurve mit höchstens 1,5 % Gefälle über den höchsten Punkten; Anhebung läuft zum Rand aus und endet vor Bahnübergängen (2,5 %). Alt: window.OLD_UFENV */
   dbEnv(l){ const P=l.P, n=P.length, cum=l.cum, g=0.015, W=260, Lf=new Float32Array(n); let i=0, any=false; const lc=k=>P[k].road || (!P[k].br && waysNear(P[k].x,P[k].z,0.6));
@@ -20287,7 +20294,7 @@ function worldStats(def){
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
   try{ SZN.menu(); }catch(e){}   /* 0.163.0 */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.212.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.214.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();

@@ -1,5 +1,9 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.210.0 (aus UEBERGABE.md verschoben am 11.12.2026)
+
+| **0.210.0** | **Abbiegespuren der Region** (Teil 3 Verkehrsführung). Rohdaten Sandbox `werkzeuge/osm_region_spuren.py` (rspuren.json, nicht im Repo) → `werkzeuge/region_spuren.py rspuren.json` → `regionen/nord/spuren.json` (760 Wege mit turn:lanes ≥2 Spuren außerhalb ZREG, nur tl/lanes/oneway/ref, 79 KB, `window.RGZT`). `ztAll()` hängt die Wege an ZGZT an, deren Ende an einer befahrbaren Straße liegt (724, gemerkt je GN.d, alt `OLD_RGZT`); genutzt von `buildZtMarks` (Pfeile 125 → 1.971, +40 ms) und `lnTLIdx` (Einordnen Fahrer/Bots/Netzautos). Regionsstraßen sind im Spiel 6–7 m breit, deshalb Einordnen dort ab 1,6 m je Spur (`RGZTW`, alt `OLD_RGZTW`). Zielangaben je Spur (destination:lanes) bewusst nicht: Vorwegweiser je Weg = eigenes Schildbild (~0,8 MB GPU), Region hat Tabellenwegweiser. Liste aller 767 Einträge `docs/SPUREN_REGION.md`: 346 Einordnen an, 293 nur Pfeile (Wegende an keiner befahrbaren Kreuzung), 128 nur Pfeile (Straße zu schmal für Spurzahl, Wegende >10 m hinter Knoten oder anderer OSM-Weg an derselben Zufahrt). Tests `tests/trgzt.js` (OUT, ZG=1 Zittau-Vergleich 17/22), `trgschbild.js WHAT=pfeil`. |
+
 ## Versionsnotiz 0.209.0 (aus UEBERGABE.md verschoben am 11.12.2026)
 
 | Version | Inhalt |
