@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.207.0 (aus UEBERGABE.md verschoben am 11.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.207.0** | **Dreiländereck Teil 2b Stufe 2b: Reiter + Mähdrescher** (Heiko 10.12. 20:54). Reiter: `rtrOn(def)` (insel oder zittau, `OLD_RTRZG`), `rtrPathG` für Graph-Welten: 44 Punkte à 9 m entlang der Route voraus (140–670 m), 12–48 m seitlich, ok = gnLC 2/3, kein gnForest, Abstand Straße (gnNear) w/2+7, nicht nass, kein Haus (zoBld 10), nicht gepflastert, kein Einzelbaum (zgFtrTree 2,5), nicht im Feldtraktor-/Mähdrescherfeld; Höhe `rtrH` = altGY. Mähdrescher: `mdrPlan` setzt in zittau `MDR.zg` (`OLD_MDRZG`), `zgMdrStep` sucht wie `zgFtrTry` 250–650 m voraus (28–70 m seitlich, Lf 55–100, N 6–9 Bahnen), Acker = `zgMdrAcker` (gnLC 3 oder Luftbildmaske DOPMD.a ≥2 Stoppel/kahl; WorldCover führt die meisten Äcker als Grünland, mit gnLC 3 allein fand die Standardrunde nie einen Schlag), nur `mdrWetter` (Sommer+Sonne), nicht <160 m vom Feldtraktor; >800 m hinter dem Fahrer `zgMdrDrop`, dann 5–11 min Pause. Modell `mdrescher` lädt jetzt auch in zittau (propNamesFor). Abgeernteter Teil: Stoppelboden `zgMdrStub` (Gitter über terrainH+0,05, `OLD_MDRSTUB`). Test `tests/trtrzg.js` (WHAT=mdr, OUT, KM): 6 km 6 Reitergruppen, 1 Schlag, keine Fehler, Heap flach. |
+
 ## Versionsnotiz 0.206.0 (aus UEBERGABE.md verschoben am 11.12.2026)
 
 | Version | Inhalt |

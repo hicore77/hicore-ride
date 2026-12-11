@@ -119,6 +119,7 @@ if os.path.exists(RGD+'net.json'):
     if os.path.exists(RGD+'orte.json'): sj+='window.RGORTE='+open(RGD+'orte.json').read()+';'
     if os.path.exists(RGD+'rad.json'): sj+='window.RGRAD='+open(RGD+'rad.json').read()+';'   # 0.161.0 Radwege, Radrouten, Radwegweiser (werkzeuge/region_rad.py), synchron wegen rgBuildWays/netpre   # 0.160.0 Ortsnamen der Region für die Karten (werkzeuge/region_orte.py)
     if os.path.exists(RGD+'land.json'): sj+='window.RGLAND='+open(RGD+'land.json').read()+';'   # 0.209.0 Länderraster DE/PL/CZ (werkzeuge/region_land.py)
+    if os.path.exists(RGD+'spuren.json'): sj+='window.RGZT='+open(RGD+'spuren.json').read()+';'   # 0.210.0 Abbiegespuren der Region (turn:lanes, werkzeuge/region_spuren.py, OSM ODbL)
     if os.path.exists(RGD+'schilder.json'): sj+='window.RGSCH='+open(RGD+'schilder.json').read()+';'   # 0.209.0 Schilder, Ortstafeln, Wegweiser-Ziele, Orte, Ampelpunkte der Region (werkzeuge/osm_region_schilder.py, OSM ODbL)
     if os.path.exists(RGD+'tram.json'): sj+='window.RGTRAM='+open(RGD+'tram.json').read()+';'   # 0.157.0 Straßenbahn Görlitz (werkzeuge/tram_goerlitz.py)
 sj+=('window.BUSL='+open(D+'bus/bus.json').read()+';') if os.path.exists(D+'bus/bus.json') else ''   # 0.164.0 Buslinien (werkzeuge/osm_busse.py)
