@@ -1,7 +1,15 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.211.0 (aus UEBERGABE.md verschoben am 11.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.211.0** | **Dreiländereck Teil 4: Parkplätze, Laternen, Haltestellen, Bänke, Tankstellen, Zäune, Hecken der ganzen Region** (Heiko 10.12., Region wie Zittau füllen). Daten OSM über Higgsfield-Sandbox (Overpass, 3×3 Teile, je Teil zwischengespeichert): `werkzeuge/region_objekte.py holen|packen` (Sandbox) → `fertig robj.png` (lokal, Abgleich mit ZG_FUEL/Zittauer Kacheln) → `regionen/nord/objekte.json` (1,37 MB, `window.RGOBJ`, zittau.js gzip +430 KB): 4.193 Flächen (3.255 Parkplätze, 938 Unterstände), 2.077 Haltestellen, 2.916 Laternen, 4.995 Bänke, 1.526 Papierkörbe, 386 Unterstände, 4.122 Zäune/Mauern/Leitplanken, 2.125 Hecken, 111 Tankstellen (101 mit Dach). Spiel (`rgObjOn()`, alt `OLD_RGOBJ`): Punkte/Flächen über ZO wie Zittau (`rgObjD()` mischt in ZGOBJ: Parkplatzbelag + geparkte Autos, Haltestellenschild, Bänke …), Wartende an allen Haltestellen (`altStops`), Laternen nur abgeglichen (`LAMP.real` mit Regionslaternen, ergänzte Dorflaternen entfallen bis 48 m um echte). Zäune (gtFenceGen), Hecken (Strauchpunkte Art 6) und Tankstellen (`zgFuelBuild`, eigenes Netz je 2-km-Kachel) kommen in `rgObjKc` beim Kachelladen, `kcDrop`/`rgObjDrop` räumt ab; Tankstellendach-Kasten aus den Regionshäusern entfällt (`fuelRoofHit` mit Region). Liste/Auslassungen `docs/OBJEKTE_REGION.md`. Heap Löbau 1.070 → 1.130 MB (jetzt Zittau-Niveau, 40 Objektzellen statt 0), in Zittau unverändert 1.130 MB. Leitplanken werden an den Rand der Spielfahrbahn gerückt (`rgRailSnap`, alt `OLD_RGRAIL`). Zäune/Hecken erscheinen mit dem Waldbau der Kachel. Vorschau 714–717. Test `tests/trgobj.js` (WHAT=zahl, Bilder park/halt/tank/zaun/leit/nacht, NEAR, ANG). |
+
 ## Versionsnotiz 0.210.0 (aus UEBERGABE.md verschoben am 11.12.2026)
 
+| Version | Inhalt |
+|---|---|
 | **0.210.0** | **Abbiegespuren der Region** (Teil 3 Verkehrsführung). Rohdaten Sandbox `werkzeuge/osm_region_spuren.py` (rspuren.json, nicht im Repo) → `werkzeuge/region_spuren.py rspuren.json` → `regionen/nord/spuren.json` (760 Wege mit turn:lanes ≥2 Spuren außerhalb ZREG, nur tl/lanes/oneway/ref, 79 KB, `window.RGZT`). `ztAll()` hängt die Wege an ZGZT an, deren Ende an einer befahrbaren Straße liegt (724, gemerkt je GN.d, alt `OLD_RGZT`); genutzt von `buildZtMarks` (Pfeile 125 → 1.971, +40 ms) und `lnTLIdx` (Einordnen Fahrer/Bots/Netzautos). Regionsstraßen sind im Spiel 6–7 m breit, deshalb Einordnen dort ab 1,6 m je Spur (`RGZTW`, alt `OLD_RGZTW`). Zielangaben je Spur (destination:lanes) bewusst nicht: Vorwegweiser je Weg = eigenes Schildbild (~0,8 MB GPU), Region hat Tabellenwegweiser. Liste aller 767 Einträge `docs/SPUREN_REGION.md`: 346 Einordnen an, 293 nur Pfeile (Wegende an keiner befahrbaren Kreuzung), 128 nur Pfeile (Straße zu schmal für Spurzahl, Wegende >10 m hinter Knoten oder anderer OSM-Weg an derselben Zufahrt). Tests `tests/trgzt.js` (OUT, ZG=1 Zittau-Vergleich 17/22), `trgschbild.js WHAT=pfeil`. |
 
 ## Versionsnotiz 0.209.0 (aus UEBERGABE.md verschoben am 11.12.2026)
