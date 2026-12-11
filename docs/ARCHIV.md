@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.221.0 (aus UEBERGABE.md verschoben am 11.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.221.0** | **Schwibbögen und Schaufenster** (Heiko 11.12. 20:43/20:44). **Schwibbogen**: ein Bild `swbTex` (Holzbogen, Figuren, 7 Kerzen; `swbMat` alphaTest), `swbAdd(swb,dots,x,y,z,nx,nz,r,s,b)` legt Fläche 2,3r×1,15r + 7 Flammenpunkte an. Sonneninsel (`xmasBuild`): Fensterbogen statt reinem Lichterbogen, großer Bogen im Vorgarten 8,5 % der Villen (`XMAS.swb`, `st.bogen/bogengross`). Dreiländereck (`xmgItems`): 22 % der Häuser im unteren Straßenfenster, großer Bogen 8,5 % (nur ohne Tanne, `it.swb`, `XMG.swb` max 70). Test-Stellschraube `window.SWB_P`, alt `OLD_SWB`. **Schaufenster** (nur zittau, Insel hat keine Läden): Atlaszelle 17 (ALT-Erdgeschoss) → `window.FACB` → `e.shop` (7 Zahlen je Scheibe); Modul `SFG` vor `xmasBuild` (`sfgTex(xm)` 8 Auslagen 1024² + Weihnachtsvariante, `sfgShops` Straßenseite über `gnNear`, 72 % der Läden, `sfgStep` aus `xmasStep`, ein Netz = 1 Draw Call, ≤230 m, max 140). Helligkeit `swbLight` (tags Himmel, ab Dämmerung beleuchtet). Alt `OLD_SFZG`. **Fehler behoben**: `XMG.H` lief in der Innenstadt über (5000) und vergaß die nächsten Häuser → dort fehlten auch Fensterlicht/Sterne; jetzt 9000 und zuerst >900 m entfernte löschen (`OLD_XMGCAP`). Schmuck/Licht/Auslagen erst bei fertiger Kachel (`e.ok`, `NT`). Test `tests/tschaufzg.js` (Start Innenstadt, pumpt in kleinen Schritten: Kachelbau braucht Ereignisschleife; WHAT=laden|bogen|gross, JZ, TOD), `txmas.js WHAT=bogen`. Innenstadt: 395 Häuser mit Laden, am Testpunkt 19 nah, 6 mit Auslage, 18 Scheiben. iPad offen. |
+
 ## Versionsnotiz 0.220.0 (aus UEBERGABE.md verschoben am 11.12.2026)
 
 | Version | Inhalt |
