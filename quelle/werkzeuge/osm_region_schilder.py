@@ -1,4 +1,4 @@
-"""0.208.0: Schilder + Ampeln aus OpenStreetMap für die Region Dreiländereck (Region Nord, regionen/nord), gleiches Format wie osm_schilder.py (ZGSCH) und osm_ampeln.py (ZG_AMP2).
+"""0.209.0: Schilder + Ampeln aus OpenStreetMap für die Region Dreiländereck (Region Nord, regionen/nord), gleiches Format wie osm_schilder.py (ZGSCH) und osm_ampeln.py (ZG_AMP2).
 Läuft in der Higgsfield-Sandbox (Overpass ist aus der Claude-Cloud gesperrt):
    python3 osm_region_schilder.py holen    -> rs.json  (Overpass, mehrere Server, wiederholt bei 502/504)
    python3 osm_region_schilder.py packen   -> rschilder.json und rschilder_<n>.png (gzip als Graustufen-PNG zum Übertragen, je höchstens 480 KB)

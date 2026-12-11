@@ -1,4 +1,4 @@
-// 0.208.0 Bilder Dreiländereck: Ampel (Region), Wegweisertafel, sorbische Ortstafel, blaue Tafel in CZ/PL. WHAT=amp|tw|ort|blau, NEAR='[x,z]' (nächstes Objekt dazu), OUT=Präfix
+// 0.209.0 Bilder Dreiländereck: Ampel (Region), Wegweisertafel, sorbische Ortstafel, blaue Tafel in CZ/PL. WHAT=amp|tw|ort|blau, NEAR='[x,z]' (nächstes Objekt dazu), OUT=Präfix
 // Kamera über window._camFix; Schilder entstehen erst beim Kachelbau, deshalb wird der Fahrer erst dorthin gesetzt und gewartet.
 const {chromium}=require('playwright'); const serve=require('./serve');
 (async()=>{ const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']}); const ctx=await b.newContext({viewport:{width:1000,height:600}}); await serve(ctx);

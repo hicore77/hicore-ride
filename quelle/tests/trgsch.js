@@ -1,4 +1,4 @@
-// 0.208.0 Dreiländereck Ampeln/Schilder: Zahlen für die Region (außerhalb des Zittau-Rechtecks) gegen Zittau.
+// 0.209.0 Dreiländereck Ampeln/Schilder: Zahlen für die Region (außerhalb des Zittau-Rechtecks) gegen Zittau.
 // Ampeln: Anlagen, Zufahrten, Bericht je OSM-Punkt (an/aus mit Grund). Schilder: Tafeln, Zeichen, Ortstafeln; die erst beim Kachelbau gestellten Regionsschilder
 // werden hier alle aufgelöst (res) und auf Fahrbahn/Kreuzungsfläche geprüft. Vorfahrtzeichen an Knoten (yldSigns). Zeiten gnSigns/ampBuild.
 // OUT=datei.json schreibt Listen (Ampelbericht, Tafeln, Ortstafeln). Alt: PRE='window.OLD_RGSCH=1'

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""0.208.0: Länderraster (Deutschland/Polen/Tschechien) für Region Nord + Zittau, 250-m-Zellen, aus den OSM-Staatsgrenzen (admin_level=2, Overpass in der Sandbox:
+"""0.209.0: Länderraster (Deutschland/Polen/Tschechien) für Region Nord + Zittau, 250-m-Zellen, aus den OSM-Staatsgrenzen (admin_level=2, Overpass in der Sandbox:
    way(50.70,14.20,51.35,15.15)[boundary=administrative][admin_level=2];out geom; -> Linien in Zittau-Koordinaten als grenze.json).
 Aufruf: python3 region_land.py grenze.json  ->  quelle/regionen/nord/land.json  {x0,z0,c,nx,nz,r:[Wert,Anzahl,...]} (0 DE, 1 PL, 2 CZ, zeilenweise lauflängenkodiert).
 Das Spiel nimmt es für Farbe der Wegweiser/Ortstafeln (blau/weiß in CZ/PL). Lizenz der Grenzen: ODbL."""
