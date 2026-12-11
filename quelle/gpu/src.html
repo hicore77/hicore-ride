@@ -696,7 +696,7 @@ function gpuLostMark(m){ if (window.OLD_DIAGBAR){ STG('GPU verloren: '+m); retur
    In der Cloud nicht nachstellbar (tests/tstack.js: Zeichnen und Shader-Übersetzen brauchen weniger als ein Zehntel des Stapels, auch nach Weltwechsel). Deshalb wird beim
    ersten Zeichenfehler einer Serie der Aufrufstapel gekürzt gemerkt (Name@Zeile:Spalte der index.html dieser Version, sich wiederholendes Muster nur einmal) samt Lage
    (Welt, km, Sekunden seit Fahrtbeginn, Zeichenziel, laufende Übersetzungen). Steht im Leistungstest unter „Letzter GPU-Verlust“ und in localStorage hicoreRide.gfxErr. */
-const HR_VER='0.209.0';   /* 0.137.0: stand seit 0.67.0 still (Ladeprotokoll und Schlüssel der Geländehülle). Bei jeder Version mit „Version 0.x.y Beta“ zusammen ändern */ try{ if (!(Error.stackTraceLimit>=60)) Error.stackTraceLimit=60; }catch(e){}   /* Chrome merkt sonst nur 10 Zeilen */
+const HR_VER='0.210.0';   /* 0.137.0: stand seit 0.67.0 still (Ladeprotokoll und Schlüssel der Geländehülle). Bei jeder Version mit „Version 0.x.y Beta“ zusammen ändern */ try{ if (!(Error.stackTraceLimit>=60)) Error.stackTraceLimit=60; }catch(e){}   /* Chrome merkt sonst nur 10 Zeilen */
 function gfxStackTxt(e){ const L=String(e&&e.stack||'').split('\n').map(l=>l.trim()).filter(l=>l && /:\d+:\d+\)?$|\[native code\]/.test(l)).map(l=>{ const m=l.match(/([^\/\s()@]*):(\d+):(\d+)\)?$/);
     const nm=(/^at /.test(l)?((l.match(/^at (?:async )?(?:new )?(.*?) \(/)||[])[1]||''):(l.indexOf('@')>=0?l.split('@')[0]:'')).slice(0,22); if (!m) return (nm||'?')+'@nativ';
     const f=m[1].split('?')[0]; return (nm||'?')+'@'+(/^index\.html$|^$/.test(f)?'':f.slice(0,10)+':')+m[2]+':'+m[3]; });
@@ -4994,6 +4994,15 @@ function schOn(){ return !window.OLD_SCH78 && !!window.ZGSCH && !!WORLD && WORLD
    die Zittauer Daten. Ortsnamen der Region kommen zweisprachig („Bautzen - Budyšin“): Name = deutscher Teil, sorbischer Teil in Feld 6. Alt: window.OLD_RGSCH */
 const RG_ZREG=[-8568,-12781,5248,6028];
 function rgSchOn(){ return !window.OLD_RGSCH && !!window.RGSCH && rgOn(); }
+/* 0.210.0 Abbiegespuren der Region (Heiko 09./10.12. Verkehrsführung wie in Zittau): OSM-Wege mit turn:lanes außerhalb des Zittau-Rechtecks (window.RGZT, werkzeuge/region_spuren.py)
+   kommen zu ZGZT dazu, soweit ein Wegende an einer befahrbaren Straße liegt (die Region ist nur auf den Ortsverbindungen befahrbar). Daraus wie in Zittau: Richtungspfeile auf
+   den Spuren vor der Kreuzung (buildZtMarks) und Einordnen von Fahrer, Bots und Netzautos (lnTLIdx). Nicht für MK85 (Zittauer Nebenstraßen) und Vorwegweiser (S.vw). Alt: window.OLD_RGZT */
+let ZTA=null;
+const RGZTW=!window.OLD_RGZTW;   /* 0.210.0: Regionsstraßen sind im Spiel schmaler als echt (6–7 m auch bei 3–4 Spuren): Einordnen dort ab 1,6 m je Spur (Zittau 2 m), sonst fielen 4-spurige Zufahrten weg */
+function ztAll(){ const Z=window.ZGZT, R=window.RGZT, D=GN.d; if (window.OLD_RGZT || !R || !Z || !D || !rgOn()) return Z; if (ZTA && ZTA.d===D) return ZTA.z;
+  const z=Z.slice(); let n=0; const near=p=>{ const q=gnNear(p[0],p[1],12); return q.k>=0 && q.d<9; };
+  for (let i=1;i<R.length;i++){ const w=R[i]; if (!Array.isArray(w) || !w[1] || w[1].length<2) continue; const P=w[1]; if (near(P[0]) || near(P[P.length-1])){ z.push(w); n++; } }
+  ZTA={d:D, z, n, alle:R.length-1}; return z; }
 function rgInZ(x,z){ return x>=RG_ZREG[0] && x<=RG_ZREG[2] && z>=RG_ZREG[1] && z<=RG_ZREG[3]; }
 function schSplitNm(n){ const m=/^(.+?)\s+-\s+(.+)$/.exec(n)||/^([^\/]+)\/(.+)$/.exec(n); if (!m) return [n,'']; const b=m[2].trim();
   if (b.length<4 || /\.$/.test(b) || /^(Spree|Gebirge|Lausitz|Oberlausitz|Sachsen|Neiße|Neisse|Löbau|Bautzen)$/i.test(b)) return [n,''];   /* „Halbendorf/Geb.“, „Neukirch/Lausitz“ sind keine sorbischen Namen */
@@ -5341,7 +5350,7 @@ function buildHochwaldTurm(){ if (PROP_LIB.hw_turm && PROP_LIB.hw_baude){ const 
   const rl=Math.hypot(D/2+0.6,R+0.3), ra=Math.atan2(R+0.3,D/2+0.6); [-1,1].forEach(sd=>{ const r=new THREE.Mesh(new THREE.BoxGeometry(W+1.0,0.12,rl),L(0x9aa1a6)); r.position.set(0,H+R/2,sd*(D/4+0.15)); r.rotation.x=sd*ra; B.add(r); });
   for (let k=0;k<4;k++){ const q=new THREE.Mesh(new THREE.PlaneGeometry(1.0,1.3),gl); q.position.set(-W/2+2+k*3,2.4,-D/2-0.02); q.rotation.y=Math.PI; B.add(q); }
   g.traverse(o=>{ if (o.isMesh){ o.castShadow=true; o.receiveShadow=true; } }); return g; }
-function buildZtMarks(){ const Z=window.ZGZT; if (!Z || !GN.d) return null; const D=GN.d, grp=new THREE.Group(); grp.name='zittauMarks';
+function buildZtMarks(){ const Z=ztAll(); if (!Z || !GN.d) return null; const D=GN.d, grp=new THREE.Group(); grp.name='zittauMarks';
   const dash=[], pos=[], quads={}, signs=[]; let nDash=0, nArrow=0, nBike=0, nSign=0;
   /* Weg im Netz verfolgen: alle 1 m Mittelpunkt und Richtung der Netzkante, nur wo der OSM-Weg auf einer Spielstraße liegt */
   const trace=(P,rev)=>{ const Q=rev?P.slice().reverse():P, out=[]; let s=0;
@@ -17303,7 +17312,7 @@ const TRAFFIC={ rRight(W0){ return W0<3.4 ? -Math.max(0, Math.min(0.3, W0/2-0.6)
      die Spur, deren Pfeil zur gewählten Richtung passt (bei mehreren die rechte), ab Beginn der Abbiegespur (Länge des OSM-Wegs, 50–160 m vor dem Knoten), Spurmitte wie gemalt.
      Biegt die Strecke vorher an einer Kreuzung ohne Abbiegespuren ab, bleibt der Fahrer rechts. Netzautos genauso (nvTL). Alt: window.OLD_TL98 */
   lnTLIdx(){ const D=GN.rg; if (this._tlD===D && this._tlW) return this._tlW; this._tlD=D; this._tlK=new Map(); const W=[];
-    (window.ZGZT||[]).slice(1).forEach(w=>{ if (!Array.isArray(w) || w[0]==='M') return; const t=w[0], P=w[1]; if (!t || !P || P.length<2) return; const ow=t.oneway==='yes', lanes=+t.lanes||0;
+    (ztAll()||[]).slice(1).forEach(w=>{ if (!Array.isArray(w) || w[0]==='M') return; const t=w[0], P=w[1]; if (!t || !P || P.length<2) return; const ow=t.oneway==='yes', lanes=+t.lanes||0;
       [['f',false],['b',true]].forEach(([dir,rev])=>{ const tl=dir==='f'?(t['tl:f']||(ow?t.tl:null)):t['tl:b']; if (!tl || (rev&&ow)) return; const L=tl.split('|').map(q=>q.split(';')), nL=L.length; if (nL<2) return;
         const nO=ow?0:Math.max(1,(lanes||nL+1)-nL), Q=rev?P.slice().reverse():P; let len=0; for (let i=1;i<Q.length;i++) len+=Math.hypot(Q[i][0]-Q[i-1][0],Q[i][1]-Q[i-1][1]);
         const e=Q[Q.length-1]; let k=Q.length-2, back=0; while (k>0 && back<12){ back+=Math.hypot(Q[k+1][0]-Q[k][0],Q[k+1][1]-Q[k][1]); if (back>=12) break; k--; } const b=Q[Math.max(0,k)], dl=Math.hypot(e[0]-b[0],e[1]-b[1])||1;
@@ -17314,7 +17323,7 @@ const TRAFFIC={ rRight(W0){ return W0<3.4 ? -Math.max(0, Math.min(0.3, W0/2-0.6)
     try{ const D=GN.rg, A=D.edges[arr], n=D.nodes[node], ap=A.b===node?A.P:A.P.slice().reverse(); let q=ap[0], acc=0; for (let i=ap.length-2;i>=0;i--){ acc+=Math.hypot(ap[i+1].x-ap[i].x,ap[i+1].z-ap[i].z); q=ap[i]; if (acc>=20) break; }
       const fl=Math.hypot(n.x-q.x,n.z-q.z)||1, fx=(n.x-q.x)/fl, fz=(n.z-q.z)/fl; let bd=1e9;
       for (const r of W){ const ox=r.x-n.x, oz=r.z-n.z; if (Math.abs(ox)>32 || Math.abs(oz)>32) continue; const al=ox*fx+oz*fz, la=Math.abs(oz*fx-ox*fz); if (al<-30 || al>10 || la>9 || r.dx*fx+r.dz*fz<0.8) continue;
-        const sc=Math.hypot(ox,oz); if (sc<bd && (A.w||6)/r.nT>=2){ bd=sc; best={L:r.L, nO:r.nO, nT:r.nT, st:clamp(r.len+Math.max(0,-al),50,160)}; } } }catch(e){ best=null; }
+        const sc=Math.hypot(ox,oz); if (sc<bd && (A.w||6)/r.nT>=(RGZTW && !rgInZ(n.x,n.z)?1.6:2)){ bd=sc; best={L:r.L, nO:r.nO, nT:r.nT, st:clamp(r.len+Math.max(0,-al),50,160)}; } } }catch(e){ best=null; }
     this._tlK.set(key,best); return best; },
   /* passende Spur für die Ausfahrt ex: Pfeilwinkel gegen Abbiegewinkel, bei Gleichstand die rechte */
   lnTLPick(tl, arr, node, ex, a2){ const ANG={sharp_left:-140, left:-90, slight_left:-35, through:0, '':0, none:0, slight_right:35, right:90, sharp_right:140, merge_to_left:-5, merge_to_right:5, reverse:-180};
@@ -20194,7 +20203,7 @@ function worldStats(def){
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
   try{ SZN.menu(); }catch(e){}   /* 0.163.0 */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.209.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.210.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();
