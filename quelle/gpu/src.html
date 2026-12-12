@@ -362,6 +362,7 @@ body:not(.oldMenu) #tDev .grid{grid-template-columns:repeat(3,1fr)}
         <div class="admOnly"><label>Eis auf Seen und Teichen im Winter</label><select id="eisSel"><option value="neu" selected>neu (im Winter zugefroren, mit Schlittschuhläufern)</option><option value="alt">alt (offenes Wasser)</option></select></div>
         <div class="admOnly"><label>Winterwetter auslösen (Test, nur im Winter während der Fahrt)</label><select id="wxForceSel"><option value="" selected>nichts auslösen</option><option value="schnee">Schneefall jetzt (ca. 15 min)</option><option value="sturm">Schneesturm jetzt (ca. 6 min)</option><option value="klar">aufklaren, Schneefall beenden</option></select></div>
         <div class="admOnly"><label>Schnee auf der Straße Sonneninsel (Versuch)</label><select id="rsdSel"><option value="neu" selected>neu (Straße schneit zu, taut, trocknet ab; gilt ab dem nächsten Weltstart)</option><option value="alt">alt (wie bis 0.218)</option></select></div>
+        <div class="admOnly"><label>Straßenrand unruhig (gilt nach Neuladen der Seite)</label><select id="rrSel"><option value="insel" selected>neu nur Sonneninsel (Asphaltkante ausgefranst, Grasstreifen wellig)</option><option value="alle">neu in allen Welten (Test, z. B. Dreiländereck)</option><option value="alt">alt (gerade Kanten, wie bis 0.244)</option></select></div>
         <div class="admOnly"><label>Fensterlicht nachts (Sonneninsel, Dreiländereck)</label><select id="flSel"><option value="neu" selected>neu (in einzelnen Räumen brennt warmes Licht, ab Dämmerung)</option><option value="alt">alt (ohne Fensterlicht)</option></select></div>
         <div class="admOnly"><label>Texturen komprimiert (gilt nach Neuladen)</label><select id="kzSel"><option value="1">an (weniger Grafikspeicher)</option><option value="0">aus (wie bis 0.38)</option></select></div>
         <div class="admOnly"><label>Neue Technik (alle Welten)</label><select id="vAll"><option value="alt" selected>alt (wie bisher)</option><option value="neu">neu (komprimierte Fotos + feiner Boden; Sonneninsel: Gelände auf dem Grafikchip)</option></select></div>
@@ -2579,6 +2580,20 @@ function szFx(nm, u, col, impK, H){ const T=TSL, {vec2,vec3,vec4,float,mix,smoot
     rgb=mix(col.rgb, rgb, smoothstep(0.02,0.3,col.a)); return vec4(rgb,a); }
   /* 0.167.0: durchsichtige/verworfene Kartenstellen behalten ihre (dunkle) Ausgangsfarbe, sonst leuchteten Kartenränder im Frühling/Herbst als Streifen (vormultipliertes Alpha) */
   rgb=mix(col.rgb, rgb, smoothstep(0.02,0.3,col.a)); rgb=T.select(drop, col.rgb.mul(0.0), rgb); a=T.select(drop, float(0.0), a); return vec4(rgb,a); }
+/* 0.245.0 (Heiko 12.12.2026 22:40, Screenshot Dreiländereck: Straßenränder „wie mit dem Lineal“, auch auf Geraden soll etwas Unruhe sein): Asphaltkante im Straßen-Shader
+   ausgefranst. Am Rand frisst ein Saum aus Splitt/Erde/etwas Gras unterschiedlich tief in die Decke (Abschnitte von ca. 20 m mal fast sauber, mal stark ausgebrochen,
+   dazu Wellen von ca. 2 m und Fransen von ca. 30 cm), davor eine leicht dunklere Bruchkante. Nur Farbe, keine neue Geometrie, kein Loch (darunter läge das Geländeloch).
+   rEdge am Material: u0 = uv.x der Fahrbahnkante (Querstraßen 0,07), dw = größte Tiefe als Anteil der Breite (markierte Straßen nur bis vor die Randlinie).
+   Heikos Regel (neue Optik erst Sonneninsel): Standard nur Sonneninsel, Admin-Schalter Einstellungen › Grafik „Straßenrand unruhig“ → alle Welten. Alt: window.OLD_RRAND */
+function rrMode(){ try{ return localStorage.getItem('hicoreRide.rr')||'insel'; }catch(e){ return 'insel'; } }
+function rrOn(){ if (window.OLD_RRAND) return false; if (window.RR_ALL) return true; const m=rrMode(); if (m==='alt') return false; return m==='alle' || !!(WORLD && WORLD.id==='insel'); }
+function rrEdge(H, P, rgb, rE){ const T=TSL, {vec2,vec3,float,mix,smoothstep,clamp}=T, u0=float(rE.u0||0), e=clamp(T.uv().x.sub(u0).div(float(1-2*(rE.u0||0))),0.0,1.0), d=T.min(e,float(1.0).sub(e));
+  const n3=H.vnz(P.mul(0.05).add(vec2(17.3,4.1))), n1=H.vnz(P.mul(0.5).add(vec2(2.7,9.1))), n2=H.vnz(P.mul(3.1).add(vec2(5.5,1.7))), g=H.vnz(P.mul(9.0));
+  const lim=float(rE.dw).mul(smoothstep(0.15,0.85,n3).mul(0.85).add(0.15)).mul(n1.mul(0.9).add(0.45)).mul(n2.mul(0.7).add(0.6));
+  const k=smoothstep(lim, lim.mul(0.8), d), rim=smoothstep(lim.mul(1.5).add(0.004), lim, d).mul(float(1.0).sub(k));
+  const gn=H.vnz(P.mul(0.9).add(vec2(8.8,3.3))), earth=mix(mix(vec3(0.105,0.092,0.072),vec3(0.19,0.175,0.15),g), vec3(0.075,0.095,0.04), smoothstep(0.55,0.85,gn).mul(0.55));
+  const soft=smoothstep(0.012,0.0,d).mul(0.35);   /* ganz außen immer etwas Splitt, die Kante zum Rand wird weicher */
+  return mix(rgb.mul(float(1.0).sub(rim.mul(0.28))), earth, clamp(k.add(soft),0.0,1.0)); }
 function gpuFx(nm, m){ const T=TSL, u=m.userData||{}, fx=u.fx||{}; if (u.posNode) try{ nm.positionNode=u.posNode(); }catch(e){ console.warn('posNode',e); } if (u.colNode){ try{ nm.colorNode=u.colNode(); if (u.nrmNode) nm.normalNode=u.nrmNode(); if (u.rghNode) nm.roughnessNode=u.rghNode(); if (u.opaNode) nm.opacityNode=u.opaNode(); }catch(e){ console.warn('colNode',e); } return; }   /* 0.100.0 Grashalme: Farbe/Normale fertig aus dem Knoten */ if (u.isWater){ gpuWater(nm,m); return; } const lin=!!u.lin, prep=!!u.pbrPrep, gam=prep && !lin && !(fx.terrain), ao=!!u.worldAO && !(fx.terrain);   /* Gelände: im alten Spiel griffen Gamma und AO nie (Anker im Shader ersetzt) -> hier auch nicht */
   const {vec2,vec3,vec4,float,texture,positionWorld,positionGeometry,positionLocal,cameraPosition,smoothstep,mix,clamp,length,normalize,dot,max,pow,Discard,If,screenCoordinate,modelWorldMatrixInverse}=T;
   const isRoad=!!(m.map&&m.map.userData&&m.map.userData.road), sk=snowKind(m); const need=gam||ao||fx.mask||fx.dynh||fx.terrain||fx.ways||fx.wind||fx.dith||fx.imp||fx.fwald||isRoad||sk; if (!need) return;
@@ -2884,6 +2899,7 @@ function gpuFx(nm, m){ const T=TSL, u=m.userData||{}, fx=u.fx||{}; if (u.posNode
         snowE=vec3(1.3,1.35,1.45).mul(T.step(0.993,hs)).mul(cov).mul(S.gl).mul(smoothstep(28.0,3.0,length(P.sub(cameraPosition.xz)))); } }
     else snowR={A, scol, on}; }
   /* 0.9.1 Nasse Straße: dunkler Asphalt, Pfützen mit Regenringen, bei Gewitter fließende Wasserläufe, Spiegelung des Himmels */
+  if (isRoad && col && u.rEdge && rrOn()) try{ col=vec4(rrEdge(H, P, col.rgb, u.rEdge), col.a); }catch(e){ console.warn('straßenrand',e); }   /* 0.245.0 unruhige Asphaltkante */
   if (isRoad && col){ const wet=WET.w, st=WET.s, t=WIND.t, uvv=T.uv(), along=uvv.y.mul(24.0), ac=uvv.x;
     const pn=H.vnz(P.mul(0.33)).mul(0.6).add(H.vnz(P.mul(1.4)).mul(0.4));
     const pth=mix(float(0.83),float(0.57),WET.p).sub(st.mul(0.04)), pud=window.NO_PUDDLE?smoothstep(mix(float(0.70),float(0.55),st), mix(float(0.78),float(0.63),st), pn).mul(wet):smoothstep(pth,pth.add(0.07),pn).mul(smoothstep(0.02,0.15,WET.p));   /* 0.17.1: Pfützengröße nach Pfützenstand statt sofort mit der Nässe */
@@ -4071,8 +4087,8 @@ function* xrGen(grp, tex, rmat, LST, Z){ const MK=Z?zkMat:(k,f)=>f();
       n++; }
   }); yield; }
   if (v.length){ const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(v,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); g.setAttribute('color',new THREE.Float32BufferAttribute(col,3)); g.setIndex(idx0.concat(pidx)); g.computeVertexNormals(); g.setIndex(idx0);
-  const m=new THREE.Mesh(g, MK('xr_m',()=>rmat(tex))); m.receiveShadow=true; grp.add(m);
-  if (pidx.length){ const gp=g.clone(); gp.setIndex(pidx); const mp=new THREE.Mesh(gp, MK('xr_p',()=>rmat(asphaltTexture('plain')))); mp.receiveShadow=true; grp.add(mp); } if (Z) yield; }
+  const m=new THREE.Mesh(g, MK('xr_m',()=>{ const mm=rmat(tex); mm.userData.rEdge={u0:0.07, dw:0.045}; return mm; })); m.receiveShadow=true; grp.add(m);
+  if (pidx.length){ const gp=g.clone(); gp.setIndex(pidx); const mp=new THREE.Mesh(gp, MK('xr_pr',()=>{ const mm=rmat(asphaltTexture('plain')); mm.userData.rEdge={u0:0.07, dw:0.06}; return mm; })); mp.receiveShadow=true; grp.add(mp); } if (Z) yield; }   /* 0.245.0: eigenes Material für Bänder (xr_p bleibt für Kreisel/Kreuzungsscheiben, dort keine Kante) */
   if (sv.length){ const g2=new THREE.BufferGeometry(); g2.setAttribute('position',new THREE.Float32BufferAttribute(sv,3)); g2.setAttribute('uv',new THREE.Float32BufferAttribute(suv,2)); g2.setAttribute('color',new THREE.Float32BufferAttribute(scl,3)); g2.setIndex(sidx); g2.computeVertexNormals();
   const sm=new THREE.Mesh(g2, MK('xr_s',()=>new THREE.MeshLambertMaterial({vertexColors:true, map:grassDetailTexture(), side:THREE.DoubleSide}))); sm.receiveShadow=true; grp.add(sm); }
   if (OB) OB.flush(grp, Z?MK:null); yield;
@@ -4581,6 +4597,21 @@ function gnData(){ if (GN.d) return GN.d; const D=window.ZGNET; if (!D) return n
       if (d.loop){ const L2=[]; d.loop.forEach(([e,dir])=>{ if (e===E.k){ if (dir) L2.push([k2,1],[E.k,1]); else L2.push([E.k,0],[k2,0]); } else L2.push([e,dir]); }); d.loop=L2; }
       d.edges.forEach(e=>{ if (!e.rg) return; if (e.a===ni){ e.a=nn; e.P[0]=q.clone(); } if (e.b===ni){ e.b=nn; e.P[e.P.length-1]=q.clone(); } }); nT++; }
     RG.tee=nT; }catch(e){ console.warn('rgTee',e); }
+  /* 0.245.0 (Heiko 12.12.2026 22:40, Dreiländereck: „Kurven teilweise noch zu eckig“): die Glättung aus 0.25.9 galt nur in den Dolomiten. Jetzt auch Zittauer Netz (5-m-Punkte, wie Dolomiten
+     höchstens 1 m Versatz) und Regionsnetz (10-m-Punkte, Knicke bis 20°: 3 Gänge, höchstens 1,5 m). Verdichtet wird erst ab ca. 4° Knick (Dolomiten 2,5°), sonst +36 % Punkte im Regionsnetz
+     (Kacheln bauen länger): Zittau 37.107 → 40.342 Punkte, Region 184.315 → 218.928; Knicke über 5°: 2.740 → 287 bzw. 18.928 → 3.789. Rest sind echte enge Ecken. Dolomiten unverändert (Hülle bitgleich).
+     Typisierte Felder statt map(), ca. 0,1–0,3 s. Alt: window.OLD_CURVEZG (netpre-Datei passt dann nicht und wird übergangen) */
+  if (!window.OLD_CURVES && !window.OLD_CURVEZG && !(D.lat0<48 || window.CURVE_ALL)) try{ let X=new Float64Array(64), Z=new Float64Array(64), OX=new Float64Array(64), OZ=new Float64Array(64), AN=new Float64Array(64); const t0=performance.now(); let n0=0, n1=0;
+    for (const e of d.edges){ const P=e.P, n=P.length; n0+=n; if (n<4){ n1+=n; continue; } if (X.length<n){ const m=n*2; X=new Float64Array(m); Z=new Float64Array(m); OX=new Float64Array(m); OZ=new Float64Array(m); AN=new Float64Array(m); }
+      const rg=!!e.rg, IT=rg?3:2, CL=rg?1.5:1; for (let i=0;i<n;i++){ OX[i]=P[i].x; OZ[i]=P[i].z; }
+      for (let it=0;it<IT;it++){ for (let i=0;i<n;i++){ X[i]=P[i].x; Z[i]=P[i].z; } for (let i=1;i<n-1;i++){ let x=(X[i-1]+2*X[i]+X[i+1])/4, z=(Z[i-1]+2*Z[i]+Z[i+1])/4; const dx=x-OX[i], dz=z-OZ[i], dd=Math.hypot(dx,dz); if (dd>CL){ x=OX[i]+dx/dd*CL; z=OZ[i]+dz/dd*CL; } P[i].x=x; P[i].z=z; } }
+      AN[0]=AN[n-1]=0; for (let i=1;i<n-1;i++){ const a1=Math.atan2(P[i].x-P[i-1].x,P[i].z-P[i-1].z), a2=Math.atan2(P[i+1].x-P[i].x,P[i+1].z-P[i].z), da=a2-a1; AN[i]=Math.abs(Math.atan2(Math.sin(da),Math.cos(da))); }
+      let need=false; for (let i=1;i<n-1;i++) if (AN[i]>0.07){ need=true; break; } if (!need){ n1+=n; continue; }
+      const Q=[P[0]]; for (let i=0;i<n-1;i++){ const p0=P[i>0?i-1:0], p1=P[i], p2=P[i+1], p3=P[i+2<n?i+2:n-1], m=Math.min(5,Math.max(1,Math.ceil(Math.max(AN[i],AN[i+1])/0.07)));
+        for (let k=1;k<m;k++){ const t=k/m, t2=t*t, t3=t2*t, cr=(a,b,c,dd)=>0.5*((2*b)+(-a+c)*t+(2*a-5*b+4*c-dd)*t2+(-a+3*b-3*c+dd)*t3); Q.push(new THREE.Vector3(cr(p0.x,p1.x,p2.x,p3.x), p1.y+(p2.y-p1.y)*t, cr(p0.z,p1.z,p2.z,p3.z))); }
+        Q.push(p2); }
+      e.P=Q; n1+=Q.length; }
+    GN.curv={n0, n1, ms:Math.round(performance.now()-t0)}; }catch(err){ console.warn('kurven zg',err); }
   if (!window.OLD_CURVES && (D.lat0<48 || window.CURVE_ALL)) try{ d.edges.forEach(e=>{ const P=e.P, n=P.length; if (n<4) return; const ox=P.map(p=>p.x), oz=P.map(p=>p.z);
       for (let it=0;it<2;it++){ const X=P.map(p=>p.x), Z=P.map(p=>p.z); for (let i=1;i<n-1;i++){ let x=(X[i-1]+2*X[i]+X[i+1])/4, z=(Z[i-1]+2*Z[i]+Z[i+1])/4; const dx=x-ox[i], dz=z-oz[i], dd=Math.hypot(dx,dz); if (dd>1){ x=ox[i]+dx/dd; z=oz[i]+dz/dd; } P[i].x=x; P[i].z=z; } }
       const ang=new Float32Array(n); for (let i=1;i<n-1;i++){ const a1=Math.atan2(P[i].x-P[i-1].x,P[i].z-P[i-1].z), a2=Math.atan2(P[i+1].x-P[i].x,P[i+1].z-P[i].z); let da=a2-a1; da=Math.abs(Math.atan2(Math.sin(da),Math.cos(da))); ang[i]=da; }
@@ -4707,7 +4738,7 @@ function rgYReset(R){ const ST=window.STAIRS; if (ST) ST.forEach(T=>{ ['y1','yLo
 const NETPRE={ st:'', buf:null, hdr:null, key0:null, used:{}, rec:null, err:'', p:null,
   FN:['rgBuildWays','rgSplit','rgStairEdge','gtSideIdx','gnNear','gnData','gdemH','gdemH0','zfBedH','dlBedH','waysData','stairsData','waysLayer','gnLC','mk85J','jpBuild','ampGraph','hashKey','clamp','gnRG','RGE'],
   info(){ return this.st+(Object.keys(this.used).length?' ('+Object.keys(this.used).join(', ')+')':'')+(this.err?' · '+this.err:''); },
-  off(){ return !!(window.OLD_NETPRE || window.OLD_RG || window.OLD_ZUF || window.OLD_SIDEJP || window.OLD_MK85 || window.NO_WAYNET || window.OLD_GNNEAR || !WAYS_ON || !STAIRS_ON); },
+  off(){ return !!(window.OLD_NETPRE || window.OLD_CURVEZG || window.OLD_CURVES || window.OLD_RG || window.OLD_ZUF || window.OLD_SIDEJP || window.OLD_MK85 || window.NO_WAYNET || window.OLD_GNNEAR || !WAYS_ON || !STAIRS_ON); },
   key(){ if (this.key0) return this.key0; let h=0x811c9dc5; const S=s=>{ for (let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619)>>>0; } }, T=s=>{ S(String(s.length)); for (let i=0;i<s.length;i+=7){ h^=s.charCodeAt(i); h=Math.imul(h,16777619)>>>0; } };
     this.FN.forEach(n=>{ let f=null; try{ f=eval(n); }catch(e){} S(n+':'+(f?String(f):'-')); }); S(JSON.stringify(ZG_RB0));
     ['ZGNET','ZGSIDE','ZGWAYS','ZGSTEPS','ZGLC','ZGLCO','ZGOW','ZGRES','RGNET','RGRAD'].forEach(k=>{ const v=k==='RGRAD'?(window.OLD_RGRAD||!window.RGRAD?undefined:window.RGRAD.l):window[k];   /* 0.162.0: nur die Linien zählen (Wegweiser/Runden ändern das Netz nicht) */ S(k+typeof v); if (typeof v==='string') T(v); else if (v && typeof v==='object'){ try{ T(JSON.stringify(v)); }catch(e){} } });
@@ -8846,6 +8877,7 @@ try{ const e=document.getElementById('fwImpSel'); if (e){ try{ e.value=localStor
 try{ const e=document.getElementById('eisSel'); if (e){ try{ e.value=localStorage.getItem('hicoreRide.eis')==='alt'?'alt':'neu'; }catch(_){} e.addEventListener('change',()=>{ try{ localStorage.setItem('hicoreRide.eis',e.value); }catch(_){} }); } }catch(e){}   /* 0.224.0 Eis auf dem See */
 try{ const e=document.getElementById('wxForceSel'); if (e) e.addEventListener('change',()=>{ const v=e.value; e.value=''; let ok=false; try{ ok=SZN.force(v); }catch(_){} try{ toast(ok?(v==='sturm'?'Schneesturm zieht auf':v==='schnee'?'Schneefall setzt ein':'Es klart auf'):'Nur im Winter während der Fahrt möglich'); }catch(_){} }); }catch(e){}   /* 0.225.0 */
 try{ const e=document.getElementById('rsdSel'); if (e){ try{ e.value=localStorage.getItem('hicoreRide.rsd')==='alt'?'alt':'neu'; }catch(_){} e.addEventListener('change',()=>{ try{ localStorage.setItem('hicoreRide.rsd',e.value); }catch(_){} }); } }catch(e){}   /* 0.219.0 Straßenschnee als Verlauf */
+try{ const e=document.getElementById('rrSel'); if (e){ e.value=rrMode(); e.addEventListener('change',()=>{ try{ localStorage.setItem('hicoreRide.rr',e.value); }catch(_){} }); } }catch(e){}   /* 0.245.0 Straßenrand unruhig */
 try{ const e=document.getElementById('flSel'); if (e){ try{ e.value=localStorage.getItem('hicoreRide.fl')==='alt'?'alt':'neu'; }catch(_){} e.addEventListener('change',()=>{ try{ localStorage.setItem('hicoreRide.fl',e.value); }catch(_){} try{ FL.t=0; }catch(_){} }); } }catch(e){}   /* 0.212.0 Fensterlicht Sonneninsel */
 try{ const a=document.getElementById('vAll'); if (a){ a.value=(VERS.ktx!=='aus'||VERS.gter)?'neu':'alt'; a.addEventListener('change',()=>{ const n=a.value==='neu'; VERS.ktx=n?'uastc':'aus'; VERS.gter=n?2:0; VERS.save(); }); } }catch(e){} /* 0.37.1: ein Schalter alt/neu; Einzelstufen weiter per URL &ktx=etc1s|uastc&gter=0|1|2 */
 
@@ -9093,9 +9125,9 @@ function halmeNodes(rg, last){ const T=TSL, {vec2,vec3,vec4,float,texture,clamp,
    w=1 nutzbar (0 an Kreuzungen, Seebrücke, Querwegen, Teichen, Villenzufahrten). Ein Netz mit J×6 Büscheln (je 0,4 m Strecke 3 je Seite), Lage aus Streckenindex → wandert nicht.
    Netzposition trägt Daten: x = Startpunkt des Fensters (Vielfaches von ds), z = Strecke der Kamera, y = Fahrtrichtung. Fenster 25 m hinter bis 115 m voraus, ab 95 m ausblenden. */
 const HSTRIP={vis:true, t:null, Ns:0, st:1, ds:0.4, J:350, back:25, ahead:115, mesh:null};
-function halmeStripTex(def){ const H=HSTRIP, st=Math.max(1, L/8000), Ns=Math.ceil(L/st), E=HALME_E, Wd2=HALME_W-HALME_E, a=new Float32Array(Ns*8*4); H.st=st; H.Ns=Ns; H.L=L; H.cx=new Float32Array(Ns); H.cz=new Float32Array(Ns); H.hd=new Float32Array(Ns); H.route=(typeof NET!=='undefined'&&NET)?NET.main:null;
+function halmeStripTex(def){ const RRH=rrOn() && !window.OLD_RRHALM;   /* 0.245.0: innere Kante des Grasstreifens wellig ca. 0,6–2,1 m statt fest 1,3 m (Teil „Straßenrand unruhig“) */ const H=HSTRIP, st=Math.max(1, L/8000), Ns=Math.ceil(L/st), E=HALME_E, Wd2=HALME_W-HALME_E, a=new Float32Array(Ns*8*4); H.st=st; H.Ns=Ns; H.L=L; H.cx=new Float32Array(Ns); H.cz=new Float32Array(Ns); H.hd=new Float32Array(Ns); H.route=(typeof NET!=='undefined'&&NET)?NET.main:null;
   for (let i=0;i<Ns;i++){ const d=i*st, bad=juncAt(d)>0.3 || (SEE && seeBrD(d)), Wr=roadWAt(d), pp=posAt(d), hd=headingAt(d), c=Math.cos(hd), s=Math.sin(hd); H.cx[i]=pp.x; H.cz[i]=pp.z; H.hd[i]=hd;
-    for (let side=0; side<2; side++){ const sg=side?-1:1; for (let k=0;k<4;k++){ const off=Wr/2+E+Wd2*k/3, x=pp.x+c*off*sg, z=pp.z-s*off*sg; let y=0, ok=!bad;
+    for (let side=0; side<2; side++){ const sg=side?-1:1, Ei=RRH?rrHalmE(d,side):E, Wi2=HALME_W-Ei; for (let k=0;k<4;k++){ const off=Wr/2+Ei+Wi2*k/3, x=pp.x+c*off*sg, z=pp.z-s*off*sg; let y=0, ok=!bad;
         if (ok){ try{ y=profileH(d,sg,off); }catch(e){ ok=false; } }
         if (ok && XH){ const xc=xrNear(x,z,8); if (xc.d<((xc.k>=0&&XR[xc.k].w)||XW)/2+0.6) ok=false; }
         if (ok && inPond(x,z,1.0)) ok=false; if (ok && typeof VLA!=='undefined' && VLA.on && vlaDrv(x,z,0.6)) ok=false;
@@ -9136,12 +9168,13 @@ function halmeStripNodes(){ const T=TSL, {vec2,vec3,vec4,float,texture,clamp,len
    Deshalb Streckenfenster: 4096 Proben × 0,5 m (2 km) ab H.base auf der aktuellen Strecke, in Scheiben gerechnet (zgStripStep, 192 Proben je Bild) und erst fertig getauscht.
    Neu gerechnet bei Streckenwechsel oder wenn der Fahrer dem Fensterende nahe kommt. Unbrauchbar (w=0): Kreuzungen/andere Straßen in der Nähe, Wege, Wasser, Innenstadt (befestigt),
    Unterführungen, Brückendeck, Kreisel. Farbe fest (Wiesengrün), Uniforms base/st statt fester Zahlen, damit nichts neu übersetzt wird. Alt: window.OLD_ZGI_GRAS */
-function zgStripInit(){ const H=HSTRIP; H.win=true; H.Ns=4096; H.st=0.5; H.a=new Float32Array(H.Ns*8*4); H.b=new Float32Array(H.Ns*8*4); H.job=null; H.route=null; H.base=0; H.ready=false;
+function zgStripInit(){ const H=HSTRIP; H.win=true; H.Ns=4096; H.st=0.5; H.a=new Float32Array(H.Ns*8*4); H.b=new Float32Array(H.Ns*8*4); H.job=null; H.route=null; H.base=0; H.ready=false; H.rr=rrOn() && !window.OLD_RRHALM;
   const t=new THREE.DataTexture(H.a,H.Ns,8,THREE.RGBAFormat,THREE.FloatType); t.colorSpace=THREE.NoColorSpace; t.magFilter=t.minFilter=THREE.NearestFilter; t.generateMipmaps=false; t.flipY=false; t.needsUpdate=true; H.t=t;
   H.uBase=GUR(0); H.uOn=GUR(0); H.st0={n:0, ok:0, ms:0, last:0}; }
-function zgStripPt(d){ const H=HSTRIP, E=HALME_E, Wd2=HALME_W-HALME_E, b=H.b, Ns=H.Ns, i=Math.round((d-H.jb)/H.st); if (i<0 || i>=Ns) return;
+function rrHalmE(d,side){ return HALME_E+0.42*Math.sin(d*0.19+side*1.7)+0.28*Math.sin(d*0.071+side*4.1)+0.12*Math.sin(d*0.83+side*0.6); }
+function zgStripPt(d){ const H=HSTRIP, RRH=H.rr, E=HALME_E, Wd2=HALME_W-HALME_E, b=H.b, Ns=H.Ns, i=Math.round((d-H.jb)/H.st); if (i<0 || i>=Ns) return;
   const pp=posAt(d), hd=headingAt(d), c=Math.cos(hd), sn=Math.sin(hd), Wr=roadWAt(d), cityC=zgPaved(pp.x+c*(Wr/2+2), pp.z-sn*(Wr/2+2)) && zgPaved(pp.x-c*(Wr/2+2), pp.z+sn*(Wr/2+2));
-  for (let side=0; side<2; side++){ const sg=side?-1:1; for (let k=0;k<4;k++){ const off=Wr/2+E+Wd2*k/3, x=pp.x+c*off*sg, z=pp.z-sn*off*sg; let y=0, ok=d>=0 && d<=L && !cityC;
+  for (let side=0; side<2; side++){ const sg=side?-1:1, Ei=RRH?rrHalmE(d,side):E, Wi2=HALME_W-Ei; for (let k=0;k<4;k++){ const off=Wr/2+Ei+Wi2*k/3, x=pp.x+c*off*sg, z=pp.z-sn*off*sg; let y=0, ok=d>=0 && d<=L && !cityC;
       if (ok){ try{ y=profileH(d,sg,off); }catch(e){ ok=false; } }
       if (ok){ const g=gnNear(x,z,14); if (g.k>=0 && g.d<g.w/2+0.8) ok=false; }   /* andere Straße / Kreuzung in der Nähe */
       if (ok && (waysNear(x,z,0.9) || inPond(x,z,1.0) || zgPaved(x,z) || zoInPark(x,z))) ok=false;
@@ -9260,7 +9293,7 @@ function dlHull(pos,h0,W,cs){ const near=new Uint8Array(pos.count), Rm=Math.ceil
         for (let k=0;k<pos.count;k++) pos.setY(k, near[k]?low[k]-1.0:h0[k]+1.5);
 }
 function buildWorld(def){ try{ BLITZ.on=false; AMP.n=0; AMP.lamps=null; AMP.keys=[]; AMP.sl=[]; AMP.inst=[]; AMP.grid=null; }catch(e){} try{ $('world').style.visibility='visible'; }catch(e){} STG('Weltaufbau '+def.id+(window._bw?' (2.)':'')); window._bw=1; BUILT_R=GFX_BUILD_R; window._alleys=[]; window._alleyN=0;
-  N=(def.id==='dolo' && !window.OLD_RTN)?9000:3000; cum=new Float64Array(N+1);   /* 0.26.1 (Heiko: Kehren eckig): 62 km Runde mit vielen Kehren brauchen mehr Fahrlinienpunkte. Alt: OLD_RTN */
+  N=(def.id==='dolo' && !window.OLD_RTN)?9000:(def.id==='zittau' && !window.OLD_RTNZG)?6000:3000;   /* 0.245.0 (Heiko: Kurven im Dreiländereck eckig): Runden dort 15–60 km, 3000 Punkte = bis 20 m Abstand. Alt: OLD_RTNZG */ cum=new Float64Array(N+1);   /* 0.26.1 (Heiko: Kehren eckig): 62 km Runde mit vielen Kehren brauchen mehr Fahrlinienpunkte. Alt: OLD_RTN */
   WORLD=def; rnd=12345;
   /* 0.129.2 (Heiko 08.12.: Gravel-Runde Breiteberg, hinter Hainewalde „extrem schnell bergunter und unter die Welt“): das Wegenetz wird seit 0.125.0/0.126.0 schon im Menü gebaut
      (Startkarte, Runde auf der Karte). Weghöhen (E.P, Wegknoten, Treppen) werden dabei mit dem Gelände der gerade geladenen Welt (meist Sonneninsel) berechnet und bleiben gemerkt:
@@ -9386,8 +9419,8 @@ function buildWorld(def){ try{ BLITZ.on=false; AMP.n=0; AMP.lamps=null; AMP.keys
       if(i<N){ const a=i*C, tgt=(!(def.real||def.graph)||(ROADMARK[i] && !(JP && jpIn(p.x,p.z))))?idxM:idxP; for (let j=0;j<C-1;j++){ const q=a+j; tgt.push(q,q+1,q+C, q+1,q+C+1,q+C); } } }
     const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.Float32BufferAttribute(v,3)); geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3)); geo.setIndex(idxM.concat(idxP)); geo.computeVertexNormals(); geo.setIndex(idxM.length?idxM:idxP);
     const rmat=(t)=>new THREE.MeshLambertMaterial({map:t, vertexColors:true, side:THREE.DoubleSide, polygonOffset:true, polygonOffsetFactor:0, polygonOffsetUnits:-2});
-    const road=new THREE.Mesh(geo,rmat((def.real||def.graph)?asphaltTexture('main'):tex)); road.receiveShadow=true; worldGroup.add(road);
-    if ((def.real||def.graph) && idxM.length && idxP.length){ const g2=geo.clone(); g2.setIndex(idxP); const r2=new THREE.Mesh(g2,rmat(asphaltTexture('plain'))); r2.receiveShadow=true; worldGroup.add(r2); }
+    const road=new THREE.Mesh(geo,rmat((def.real||def.graph)?asphaltTexture('main'):tex)); road.material.userData.rEdge={u0:0, dw:(def.real||def.graph)?0.019:0.026}; road.receiveShadow=true; worldGroup.add(road);
+    if ((def.real||def.graph) && idxM.length && idxP.length){ const g2=geo.clone(); g2.setIndex(idxP); const r2=new THREE.Mesh(g2,rmat(asphaltTexture('plain'))); r2.material.userData.rEdge={u0:0, dw:0.06}; r2.receiveShadow=true; worldGroup.add(r2); }
     buildRoadDecals(def, worldGroup, W); buildCrossRoads(worldGroup, tex, rmat);
     // Bankett, Graben, Böschung, Grasbüschel, Steinchen
     buildCorridor(def, worldGroup, W); buildVerge(def, worldGroup, W); buildGrassField(def, worldGroup, waterY); buildFauna(def, worldGroup);
@@ -21142,7 +21175,7 @@ function worldStats(def){
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
   try{ SZN.menu(); }catch(e){}   /* 0.163.0 */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.244.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.245.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();
