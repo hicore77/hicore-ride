@@ -438,6 +438,7 @@ const LDP={ props:0,
   /* 0.63.2 Diagnose Mac (Heiko 02.12.: Welt leer am MacBook M1 Chrome): Grafikweg, Adapter, Zeichenweg, GPU-Fehler */
   diag(){ const R=[]; try{ const bk=renderer&&renderer.backend, ai=bk&&bk.adapter&&bk.adapter.info; R.push(['Grafik', (window.GPU_BACKEND||'?')+(ai?' · '+[ai.vendor,ai.architecture,ai.description].filter(Boolean).join(' '):'')]);
       R.push(['Zeichenweg', 'Bloom '+(POST.on?'an':'aus')+(POST.on?(POST.pipe?' · Zwischenbild':' · direkt'):(window.POST0&&POST.pipe0?' · Zwischenbild':' · direkt'))+' · Stufe '+(($('gfx')||{}).value||'?')+(LITE?' · LITE':'')+' · Versuch '+VERS.sig()+' · KZ '+(KZ.on?'an':'aus')]);
+      try{ R.push(['Grafikspeicher', gspInfo()]); }catch(e){}
       let n=0, v=0; scene.traverse(o=>{ if (o.isMesh){ n++; if (o.visible) v++; } }); R.push(['Szene', n+' Netze, Kamera '+camera.position.toArray().map(x=>Math.round(x)).join('/')]);
       const E=window._gpuEL||[]; R.push(['GPU-Fehler', E.length?E.length+': '+E[0]:'keine']); if (E.length>1) R.push(['', E[E.length-1]]);
       if (!window.OLD_GFXISO){ try{ const o=JSON.parse(localStorage.getItem('hicoreRide.gfxErr')||'null'); if (o) R.push(['Zeichenfehler (Stapel)', o.z+' · '+o.v+' · '+String(o.msg).slice(0,60)+' · '+(o.top||[]).slice(0,10).join(' < ')]); }catch(e){} } let gl=''; try{ gl=localStorage.getItem('hicoreRide.gfxLog')||''; }catch(e){} if (gl){ let a=[]; try{ a=JSON.parse(gl); }catch(e){} if (Array.isArray(a)&&a.length) a.slice(-(window.OLD_GFXISO?4:6)).forEach((x,i)=>R.push([i?'':'Grafik-Protokoll', String(x).slice(0,window.OLD_GFXISO?160:240)])); else R.push(['Grafik-Protokoll', gl.slice(-120)]); } }catch(e){ R.push(['Diagnose', String(e.message||e).slice(0,120)]); } return R; },
@@ -703,7 +704,7 @@ function gpuLostMark(m){ if (window.OLD_DIAGBAR){ STG('GPU verloren: '+m); retur
    In der Cloud nicht nachstellbar (tests/tstack.js: Zeichnen und Shader-Übersetzen brauchen weniger als ein Zehntel des Stapels, auch nach Weltwechsel). Deshalb wird beim
    ersten Zeichenfehler einer Serie der Aufrufstapel gekürzt gemerkt (Name@Zeile:Spalte der index.html dieser Version, sich wiederholendes Muster nur einmal) samt Lage
    (Welt, km, Sekunden seit Fahrtbeginn, Zeichenziel, laufende Übersetzungen). Steht im Leistungstest unter „Letzter GPU-Verlust“ und in localStorage hicoreRide.gfxErr. */
-const HR_VER='0.242.0';   /* 0.137.0: stand seit 0.67.0 still (Ladeprotokoll und Schlüssel der Geländehülle). Bei jeder Version mit „Version 0.x.y Beta“ zusammen ändern */ try{ if (!(Error.stackTraceLimit>=60)) Error.stackTraceLimit=60; }catch(e){}   /* Chrome merkt sonst nur 10 Zeilen */
+const HR_VER='0.243.0';   /* 0.137.0: stand seit 0.67.0 still (Ladeprotokoll und Schlüssel der Geländehülle). Bei jeder Version mit „Version 0.x.y Beta“ zusammen ändern */ try{ if (!(Error.stackTraceLimit>=60)) Error.stackTraceLimit=60; }catch(e){}   /* Chrome merkt sonst nur 10 Zeilen */
 function gfxStackTxt(e){ const L=String(e&&e.stack||'').split('\n').map(l=>l.trim()).filter(l=>l && /:\d+:\d+\)?$|\[native code\]/.test(l)).map(l=>{ const m=l.match(/([^\/\s()@]*):(\d+):(\d+)\)?$/);
     const nm=(/^at /.test(l)?((l.match(/^at (?:async )?(?:new )?(.*?) \(/)||[])[1]||''):(l.indexOf('@')>=0?l.split('@')[0]:'')).slice(0,22); if (!m) return (nm||'?')+'@nativ';
     const f=m[1].split('?')[0]; return (nm||'?')+'@'+(/^index\.html$|^$/.test(f)?'':f.slice(0,10)+':')+m[2]+':'+m[3]; });
@@ -1864,11 +1865,14 @@ function zanWater(p){ const L=ZO.lake, dx=L.x-p.hx, dz=L.z-p.hz, l=Math.hypot(dx
 function zoPlayers(c, o, r){ if (!ZO.bathOn || !PROP_LIB.zs_mann_steht || zoR(o.id,31)>0.55) return; const B=c.bath||(c.bath={}); for (const s of [-1,1]){ const u=s*r.len/4, x=r.cx+r.ux*u, z=r.cz+r.uz*u, nm=zoR(o.id+s,32)<0.5?'zs_mann_steht':'zs_frau_steht';
   (B[nm]||(B[nm]=[])).push(new THREE.Matrix4().compose(new THREE.Vector3(x,gtMeshH(x,z),z), new THREE.Quaternion().setFromAxisAngle(UPV,r.ang+(s>0?Math.PI:0)), new THREE.Vector3(1,1,1))); } }
 /* Zellen um die Kamera bauen (höchstens eine je Durchgang), Ebenen nach Entfernung ein/aus, Schwimmer bewegen */
+function zoDrop(c){ ZO.grp.remove(c.g); c.g.traverse(o=>{ if (o.isBatchedMesh) o.dispose(); else if (o.geometry && !o.isInstancedMesh) o.geometry.dispose(); }); ZO.swim=ZO.swim.filter(s=>s!==c); c.g=null; c.swim=null; c.bath=null; c.bigI=null; c.schirm=null; c.animP=null; c.anim=null; c.cars=null; c.lamps=null; c.rebuild=false; ZO.nDrop=(ZO.nDrop||0)+1; }
 function zoStep(dt){ if (!ZO.on || !ZO.grp) return; const cp=window._camFix?{x:window._camFix[0],z:window._camFix[2]}:camera.position, CS=ZO.CS, R=zoRad(); ZO.t-=dt; const bath=zoBath();
   if (ZO.t<=0){ ZO.t=0.4; const rb=R.dec+CS, i0=Math.floor((cp.x-rb)/CS), i1=Math.floor((cp.x+rb)/CS), j0=Math.floor((cp.z-rb)/CS), j1=Math.floor((cp.z+rb)/CS); let built=0;
     const cand=[]; for (let i=i0;i<=i1;i++) for (let j=j0;j<=j1;j++){ const key=i+','+j; if (!ZO.idx.has(key)) continue; const d=Math.hypot((i+0.5)*CS-cp.x,(j+0.5)*CS-cp.z)-CS*0.71; if (d>R.dec) continue; let c=ZO.cells.get(key); if (!c){ c={key,i,j}; ZO.cells.set(key,c); } if (!c.g || c.rebuild) cand.push([d,c]); }
     cand.sort((a,b)=>a[0]-b[0]); if (ZO.job) built=1; for (const [d,c] of cand){ if (built>=1) break; if (c.g){ ZO.grp.remove(c.g); c.g.traverse(o=>{ if (o.isBatchedMesh) o.dispose(); else if (o.geometry && !o.isInstancedMesh) o.geometry.dispose(); }); ZO.swim=ZO.swim.filter(s=>s!==c); c.g=null; c.swim=null; c.bath=null; c.bigI=null; c.schirm=null; c.animP=null; c.anim=null; }
       c.rebuild=false; c.needBathM=false; ZO._cars=c.cars=zoBuf(); if (window.OLD_ZOSLICE) zoBuild(c); else ZO.job={c, g:zoBuildGen(c)}; built++; }
+    /* 0.243.0: Zellen weit hinter dem Fahrer wirklich freigeben (vorher nur unsichtbar: Grafikspeicher wuchs mit jedem gefahrenen Kilometer, Cloud 17 → 34 MB auf 0,9 km). Alt: window.OLD_ZODROP */
+    if (!window.OLD_ZODROP) ZO.cells.forEach(c=>{ if (!c.g || (ZO.job && ZO.job.c===c)) return; const d=Math.hypot((c.i+0.5)*CS-cp.x,(c.j+0.5)*CS-cp.z)-CS*0.71; if (d>R.dec+700) zoDrop(c); });
     ZO.cells.forEach(c=>{ if (!c.g) return; const d=Math.hypot((c.i+0.5)*CS-cp.x,(c.j+0.5)*CS-cp.z)-CS*0.71; c.g.visible=d<R.dec; c.g.children.forEach(q=>{ q.visible=d<q.userData.R && (!q.userData.bath||bath); }); });
     try{ zpkStep(cp,R); }catch(err){ if (!window._zpkErr){ window._zpkErr=1; console.warn('parkautos',err); } } }
   if (ZO.job){ const J=ZO.job, t0=performance.now(); let r; try{ ZO._cars=J.c.cars; do r=J.g.next(); while(!r.done && performance.now()-t0<(MINI?2:3)); }catch(e){ console.warn('zgobj',e); r={done:true}; } if (r.done) ZO.job=null; }
@@ -5920,9 +5924,11 @@ function gtForestLOD(cp){ if (!GT.on) return; if (GT.flast && Math.hypot(cp.x-GT
         if (d2<M2){ for (const im of T.far){ im.setMatrixAt(b,mm); im.setColorAt(b,cc); } b++; } else { T.mini.setMatrixAt(c,mm); T.mini.setColorAt(c,cc); c++; } });
       if (a || T.near[0] && T.near[0].count) up(T.near,a); up(T.far,b); up([T.mini],c); }); });
   if (!W) return;
-  if (I){ if (I.n>I.cap){ GT.grp.remove(I.m); I.g.dispose(); GT.imp=gtImpNew(Math.ceil(I.n*1.4/1024)*1024); grow=true; } else impFin(I); }
+  if (I){ if (I.n>I.cap){ GT.grp.remove(I.m); I.g.dispose(); GT.imp=gtImpNew(Math.ceil(I.n*1.4/1024)*1024); grow=true; } else if (!window.OLD_GTWSHRINK && I.cap>=4096 && I.n*3<I.cap && (I.low=(I.low||0)+1)>40){ GT.grp.remove(I.m); I.g.dispose(); GT.imp=gtImpNew(Math.max(1024,Math.ceil(I.n*1.6/1024)*1024)); grow=true; } else { if (I.n*3>=I.cap) I.low=0; impFin(I); } }
   for (const k in W){ const S=W[k], a=WA[k]||0, b=WB[k]||0;
     if (a>S.cap || b>S.cap){ gtwDrop(S); W[k]=gtwSet(k, Math.ceil(Math.max(a,b)*1.4/256)*256); continue; }
+    /* 0.243.0: Puffer schrumpfen, wenn lange nur ein Drittel gebraucht wird (wuchsen nur, Grafikspeicher blieb nach dichtem Wald belegt). Alt: window.OLD_GTWSHRINK */
+    if (!window.OLD_GTWSHRINK && S.cap>=1024 && Math.max(a,b)*3<S.cap){ if ((S.low=(S.low||0)+1)>40){ gtwDrop(S); W[k]=gtwSet(k, Math.max(512, Math.ceil(Math.max(a,b)*1.6/256)*256)); grow=true; GTW.shr=(GTW.shr||0)+1; continue; } } else S.low=0;
     const upd=(ims,n)=>ims.forEach(im=>{ const was=im.count; im.count=n; im.visible=n>0; if (n||was){ upR(im.instanceMatrix,n); upR(im.instanceColor,n); const o=im.geometry.attributes.iO; if (o) upR(o,n); } }); upd(S.near,a); upd(S.far,b); }
   if (grow){ GT.flast=null; GTW.grows=(GTW.grows||0)+1; } }
 const GTW={};
@@ -6706,7 +6712,7 @@ function gtStream(cam, budget){ if (!GT.on) return; const S=GT.S, R=GT.R, ci=Mat
     if (keep && dd<=lim) t.lw=tnow;   /* 0.36.0: Kachel erst wegwerfen, wenn sie 25 s lang nicht mehr gebraucht wurde (außer weiter als die volle Sichtweite): in Kehren kommt sie sonst gleich wieder. Alt: window.OLD_GTKEEP */
     let drop=dd>lim && (!keep || dd>R+S*0.8 || tnow-(t.lw||0)>25000); if (!drop && dd>lim) KP.push(t);
     if (drop){ GT.grp.remove(t.m); t.m.geometry.dispose(); if (t.sg){ GT.grp.remove(t.sg); disposeSigns(t.sg); } if (t.sr){ GT.grp.remove(t.sr); t.sr.geometry.dispose(); } if (t.sp){ GT.grp.remove(t.sp); t.sp.geometry.dispose(); t.sp.children.forEach(c=>c.geometry&&c.geometry.dispose()); } gtFoDrop(t); if (GT.hj && GT.hj.t===t) gtHjDrop(); if (t.hs){ GT.grp.remove(t.hs); t.hs.children.forEach(m=>m.geometry.dispose()); } GT.tiles.delete(k); changed=true; } });
-  if (KP.length){ /* 0.36.0: aufgehobene Kacheln begrenzen (Speicher): höchstens 12 und zusammen höchstens ca. 24 MB Häuser, älteste zuerst weg */ let hb=0; KP.sort((a,b)=>(b.lw||0)-(a.lw||0)); KP.forEach((t,n)=>{ if (t.hb===undefined && t.hs!==undefined){ let b=0; if (t.hs) t.hs.traverse(m=>{ const g=m.geometry; if (g) for (const a in g.attributes) b+=g.attributes[a].array.byteLength; }); t.hb=b; } hb+=t.hb||0; if (n>=12 || hb>24e6) t.lw=-1e9; }); }
+  if (KP.length){ /* 0.36.0: aufgehobene Kacheln begrenzen (Speicher): höchstens 12 und zusammen höchstens ca. 24 MB Häuser, älteste zuerst weg */ let hb=0; KP.sort((a,b)=>(b.lw||0)-(a.lw||0)); KP.forEach((t,n)=>{ if (t.hb===undefined && t.hs!==undefined){ let b=0; if (t.hs) t.hs.traverse(m=>{ const g=m.geometry; if (g) for (const a in g.attributes) b+=g.attributes[a].array.byteLength; }); t.hb=b; } hb+=t.hb||0; if (n>=(window.GSP_LVL?0:12) || hb>24e6) t.lw=-1e9;   /* 0.243.0: über der Grafikspeicher-Grenze keine aufgehobenen Kacheln */ }); }
   GT.tiles.forEach(t=>{ if (t.sp){ const dx=Math.max(0,Math.abs(cam.x-(t.i+0.5)*S)-S/2), dz=Math.max(0,Math.abs(cam.z-(t.j+0.5)*S)-S/2); t.sp.visible=Math.hypot(dx,dz)<(MINI?300:LITE?450:650); } });   /* 0.14.0: schmale Pfade nur in der Nähe */ litVis(cam);
   if (changed){ gtMask(); GT.flast=null; } if (budget>1){ while (gtHouseStep(cam,0,nr)); while (gtForestRange(cam,0,nr)); } else if (!GT.job){ GT.wk='Häuser'; if (!gtHouseStepPending(cam)){ GT.wk=GT.fj?'Wald':''; gtForestRange(cam, MINI?2:3); if (GT.fj) GT.wk='Wald'; } } const fl=GT.flast; gtForestLOD(cam); if (fl!==GT.flast) GT.wk=(GT.wk?GT.wk+'+':'')+'Waldstufen'; }
 /* ================= 0.148.0 Region Nord (Heiko 08.12.2026: Löbau, Görlitz, Bautzen und alle Orte dazwischen, nahtlos an Zittau) =================
@@ -9231,7 +9237,7 @@ function buildWorld(def){ try{ BLITZ.on=false; AMP.n=0; AMP.lamps=null; AMP.keys
   if (def.id==='dolo' && !window.DLROCK){ try{ const t=photoTex('dolomit',512)||photoTex('fels',512); if (t){ t.wrapS=t.wrapT=THREE.RepeatWrapping; t.anisotropy=4; t.needsUpdate=true; window.DLROCK=t; } }catch(e){ console.warn('fels',e); } }
   if (worldGroup){ scene.remove(worldGroup); disposeGroup(worldGroup); } ASPH_C={};
   pbrReset();
-  worldGroup=new THREE.Group(); scene.add(worldGroup); ZK.reset(worldGroup);   /* 0.140.0 Kachel-Verwalter */
+  worldGroup=new THREE.Group(); scene.add(worldGroup); ZK.reset(worldGroup); try{ gspReset(); gspTexHook(); }catch(e){}   /* 0.140.0 Kachel-Verwalter */
   buildCourse(def);
   scene.background=new THREE.Color(def.sky); scene.fog.color.set(def.fog).convertSRGBToLinear(); scene.fog.near=(def.real||def.graph)?200:120; scene.fog.far=(def.real||def.graph)?2600:1500; if (LITE){ scene.fog.near=MINI?50:80; scene.fog.far=MINI?(def.real?600:450):(def.real?1100:700); }
   /* 0.11.7 Fernsicht: im Zittauer Gebirge weiter sehen (Dunst erst ab 6–7 km dicht), Kamera reicht entsprechend weiter */
@@ -21095,7 +21101,7 @@ function worldStats(def){
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
   try{ SZN.menu(); }catch(e){}   /* 0.163.0 */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.242.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.243.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();
@@ -21934,6 +21940,72 @@ const LEAVES={ cols:[], im:null, n:90, L:[], acc:0, scanT:0, near:[], wind:new T
 };
 
 // ---------- Nachbearbeitung: Leuchten heller Stellen (Bloom), leichte Vignette ----------
+/* 0.243.0 Grafikspeicher-Plan GSP (Heiko 12.12. 20:37/20:41: Neuladen ist keine Lösung; „was hinter mir liegt, soll aus dem Speicher fliegen, bevor er voll wird“).
+   Anlass: iPad lief nach ca. 5 min Dreiländereck voll (createCommandEncoder scheiterte). Messung Cloud bei -5472/-6464: Umgebung füllt sich (Häuser, Objekte), dazu bleiben
+   Zittauer Wahrzeichen, Szenen, Bergstraße, Brücken usw. (~40 MB Geometrie plus ihre Bilder) dauerhaft im Grafikspeicher, auch 7 km entfernt.
+   (1) Fernes auslagern: jedes feste Netz außerhalb der Kachel-Verwalter (GT/ZK/osmobj/Fernsicht machen das selbst), dessen Hülle weiter als RF (+15× Radius) entfernt ist,
+       wird nicht mehr gezeichnet (layers.mask=0) und gibt Geometrie und Bilder auf dem Grafikchip frei (dispose; Daten bleiben im Hauptspeicher, three lädt sie beim Näherkommen
+       von selbst wieder hoch). Geteilte Geometrie/Bilder nur, wenn kein gezeichnetes Netz sie noch nutzt; verkleinerte Leinwände (freeCv) nie.
+   (2) Grenze: Schätzung Grafikspeicher (Geometrie + Bilder + Zwischenbilder/Schatten) alle paar Sekunden. Über der Grenze (iPad/Handy 450 MB, sonst 1200 MB) Stufe hoch:
+       RF 4000 → 2800 → 2000 m und aufgehobene Geländekacheln sofort weg; unter 80 % nach 30 s wieder eine Stufe runter.
+   Anzeige: Zeile „Grafikspeicher“ im Ladeprotokoll/Leistungstest. Alt: window.OLD_GSP */
+const GSP={list:null, off:new Set(), pend:[], i:0, lt:0, lvl:0, tl:0, est:null, nG:0, nT:0, nBack:0, B:IS_MOBILE?450:1200, B0:IS_MOBILE?450:1200, RFS:[4000,2800,2000]};
+/* Grenze lernt das Gerät: beim ersten „Grafikspeicher voll“ (gfxOom) 85 % des dann belegten Speichers merken (localStorage hicoreRide.gspB), künftig greift die Freigabe davor */
+try{ const b=+localStorage.getItem('hicoreRide.gspB'); if (b>=150 && b<GSP.B) GSP.B=b; }catch(e){}
+function gspPanic(){ if (window.OLD_GSP) return; try{ const now=performance.now(), e=gspEst(); if (e && e.sum>100){ const b=Math.max(150, Math.round(e.sum*0.85)); if (b<GSP.B){ GSP.B=b; try{ localStorage.setItem('hicoreRide.gspB', String(b)); }catch(_){} gfxLog('Grafikspeicher-Grenze für dieses Gerät gemerkt: '+b+' MB (belegt waren '+Math.round(e.sum)+' MB)'); } }
+    GSP.lvl=GSP.RFS.length-1; window.GSP_LVL=GSP.lvl; GSP.tl=now; GSP.list=null; gspTexHook(); gspTexSweep(now, true); }catch(err){ console.warn('gsp panik',err); } }
+const GSP_TS=['map','normalMap','roughnessMap','metalnessMap','aoMap','emissiveMap','alphaMap','bumpMap','lightMap','specularMap','displacementMap','clearcoatNormalMap','sheenColorMap'];
+function gspSkipRoots(){ const S=new Set(); for (const o of [GT.grp, ZK.grp, window.ZO&&ZO.grp]) if (o) S.add(o); if (FV.mk) FV.mk.forEach(m=>S.add(m)); return S; }
+function gspList(){ const L=[], skip=gspSkipRoots(); const walk=o=>{ if (skip.has(o)) return; if (o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh && o.geometry && o.frustumCulled!==false && o.name!=='rgPano'){ const g=o.geometry; if (!g.boundingSphere) try{ g.computeBoundingSphere(); }catch(e){} if (g.boundingSphere && g.boundingSphere.radius<1500 && g.attributes.position && g.attributes.position.count>=24) L.push(o); } for (const c of o.children) walk(c); };
+  if (worldGroup) walk(worldGroup); return L; }
+function gspTexOk(t){ if (!t || !t.isTexture || t.isRenderTargetTexture || t.isVideoTexture || t.isCanvasTexture || (typeof FREECV!=='undefined' && FREECV.has(t)) || t.onUpdate) return false; if (t.isCompressedTexture) return !!(t.mipmaps && t.mipmaps.length && t.mipmaps[0].data);
+  const im=t.image; if (!im) return false; if (t.isDataTexture) return !!im.data; return (typeof ImageBitmap!=='undefined' && im instanceof ImageBitmap) || (typeof HTMLImageElement!=='undefined' && im instanceof HTMLImageElement) ? (im.width>1) : false; }
+const _gspV=new THREE.Vector3();
+function gspStep(cam){ if (window.OLD_GSP || typeof worldGroup==='undefined' || !worldGroup || !S.running || GFXR.busy) return; const now=performance.now();
+  if (!GSP.list || now-GSP.lt>20000){ GSP.list=gspList(); GSP.lt=now; GSP.i=0; for (const o of GSP.off) if (!o.parent || !GSP.list.includes(o)){ if (o.layers.mask===0 && o._gspLm!=null) o.layers.mask=o._gspLm; GSP.off.delete(o); } }
+  const L=GSP.list, RF=GSP.RFS[GSP.lvl], n=Math.min(L.length, GSP.i+400);
+  for (; GSP.i<n; GSP.i++){ const o=L[GSP.i]; const bs=o.geometry.boundingSphere; if (!bs) continue; _gspV.copy(bs.center).applyMatrix4(o.matrixWorld); const r=bs.radius*o.matrixWorld.getMaxScaleOnAxis(), d=_gspV.distanceTo(cam)-r, lim=Math.min(9000, RF+15*r);
+    if (!GSP.off.has(o)){ if (d>lim && o.layers.mask!==0){ o._gspLm=o.layers.mask; o.layers.mask=0; GSP.off.add(o); GSP.pend.push(o); } }
+    else if (d<lim-400){ if (o.layers.mask===0) o.layers.mask=o._gspLm; GSP.off.delete(o); GSP.nBack++; GSP.tBack=now; } }
+  /* Sicherung: meldet der Grafikchip kurz nach einer Rückkehr Fehler, keine Bilder mehr auslagern (Bindungen auf alte Bilder) */
+  const el=(window._gpuEL||[]).length; if (GSP.el0==null) GSP.el0=el; if (el>GSP.el0){ if (now-(GSP.tBack||-1e9)<4000 && GSP.nT && !GSP.noTex){ GSP.noTex=true; gfxLog('Grafikspeicher: Fehler nach Rückkehr ausgelagerter Bilder → Bilder werden nicht mehr ausgelagert'); } GSP.el0=el; }
+  if (GSP.i<L.length) return; GSP.i=0;
+  if (GSP.pend.length) gspFree();
+  if (now-(GSP.te||0)>4000){ GSP.te=now; try{ gspEst(); }catch(e){} gspLevel(now); }
+  if (now-(GSP.tt||0)>10000){ GSP.tt=now; try{ gspTexHook(); gspTexSweep(now); }catch(e){ console.warn('gsp bilder',e); } } }
+function gspFree(){ const P=GSP.pend; GSP.pend=[]; const G=new Set(), T=new Set();   /* was gezeichnete Netze noch nutzen */
+  scene.traverse(o=>{ if (!o.geometry || GSP.off.has(o)) return; G.add(o.geometry); const mm=o.material; if (mm) for (const m of (Array.isArray(mm)?mm:[mm])) for (const k of GSP_TS){ const t=m[k]; if (t) T.add(t); } });
+  for (const o of P){ if (!GSP.off.has(o)) continue; const g=o.geometry; if (g && !G.has(g)){ g.dispose(); g._hrDisp=false; GSP.nG++; G.add(g); }
+    const mm=o.material; if (mm) for (const m of (Array.isArray(mm)?mm:[mm])) for (const k of GSP_TS){ const t=m[k]; if (t && !T.has(t) && !GSP.noTex && gspTexOk(t)){ t.dispose(); t.needsUpdate=true; t._gspOut=1; GSP.nT++; T.add(t); } } } }
+/* 0.243.0: Bilder, die kein Material der Szene mehr nutzt (Modelltyp nirgends mehr in der Nähe), nach 30 s vom Grafikchip nehmen. three behält sonst jedes je
+   hochgeladene Bild, solange das Texture-Objekt lebt (Bibliotheken der Modelle): Cloud 36 km +~100 MB, zurück am Start nicht weniger. Erfasst werden nur Bilder, die three
+   hochgeladen hat (info.createTexture). Wird ein freigegebenes Bild binnen 60 s wieder gebraucht (z. B. nur im Shader gebunden), bleibt es künftig. Alt: window.OLD_GSPTEX */
+function gspTexHook(){ if (window.OLD_GSPTEX || (GSP.live && GSP.hr===renderer) || !renderer || !renderer.info || !renderer.info.createTexture) return; GSP.hr=renderer; const I=renderer.info, c0=I.createTexture, d0=I.destroyTexture; GSP.live=new Map(); GSP.gone=new WeakMap(); GSP.nTU=0; GSP.nTK=0;
+  I.createTexture=function(t){ try{ const now=performance.now(), g=GSP.gone.get(t); if (g && now-g<60000 && !t._gspKeep){ t._gspKeep=1; GSP.nTK++; } GSP.live.set(t, now); }catch(e){} return c0.apply(this,arguments); };
+  I.destroyTexture=function(t){ try{ GSP.live.delete(t); }catch(e){} return d0.apply(this,arguments); }; }
+function gspFxTex(o, S, d){ if (!o || d>4 || typeof o!=='object') return; if (o.isTexture){ S.add(o); return; } if (o.isObject3D || o.isMaterial || ArrayBuffer.isView(o)) return; for (const k in o){ const v=o[k]; if (v && typeof v==='object') gspFxTex(v,S,d+1); } }
+function gspTexSweep(now, force){ if (window.OLD_GSPTEX || !GSP.live || GSP.noTex) return; const U=new Set();
+  scene.traverse(o=>{ const mm=o.material; if (!mm) return; for (const m of (Array.isArray(mm)?mm:[mm])){ for (const k in m){ const t=m[k]; if (t && t.isTexture) U.add(t); } if (m.userData && m.userData.fx) gspFxTex(m.userData.fx, U, 0); if (m.uniforms) gspFxTex(m.uniforms, U, 0); } });
+  if (scene.background && scene.background.isTexture) U.add(scene.background); if (scene.environment && scene.environment.isTexture) U.add(scene.environment);
+  let n=0; for (const [t,seen] of GSP.live){ if (U.has(t)){ GSP.live.set(t, now); continue; } if (t._gspKeep || now-seen<(force?0:GSP.lvl?8000:30000) || !gspTexOk(t)) continue;
+    GSP.gone.set(t, now); t.dispose(); t.needsUpdate=true; GSP.nTU++; if (++n>=(force?400:40)) break; } }
+function gspTexB(t){ if (t.isCompressedTexture && t.mipmaps) return t.mipmaps.reduce((a,m)=>a+(m.data?m.data.byteLength:0),0); const im=t.image||{}, w=im.width||0, h=im.height||0; return w*h*4*(t.generateMipmaps===false?1:1.33); }
+function gspEst(){ const mi=renderer.info&&renderer.info.memory;   /* three r187 zählt selbst, was auf dem Grafikchip liegt (Bytes) */
+  if (mi && mi.total>0 && !window.GSP_WALK){ const M=1048576, geo=(mi.attributesSize||0)+(mi.indexAttributesSize||0)+(mi.storageAttributesSize||0)+(mi.indirectStorageAttributesSize||0); GSP.est={geo:geo/M, tex:(mi.texturesSize||0)/M, rt:((mi.uniformBuffersSize||0)+(mi.readbackBuffersSize||0))/M, sum:mi.total/M, src:'three'}; GSP.max=Math.max(GSP.max||0, GSP.est.sum); return GSP.est; }
+  return gspEstWalk(); }
+function gspEstWalk(){ let geo=0, tex=0; const G=new Set(), T=new Set();
+  scene.traverse(o=>{ if (GSP.off.has(o) || o.layers.mask===0) return; const g=o.geometry; if (g && !G.has(g)){ G.add(g); const AB=new Set(); for (const k in g.attributes){ const a=g.attributes[k], arr=a.isInterleavedBufferAttribute?a.data.array:a.array; if (arr && !AB.has(arr)){ AB.add(arr); geo+=arr.byteLength; } } if (g.index) geo+=g.index.array.byteLength; }
+    if (o.isInstancedMesh){ geo+=o.instanceMatrix.array.byteLength+(o.instanceColor?o.instanceColor.array.byteLength:0); }
+    const mm=o.material; if (mm) for (const m of (Array.isArray(mm)?mm:[mm])) for (const k of GSP_TS){ const t=m[k]; if (t && !T.has(t)){ T.add(t); tex+=gspTexB(t); } } });
+  const v=renderer.getDrawingBufferSize(new THREE.Vector2()), px=v.x*v.y; let rt=px*4*2;   /* Leinwand + Tiefe */
+  if (POST.on && !window.NOBLOOM && !LITE && (POST.pipe||POST.rt)) rt+=px*(8+4)+px*8*(GSP_BLOOM()*GSP_BLOOM())*1.7;   /* Zwischenbild RGBA16F + Tiefe, Bloom-Kette */
+  try{ const sm=sun&&sun.shadow&&sun.shadow.mapSize; if (sm) rt+=sm.x*sm.y*4; }catch(e){}
+  GSP.est={geo:geo/1048576, tex:tex/1048576, rt:rt/1048576}; GSP.est.sum=GSP.est.geo+GSP.est.tex+GSP.est.rt; GSP.max=Math.max(GSP.max||0, GSP.est.sum); return GSP.est; }
+function gspLevel(now){ const e=GSP.est; if (!e) return; if (e.sum>GSP.B && GSP.lvl<GSP.RFS.length-1 && now-GSP.tl>10000){ GSP.lvl++; window.GSP_LVL=GSP.lvl; GSP.tl=now; GSP.list=null; GSP.tt=0; gfxLog('Grafikspeicher '+Math.round(e.sum)+' MB über Grenze '+GSP.B+' → Umkreis für feste Objekte '+GSP.RFS[GSP.lvl]+' m'); }
+  else if (e.sum<GSP.B*0.8 && GSP.lvl>0 && now-GSP.tl>30000){ GSP.lvl--; window.GSP_LVL=GSP.lvl; GSP.tl=now; GSP.list=null; } }
+function GSP_BLOOM(){ return (IS_MOBILE && !window.OLD_GSPBLOOM)?0.5:1; }
+function gspInfo(){ if (window.OLD_GSP) return 'aus (alt)'; const e=GSP.est; return (e?Math.round(e.sum)+' MB '+(e.src==='three'?'belegt':'geschätzt')+' (Geometrie '+Math.round(e.geo)+', Bilder '+Math.round(e.tex)+', '+(e.src==='three'?'Sonstiges ':'Zwischenbilder ')+Math.round(e.rt)+'), höchstens '+Math.round(GSP.max||0)+' · Grenze '+GSP.B+(GSP.B<GSP.B0?' (gelernt)':''):'noch nicht gemessen')+' · ausgelagert '+GSP.off.size+' Netze (frei '+GSP.nG+' Geometrien, '+GSP.nT+' Bilder, zurück '+GSP.nBack+') · unbenutzte Bilder frei '+(GSP.nTU||0)+(GSP.nTK?' ('+GSP.nTK+' wieder gebraucht)':'')+' · Umkreis '+GSP.RFS[GSP.lvl]+' m'+(GSP.lvl?' (Stufe '+GSP.lvl+')':''); }
+function gspReset(){ GSP.list=null; GSP.off.clear(); GSP.pend=[]; GSP.i=0; GSP.lvl=0; window.GSP_LVL=0; GSP.est=null; GSP.max=0; GSP.nG=GSP.nT=GSP.nBack=0; }
 const POST={ on:true, ok:null, w:0, h:0,
   setup(){ const gl2=renderer.capabilities.isWebGL2, ex=renderer.extensions; this.ok=gl2 && (ex.has('EXT_color_buffer_float')||ex.has('EXT_color_buffer_half_float')) && !!THREE.WebGLMultisampleRenderTarget; if (!this.ok) return;
     const tri=new THREE.BufferGeometry(); tri.setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0, 3,-1,0, -1,3,0],3)); this.cam=new THREE.OrthographicCamera(-1,1,1,-1,0,1); this.scn=new THREE.Scene();
@@ -21963,7 +22035,7 @@ const POST={ on:true, ok:null, w:0, h:0,
     catch(e){ console.warn('Ausgabe (WebGPU) direkt',e); this.pipe0=null; this.sp0=null; } },
   mkPipe(){
     if (this.pipe===undefined){ try{ const T=TSL; const P=new THREE.RenderPipeline(renderer); const sp=T.pass(scene,camera); this.sp=sp; const col=sp.getTextureNode('output');
-        const bl=T.bloom(T.min(col,T.vec4(1.2)), 0.2, 0.25, 0.92); bl.smoothWidth.value=0.35; const q=T.screenUV.sub(0.5); const vig=T.float(1.0).sub(T.dot(q,q).mul(0.35));
+        const bl=T.bloom(T.min(col,T.vec4(1.2)), 0.2, 0.25, 0.92); bl.smoothWidth.value=0.35; if (GSP_BLOOM()<1 && bl.setResolutionScale) bl.setResolutionScale(GSP_BLOOM());   /* 0.243.0: Bloom-Kette auf iPad/Handy in halber Auflösung (¼ Speicher). Alt: window.OLD_GSPBLOOM */ const q=T.screenUV.sub(0.5); const vig=T.float(1.0).sub(T.dot(q,q).mul(0.35));
         P.outputNode=T.vec4(col.rgb.add(bl.rgb.mul(T.vec3(1.0,0.97,0.9))).mul(vig),1.0); P.outputColorTransform=true; this.pipe=P; }
       catch(e){ console.warn('Nachbearbeitung (WebGPU) aus',e); this.pipe=null; this.sp=null; } } },
   render(){ if (window.GPU_MODE) return this.gpuRender(); if (this.ok===null){ try{ this.setup(); }catch(e){ this.ok=false; } } if (!this.on || !this.ok || window.NOBLOOM || LITE){ renderer.render(scene,camera); return; }
@@ -22092,7 +22164,7 @@ function gfxIsOom(e){ const m=String(e&&e.message), st=String(e&&e.stack);
   if (/Range consisting of offset|out of memory/i.test(m) && /createAttribute|createBuffer|getMappedRange/.test(st)) return true;
   if (window.OLD_GFXOOM2) return false; return /createCommandEncoder|Unable to make command|Unable to create|createBuffer|createTexture/i.test(m) || /createCommandEncoder@/.test(st); }
 function gfxBroken(why){ setTimeout(()=>{ if (!(GFXR.rerr>0 && S.running && !GFXR.busy) || GFXR.brk) return; GFXR.brk=1; if (gfxDrawReloadOk()){ gfxLog(why+' → Seite wird neu geladen, Fahrt geht weiter'); gfxReloadRide(); } else { gfxLog(why+' → Neuladen angeboten'); try{ gfxAskReload(false); }catch(_){} } }, 2000); }
-function gfxOom(e){ GFXR.oom=(GFXR.oom||0)+1; if (GFXR.oom>1) return; let fr='';
+function gfxOom(e){ GFXR.oom=(GFXR.oom||0)+1; if (GFXR.oom>1) return; let fr=''; try{ gspPanic(); }catch(_){}
   if (POST.on && !window.NOBLOOM){ try{ if (POST.pipe && POST.pipe.dispose) POST.pipe.dispose(); }catch(_){} POST.pipe=undefined; POST.on=false; fr=' → Bloom aus'; }
   gfxLog('Grafikspeicher voll: '+(/CommandEncoder/.test(String(e&&e.message))?'Befehlspuffer':'Puffer für neue Teile')+' ließ sich nicht anlegen'+fr+(typeof KZ!=='undefined'&&!KZ.on?' · „Texturen komprimiert“ ist AUS (kostet viel Grafikspeicher)':''));
   try{ toast('Grafikspeicher voll'+(fr?' – Bloom ausgeschaltet':'')); }catch(_){}
@@ -22371,7 +22443,7 @@ function frame(now, wd){
   }
   drawProfile();
   if (ENV_Q.length || ENV_JOB) captureWaterEnv();
-  rk0=performance.now(); updateTreeLOD(camera.position); RK.c.Baumstufen=performance.now()-rk0; if (GT.on){ rk0=performance.now(); try{ kcTick(camera.position); }catch(e){ console.warn('kacheln',e); } try{ ZK.step(camera.position); }catch(e){ console.warn('zk',e); } GT.wk=''; gtStream(camera.position); RK.c[GT.wk||'Kacheln']=performance.now()-rk0; rk0=performance.now(); if (DLH.segs) try{ dlHoleStep(camera.position); }catch(e){ console.warn('bachloch',e); DLH.segs=null; } if (ZF.on) try{ zfStep(camera.position); }catch(e){ console.warn('flüsse',e); ZF.on=false; } RK.c.Bach=performance.now()-rk0; rk0=performance.now(); if (FV.on) try{ fvStep(camera.position); }catch(e){ console.warn('fernsicht',e); FV.on=false; } RK.c.Fernsicht=performance.now()-rk0; }
+  rk0=performance.now(); updateTreeLOD(camera.position); RK.c.Baumstufen=performance.now()-rk0; if (GT.on){ rk0=performance.now(); try{ kcTick(camera.position); }catch(e){ console.warn('kacheln',e); } try{ ZK.step(camera.position); }catch(e){ console.warn('zk',e); } try{ gspStep(camera.position); }catch(e){ console.warn('gsp',e); } GT.wk=''; gtStream(camera.position); RK.c[GT.wk||'Kacheln']=performance.now()-rk0; rk0=performance.now(); if (DLH.segs) try{ dlHoleStep(camera.position); }catch(e){ console.warn('bachloch',e); DLH.segs=null; } if (ZF.on) try{ zfStep(camera.position); }catch(e){ console.warn('flüsse',e); ZF.on=false; } RK.c.Bach=performance.now()-rk0; rk0=performance.now(); if (FV.on) try{ fvStep(camera.position); }catch(e){ console.warn('fernsicht',e); FV.on=false; } RK.c.Fernsicht=performance.now()-rk0; }
   if (GTX.on) try{ gtxUpdate(); }catch(e){ console.warn('gpu-gelaende',e); gtxShow(false); GTX.on=false; }
   if (FLS.on) try{ flsUpdate(); }catch(e){ console.warn('felsen',e); FLS.on=false; }
   if (HZ.on) try{ hzUpdate(); }catch(e){ console.warn('holzzaun',e); HZ.on=false; }
