@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.224.0 (aus UEBERGABE.md verschoben am 12.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.224.0** | **Zugefrorener See mit Schlittschuhläufern, erst Sonneninsel** (Heiko 11.12. 22:43/22:45). Modul `EIS` (vor `wszStep`): bei `wszOn()` (Jahreszeit Winter) wird das Seewasser (`SEEW.mesh`) ausgeblendet und ein Eisnetz mit derselben Geometrie gezeigt (`eisMat`, Node-Material: Eis, Risse, verwehter Schnee mit `SNOW.ek`, freigeschobene Bahn Radius 11 m mit Wall und Kratzspuren um `EIS.cU`). `eisPlace` sucht den Platz neben der Brücke (ganz im See). 4 Läufer (LITE 2) aus dem Alltags-Figurenpool auf Ellipsenbahnen, Pose `WALK.skate` (Gleitbein/Abstoßbein, Vorlage, Armpendel, `out` = Anfänger), nur `altDay()` und näher als 260 m. `eisStep` im Bildtakt, `eisReset` beim Weltwechsel. Admin-Schalter „Eis auf dem See Sonneninsel“ (`hicoreRide.eis`), alt `OLD_EIS`. Cloud geprüft (Bilder 744–746, keine Fehler), iPad offen. **Später Dreiländereck** (Berzdorfer See, Olbersdorfer See, Talsperre Bautzen, lohnende Teiche): dort gibt es andere Wassernetze (Teiche/Seen aus OSM, Schwimmer am Olbersdorfer See), eigener Weg nötig. |
+
 ## Versionsnotiz 0.221.0 (aus UEBERGABE.md verschoben am 11.12.2026)
 
 | Version | Inhalt |
