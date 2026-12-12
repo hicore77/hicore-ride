@@ -1,5 +1,17 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.238.0 (aus UEBERGABE.md verschoben am 12.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.238.0** | **Grafikspeicher voll erkennen** (Heiko 12.12. 19:35, iPad Bluefy: Stapel des Zeichenfehlers endlich da: `createAttribute` → three legt für neue Teile einen GPU-Puffer an und kopiert in `getMappedRange()`; schlägt `createBuffer` fehl (Speicher voll), ist der Bereich zu klein → WebKit „Range consisting of offset and length are out of bounds“, bei jedem Bild für jedes neue Teil; die Teile-Suche fand darum wechselnde, unschuldige Objekte). `gfxOom`: nach 2 Fehlbildern mit diesem Muster Bloom aus (Zwischenbilder frei), Grafik-Protokoll „Grafikspeicher voll“ (+ Hinweis, wenn „Texturen komprimiert“ aus ist: Heikos Admin-Gerät hatte KZ aus), nach 5 s weiter fehlerhaft → Neuladen angeboten. Test `ART=oom node tests/tgfxiso.js`. Alt `OLD_GFXOOM`. Offen: wie viel Grafikspeicher das Dreiländereck am iPad wirklich braucht (nicht messbar in der Cloud).
+
+## Versionsnotiz 0.237.0 (aus UEBERGABE.md verschoben am 12.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.237.0** | **Prüfschlüssel bleiben über Neustarts** (Thread „Kacheln vorab bauen für schnellen Start“, Teil 3). `BAUPRE.key` (transitiver Quelltext-Hash für gemerkte Bauteile: Baumgerüste, Schilder, Wolken, Autolampen) kostete beim Start ~0,5–0,8 s (eval je Bezeichner). Jetzt im localStorage `hicoreRide.baupreK` je Spielstand: `build_gpu.py` schreibt `window.BUILD_H` = md5 der fertigen index.html in den Kopf; gleicher Stand und gleiche Alt-Schalter (OLD_/NO_-Werte je Schlüssel gespeichert) → Schlüssel ohne Rechnen. Cloud 2. Start: ezGrow-Schlüssel 427 → 1 ms, Welt bauen 10,1 → 8,6 s. Alt `OLD_BAUPREP`. Erster Start nach jedem Update rechnet wie bisher. |
+
 ## Versionsnotiz 0.236.0 (aus UEBERGABE.md verschoben am 12.12.2026)
 
 | Version | Inhalt |
