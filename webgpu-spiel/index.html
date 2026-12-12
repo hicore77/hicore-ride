@@ -5126,7 +5126,7 @@ function gpuLostMark(m){ if (window.OLD_DIAGBAR){ STG('GPU verloren: '+m); retur
    In der Cloud nicht nachstellbar (tests/tstack.js: Zeichnen und Shader-Übersetzen brauchen weniger als ein Zehntel des Stapels, auch nach Weltwechsel). Deshalb wird beim
    ersten Zeichenfehler einer Serie der Aufrufstapel gekürzt gemerkt (Name@Zeile:Spalte der index.html dieser Version, sich wiederholendes Muster nur einmal) samt Lage
    (Welt, km, Sekunden seit Fahrtbeginn, Zeichenziel, laufende Übersetzungen). Steht im Leistungstest unter „Letzter GPU-Verlust“ und in localStorage hicoreRide.gfxErr. */
-const HR_VER='0.225.0';   /* 0.137.0: stand seit 0.67.0 still (Ladeprotokoll und Schlüssel der Geländehülle). Bei jeder Version mit „Version 0.x.y Beta“ zusammen ändern */ try{ if (!(Error.stackTraceLimit>=60)) Error.stackTraceLimit=60; }catch(e){}   /* Chrome merkt sonst nur 10 Zeilen */
+const HR_VER='0.226.0';   /* 0.137.0: stand seit 0.67.0 still (Ladeprotokoll und Schlüssel der Geländehülle). Bei jeder Version mit „Version 0.x.y Beta“ zusammen ändern */ try{ if (!(Error.stackTraceLimit>=60)) Error.stackTraceLimit=60; }catch(e){}   /* Chrome merkt sonst nur 10 Zeilen */
 function gfxStackTxt(e){ const L=String(e&&e.stack||'').split('\n').map(l=>l.trim()).filter(l=>l && /:\d+:\d+\)?$|\[native code\]/.test(l)).map(l=>{ const m=l.match(/([^\/\s()@]*):(\d+):(\d+)\)?$/);
     const nm=(/^at /.test(l)?((l.match(/^at (?:async )?(?:new )?(.*?) \(/)||[])[1]||''):(l.indexOf('@')>=0?l.split('@')[0]:'')).slice(0,22); if (!m) return (nm||'?')+'@nativ';
     const f=m[1].split('?')[0]; return (nm||'?')+'@'+(/^index\.html$|^$/.test(f)?'':f.slice(0,10)+':')+m[2]+':'+m[3]; });
@@ -18747,20 +18747,103 @@ function awgMat(c){ const M=ALT.mats||(ALT.mats={}), k='wg'+c; if (!M[k]){ M[k]=
 function awgBuild(W){ const B=W.R.B; if (!B.Head || !B.head_end || !B.neck || !B.Hips) { W.wg={none:1}; return; }
   const kid=(ALT_NFI[W.altN]||[])[2]==='k' || (W.G.scale.x<0.8), R0=W.wgR=(W.wgR!=null?W.wgR:Math.random()), pk=(L,s)=>L[Math.floor(((R0*s)%1)*L.length)], g=new THREE.Group(); g.name='alltag_winter';
   const G0=ALT.geo; const hc=pk(AWG_COL,7919), sc=pk(AWG_COL,104729), wg={g, kid};
-  const hat=new THREE.Mesh(G0.wgH||(G0.wgH=new THREE.SphereGeometry(1,12,7,0,Math.PI*2,0,Math.PI*0.56)), awgMat(hc)); hat.castShadow=true; g.add(hat); wg.hat=hat;
-  if (kid || R0<0.35){ const b=new THREE.Mesh(G0.wgB||(G0.wgB=new THREE.SphereGeometry(1,8,6)), awgMat(kid?pk(AWG_COL,31337):0xe8e4dc)); g.add(b); wg.bob=b; }
+  if (!window.OLD_HUT){ try{ wg.hut=hutMake(W,R0,kid); }catch(e){ console.warn('winterkleidung hut',e); } }
+  if (!wg.hut){ const hat=new THREE.Mesh(G0.wgH||(G0.wgH=new THREE.SphereGeometry(1,12,7,0,Math.PI*2,0,Math.PI*0.56)), awgMat(hc)); hat.castShadow=true; g.add(hat); wg.hat=hat; }
+  if (!wg.hut && (kid || R0<0.35)){ const b=new THREE.Mesh(G0.wgB||(G0.wgB=new THREE.SphereGeometry(1,8,6)), awgMat(kid?pk(AWG_COL,31337):0xe8e4dc)); g.add(b); wg.bob=b; }
   if (R0>0.12){ const sf=new THREE.Mesh(G0.wgS||(G0.wgS=new THREE.TorusGeometry(1,0.42,6,12)), awgMat(sc)); sf.castShadow=true; g.add(sf); wg.sf=sf; }
   const coat=new THREE.Mesh(G0.wgC||(G0.wgC=(()=>{ const g=new THREE.CylinderGeometry(0.15,0.21,1,14,6,true), p=g.attributes.position; for (let i=0;i<p.count;i++){ const y=p.getY(i)+0.5, k=1+0.09*Math.sin(Math.PI*y)+0.03*Math.sin(y*Math.PI*6); p.setX(i,p.getX(i)*k); p.setZ(i,p.getZ(i)*k*0.82); } g.computeVertexNormals(); return g; })()), awgMat(kid?pk(AWG_COL,271):pk(AWG_MC,4447))); coat.castShadow=true; g.add(coat); wg.coat=coat;
   if (kid){ wg.b=[]; const bc=0x2a2622; for (let i=0;i<2;i++){ const sh=new THREE.Mesh(G0.rgB||(G0.rgB=new THREE.CylinderGeometry(0.052,0.048,1,8)), awgMat(bc)), ft=new THREE.Mesh(G0.rgF||(G0.rgF=new THREE.BoxGeometry(0.085,1,0.07)), awgMat(bc)); g.add(sh); g.add(ft); wg.b.push([sh,ft]); } }
   W.G.add(g); W.wg=wg; }
+/* 0.225.0 Kopfbedeckungen (Heiko 11.12.2026: „die Kopfbedeckung, die sehen ja bescheiden aus“): statt einer zu großen Halbkugel mit weißem Punkt wird die Mütze je Figur
+   an die echte Kopfform angepasst (Kopf-Eckpunkte des Modells im Kopfknochen-Raum vermessen, Mütze liegt 7–15 mm darüber) und hängt direkt am Kopfknochen.
+   Arten je Figur fest: Strickmütze mit Umschlag, Bommelmütze (Bommel flauschig, Mützen- oder Wollfarbe), Stirnband, Schiebermütze mit Schirm (ältere Männer),
+   Filzhut mit Krempe (Ältere), manche ohne Kopfbedeckung; Kinder bunte Bommelmützen. Strick-/Tweed-/Filzstruktur als kleine Bildtextur. Alt: window.OLD_HUT */
+const HUT={cache:new Map(), tex:{}, mats:{},
+  KNIT:[0x34363b,0x1f2b44,0x5e1f27,0x2f4433,0x8a6b2c,0xd9d2c3,0x7d7f82,0x24484f,0x8c4a2a,0xa08562,0x4a3a5a],
+  KID:[0xc8312c,0xd85b8a,0x2a9a9a,0xe0b02a,0x4f86c6,0x6aa84f,0xe0702a],
+  CAP:[0x5b5650,0x4a3e32,0x3e4639,0x2c3340,0x6b6258], FELT:[0x2b231d,0x1c1c1e,0x4a4a4e,0x3b2a22,0x5a2430,0x2a3346]};
+function hutTex(k){ if (HUT.tex[k]) return HUT.tex[k]; const S=128, c=document.createElement('canvas'); c.width=c.height=S; const g=c.getContext('2d'), I=g.createImageData(S,S), D=I.data; let sd=k.length*977+13; const R=()=>{ sd=(sd*16807)%2147483647; return sd/2147483647; };
+  for (let y=0;y<S;y++) for (let x=0;x<S;x++){ let v;
+    if (k==='knit'){ const rx=(x%16)/16, ry=((y+(x%16<8?0:4))%8)/8; v=0.70+0.22*Math.sin(Math.PI*rx)-0.10*Math.abs(ry-0.5)+0.06*(R()-0.5); }   /* Rippen + Maschenreihen */
+    else if (k==='tweed'){ v=0.80+0.16*(R()-0.5)+((x+y)%6<3?0.05:-0.04); if (R()<0.04) v+=0.22; }
+    else if (k==='pom'){ v=0.78+0.3*(R()-0.5); }
+    else v=0.86+0.07*(R()-0.5);   /* Filz */
+    v=Math.max(0,Math.min(1,v))*255; const i=(y*S+x)*4; D[i]=D[i+1]=D[i+2]=v; D[i+3]=255; }
+  g.putImageData(I,0,0); const t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=4; t.needsUpdate=true; HUT.tex[k]=t; return t; }
+function hutMat(c,k){ const K=k+c; if (!HUT.mats[K]){ const m=new THREE.MeshStandardMaterial({color:c, map:hutTex(k), roughness:k==='felt'?0.8:0.97, metalness:0, side:THREE.DoubleSide}); m.name='alltag_hut'; m.userData.noSnow=true; HUT.mats[K]=m; } return HUT.mats[K]; }
+/* Kopf vermessen: Eckpunkte, die (fast) nur am Kopfknochen hängen, im Kopfknochen-Raum (Einheit = Modelleinheit, hier cm); Radius je Richtung vom Kopfmittelpunkt */
+function hutScan(W){ const hd=W.R.B.Head, pts=[]; let key=(W.altN||W.fig||'')+':'; const v=new THREE.Vector3(), M=new THREE.Matrix4();
+  W.G.traverse(m=>{ if (!m.isSkinnedMesh || !m.skeleton) return; const hi=m.skeleton.bones.indexOf(hd); if (hi<0) return; const P=m.geometry.attributes.position, SI=m.geometry.attributes.skinIndex, SW=m.geometry.attributes.skinWeight; if (!P||!SI||!SW) return;
+    key+=P.count+','; M.copy(m.skeleton.boneInverses[hi]).multiply(m.bindMatrix);
+    for (let i=0;i<P.count;i++){ let w=0; for (let k=0;k<4;k++) if (SI.getComponent(i,k)===hi) w+=SW.getComponent(i,k); if (w<0.85) continue; v.fromBufferAttribute(P,i).applyMatrix4(M); pts.push(v.x,v.y,v.z); } });
+  if (HUT.cache.has(key)) return HUT.cache.get(key); const n=pts.length/3; if (n<40){ HUT.cache.set(key,null); return null; }
+  const ys=[]; for (let i=0;i<n;i++) ys.push(pts[i*3+1]); ys.sort((a,b)=>a-b); const yT=ys[Math.floor(n*0.995)], y0=ys[Math.floor(n*0.01)], H=yT-y0;
+  let mnx=1e9,mxx=-1e9,mnz=1e9,mxz=-1e9; for (let i=0;i<n;i++){ if (pts[i*3+1]<yT-0.45*H) continue; mnx=Math.min(mnx,pts[i*3]); mxx=Math.max(mxx,pts[i*3]); mnz=Math.min(mnz,pts[i*3+2]); mxz=Math.max(mxz,pts[i*3+2]); }
+  const O=new THREE.Vector3((mnx+mxx)/2, yT-0.5*H, (mnz+mxz)/2), NA=36, NE=16, E0=-50*Math.PI/180, E1=Math.PI/2, Rg=new Float32Array(NA*NE);
+  for (let i=0;i<n;i++){ const dx=pts[i*3]-O.x, dy=pts[i*3+1]-O.y, dz=pts[i*3+2]-O.z, l=Math.hypot(dx,dy,dz); if (l<1e-6) continue; const el=Math.asin(dy/l); if (el<E0) continue;
+    const a=Math.floor(((Math.atan2(dx,dz)/(Math.PI*2))+1)%1*NA)%NA, e=Math.min(NE-1,Math.floor((el-E0)/(E1-E0)*NE)), q=e*NA+a; if (l>Rg[q]) Rg[q]=l; }
+  for (let it=0; it<40; it++){ let miss=0; for (let e=0;e<NE;e++) for (let a=0;a<NA;a++){ const q=e*NA+a; if (Rg[q]>0) continue; let s=0,c=0; [[e,a-1],[e,a+1],[e-1,a],[e+1,a]].forEach(([E,A])=>{ if (E<0||E>=NE) return; const r=Rg[E*NA+(A+NA)%NA]; if (r>0){ s+=r; c++; } }); if (c) Rg[q]=s/c*0.999; else miss++; } if (!miss) break; }
+  for (let e=0;e<NE;e++){ const row=Array.from(Rg.subarray(e*NA,(e+1)*NA)).sort((a,b)=>a-b), med=row[NA>>1]||H*0.5; for (let a=0;a<NA;a++){ const q=e*NA+a; Rg[q]=Math.min(Math.max(Rg[q], med*0.86), med*1.12); } }   /* Haarknoten, Ohren, Nase dämpfen */
+  for (let pass=0; pass<2; pass++){ const T=Rg.slice(); for (let e=0;e<NE;e++) for (let a=0;a<NA;a++){ let s=0,c=0; for (let de=-1;de<=1;de++) for (let da=-1;da<=1;da++){ const E=e+de; if (E<0||E>=NE) continue; const w=(de||da)?1:2; s+=T[E*NA+(a+da+NA)%NA]*w; c+=w; } Rg[e*NA+a]=Math.max(T[e*NA+a]*0.97, s/c); } }
+  const R=(az,el)=>{ let fa=((az/(Math.PI*2))%1+1)%1*NA-0.5, fe=(el-E0)/(E1-E0)*NE-0.5; fe=Math.max(0,Math.min(NE-1.001,fe)); const a0=Math.floor(fa), ta=fa-a0, e0=Math.floor(fe), te=fe-e0, g=(e,a)=>Rg[e*NA+((a%NA)+NA)%NA];
+    return (g(e0,a0)*(1-ta)+g(e0,a0+1)*ta)*(1-te)+(g(e0+1,a0)*(1-ta)+g(e0+1,a0+1)*ta)*te; };
+  const S={O, H, yT, y0, R, E0}; HUT.cache.set(key,S); return S; }
+/* Höhe der Mützenkante je Richtung (az 0 = Gesicht): vorn über den Brauen, seitlich über den Ohren, hinten tiefer */
+function hutBrimEl(S, az, fr, sd, bk){ const c=Math.cos(az), f=c>0?fr*c*c+sd*(1-c*c):bk*c*c+sd*(1-c*c), yb=S.yT-f*S.H; let lo=S.E0, hi=Math.PI/2*0.98;
+  for (let i=0;i<22;i++){ const m=(lo+hi)/2, y=S.O.y+Math.sin(m)*S.R(az,m); if (y<yb) lo=m; else hi=m; } return lo; }
+/* Hülle über dem Kopf: Zeilen [s, dr] (s 0 = Kante … 1 = Scheitel, dr = Abstand über der Haut), warp formt nach */
+function hutShell(S, rows, o, warp){ const NA=40, pos=[], uv=[], idx=[], d=new THREE.Vector3(), O=S.O; const eb=[]; for (let j=0;j<=NA;j++) eb.push(hutBrimEl(S, j/NA*Math.PI*2, o.fr, o.sd, o.bk));
+  rows.forEach(([s,dr,vt],i)=>{ for (let j=0;j<=NA;j++){ const az=j/NA*Math.PI*2, el=eb[j]+(Math.PI/2-eb[j])*Math.min(s,0.999), r=S.R(az,el)+dr; d.set(Math.sin(az)*Math.cos(el), Math.sin(el), Math.cos(az)*Math.cos(el));
+      const p=d.clone().multiplyScalar(r).add(O); if (warp) warp(p, az, s, i); pos.push(p.x,p.y,p.z); uv.push(j/NA*(o.ur||9), vt!=null?vt:s*3); } });
+  for (let i=0;i<rows.length-1;i++) for (let j=0;j<NA;j++){ const a=i*(NA+1)+j, b=a+NA+1; idx.push(a,b,a+1, a+1,b,b+1); }
+  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); g.setIndex(idx); g.computeVertexNormals(); g.userData.eb=eb; return g; }
+function hutBuild(S, art){ const H=S.H, k=H/19.5, out={}; const body=(s0,n,dr0,dr1,slack)=>{ const R=[]; for (let i=0;i<=n;i++){ const t=i/n, s=s0+(1-s0)*t; R.push([s, dr0+(dr1-dr0)*t+slack*t*t*k]); } return R; };
+  const BR={fr:0.30,sd:0.44,bk:0.52};
+  if (art==='muetze' || art==='bommel' || art==='kind'){ const cuff=art!=='bommel'; const rows=cuff?[[0,0.25*k],[0,1.35*k,0],[0.03,1.55*k],[0.2,1.55*k,1.2],[0.215,0.75*k]].concat(body(0.24,9,0.75*k,0.8*k,art==='muetze'?1.6:0.7).slice(1)):[[0,0.3*k],[0,0.85*k,0]].concat(body(0.03,11,0.85*k,0.8*k,0.5).slice(1));
+    out.g=hutShell(S, rows, BR, (p,az,s)=>{ if (art==='muetze' && s>0.5) p.z-=(s-0.5)*(s-0.5)*3.2*k; });
+    if (art!=='muetze'){ const top=S.O.clone().add(new THREE.Vector3(0,S.R(0,Math.PI/2)+1.3*k,0)); out.pom=[top.x, top.y+2.6*k, top.z, (art==='kind'?3.9:3.6)*k]; } }
+  else if (art==='band'){ out.g=hutShell(S, [[0,0.3*k],[0,1.2*k,0],[0.27,1.2*k,1.6],[0.27,0.3*k,1.6]], {fr:0.24,sd:0.40,bk:0.40}); }
+  else if (art==='schieber'){ const yc=S.O.y+0.25*H; out.g=hutShell(S, [[0,0.3*k],[0,1.0*k,0]].concat(body(0.04,10,1.0*k,1.4*k,0).slice(1)), {fr:0.27,sd:0.38,bk:0.42,ur:14},
+      (p,az,s)=>{ if (p.y>yc) p.y=yc+(p.y-yc)*0.42; const c=Math.cos(az); if (c>0) p.z+=c*c*Math.sin(Math.PI*Math.min(1,s*1.6))*2.0*k; });
+    const NA=24, pos=[], uv=[], idx=[]; for (let j=0;j<=NA;j++){ const az=(-0.42+0.84*j/NA)*Math.PI, el=hutBrimEl(S,az,0.27,0.38,0.42), r=S.R(az,el)+1.0*k, cx=Math.sin(az), cz=Math.cos(az), bx=S.O.x+cx*Math.cos(el)*r, by=S.O.y+Math.sin(el)*r, bz=S.O.z+cz*Math.cos(el)*r, w=Math.pow(Math.max(0,Math.cos(az/0.42/2*Math.PI*0.98)),0.55)*5.6*k;
+      pos.push(bx,by,bz, bx+cx*w, by-w*0.22, bz+cz*w); uv.push(j/NA*3,0, j/NA*3,1); }
+    for (let j=0;j<NA;j++){ const a=j*2; idx.push(a,a+1,a+2, a+2,a+1,a+3); } const v=new THREE.BufferGeometry(); v.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); v.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); v.setIndex(idx); v.computeVertexNormals(); out.vis=v; }
+  else if (art==='hut'){ const eb=[], NA=40; let ry=0; for (let j=0;j<=NA;j++){ const az=j/NA*Math.PI*2, el=hutBrimEl(S,az,0.30,0.40,0.46); eb.push(el); if (j<NA) ry+=(S.O.y+Math.sin(el)*S.R(az,el))/NA; }
+    const ring=j=>{ const az=j/NA*Math.PI*2, el=eb[j], r=S.R(az,el)+1.2*k; return [S.O.x+Math.sin(az)*Math.cos(el)*r, Math.cos(el)*r, S.O.z+Math.cos(az)*Math.cos(el)*r, az]; };
+    const ch=(S.yT-ry)+2.6*k, pos=[], uv=[], idx=[], P=[[0,1,0],[0,1.06,0.55],[0.02,1.04,0.97],[0.05,0.97,1],[0.06,0.55,1.03],[0.025,0,1.03]];   /* [Höhe-Anteil-Delle, Radiusfaktor, Höhe] */
+    const L=[[-0.05,1.0,-0.02]].concat([[0,1,0],[0.02,1,0.25],[0.05,0.96,0.6],[0.08,0.92,0.92],[0.1,0.88,1]]);
+    for (let i=0;i<L.length;i++) for (let j=0;j<=NA;j++){ const [x,hr,z,az]=ring(j), f=L[i][1], cx=S.O.x+(x-S.O.x)*f, cz=S.O.z+(z-S.O.z)*f; pos.push(cx, ry+L[i][2]*ch-(i===L.length-1?0:0), cz); uv.push(j/NA*6, i*0.4); }
+    const top=pos.length/3; for (let j=0;j<=NA;j++){ const [x,hr,z]=ring(j); pos.push(S.O.x+(x-S.O.x)*0.5, ry+ch-0.9*k, S.O.z+(z-S.O.z)*0.5); uv.push(j/NA*6,2.4); } pos.push(S.O.x, ry+ch-1.1*k, S.O.z); uv.push(0,2.6); const ctr=pos.length/3-1;
+    for (let i=0;i<L.length-1;i++) for (let j=0;j<NA;j++){ const a=i*(NA+1)+j, b=a+NA+1; idx.push(a,b,a+1, a+1,b,b+1); }
+    const li=(L.length-1)*(NA+1); for (let j=0;j<NA;j++){ idx.push(li+j, top+j, li+j+1, li+j+1, top+j, top+j+1, top+j, ctr, top+j+1); }
+    const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); g.setIndex(idx); g.computeVertexNormals(); out.g=g;
+    const bp=[], bu=[], bi=[]; for (let j=0;j<=NA;j++){ const [x,hr,z,az]=ring(j), dx=x-S.O.x, dz=z-S.O.z, l=Math.hypot(dx,dz)||1, s2=Math.sin(az)*Math.sin(az), w=(4.6-0.6*s2)*k, up=(1.3*s2-0.5*(1-s2))*k;
+      bp.push(x,ry,z, x+dx/l*w*0.55, ry+up*0.3, z+dz/l*w*0.55, x+dx/l*w, ry+up, z+dz/l*w); bu.push(j/NA*8,0, j/NA*8,0.5, j/NA*8,1); }
+    for (let j=0;j<NA;j++) for (let r=0;r<2;r++){ const a=j*3+r, b=a+3; bi.push(a,a+1,b, b,a+1,b+1); }
+    const b=new THREE.BufferGeometry(); b.setAttribute('position',new THREE.Float32BufferAttribute(bp,3)); b.setAttribute('uv',new THREE.Float32BufferAttribute(bu,2)); b.setIndex(bi); b.computeVertexNormals(); out.vis=b; }
+  return out; }
+function hutPom(){ if (HUT.pomG) return HUT.pomG; const g=new THREE.IcosahedronGeometry(1,3), p=g.attributes.position, v=new THREE.Vector3(); for (let i=0;i<p.count;i++){ v.fromBufferAttribute(p,i); const n=Math.sin(v.x*11.3+v.y*7.1)*Math.sin(v.y*9.7+v.z*13.1)*Math.sin(v.z*8.3+v.x*5.9); v.multiplyScalar(0.9+0.16*n); p.setXYZ(i,v.x,v.y*0.92,v.z); } g.computeVertexNormals(); HUT.pomG=g; return g; }
+/* Art fest je Figur (R0) nach Alter/Geschlecht */
+function hutArt(W, R0, kid){ const inf=ALT_NFI[W.altN]||[], m=inf[1]!=='w', e=inf[2]==='e', r=(R0*7.31)%1;
+  if (kid) return r<0.8?'kind':'muetze';
+  if (e) return m?(r<0.42?'schieber':r<0.68?'hut':r<0.9?'muetze':'ohne'):(r<0.3?'hut':r<0.68?'muetze':r<0.86?'bommel':'ohne');
+  return r<0.16?'ohne':r<0.5?'muetze':r<0.72?'bommel':(!m && r<0.84)?'band':r<0.9?'schieber':r<0.95?'hut':'muetze'; }
+function hutDrop(wg){ if (wg && wg.hut && wg.hut.g && wg.hut.g.parent) wg.hut.g.parent.remove(wg.hut.g); }
+function hutMake(W, R0, kid){ const S=hutScan(W); if (!S) return null; const art=hutArt(W,R0,kid); if (art==='ohne') return {art, g:null};
+  const key=S.yT.toFixed(2)+S.H.toFixed(2)+art, c=HUT.cache.get('g:'+key)||hutBuild(S,art); HUT.cache.set('g:'+key,c);
+  const pk=(L,s)=>L[Math.floor(((R0*s)%1)*L.length)], col=art==='kind'?pk(HUT.KID,7919):art==='schieber'?pk(HUT.CAP,7919):art==='hut'?pk((ALT_NFI[W.altN]||[])[1]==='w'?HUT.FELT:HUT.FELT.filter(c=>c!==0x5a2430),7919):pk(HUT.KNIT,7919), tx=art==='schieber'?'tweed':art==='hut'?'felt':'knit';
+  const grp=new THREE.Group(); grp.name='alltag_hut'; const mk=(g,mat)=>{ const m=new THREE.Mesh(g,mat); m.castShadow=true; grp.add(m); return m; };
+  mk(c.g, hutMat(col,tx)); if (c.vis) mk(c.vis, hutMat(art==='hut'?col:col,tx));
+  if (c.pom){ const pc=((R0*31.7)%1)<0.45?(kid?0xf2efe6:0xe6e0d2):col, b=mk(hutPom(), hutMat(pc,'pom')); b.position.set(c.pom[0],c.pom[1],c.pom[2]); b.scale.setScalar(c.pom[3]); }
+  W.R.B.Head.add(grp); return {art, g:grp}; }
 const _awgQ=new THREE.Quaternion();
-function altWinterGear(W, mode){ const on=awgOn(); if (!on && !W.wg) return; if (W.wg && !on){ if (W.wg.g) W.wg.g.parent&&W.wg.g.parent.remove(W.wg.g); W.wg=null; return; }
-  if (W.wg && W.wg.altN!==W.altN){ if (W.wg.g && W.wg.g.parent) W.wg.g.parent.remove(W.wg.g); W.wg=null; }   /* Figur wurde erst nach dem ersten Pose-Aufruf als Alltagsfigur (Kind) benannt */
+function altWinterGear(W, mode){ const on=awgOn(); if (!on && !W.wg) return; if (W.wg && !on){ if (W.wg.g) W.wg.g.parent&&W.wg.g.parent.remove(W.wg.g); hutDrop(W.wg); W.wg=null; return; }
+  if (W.wg && W.wg.altN!==W.altN){ if (W.wg.g && W.wg.g.parent) W.wg.g.parent.remove(W.wg.g); hutDrop(W.wg); W.wg=null; }   /* Figur wurde erst nach dem ersten Pose-Aufruf als Alltagsfigur (Kind) benannt */
   if (!W.wg){ awgBuild(W); W.wg.altN=W.altN; } const wg=W.wg; if (wg.none) return; const {R,G}=W, {B,L}=R; G.updateMatrixWorld(true); B.Hips.updateMatrixWorld(true);
   const loc=n=>G.worldToLocal(B[n].getWorldPosition(new THREE.Vector3()));
   const h=loc('Head'), e=loc('head_end'), ax=e.clone().sub(h), d=ax.length(); ax.multiplyScalar(1/Math.max(d,1e-4)); const fw=new THREE.Vector3(0,0,1).applyQuaternion(B.Head.getWorldQuaternion(_awgQ)).applyQuaternion(G.getWorldQuaternion(new THREE.Quaternion()).invert());
   const r=Math.max(0.085, d*0.66), c=h.clone().lerp(e,0.62).addScaledVector(fw,-0.018);   /* Mütze sitzt über Stirn und Ohren */
-  wg.hat.position.copy(c); wg.hat.quaternion.setFromUnitVectors(_argY, ax); wg.hat.scale.set(r*1.1, r*(wg.kid?1.02:0.92), r*1.14);
+  if (wg.hat){ wg.hat.position.copy(c); wg.hat.quaternion.setFromUnitVectors(_argY, ax); wg.hat.scale.set(r*1.1, r*(wg.kid?1.02:0.92), r*1.14); }
   if (wg.bob){ wg.bob.position.copy(c).addScaledVector(ax, r*0.82); wg.bob.scale.setScalar(r*0.28); }
   const n=loc('neck'), hp=loc('Hips'), bx=n.clone().sub(hp).normalize();
   if (wg.sf){ wg.sf.position.copy(n).addScaledVector(bx,0.015).addScaledVector(fw,0.005); wg.sf.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1), bx); const rs=(L.shW||0.36)*0.16; wg.sf.scale.set(rs, rs, rs*0.9); }
@@ -25243,7 +25326,7 @@ function worldStats(def){
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
   try{ SZN.menu(); }catch(e){}   /* 0.163.0 */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.225.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.226.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();
