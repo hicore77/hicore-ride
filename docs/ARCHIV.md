@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.237.0 (aus UEBERGABE.md verschoben am 12.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.237.0** | **Prüfschlüssel bleiben über Neustarts** (Thread „Kacheln vorab bauen für schnellen Start“, Teil 3). `BAUPRE.key` (transitiver Quelltext-Hash für gemerkte Bauteile: Baumgerüste, Schilder, Wolken, Autolampen) kostete beim Start ~0,5–0,8 s (eval je Bezeichner). Jetzt im localStorage `hicoreRide.baupreK` je Spielstand: `build_gpu.py` schreibt `window.BUILD_H` = md5 der fertigen index.html in den Kopf; gleicher Stand und gleiche Alt-Schalter (OLD_/NO_-Werte je Schlüssel gespeichert) → Schlüssel ohne Rechnen. Cloud 2. Start: ezGrow-Schlüssel 427 → 1 ms, Welt bauen 10,1 → 8,6 s. Alt `OLD_BAUPREP`. Erster Start nach jedem Update rechnet wie bisher. |
+
 ## Versionsnotiz 0.236.0 (aus UEBERGABE.md verschoben am 12.12.2026)
 
 | Version | Inhalt |
