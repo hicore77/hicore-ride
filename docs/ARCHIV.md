@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.233.0 (aus UEBERGABE.md verschoben am 12.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.233.0** | **Zeichenfehler: kein Geräte-Neustart mehr, Ladeprotokoll scrollbar** (Heiko 12.12. 17:56, Runde Oberland, 0.231: „Range consisting of offset and length are out of bounds“ → Neustart als WebGL2 → leere Welt). Zeichenfehler (≠ Geräteverlust) lösen kein `gfxLost` mehr aus: Suche (`gfxIsolate`) nach 3 Fehlbildern und dann alle 90 erneut (max 12), nach 600 Fehlbildern Abfrage „Seite neu laden“ (`gfxAskReload`). Gegenprobe: gefundenes Objekt wieder einblenden, kommt der Fehler nicht wieder → nicht ausblenden, „nicht nachstellbar“ melden (zweimal traf es einen unauffälligen Bahnbrücken-Kasten `ZSB.bridges`, vermutlich Zufall/Mengenschwelle). Stapel des ersten Zeichenfehlers steht jetzt auch im Grafik-Protokoll; Ladeprotokoll-Kasten max 80vh scrollbar. Alt `OLD_GFXNORST`, `OLD_GFXISO2`, `OLD_LDPSCROLL`. Ursache selbst offen (WebKit-Meldung, WebGL-Weg in der Cloud braucht kaum Stapel → WebGPU-spezifisch, Verdacht writeBuffer mit Bereich außerhalb).
+
 ## Versionsnotiz 0.232.0 (aus UEBERGABE.md verschoben am 12.12.2026)
 
 | Version | Inhalt |
