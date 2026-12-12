@@ -1,4 +1,4 @@
-# 0.227.0 KTX2-Datei ohne die größten Mip-Stufen (gleiche Bilddaten, nichts neu kodiert).
+# 0.228.0 KTX2-Datei ohne die größten Mip-Stufen (gleiche Bilddaten, nichts neu kodiert).
 # Das Spiel lädt bei Mittel/Hoch Wahrzeichen nur bis 512/1024 px (lmTexCap). Bisher kam trotzdem die volle Datei (Oybin 2048 px = 5 MB)
 # und die großen Stufen wurden nach dem Umwandeln weggeworfen. Jetzt gibt es je Grenze eine eigene, kleinere Datei.
 import struct

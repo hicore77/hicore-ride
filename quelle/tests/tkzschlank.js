@@ -1,4 +1,4 @@
-// 0.227.0 Prüfung schlanke GLB + kleinere KTX2: nach dem Laden der Zittau-Modelle hat jedes Modell mit KTX-Schlüssel eine Farbtextur
+// 0.228.0 Prüfung schlanke GLB + kleinere KTX2: nach dem Laden der Zittau-Modelle hat jedes Modell mit KTX-Schlüssel eine Farbtextur
 // (komprimiert mit erwarteter Breite, oder im Rückfall &ktxz=0 das JPG aus props/kzj_*.jpg). Aufruf: node tkzschlank.js; QS='&ktxz=0' node tkzschlank.js
 const {chromium}=require('playwright'); const serve=require('./serve');
 (async()=>{ const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']}); const ctx=await b.newContext({viewport:{width:480,height:270}}); await serve(ctx);

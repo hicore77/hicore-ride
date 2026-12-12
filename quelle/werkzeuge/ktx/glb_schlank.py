@@ -1,4 +1,4 @@
-# 0.227.0 GLB ohne eingebettete Farbbilder, die das Spiel ohnehin als KTX2 lädt (quelle/ktx/z/liste.json).
+# 0.228.0 GLB ohne eingebettete Farbbilder, die das Spiel ohnehin als KTX2 lädt (quelle/ktx/z/liste.json).
 # Bisher kam jedes solche JPG beim ersten Start doppelt: im GLB (ungenutzt) und als KTX2. Jetzt steht das JPG als eigene Datei daneben
 # (props/kzj_<schluessel>.jpg) und wird nur geladen, wenn KTX2 nicht geht (Rückfall, Schalter „Texturen komprimiert“ aus).
 # Im Bild-Eintrag: extras.hrkz = KTX-Schlüssel (wie im Spiel aus Länge+FNV berechnet), extras.hrj = Adresse des JPG relativ zur Spielseite.

@@ -1,4 +1,4 @@
-// 0.227.0 wie tlade.js, dazu BW=Mbit/s: alle Dateien teilen sich eine Leitung dieser Breite (erster Start ohne Cache nachstellen)
+// 0.228.0 wie tlade.js, dazu BW=Mbit/s: alle Dateien teilen sich eine Leitung dieser Breite (erster Start ohne Cache nachstellen)
 // Ladeprotokoll: welche Dateien werden wann geladen (Menü / Weltstart), Bytes je Phase und Datei.
 // Aufruf: W=insel node tlade.js   (ROOT=Pfad zu webgpu-spiel oder quelle/gpu; MENU=s Wartezeit im Menü; QS Zusatz)
 const {chromium}=require('playwright'); const fs=require('fs'), path=require('path');

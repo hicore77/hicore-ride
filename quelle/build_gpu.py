@@ -12,7 +12,7 @@ if os.path.isdir(pd):
 import shutil
 os.makedirs(D+'gpu/props',exist_ok=True)
 import hashlib as _h, importlib.util as _ilu
-# 0.227.0 schlanke GLB: Farbbilder, die als KTX2 vorliegen, nicht mehr eingebettet (werkzeuge/ktx/glb_schlank.py), JPG als props/kzj_*.jpg für den Rückfall
+# 0.228.0 schlanke GLB: Farbbilder, die als KTX2 vorliegen, nicht mehr eingebettet (werkzeuge/ktx/glb_schlank.py), JPG als props/kzj_*.jpg für den Rückfall
 _gs=_ilu.spec_from_file_location('glb_schlank', D+'werkzeuge/ktx/glb_schlank.py'); _gsm=_ilu.module_from_spec(_gs); _gs.loader.exec_module(_gsm)
 _kzl=json.load(open(D+'ktx/z/liste.json')) if os.path.exists(D+'ktx/z/liste.json') else {}
 for _f in os.listdir(D+'gpu/props'):
@@ -91,7 +91,7 @@ if os.path.exists(D+'ktx/z/liste.json'):
     for _k,_v in json.load(open(D+'ktx/z/liste.json')).items():
         if os.path.exists(D+'ktx/z/'+_k+'.ktx2'):
             _kz[_k]=dict(_v, u=imgf(D+'ktx/z/'+_k+'.ktx2','kz_'+_k+'.ktx2')); _kz[_k].pop('src',None)
-            # 0.227.0 kleinere Fassungen ohne die größten Mip-Stufen (bitgleich, werkzeuge/ktx/ktx_kappen.py): Spiel lädt bei Textur-Grenze 512/1024 nur diese
+            # 0.228.0 kleinere Fassungen ohne die größten Mip-Stufen (bitgleich, werkzeuge/ktx/ktx_kappen.py): Spiel lädt bei Textur-Grenze 512/1024 nur diese
             if _k[0]=='g' and max(_v.get('w',0),_v.get('h',0))>512:
                 _kb=open(D+'ktx/z/'+_k+'.ktx2','rb').read(); _kc={}
                 for _cap in (1024,512):
