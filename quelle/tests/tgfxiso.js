@@ -9,8 +9,8 @@ const {chromium}=require('playwright'); const serve=require('./serve');
  await p.waitForFunction(()=>S.running,null,{timeout:1500000}); await p.waitForTimeout(4000);
  const r=await p.evaluate(async(art)=>{ localStorage.removeItem('hicoreRide.gfxLog'); const g=new THREE.Group(); g.name='prüfgruppe'; scene.add(g);
    for (let i=0;i<5;i++){ const m=new THREE.Mesh(new THREE.BoxGeometry(1,1,1), new THREE.MeshLambertMaterial()); m.name='kiste'+i; m.position.copy(camera.position); m.frustumCulled=false; g.add(m);
-     if (i===3) m.onBeforeRender=function(){ if (art==='stack'){ const f=()=>f(); f(); } throw new RangeError('Range consisting of offset and length are out of bounds'); }; }
+     if (i===3) m.onBeforeRender=function(){ if (art==='stack'){ const f=()=>f(); f(); } const er=new RangeError('Range consisting of offset and length are out of bounds'); if (art==='oom') er.stack='RangeError\n    at createAttribute (http://x/index.html:984:1969)\n    at update (http://x/index.html:439:131038)'; throw er; }; }
    const n0=GFXR.n; await new Promise(r=>setTimeout(r,5000));
    return {log:JSON.parse(localStorage.getItem('hicoreRide.gfxLog')||'[]'), rerr:GFXR.rerr, neu:GFXR.n-n0, iso:(GFXR.isoObj||[]).map(o=>o.name), ldp:(window.LDP&&LDP.rows?LDP.rows().filter(x=>/Grafik|Zeichen/.test(x[0]||'')):null)}; }, process.env.ART||'range');
- console.log(JSON.stringify(r,null,1)); const ok=r.iso.length===1 && r.iso[0]==='kiste3' && r.neu===0 && r.rerr===0;
+ console.log(JSON.stringify(r,null,1)); const ok=(process.env.ART!=='oom' || r.log.some(l=>/Grafikspeicher voll/.test(l))) && r.iso.length===1 && r.iso[0]==='kiste3' && r.neu===0 && r.rerr===0;
  console.log(ok?'OK':'FEHLER'); console.log(errs.slice(0,5).join('\n')||'keine Seitenfehler'); await b.close(); process.exit(ok?0:1); })();
