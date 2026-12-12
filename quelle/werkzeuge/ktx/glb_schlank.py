@@ -21,13 +21,20 @@ def schlank(b, liste, url_jpg):
     BIN = b[bo + 8:bo + 8 + bl]
     if J.get('extras'):   # eigene Daten auf Wurzelebene (zs_anim: Verweise auf bufferView-Nummern) -> unverändert lassen
         return None, {}
-    if len(J.get('buffers', [])) != 1 or set(J.get('extensionsRequired') or []) - {'KHR_mesh_quantization'}:
+    # 0.229.0 auch mit EXT_meshopt_compression: Puffer 1.. sind dann leere Rückfall-Puffer, die Daten stehen in Puffer 0 (extensions.EXT_meshopt_compression)
+    MO = 'EXT_meshopt_compression'
+    if set(J.get('extensionsRequired') or []) - {'KHR_mesh_quantization', MO}:
+        return None, {}
+    B = J.get('buffers', [])
+    if not B or any('uri' in x for x in B) or any(not ((x.get('extensions') or {}).get(MO) or {}).get('fallback') for x in B[1:]):
         return None, {}
     weg = {}; raus = {}
     for i, im in enumerate(J.get('images', [])):
         bv = im.get('bufferView')
         if bv is None: continue
-        v = J['bufferViews'][bv]; d = BIN[v.get('byteOffset', 0):v.get('byteOffset', 0) + v['byteLength']]
+        v = J['bufferViews'][bv]
+        if v.get('buffer', 0) != 0 or v.get('extensions'): continue
+        d = BIN[v.get('byteOffset', 0):v.get('byteOffset', 0) + v['byteLength']]
         k = 'g%d_%s' % (len(d), fnv(d))
         e = liste.get(k)
         if not e or e.get('px'): continue   # Fahrzeuge brauchen das JPG für die Lackfarbe (pxImg)
@@ -41,9 +48,17 @@ def schlank(b, liste, url_jpg):
     alt = J['bufferViews']; neu = []; m = {}; nb = bytearray()
     for i, v in enumerate(alt):
         if i in weg: continue
-        o = v.get('byteOffset', 0); d = BIN[o:o + v['byteLength']]
-        while len(nb) % 4: nb.append(0)
-        nv = dict(v); nv['byteOffset'] = len(nb); nb += d
+        nv = json.loads(json.dumps(v)); mo = (nv.get('extensions') or {}).get(MO)
+        if mo:   # gepackte Daten liegen in Puffer 0, der Eintrag selbst zeigt in den leeren Rückfall-Puffer (bleibt)
+            assert mo.get('buffer', 0) == 0
+            o = mo.get('byteOffset', 0); d = BIN[o:o + mo['byteLength']]
+            while len(nb) % 4: nb.append(0)
+            mo['byteOffset'] = len(nb); nb += d
+        else:
+            assert v.get('buffer', 0) == 0
+            o = v.get('byteOffset', 0); d = BIN[o:o + v['byteLength']]
+            while len(nb) % 4: nb.append(0)
+            nv['byteOffset'] = len(nb); nb += d
         m[i] = len(neu); neu.append(nv)
     while len(nb) % 4: nb.append(0)
     J['bufferViews'] = neu

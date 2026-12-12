@@ -3,6 +3,8 @@ D=os.path.dirname(os.path.abspath(__file__))+'/'
 t=open(D+'gpu/src.html').read()
 three=open(D+'gpu/three187gpu.js').read()
 gltf=''
+# 0.229.0 Meshopt-Entpacker (meshoptimizer 1.3.0, MIT) für gepackte Modelle
+if os.path.exists(D+'meshopt/meshopt_decoder.js'): gltf=open(D+'meshopt/meshopt_decoder.js').read()
 props={}
 pd=D+'props/'
 if os.path.isdir(pd):
@@ -17,9 +19,13 @@ _gs=_ilu.spec_from_file_location('glb_schlank', D+'werkzeuge/ktx/glb_schlank.py'
 _kzl=json.load(open(D+'ktx/z/liste.json')) if os.path.exists(D+'ktx/z/liste.json') else {}
 for _f in os.listdir(D+'gpu/props'):
     if _f.startswith('kzj_'): os.remove(D+'gpu/props/'+_f)
-ph={}; _gsn=[0,0]
+ph={}; _gsn=[0,0]; _mon=[0,0]
+_mol=json.load(open(D+'props_mo/liste.json')) if os.path.exists(D+'props_mo/liste.json') else {}
 for n in props:
     _b=open(pd+n+'.glb','rb').read(); _o=None
+    # 0.229.0 Meshopt-Fassung (werkzeuge/meshopt/mo_bau.mjs, verlustfrei geprüft) nur, wenn sie zum aktuellen Original passt
+    if n in _mol and _mol[n]==_h.md5(_b).hexdigest() and os.path.exists(D+'props_mo/'+n+'.glb') and not os.environ.get('OLD_MESHOPT'): _b=open(D+'props_mo/'+n+'.glb','rb').read(); _mon[0]+=1
+    elif n in _mol and not os.environ.get('OLD_MESHOPT'): _mon[1]+=1
     if _kzl and not os.environ.get('OLD_GLBSCHLANK'):
         try: _o,_jj=_gsm.schlank(_b,_kzl,lambda k,d:'props/kzj_'+k+'.jpg?h='+_h.md5(d).hexdigest()[:8])
         except Exception as _e: print('schlank',n,_e); _o=None
@@ -28,6 +34,7 @@ for n in props:
             _gsn[0]+=1; _gsn[1]+=len(_b)-len(_o)
     open(D+'gpu/props/'+n+'.glb','wb').write(_o or _b); ph[n]=_h.md5(_o or _b).hexdigest()[:8]
 print('GLB schlank', _gsn[0], 'Modelle,', round(_gsn[1]/1048576,1), 'MB weniger')
+print('Meshopt', _mon[0], 'Modelle'+(', VERALTET (node werkzeuge/meshopt/mo_bau.mjs laufen lassen): '+str(_mon[1]) if _mon[1] else ''))
 pj='window.PROP_GLB={};window.PROP_LIST='+json.dumps(sorted(props))+';window.PROP_HASH='+json.dumps(ph)+';'
 rj=''
 import hashlib as _hl

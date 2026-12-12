@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.226.0 (aus UEBERGABE.md verschoben am 12.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.226.0** | **Kopfbedeckungen realistischer, alle Welten** (Heiko 11.12. 23:55: „die Kopfbedeckung, die sehen ja bescheiden aus“). Ursache: Winter-Mütze war Halbkugel mit Radius 0,66×(Head→head_end) ≈ 17 cm, Kopf nur ≈ 11 cm → Pilz über den Augen. Neu Modul `HUT` (vor `_awgQ`): `hutScan` vermisst je Figur die Kopf-Eckpunkte (Gewicht ≥0,85 am Kopfknochen) im Kopfknochen-Raum (cm), Radiusraster 36×16 vom Kopfmittelpunkt, geglättet; `hutShell` legt die Mütze 7–15 mm darüber, Kante vorn über den Brauen, hinten tiefer (`hutBrimEl`). Mütze hängt direkt an `B.Head` (kein Nachführen je Bild), `hutDrop` beim Abschalten. Arten je Figur fest (`hutArt`, R0 + Alter/Geschlecht aus `ALT_NFI`): Strickmütze mit Umschlag, Bommelmütze (flauschiger Bommel), Stirnband (Frauen), Schiebermütze mit Schirm, Filzhut mit Krempe (Ältere), ~15 % ohne; Kinder bunte Bommelmützen. Struktur Strick/Tweed/Filz als 128-px-Bildtextur. Alt `OLD_HUT`, Test `tests/thut.js` (FIGS, R, VIEW, CY, DIST, OUT). |
+
 ## Versionsnotiz 0.225.0 (aus UEBERGABE.md verschoben am 12.12.2026)
 
 | Version | Inhalt |
