@@ -700,7 +700,7 @@ function gpuLostMark(m){ if (window.OLD_DIAGBAR){ STG('GPU verloren: '+m); retur
    In der Cloud nicht nachstellbar (tests/tstack.js: Zeichnen und Shader-Übersetzen brauchen weniger als ein Zehntel des Stapels, auch nach Weltwechsel). Deshalb wird beim
    ersten Zeichenfehler einer Serie der Aufrufstapel gekürzt gemerkt (Name@Zeile:Spalte der index.html dieser Version, sich wiederholendes Muster nur einmal) samt Lage
    (Welt, km, Sekunden seit Fahrtbeginn, Zeichenziel, laufende Übersetzungen). Steht im Leistungstest unter „Letzter GPU-Verlust“ und in localStorage hicoreRide.gfxErr. */
-const HR_VER='0.226.0';   /* 0.137.0: stand seit 0.67.0 still (Ladeprotokoll und Schlüssel der Geländehülle). Bei jeder Version mit „Version 0.x.y Beta“ zusammen ändern */ try{ if (!(Error.stackTraceLimit>=60)) Error.stackTraceLimit=60; }catch(e){}   /* Chrome merkt sonst nur 10 Zeilen */
+const HR_VER='0.227.0';   /* 0.137.0: stand seit 0.67.0 still (Ladeprotokoll und Schlüssel der Geländehülle). Bei jeder Version mit „Version 0.x.y Beta“ zusammen ändern */ try{ if (!(Error.stackTraceLimit>=60)) Error.stackTraceLimit=60; }catch(e){}   /* Chrome merkt sonst nur 10 Zeilen */
 function gfxStackTxt(e){ const L=String(e&&e.stack||'').split('\n').map(l=>l.trim()).filter(l=>l && /:\d+:\d+\)?$|\[native code\]/.test(l)).map(l=>{ const m=l.match(/([^\/\s()@]*):(\d+):(\d+)\)?$/);
     const nm=(/^at /.test(l)?((l.match(/^at (?:async )?(?:new )?(.*?) \(/)||[])[1]||''):(l.indexOf('@')>=0?l.split('@')[0]:'')).slice(0,22); if (!m) return (nm||'?')+'@nativ';
     const f=m[1].split('?')[0]; return (nm||'?')+'@'+(/^index\.html$|^$/.test(f)?'':f.slice(0,10)+':')+m[2]+':'+m[3]; });
@@ -20011,10 +20011,79 @@ let track = [], trackAcc = 0, rideStart = null;
 function geoOf(x,z){ const Z=window.ZGNET; if (WORLD.graph && Z && Z.lat0!=null) return [Z.lat0 - z/111320, Z.lon0 + x/(111320*Math.cos(Z.lat0*Math.PI/180))];   /* 0.18.0 (Hicore): Zittauer Gebirge mit echten Koordinaten (gleiche Umrechnung wie die OSM-Daten), Strava zeigt die echten Straßen */
   if (WORLD.real && realData()){ const D=realData(); return [D.lat0 - z/110574, D.lon0 + x/(111320*Math.cos(D.lat0*Math.PI/180))]; } const o=GEO[WORLD.id]||[-27,-128]; const lat=o[0]-z/111320; const lon=o[1]+x/(111320*Math.cos(o[0]*Math.PI/180)); return [lat,lon]; }
 /* laufende Fahrt sichern, damit sie nach einem Absturz oder Neuladen weitergehen kann */
-function rideSave(){ try{ if (!S.running || !builtWorld) return; localStorage.setItem('hicoreRide.resume', JSON.stringify({w:builtWorld, at:Date.now(), S:{dist:S.dist, odo:S.odo, time:S.time, climb:S.climb, lap:S.lap, energy:S.energy, dir:S.dir}, track, rs:rideStart, ll:lastLapDist, pos:(me&&me.g)?[Math.round(me.g.position.x),Math.round(me.g.position.z)]:null, bk:BIKE}));   /* 0.138.0: Ort + Rad für Fortsetzen nach Neuladen */ }catch(e){} }
+/* 0.227.0 (Heiko 12.12.: Fahrt im Dreiländereck abgebrochen, Strecke weg?): Sicherung zusätzlich in IndexedDB (kein 5-MB-Limit wie localStorage, scheiterte dort still bei langen Fahrten),
+   Strecke kompakt (Zahlenreihen, 7 Nachkommastellen), Testfahrt-Kennung, Sichern auch beim Wechsel in den Hintergrund. Im Menü zusätzlich „Gesicherte Fahrt speichern“ (bis 14 Tage):
+   legt die Fahrt ohne Weltladen ins Konto (und damit zu Strava, wenn automatisch an). Alt: window.OLD_RSV */
+const RSV={ lsErr:'', last:null, ch:Promise.resolve(),
+  seq(f){ const p=this.ch.then(f,f); this.ch=p.catch(()=>{}); return p; },   /* IndexedDB-Schritte strikt nacheinander (sonst konnte ein spätes Sichern das Löschen nach „Beenden“ überholen) */
+  pack(o){ if (window.OLD_RSV) return o; const t=o.track||[]; const r=Object.assign({}, o); delete r.track; const f=(v,n)=>(typeof v==='number' && isFinite(v))?+v.toFixed(n):0;
+    r.tc=t.map(s=>[s.t, f(s.lat,7), f(s.lon,7), f(s.alt,1), f(s.dist,1), f(s.v,2), s.pw|0, s.cad|0, s.hr|0]); return r; },
+  unpack(o){ if (o && Array.isArray(o.tc) && !o.track) o.track=o.tc.map(a=>({t:a[0], lat:a[1], lon:a[2], alt:a[3], dist:a[4], v:a[5], pw:a[6], cad:a[7], hr:a[8]})); return o; },
+  db(){ return HULLC.db(); },
+  idbPut(o,k){ if (window.OLD_RSV) return; this.seq(()=>this.db().then(db=>new Promise(res=>{ try{ const tx=db.transaction('bau','readwrite'); tx.objectStore('bau').put(o,k||'rideResume'); tx.oncomplete=tx.onerror=tx.onabort=()=>{ db.close(); res(); }; }catch(e){ db.close(); res(); } })).catch(()=>{})); },
+  idbGet(k){ if (window.OLD_RSV) return Promise.resolve(null); return this.seq(()=>this.db().then(db=>new Promise(res=>{ try{ const q=db.transaction('bau').objectStore('bau').get(k||'rideResume'); q.onsuccess=()=>{ res(q.result||null); db.close(); }; q.onerror=()=>{ res(null); db.close(); }; }catch(e){ res(null); db.close(); } })).catch(()=>null)); },
+  idbDel(k){ return this.seq(()=>this.db().then(db=>new Promise(res=>{ try{ const tx=db.transaction('bau','readwrite'); tx.objectStore('bau').delete(k||'rideResume'); tx.oncomplete=tx.onerror=tx.onabort=()=>{ db.close(); res(); }; }catch(e){ db.close(); res(); } })).catch(()=>{})); },
+  async load(){ let a=null; try{ a=JSON.parse(localStorage.getItem('hicoreRide.resume')||'null'); }catch(e){} let b=null; try{ b=await Promise.race([this.idbGet(), new Promise(r=>setTimeout(()=>r(null),3000))]); }catch(e){}
+    const r=(b && b.at && (!a || !(a.at>=b.at)))?b:a; this.last=r; try{ this.alt=await Promise.race([this.idbGet('rideResumeAlt'), new Promise(r=>setTimeout(()=>r(null),3000))]); }catch(e){} return this.unpack(r); },
+  clear(){ try{ localStorage.removeItem('hicoreRide.resume'); }catch(e){} this.last=null; return this.idbDel(); },
+  /* neue Fahrt beginnt (nicht „fortsetzen“): eine noch nicht gespeicherte echte Sicherung wird automatisch unter „Meine Fahrten“ gespeichert (Heiko 12.12.), dort FIT/Strava wie immer.
+     Klappt das nicht (Speicher voll), wird sie beiseitegelegt (zweiter Rettungsknopf im Menü) statt überschrieben */
+  keepOld(){ const o=this.last; this.last=null; if (window.OLD_RSV || !o) return; const n=(o.tc||o.track||[]).length; if (n<60 || o.test || !o.S) return;
+    const r=this.unpack(Object.assign({},o)); this.rescue(r,null,'',true).then(ok=>{ if (!ok) this.idbPut(o.track&&!o.tc?this.pack(o):o,'rideResumeAlt'); }).catch(()=>{ this.idbPut(o.track&&!o.tc?this.pack(o):o,'rideResumeAlt'); });
+    try{ ['bRescue','bResume'].forEach(id=>{ const x=$(id); if (x) x.remove(); }); }catch(e){} },
+  /* gesicherte Fahrt ohne Weltladen ins Konto (Warteschlange wie nach „Beenden“, dann Strava automatisch) */
+  async rescue(r,b,k,auto){ if (S.running && !auto){ toast('Erst die laufende Fahrt beenden'); return false; } const sv={S:Object.assign({},S), track, bk:BIKE}; let it=null;
+    try{ Object.assign(S, r.S||{}); track=r.track; if (r.bk) BIKE=r.bk; it=ACC.rideItem(); }catch(e){ console.warn('rettung',e); }
+    finally{ Object.assign(S, sv.S); track=sv.track; BIKE=sv.bk; }
+    if (!it){ toast('Gesicherte Fahrt konnte nicht gelesen werden'); return false; }
+    const w=WORLDS.find(x=>x.id===r.w); it.row.world=r.w; it.row.world_name=(w&&w.name)||r.w; let u=null; try{ u=ACC.user; }catch(e){} if (u) it.u=u.id;
+    const q=ACC.Q(); q.push(it); ACC.setQ(q); if (!ACC.Q().some(x=>x.row.id===it.row.id)){ toast('Speicher voll: Fahrt nicht in die Warteschlange gelegt'); return false; }
+    if (k==='online'){} else if (k) await this.idbDel(k); else if (auto){ try{ localStorage.removeItem('hicoreRide.resume'); }catch(e){} } else { await this.clear(); try{ const x=$('bResume'); if (x) x.remove(); }catch(e){} } if (b) b.remove();
+    const nm='Fahrt vom '+new Date(r.track[0].t).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'})+' ('+((r.S.odo||r.S.dist)/1000).toFixed(1)+' km)';
+    if (!u){ toast(nm+' gesichert. Anmelden, dann wird sie im Konto gespeichert.',8000); try{ ACC.drawRides(); }catch(e){} return true; }
+    toast('Speichere gesicherte '+nm+' im Konto …',6000); let n=0; try{ n=await ACC.flushQ(); }catch(e){}
+    toast(n>0?'Gesicherte '+nm+' unter „Meine Fahrten“ gespeichert'+(STV.on&&STV.on()&&store.get('stvAuto',true)!==false?', Strava-Upload läuft':'. Strava: im Konto-Fenster hochladen'):'Noch nicht gespeichert, wird beim nächsten Start nachgeholt',9000); return true; }
+};
+/* 0.227.0 (Heiko 12.12. 16:12): Online-Sicherung. Echte Fahrten (angemeldet, freigegeben) alle 5 min als kompakte Sicherung ins Konto-Speicherfach (Bucket fit,
+   Pfad <Konto>/sicherung/<Startzeit ms>_<Zeit>.json[.gz]); danach wird die vorige Datei derselben Fahrt gelöscht (Bucket erlaubt nur Anlegen/Löschen, kein Überschreiben).
+   Beim Menüstart (nach dem Laden von „Meine Fahrten“): Dateien von Fahrten, die schon in „Meine Fahrten“ stehen, werden gelöscht; andere ergeben den Knopf
+   „☁️ Online-Sicherung speichern“ (auch auf einem anderen Gerät). Alt: window.OLD_OBK */
+const OBK={ T:300, last:0, prev:null, busy:false, err:'', scanned:false,
+  ok(){ try{ return !window.OLD_OBK && !window.OLD_RSV && ACC.user && ACC.sb && GATE.can(); }catch(e){ return false; } },
+  dir(){ return ACC.user.id+'/sicherung'; },
+  async gz(txt){ if (typeof CompressionStream==='undefined') return [new Blob([txt],{type:'application/json'}),'.json'];
+    const b=await new Response(new Blob([txt]).stream().pipeThrough(new CompressionStream('gzip'))).blob(); return [b,'.json.gz']; },
+  async ungz(blob,name){ if (/\.gz$/.test(name)){ if (typeof DecompressionStream==='undefined') throw new Error('kein gzip'); return await new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).text(); } return await blob.text(); },
+  step(){ if (!S.running || this.busy || !track.length || (S.sim && !S.real) || track.length<60) return; const now=Date.now(); if (now-this.last<this.T*1000) return; if (!this.ok()) return; this.last=now; this.push(); },
+  async push(){ this.busy=true; try{ const o={w:builtWorld, at:Date.now(), S:{dist:S.dist, odo:S.odo, time:S.time, climb:S.climb, lap:S.lap, energy:S.energy, dir:S.dir}, track, rs:rideStart, bk:BIKE, test:false};
+      const p=RSV.pack(o), t0=track[0].t, [blob,ext]=await this.gz(JSON.stringify(p)); const path=this.dir()+'/'+t0+'_'+Date.now()+ext;
+      const {error}=await ACC.sb.storage.from('fit').upload(path, blob, {contentType:'application/octet-stream', upsert:false}); if (error) throw error;
+      const old=this.prev; this.prev={path,t0}; this.err=''; if (old && old.path!==path) await ACC.sb.storage.from('fit').remove([old.path]); }
+    catch(e){ this.err=String(e&&e.message||e).slice(0,80); console.warn('online-sicherung',e); } finally{ this.busy=false; } },
+  reset(){ this.last=Date.now()-(this.T-60)*1000; this.prev=null; },   /* erste Online-Sicherung nach 1 min Fahrt (mind. 60 Punkte), dann alle 5 min */
+  /* nach dem Laden von „Meine Fahrten“: aufräumen + Knöpfe */
+  async scan(){ if (this.scanned || !this.ok()) return; this.scanned=true; try{ const {data,error}=await ACC.sb.storage.from('fit').list(this.dir(),{limit:100}); if (error || !Array.isArray(data)) return;
+      const have=new Set((ACC.rides||[]).map(r=>new Date(r.started_at).getTime())); try{ ACC.Q().forEach(it=>have.add(new Date(it.row.started_at).getTime())); }catch(e){}
+      let loc=null; try{ const r=RSV.last; const a=r&&(r.tc||r.track); if (a&&a.length) loc=Array.isArray(a[0])?a[0][0]:a[0].t; }catch(e){}
+      const by={}; data.forEach(f=>{ const m=String(f.name).match(/^(\d+)_(\d+)\.json(\.gz)?$/); if (!m) return; const t0=+m[1], ts=+m[2]; (by[t0]=by[t0]||[]).push({name:f.name, ts}); });
+      for (const k of Object.keys(by)){ const t0=+k, L=by[k].sort((a,b)=>b.ts-a.ts), del=[];
+        if (have.has(t0) || (this.prev && this.prev.t0===t0)){ if (!(this.prev && this.prev.t0===t0)) L.forEach(f=>del.push(f.name)); } else { L.slice(1).forEach(f=>del.push(f.name)); if (t0!==loc && Date.now()-L[0].ts<30*864e5) this.btn(t0, L[0].name); }
+        if (del.length) try{ await ACC.sb.storage.from('fit').remove(del.map(n=>this.dir()+'/'+n)); }catch(e){} } }
+    catch(e){ console.warn('online-sicherung liste',e); } },
+  btn(t0,name){ if (document.getElementById('bObk'+t0)) return; const b=document.createElement('button'); b.id='bObk'+t0; b.style.marginTop='8px'; const d=new Date(t0);
+    b.textContent='☁️ Online-Sicherung speichern (Fahrt vom '+d.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'})+' '+d.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})+')';
+    b.onclick=async()=>{ b.disabled=true; try{ const {data,error}=await ACC.sb.storage.from('fit').download(this.dir()+'/'+name); if (error) throw error; const r=RSV.unpack(JSON.parse(await this.ungz(data,name)));
+        const ok=await RSV.rescue(r,b,'online'); if (ok) try{ await ACC.sb.storage.from('fit').remove([this.dir()+'/'+name]); }catch(e){} }
+      catch(e){ toast('Online-Sicherung nicht lesbar: '+String(e&&e.message||e).slice(0,80)); } b.disabled=false; };
+    ($('bRescue')||$('bResume')||$('bGo')).insertAdjacentElement('afterend',b); }
+};
+function rideSave(){ try{ if (!S.running || !builtWorld) return; const o={w:builtWorld, at:Date.now(), S:{dist:S.dist, odo:S.odo, time:S.time, climb:S.climb, lap:S.lap, energy:S.energy, dir:S.dir}, track, rs:rideStart, ll:lastLapDist, pos:(me&&me.g)?[Math.round(me.g.position.x),Math.round(me.g.position.z)]:null, bk:BIKE, test:!!S.sim && !S.real};   /* 0.138.0: Ort + Rad für Fortsetzen nach Neuladen */
+  const p=RSV.pack(o); try{ localStorage.setItem('hicoreRide.resume', JSON.stringify(p)); RSV.lsErr=''; }catch(e){ RSV.lsErr=String(e&&e.name||e); try{ localStorage.removeItem('hicoreRide.resume'); }catch(_){} } RSV.idbPut(p); }catch(e){} }
+try{ if (!window.OLD_RSV){ document.addEventListener('visibilitychange',()=>{ if (document.hidden) rideSave(); }); window.addEventListener('pagehide',()=>rideSave()); } }catch(e){}
 function recordSample(dt){
   trackAcc += dt; if (trackAcc < 1) return; trackAcc -= 1;
   if (track.length && track.length%15===0) rideSave();
+  if (!window.OLD_OBK) try{ OBK.step(); }catch(e){}
   const p=posAt(S.dist); const [lat,lon]=geoOf(p.x,p.z);
   if (!rideStart) rideStart = Date.now() - S.time*1000;
   track.push({ t: rideStart + Math.round(S.time)*1000, lat, lon, alt: (WORLD.graph && window.ZGNET && window.ZGNET.lat0!=null) ? p.y + (window.ZGNET.Y0||300) : p.y + 20, dist: (S.odo||S.dist), v: S.speed, pw: Math.round(S.power), cad: Math.round(S.cadence), hr: S.hr ? Math.round(S.hr) : 0 });
@@ -20779,6 +20848,7 @@ const CMP={ sb:null, ch:null, on:false, code:'', phone:0, sendT:0, want:null, wa
       else if (a==='J'){ if (NET && NET.pend){ if (NET.graph){ const o=NET.pend.opts.find(x=>x.e===+p.x); if (o){ NET.pend2v=null; NET.pick=o.e; gJunUI(NET.pend,null); r=[true,o.label+': '+(o.dest||o.name||'Straße')]; } else r=[false,'Abzweig nicht mehr da']; } else { junPick(p.x==='turn'?'turn':'gerade'); r=[true,'']; } } else r=[false,'Keine Kreuzung in Sicht']; }
       else if (a==='U'){ if (S.ut) r=[false,'Wendet schon']; else { turnAround(); r=[true,'']; } }
       else if (a==='P'){ togglePause(); r=[true,'']; }
+      else if (a==='E' && !window.OLD_RSV){ r=[true,'🏁 Fahrt wird beendet und gespeichert …']; setTimeout(()=>rideEndRemote(this),50); }   /* 0.227.0 (Heiko 12.12.): Fahrt vom Handy beenden, wenn das iPad-Bild hängt */
       else if (a==='C'){ camMode=(camMode+1)%3; window.orbitReset&&orbitReset(); r=[true,'']; }
       else if (a==='H'){ cycleHud(); r=[true,'']; }
       else if (a==='G'){ const g=String(p.x); if (!GEST_DUR[g]) r=[false,'Unbekannte Geste']; else if (g==='stretch' && !(me && me.stopK>0.7)) r=[false,'Strecken geht nur im Stand']; else { gestStart(g); r=[true,'']; } }
@@ -20910,7 +20980,7 @@ function worldStats(def){
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
   try{ SZN.menu(); }catch(e){}   /* 0.163.0 */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.226.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.227.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();
@@ -21173,7 +21243,7 @@ const ACC={ sb:null, user:null, prof:null, applying:false, syncing:false, pushT:
     const ids=[]; try{ let q=this.Q(); for (const it of q.slice()){ if (!window.OLD_ACCSEP && it.u && it.u!==this.user.id) continue; try{ await this.upRide(it); n++; ids.push(it.row.id); q=this.Q().filter(x=>x.row.id!==it.row.id); this.setQ(q); }catch(e){ console.warn('ACC upload',e); this.st('Fahrt hochladen fehlgeschlagen: '+this.em(e),'err'); break; } } }
     finally{ this.flushing=false; } if (n) this.loadRides(); if (ids.length) try{ STV.auto(ids); }catch(e){} return n; },
   async loadRides(){ if (!this.user) return; const el=$('accRides');
-    try{ const {data,error}=await this.sb.from('rides').select('*').order('started_at',{ascending:false}).limit(50); if (error) throw error; this.rides=data||[]; this.drawRides(); }
+    try{ const {data,error}=await this.sb.from('rides').select('*').order('started_at',{ascending:false}).limit(50); if (error) throw error; this.rides=data||[]; this.drawRides(); try{ if (!S.running) OBK.scan(); }catch(e){} }
     catch(e){ el.textContent=this.em(e); } },
   drawRides(){ const el=$('accRides'), q=this.Q(); if (!el) return;
     if (!this.rides.length && !q.length){ el.innerHTML='<div class="accR"><div>Noch keine Fahrten. Fahrten mit Trainer werden nach „Beenden“ hier gespeichert.</div></div>'; return; }
@@ -21245,12 +21315,18 @@ $('bSim').onclick=()=>{ S.sim=true; start(); };
 $('bGo').onclick=()=>{ if(!trainer.type){ S.sim=true; toast('Kein Trainer verbunden, Simulationsmodus aktiv'); } else S.sim=false; start(); };
 $('gateGo').onclick=()=>ACC.show(); $('gateRe').onclick=()=>GATE.check(); try{ GATE.ui(); }catch(e){}
 /* abgebrochene Fahrt (Absturz, Neuladen) fortsetzen */
-try{ const r=JSON.parse(localStorage.getItem('hicoreRide.resume')||'null'), rg=localStorage.getItem('hicoreRide.resumeGo'); if (r && r.S && Date.now()-r.at<6*3600e3 && wVis(WORLDS.find(w=>w.id===r.w)) && ((r.S.odo||r.S.dist)>200 || (rg && !window.OLD_GFXR2))){ const b=document.createElement('button'); b.id='bResume'; b.className='pri'; b.style.marginTop='8px'; b.textContent='Letzte Fahrt fortsetzen ('+((r.S.odo||r.S.dist)/1000).toFixed(1)+' km, '+WORLDS.find(w=>w.id===r.w).name+')';
-  b.onclick=()=>{ selWorld=r.w; store.set('world',selWorld); if (r.bk && !window.OLD_GFXR2) try{ BIKE=r.bk; }catch(e){} window.__resume=r; b.remove(); $('bGo').onclick(); }; $('bGo').insertAdjacentElement('afterend',b); } }catch(e){}
+const rsvInit=(r)=>{ try{ const rg=localStorage.getItem('hicoreRide.resumeGo'); if (r && r.S && Date.now()-r.at<6*3600e3 && wVis(WORLDS.find(w=>w.id===r.w)) && ((r.S.odo||r.S.dist)>200 || (rg && !window.OLD_GFXR2))){ const b=document.createElement('button'); b.id='bResume'; b.className='pri'; b.style.marginTop='8px'; b.textContent='Letzte Fahrt fortsetzen ('+((r.S.odo||r.S.dist)/1000).toFixed(1)+' km, '+WORLDS.find(w=>w.id===r.w).name+')';
+  b.onclick=()=>{ selWorld=r.w; store.set('world',selWorld); if (r.bk && !window.OLD_GFXR2) try{ BIKE=r.bk; }catch(e){} window.__resume=r; b.remove(); try{ const x=$('bRescue'); if (x) x.remove(); }catch(e){} $('bGo').onclick(); }; $('bGo').insertAdjacentElement('afterend',b); } }catch(e){}
+  const rscBtn=(r,k)=>{ try{ if (!window.OLD_RSV && r && r.S && Array.isArray(r.track) && r.track.length>=60 && !r.test && Date.now()-r.at<14*864e5){ const w=WORLDS.find(x=>x.id===r.w), b=document.createElement('button'); b.id=k?'bRescue2':'bRescue'; b.style.marginTop='8px'; const d=new Date(r.track[0].t);
+      b.textContent='💾 Gesicherte Fahrt speichern ('+((r.S.odo||r.S.dist)/1000).toFixed(1)+' km, '+((w&&w.name)||r.w)+', '+d.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'})+' '+d.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})+')';
+      b.onclick=()=>{ b.disabled=true; RSV.rescue(r,b,k).finally(()=>{ b.disabled=false; }); }; ($('bRescue')||$('bResume')||$('bGo')).insertAdjacentElement('afterend',b); } }catch(e){ console.warn('rettung knopf',e); } };
+  rscBtn(r,''); try{ if (RSV.alt) rscBtn(RSV.unpack(RSV.alt),'rideResumeAlt'); }catch(e){}
 /* 0.138.0: nach „Seite neu laden“ aus dem Grafik-Neustart: Simulationsfahrt geht von allein weiter, mit Trainer erst nach dem Neuverbinden (sonst würde sie als Simulation weiterlaufen) */
 try{ const g=JSON.parse(localStorage.getItem('hicoreRide.resumeGo')||'null'); localStorage.removeItem('hicoreRide.resumeGo'); const b=$('bResume'); if (g && b && Date.now()-g.at<10*60e3 && !window.OLD_GFXR2){ b.style.outline='3px solid #ff7a1a'; b.style.outlineOffset='2px';
   if (g.sim){ let n=0; const go=()=>{ if (!document.body.contains(b)) return; if (window.glbRiderReady && GATE.ok()) b.onclick(); else if (++n<240) setTimeout(go,500); }; setTimeout(go,600); }
-  else setTimeout(()=>{ try{ toast('Seite neu geladen: Trainer und Puls neu verbinden, dann „Letzte Fahrt fortsetzen“',8000); }catch(e){} },1200); } }catch(e){}
+  else setTimeout(()=>{ try{ toast('Seite neu geladen: Trainer und Puls neu verbinden, dann „Letzte Fahrt fortsetzen“',8000); }catch(e){} },1200); } }catch(e){} };
+if (window.OLD_RSV){ let r0=null; try{ r0=JSON.parse(localStorage.getItem('hicoreRide.resume')||'null'); }catch(e){} rsvInit(r0); } else RSV.load().then(rsvInit).catch(()=>rsvInit(null));
+
 $('bMenu').onclick=()=>{ try{ if (WA.admin) GATE.loadPend(); }catch(e){} if (window.OLD_MENUPAUSE){ S.paused=true; $('bPause').classList.add('on'); }   /* 0.68.0 (Heiko 05.12.): Menü während der Fahrt hält die Fahrt nicht mehr an */ $('menu').style.display='flex'; $('bGo').textContent='Weiterfahren'; renderWorlds(); };
 $('bPause').onclick=togglePause;
 (function ctlMore(){ if (window.OLD_HUDLAY) return; /* 0.33.1: selten gebrauchte Knöpfe hinter ⋯ (IDs und Handler bleiben) */
@@ -21336,7 +21412,8 @@ async function start(){
     if (!window.OLD_BMRL) BM.rl=null;   /* Schritt 1 Umbau Zittau: Kartenlayer der Startwahl (Zittau ca. 21 MB) wird nur im Menü gebraucht, beim Öffnen der Startwahl neu gebaut. Alt: window.OLD_BMRL */
     resetRide(); try{ wszReset(); }catch(e){} try{ eisReset(); }catch(e){} try{ SZN.day=null; SZN.resolve(def.id); ATMO.apply(); if (SZN.act) setTimeout(()=>{ try{ toast(SZN.info()); }catch(e){} },2500); }catch(e){ console.warn('jahreszeit',e); }   /* 0.163.0: je Fahrt neue Tageslage */
     if (def.id==='dolo' && !rdFixed('dolo')){ try{ zgApplyStart(DL_PICK||{x:5877.5, z:-5542.8, n:'Cortina'}); }catch(e){ console.warn('start',e); } } if (def.id==='zittau' && !rdFixed('zittau')){ try{ if (START_PICK) zgApplyStart(START_PICK); else if (NET && NET.base && NET.main!==NET.base) zgApplyStart({x:NET.base.pts[0].x,z:NET.base.pts[0].z}); }catch(e){ console.warn('start',e); } } try{ rdApply(def); }catch(e){ console.warn('runde',e); } setupBots(+$('bots').value);
-    if (window.__resume){ const r=window.__resume; window.__resume=null; try{ Object.assign(S,r.S); track=r.track||[]; rideStart=r.rs||null; lastLapDist=r.ll||0; if (r.S.dir) meP.dir=r.S.dir; if (S.dist>=L) S.dist=0; snapCam=true;
+    if (!window.__resume){ try{ RSV.keepOld(); }catch(e){} } else RSV.last=null; try{ OBK.reset(); }catch(e){}
+    if (window.__resume){ const r=window.__resume; window.__resume=null; try{ Object.assign(S,r.S); if (r.test!==true && !window.OLD_RSV) S.real=true;   /* 0.227.0: fortgesetzte echte Fahrt bleibt echt, auch wenn der Trainer noch nicht wieder verbunden ist (sonst warf „Beenden“ sie als Testfahrt weg) */ track=r.track||[]; rideStart=r.rs||null; lastLapDist=r.ll||0; if (r.S.dir) meP.dir=r.S.dir; if (S.dist>=L) S.dist=0; snapCam=true;
       if (r.pos && def.id==='zittau' && !window.OLD_GFXR2){ try{ const d0=S.dist; zgApplyStart({x:r.pos[0], z:r.pos[1], n:'Fortsetzung'}); if (!(S.dist>=0)) S.dist=d0; }catch(e){ console.warn('fortsetzen ort',e); } }   /* 0.138.0: Zittau-Netz: an der gespeicherten Stelle weiter (Runde/Abzweige würden sonst eine andere Strecke ergeben) */ toast('Fahrt fortgesetzt: '+((S.odo||S.dist)/1000).toFixed(2)+' km'); }catch(e){ console.warn('resume',e); } }
   }
   /* 0.66.0: Verkehr vor dem Startvorlauf zurücksetzen und vorbauen, damit seine Geometrie noch hinter dem Ladebild hochgeladen wird (erstes Fahrtbild hatte sonst „Geometrie +82“, 78 ms). Alt: window.OLD_TRAFPRE */
@@ -21347,9 +21424,14 @@ async function start(){
   S.running=true; if (!midRide || window.OLD_MENUPAUSE){ S.paused=false; $('bPause').classList.remove('on'); } $('bGo').textContent='Losfahren';
   try { wakeLock = await navigator.wakeLock.request('screen'); } catch(e){}
 }
+/* 0.227.0: Fahrt vom Handy aus beenden: zuerst die FIT-Datei ans Handy (Sicherheitskopie, auch wenn danach etwas hängt), dann normal beenden (Konto, Strava) */
+function rideEndRemote(cmp){ let fit=null; const test=!!S.sim && !S.real; try{ if (track.length>=2 && !test) fit=buildFit(); }catch(e){ console.warn('fit handy',e); }
+  try{ rideSave(); }catch(e){}
+  if (fit && cmp) try{ const d=new Date(track[0].t); cmp.sendFile(new Blob([new Uint8Array(fit)],{type:'application/octet-stream'}), 'Hicore-Ride_'+String((WORLD&&WORLD.name)||builtWorld||'').replace(/\s+/g,'-')+'_'+d.toISOString().slice(0,16).replace(/[:T]/g,'-')+'.fit','application/octet-stream').catch(e=>console.warn('fit ans handy',e)); }catch(e){}
+  try{ endRide(); }catch(e){ console.warn('beenden handy',e); try{ toast('Beenden mit Fehler: '+(e&&e.message||e)); }catch(_){} } }
 function endRide(){
-  if (!S.running) return; try{ localStorage.removeItem('hicoreRide.resume'); }catch(e){}
-  captureShot();
+  if (!S.running) return; if (window.OLD_RSV){ try{ localStorage.removeItem('hicoreRide.resume'); }catch(e){} }
+  try{ captureShot(); }catch(e){ console.warn('bild',e); }
   try{ TRAFFIC.act.slice().forEach(c=>TRAFFIC.kill(c)); TRAFFIC.nvReset(); ZSB.kill(); ZSB.dbKill(); }catch(e){}
   S.running=false; S.paused=false; $('bPause').classList.remove('on');
   const km=(S.odo||S.dist)/1000, before=totalKm, test=!!S.sim && !S.real && !window.OLD_SIMKM; if (!test){ totalKm+=km; store.set('totalKm', totalKm); }   /* 0.68.0 (Heiko 05.12.): Testfahrten (Leistung nur vom Schieberegler) zählen nicht: keine Kilometer, kein Konto, kein Strava */
@@ -21361,7 +21443,8 @@ function endRide(){
   $('sumUnlock').textContent = newly.length ? '🎉 Neu freigeschaltet: '+newly.map(w=>w.name).join(', ')+'!' : next ? `Noch ${(next.unlockKm-totalKm).toFixed(1)} km bis „${next.name}“.` : 'Alle Welten sind freigeschaltet.';
   if (test) $('sumUnlock').textContent='Testfahrt ohne Trainer: zählt nicht als Fahrt und wird nicht gespeichert oder zu Strava geladen.';
   $('summary').style.display='flex'; try{ ACC.saveRide(); }catch(e){ console.warn('ACC',e); }
-  makeShareImage(c=>{ $('sumImg').src=c.toDataURL('image/jpeg',0.8); });
+  if (!window.OLD_RSV){ try{ localStorage.removeItem('hicoreRide.resume'); }catch(e){} try{ RSV.clear(); }catch(e){} }   /* 0.227.0: Sicherung erst löschen, wenn die Fahrt in der Konto-Warteschlange liegt */
+  try{ makeShareImage(c=>{ $('sumImg').src=c.toDataURL('image/jpeg',0.8); }); }catch(e){ console.warn('teilbild',e); }
   if (trainer.type==='FTMS' && trainer.cp){ S.erg=false; $('bErg').classList.remove('on'); $('ergbox').style.display='none'; cpWrite([0x11,0,0,0,0,40,51]); }
   try { wakeLock && wakeLock.release(); } catch(e){}
 }
