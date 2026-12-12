@@ -1,5 +1,23 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.246.0 (aus UEBERGABE.md verschoben am 12.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.246.0** | **Häuser ohne Dach / Flachdächer / Schuppen** (Heiko 12.12. 22:41, Thread „Häuser realistischer, Foto-Häuser nachbauen“). Ursache: Haustyp kommt meist nur aus der 100-m-Zensuszelle (`hc`), nicht vom Gebäude; LoD2-Flachbauten (Zittau 7.815, meist 2–4 m hoch) bekamen Wohnhausfassaden (Tür, Fenster) mit nacktem Deckel, Region-Nord-Bauten unter 34 m² volle Wohnhäuser. In `gtHousesGen` (Block `FX`): Wohnhaus-Typ (`HT_RES`) unter 34 m² bzw. flach+eingeschossig unter 60 m² → GARAGE/SCHUPPEN; LoD2 flach ≤4,6 m → neuer Typ `NEBEN` (Zelle 26, wenige kleine Fenster), höher → `FLACH2` (Zelle 19, Fensterreihen) bzw. ab Baujahrklasse 5 `KUBUS` (Zelle 5, teils Gründach), groß+hoch → PLATTE. Jedes Flachdach mit Attika (Außenseite + Abdeckung, Innenseite nur ab 9 m; Garagen/Schuppen Blechkante), Kies/Bitumen-Farbe, Dachschnee auf Attika-Dächern. Hang: Dachneigung aus LoD2 (First−Traufe) statt aus angehobener Traufe (vorher fast flach). Zähler `window.HST`, alt `OLD_FLATFIX`. Cloud Zittau-Ausschnitt (579 Kacheln, 41.059 Bauten): klein 1.988, neben 871, flach2 798, kubus 26, Attika 12.897, Hangneigung 2.103; Haus-Dreiecke 2,72 → ca. 2,9 Mio (+7 %). |
+
+## Versionsnotiz 0.245.0 (aus UEBERGABE.md verschoben am 12.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.245.0** | **Sparmodus bei kleinem Grafikspeicher** (Heiko 12.12. 22:32, iPad 0.244, Grafik 1/Bloom an: gelernte Grenze 314 MB, danach 410–450 MB belegt, also über der Grenze; Zeile „Grafikspeicher“ im Leistungstest abgeschnitten). (1) `gspLow()` = Mobil und gelernte Grenze `GSP.B` < Standard `GSP.B0`: beim nächsten Weltstart Geländekacheln-Radius `GT.R` höchstens 1300 m statt 1750 (Häuser/Wald/Waldstufen entsprechend weniger) und alle Modellbilder (`propTexCap`) höchstens 512 px. Alt `OLD_GSPLOW`. (2) Auf höchster Stufe und weiter über der Grenze: Bloom für diese Sitzung aus (`GSP.bloomOff`, POST-Kette freigegeben, Eintrag im Grafik-Protokoll); gespeicherte Einstellung bleibt. Alt `OLD_GSPBLOOMOFF`. (3) Kurzzeile `gspShort()` ganz oben im Leistungstest: „Grafikspeicher X MB (höchstens Y) · Grenze B gelernt · Stufe n · Sparmodus (Kacheln 1300 m, Bilder 512)“. Cloud (iPad-Kennung, gspB=300 vorgegeben, Zittau-Fahrt): GT.R 1300, Stufe bis 2, 974 Geometrien/42 Bilder frei, keine GPU-Fehler, info.total 409 → 453 MB. Tests `ART=oom|enc|range tgfxiso.js`. |
+
+## Versionsnotiz 0.243.0 (aus UEBERGABE.md verschoben am 12.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.243.0** | **Grafikspeicher-Plan** (Heiko 12.12. 20:37/20:41: Neuladen ist keine Lösung, was hinter dem Fahrer liegt, soll frei werden, bevor der Speicher voll ist; 21:47 Absturz 25 s nach Start Zittau mit 0.242, KZ an, Bloom an). Block `GSP` vor `POST` in src.html: (1) **Fernes auslagern:** feste Netze außerhalb GT/ZK/osmobj/Fernsicht (Wahrzeichen, Szenen, Bergstraße, Brücken …) weiter als RF+15×Radius (RF 4000 m) → `layers.mask=0` + Geometrie/Bilder `dispose()` (Daten bleiben im RAM, three lädt beim Näherkommen neu; geteilte nur, wenn kein gezeichnetes Netz sie nutzt; freeCv-Leinwände nie; Bilder mit `needsUpdate`, damit WebGPU neu bindet; GPU-Fehler kurz nach Rückkehr → `GSP.noTex`). (2) **Unbenutzte Bilder:** `info.createTexture` wird mitgezählt (`GSP.live`), Bilder ohne Material in der Szene (inkl. `userData.fx`/uniforms) nach 30 s (über Grenze 8 s) freigeben; binnen 60 s wieder gebraucht → `_gspKeep` (Alt `OLD_GSPTEX`). (3) **Leck osmobj:** ZO-Zellen wurden hinter dem Fahrer nur unsichtbar, jetzt `zoDrop` ab R.dec+700 m (Alt `OLD_ZODROP`). (4) **Waldpuffer schrumpfen** (Alt `OLD_GTWSHRINK`). (5) **Grenze:** `renderer.info.memory.total` alle 4 s; über `GSP.B` (Mobil 450, sonst 1200 MB) Stufe hoch (RF 2800/2000 m, aufgehobene Geländekacheln weg, `window.GSP_LVL`). **Gerät lernt Grenze:** bei „Grafikspeicher voll“ (`gfxOom` → `gspPanic`) 85 % des Belegten in `localStorage hicoreRide.gspB`, sofort höchste Stufe + alle unbenutzten Bilder frei. (6) Bloom-Kette auf Mobil halbe Auflösung (`OLD_GSPBLOOM`). Zeile „Grafikspeicher“ im Ladeprotokoll/Leistungstest. Cloud (iPad-Kennung, camAbs-Fahrt 700-m-Schritte, Start Oberland -5472/-6464): siehe PR. Tests `ART=oom|enc|range tgfxiso.js`. Alt gesamt `OLD_GSP`. |
+
 ## Versionsnotiz 0.238.0 (aus UEBERGABE.md verschoben am 12.12.2026)
 
 | Version | Inhalt |
