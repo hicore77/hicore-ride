@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="de">
-<head><script>window.BUILD_H="119753e30a22";</script>
+<head><script>window.BUILD_H="dd21ee89c178";</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <title>Hicore Ride</title>
@@ -5327,7 +5327,7 @@ function gpuLostMark(m){ if (window.OLD_DIAGBAR){ STG('GPU verloren: '+m); retur
    In der Cloud nicht nachstellbar (tests/tstack.js: Zeichnen und Shader-Übersetzen brauchen weniger als ein Zehntel des Stapels, auch nach Weltwechsel). Deshalb wird beim
    ersten Zeichenfehler einer Serie der Aufrufstapel gekürzt gemerkt (Name@Zeile:Spalte der index.html dieser Version, sich wiederholendes Muster nur einmal) samt Lage
    (Welt, km, Sekunden seit Fahrtbeginn, Zeichenziel, laufende Übersetzungen). Steht im Leistungstest unter „Letzter GPU-Verlust“ und in localStorage hicoreRide.gfxErr. */
-const HR_VER='0.240.0';   /* 0.137.0: stand seit 0.67.0 still (Ladeprotokoll und Schlüssel der Geländehülle). Bei jeder Version mit „Version 0.x.y Beta“ zusammen ändern */ try{ if (!(Error.stackTraceLimit>=60)) Error.stackTraceLimit=60; }catch(e){}   /* Chrome merkt sonst nur 10 Zeilen */
+const HR_VER='0.241.0';   /* 0.137.0: stand seit 0.67.0 still (Ladeprotokoll und Schlüssel der Geländehülle). Bei jeder Version mit „Version 0.x.y Beta“ zusammen ändern */ try{ if (!(Error.stackTraceLimit>=60)) Error.stackTraceLimit=60; }catch(e){}   /* Chrome merkt sonst nur 10 Zeilen */
 function gfxStackTxt(e){ const L=String(e&&e.stack||'').split('\n').map(l=>l.trim()).filter(l=>l && /:\d+:\d+\)?$|\[native code\]/.test(l)).map(l=>{ const m=l.match(/([^\/\s()@]*):(\d+):(\d+)\)?$/);
     const nm=(/^at /.test(l)?((l.match(/^at (?:async )?(?:new )?(.*?) \(/)||[])[1]||''):(l.indexOf('@')>=0?l.split('@')[0]:'')).slice(0,22); if (!m) return (nm||'?')+'@nativ';
     const f=m[1].split('?')[0]; return (nm||'?')+'@'+(/^index\.html$|^$/.test(f)?'':f.slice(0,10)+':')+m[2]+':'+m[3]; });
@@ -7552,25 +7552,27 @@ function gpuFx(nm, m){ const T=TSL, u=m.userData||{}, fx=u.fx||{}; if (u.posNode
   /* Wind: Wehen + Fahrtwind (Gras weicht dem Fahrer aus) */
   if (fx.wind){ const {amp,hRef}=fx.wind, wT=(fx.wind.tree||!window.OLD_WINDT)?WIND.tr:WIND.t, wRP=window.OLD_WINDT?WIND.rp:WIND.rpR, wRV=window.OLD_WINDT?WIND.rv:WIND.rvR, wRS=window.OLD_WINDT?WIND.rs:WIND.rsR;   /* 0.114.0: Büschel/Blumen am Rand standen still (Objekt-Uniform GU kam bei Instanzen nicht an, wie bei den Bäumen 0.110.0) → Render-Gruppe, alt window.OLD_WINDT */
     const wp=T.modelWorldMatrix.mul(vec4(positionLocal,1.0)).xyz;
-    const hk0=clamp(positionGeometry.y.div(hRef),0.0,3.0), hk=hk0.mul(hk0);
+    /* 0.241.0: Art-Werte (Höhe, Stärke) als Uniform statt Zahl im Shader-Text: sonst je Baum-/Grasart ein eigener Shader (Dreiländereck ~30 Pipelines mehr, iPad je Pipeline Übersetzungszeit). Alt: window.OLD_WINDU */
+    const WU=x=>window.OLD_WINDU?float(x):T.uniform(x).setGroup(T.renderGroup), uAmp=WU(amp);   /* Render-Gruppe wie WIND.tr: Objekt-Uniformen kamen bei Instanzen nicht an */
+    const hk0=clamp(positionGeometry.y.div(WU(hRef)),0.0,3.0), hk=hk0.mul(hk0);
     const ph=wp.x.mul(0.31).add(wp.z.mul(0.23));
     const gust=T.sin(wT.mul(0.35).add(wp.x.mul(0.02)).add(wp.z.mul(0.015))).mul(0.4).add(0.6);
     const sway=vec2(0.82,0.57).mul(T.sin(wT.mul(1.6).add(ph)).mul(0.55).add(T.sin(wT.mul(2.7).add(ph.mul(1.7))).mul(0.25)).add(0.35)).mul(gust);
     const dd=wp.xz.sub(wRP.xz), along=dot(dd,wRV);
     const wake=wRS.mul(smoothstep(3.2,0.4,T.abs(dot(dd,vec2(wRV.y.negate(),wRV.x))))).mul(T.select(along.lessThan(0.0),T.exp(along.div(6.0)),smoothstep(2.0,0.0,along)));
     const push=normalize(dd.add(vec2(0.0001))).mul(0.35).add(wRV.mul(0.65));
-    const off=sway.mul(amp).add(push.mul(wake).mul(amp*2.2).mul(T.sin(wT.mul(9.0).add(ph)).mul(0.4).add(1.0))).mul(hk);
+    const off=sway.mul(uAmp).add(push.mul(wake).mul(window.OLD_WINDU?amp*2.2:uAmp.mul(2.2)).mul(T.sin(wT.mul(9.0).add(ph)).mul(0.4).add(1.0))).mul(hk);
     let offY=null, offT=off;
     /* 0.110.0 Baum im Wind (Heiko 07.12.: „Bäume ein bisschen im Wind schaukeln, nicht extrem“): Stamm biegt sich mit der Höhe² (unten fest), Äste schwingen mit dem Abstand von der Stammachse, auch leicht auf und ab.
        Gleiche Formel für Rinde und Zweigkarten (hängt nur von der Lage im Baum ab), deshalb bleiben die Blätter am Ast. Stärke WIND.k nach Wetter. */
     if (fx.wind.tree){ const TR=fx.wind.tree, pg=positionGeometry, kW=WIND.k;   /* Zeit/Stärke in der Render-Gruppe (GUR + GURtouch): Objekt-Uniformen (GU) kamen bei den Baum-Instanzen nicht an, Bäume standen still */
-      const hN=clamp(pg.y.div(TR.H),0.0,1.3), bend=hN.mul(hN), ph0=wp.x.mul(0.05).add(wp.z.mul(0.04));
+      const hN=clamp(pg.y.div(WU(TR.H)),0.0,1.3), bend=hN.mul(hN), ph0=wp.x.mul(0.05).add(wp.z.mul(0.04));
       const s1=T.sin(wT.mul(0.9).add(ph0)).mul(0.6).add(0.35);
-      const rk=clamp(length(pg.xz).sub(TR.r0).div(TR.R),0.0,1.5), ph1=pg.x.mul(0.9).add(pg.z.mul(1.3)).add(pg.y.mul(0.6)).add(ph0.mul(3.0));
+      const rk=clamp(length(pg.xz).sub(WU(TR.r0)).div(WU(TR.R)),0.0,1.5), ph1=pg.x.mul(0.9).add(pg.z.mul(1.3)).add(pg.y.mul(0.6)).add(ph0.mul(3.0));
       const s2=T.sin(wT.mul(1.9).add(ph1)).mul(0.6).add(T.sin(wT.mul(3.1).add(ph1.mul(1.7))).mul(0.4));
       const g2=gust.mul(kW);
-      offT=off.add(vec2(0.82,0.57).mul(bend.mul(TR.a1).mul(s1).add(rk.mul(TR.a2).mul(s2))).mul(g2));
-      offY=rk.mul(TR.a2*0.6).mul(T.sin(wT.mul(1.5).add(ph1.mul(1.3)))).mul(g2); }
+      const uA2=WU(TR.a2); offT=off.add(vec2(0.82,0.57).mul(bend.mul(WU(TR.a1)).mul(s1).add(rk.mul(uA2).mul(s2))).mul(g2));
+      offY=rk.mul(window.OLD_WINDU?TR.a2*0.6:uA2.mul(0.6)).mul(T.sin(wT.mul(1.5).add(ph1.mul(1.3)))).mul(g2); }
     nm.positionNode=positionLocal.add(modelWorldMatrixInverse.mul(vec4(offT.x,offY||0.0,offT.y,0.0)).xyz); }
   /* Weiche Überblendung (Baum-LOD / Einblenden nach Abstand) */
   if (fx.dith){ const D=fx.dith; let lodP;
@@ -25694,7 +25696,7 @@ function worldStats(def){
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
   try{ SZN.menu(); }catch(e){}   /* 0.163.0 */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.240.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.241.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();
@@ -26590,7 +26592,8 @@ function rkStart(now){ if (window.NO_RK) return; const iv=RK.last?now-RK.last:0;
   const parts=Object.entries(p.c).filter(e=>e[1]>=1).sort((a,b)=>b[1]-a[1]).slice(0,3).map(e=>e[0]+' '+Math.round(e[1])), d=p.d||[0,0,0];
   const nw=[d[0]>0?'Shader +'+d[0]:'', d[1]>0?'Textur +'+d[1]:'', d[2]>0?'Geometrie +'+d[2]:''].filter(Boolean).join(', ');
   const km=((S.odo!==undefined?S.odo:S.dist)/1000).toFixed(2);
-  RK.log.push(Math.round(iv)+' ms · km '+km+' · CPU '+Math.round(p.cpu)+' ms'+(parts.length?' · '+parts.join(', '):'')+(nw?' · neu: '+nw:'')); if (RK.log.length>12) RK.log.shift(); RK.ts.push(now); }
+  const wlR=WL.st==='läuft'; if (wlR) RK.nW=(RK.nW||0)+1; else RK.nA=(RK.nA||0)+1;   /* 0.241.0: Ruckler während/nach dem Hintergrund-Vorwärmen getrennt zählen */
+  RK.log.push(Math.round(iv)+' ms · km '+km+' · CPU '+Math.round(p.cpu)+' ms'+(parts.length?' · '+parts.join(', '):'')+(nw?' · neu: '+nw:'')+(wlR?' · beim Vorwärmen':'')); if (RK.log.length>12) RK.log.shift(); RK.ts.push(now); }
 function rkEnd(cpu){ if (window.NO_RK) return; RK.prev={cpu, c:RK.c, d:RK.d}; }
 function rkLabel(){ if (window.NO_RK) return ''; const now=performance.now(); while (RK.ts.length && now-RK.ts[0]>60000) RK.ts.shift(); return RK.ts.length?' · Ruckler '+RK.ts.length+'/min':''; }
 /* 0.20.1 Leistungstest (FPS-Anzeige antippen): misst ohne 30er-Begrenzung je 5 s Basis, ohne Bloom, ohne Schatten, Auflösung 70 %, ohne Laub/Gras mit Alphatest, ohne Bäume.
@@ -26598,7 +26601,7 @@ function rkLabel(){ if (window.NO_RK) return ''; const now=performance.now(); wh
 const LTEST={on:false,
   async run(){ if (this.on || !S.running) return; this.on=true; const el=$('fps'), F=FCAP, keep={off:F.off, cap:F.cap, dres:$('dres')?$('dres').value:null, bloom:POST.on, sh:renderer.shadowMap.enabled};
     const box=document.createElement('div'); box.style.cssText='position:fixed;top:34px;left:50%;transform:translateX(-50%);font:600 13px system-ui;color:#fff;background:rgba(0,0,0,.75);padding:8px 12px;border-radius:10px;z-index:50;white-space:pre;line-height:1.45;max-width:96vw;overflow:hidden'; document.body.appendChild(box);
-    const rkl=window.NO_RK?'':'Letzte Ruckler (Abstand · Stelle · CPU · größte Teile ms · neu beim Zeichnen):\n'+(RK.log.length?RK.log.slice().reverse().join('\n'):'keine')+'\nIm Hintergrund übersetzt: '+LW.n+' Arten in '+LW.ok+' Paketen'+(LW.to?', '+LW.to+'× zu langsam':'')+(LW.err?', '+LW.err+' Fehler':'')+'\n\n'; RK.log.length=0; RK.ts.length=0;
+    const rkl=window.NO_RK?'':'Letzte Ruckler (Abstand · Stelle · CPU · größte Teile ms · neu beim Zeichnen):\n'+(RK.log.length?RK.log.slice().reverse().join('\n'):'keine')+'\nIm Hintergrund übersetzt: '+LW.n+' Arten in '+LW.ok+' Paketen'+(LW.to?', '+LW.to+'× zu langsam':'')+(LW.err?', '+LW.err+' Fehler':'')+(WL.n?'\nVorwärmen nach dem Start: '+WL.k+'/'+WL.n+' Arten, '+(WL.st==='läuft'?'läuft seit '+((performance.now()-WL.t0)/1000).toFixed(0)+' s':WL.st+' nach '+(WL.ms/1000).toFixed(0)+' s')+' · Ruckler dabei '+(RK.nW||0)+', danach '+(RK.nA||0):'')+'\n\n'; RK.log.length=0; RK.ts.length=0;
     const lay=new Map(), hide=pred=>{ scene.traverse(o=>{ if ((o.isMesh||o.isInstancedMesh) && pred(o) && !lay.has(o)){ lay.set(o,o.layers.mask); o.layers.set(7); } }); }, unhide=()=>{ lay.forEach((m,o)=>{ o.layers.mask=m; }); lay.clear(); };
     const alpha=o=>{ const ms=Array.isArray(o.material)?o.material:[o.material]; return ms.some(m=>m && (m.alphaTest>0 || (m.userData&&m.userData.pbrOrig&&m.userData.pbrOrig.alphaTest>0))); };
     const isTree=o=>{ let q=o; while (q){ if (q===GT.grp && o.isInstancedMesh) return true; if (window.TREE_LOD && TREE_LOD.grp && q===TREE_LOD.grp) return true; q=q.parent; } return !!(window.TREE_LOD && TREE_LOD.types && TREE_LOD.types.some(t=>t.near.includes(o)||t.far.includes(o)||(t.nearS&&t.nearS.includes(o)))); };
