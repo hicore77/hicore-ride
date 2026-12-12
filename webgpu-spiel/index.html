@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="de">
-<head><script>window.BUILD_H="580c939779f5";</script>
+<head><script>window.BUILD_H="bc9b0ab7ce37";</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <title>Hicore Ride</title>
@@ -5327,7 +5327,7 @@ function gpuLostMark(m){ if (window.OLD_DIAGBAR){ STG('GPU verloren: '+m); retur
    In der Cloud nicht nachstellbar (tests/tstack.js: Zeichnen und Shader-Übersetzen brauchen weniger als ein Zehntel des Stapels, auch nach Weltwechsel). Deshalb wird beim
    ersten Zeichenfehler einer Serie der Aufrufstapel gekürzt gemerkt (Name@Zeile:Spalte der index.html dieser Version, sich wiederholendes Muster nur einmal) samt Lage
    (Welt, km, Sekunden seit Fahrtbeginn, Zeichenziel, laufende Übersetzungen). Steht im Leistungstest unter „Letzter GPU-Verlust“ und in localStorage hicoreRide.gfxErr. */
-const HR_VER='0.237.0';   /* 0.137.0: stand seit 0.67.0 still (Ladeprotokoll und Schlüssel der Geländehülle). Bei jeder Version mit „Version 0.x.y Beta“ zusammen ändern */ try{ if (!(Error.stackTraceLimit>=60)) Error.stackTraceLimit=60; }catch(e){}   /* Chrome merkt sonst nur 10 Zeilen */
+const HR_VER='0.238.0';   /* 0.137.0: stand seit 0.67.0 still (Ladeprotokoll und Schlüssel der Geländehülle). Bei jeder Version mit „Version 0.x.y Beta“ zusammen ändern */ try{ if (!(Error.stackTraceLimit>=60)) Error.stackTraceLimit=60; }catch(e){}   /* Chrome merkt sonst nur 10 Zeilen */
 function gfxStackTxt(e){ const L=String(e&&e.stack||'').split('\n').map(l=>l.trim()).filter(l=>l && /:\d+:\d+\)?$|\[native code\]/.test(l)).map(l=>{ const m=l.match(/([^\/\s()@]*):(\d+):(\d+)\)?$/);
     const nm=(/^at /.test(l)?((l.match(/^at (?:async )?(?:new )?(.*?) \(/)||[])[1]||''):(l.indexOf('@')>=0?l.split('@')[0]:'')).slice(0,22); if (!m) return (nm||'?')+'@nativ';
     const f=m[1].split('?')[0]; return (nm||'?')+'@'+(/^index\.html$|^$/.test(f)?'':f.slice(0,10)+':')+m[2]+':'+m[3]; });
@@ -25694,7 +25694,7 @@ function worldStats(def){
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
   try{ SZN.menu(); }catch(e){}   /* 0.163.0 */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.237.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.238.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();
@@ -26679,6 +26679,14 @@ function gfxIsolate(e0){ if ((GFXR.iso=(GFXR.iso||0)+1)>12) return false; const 
   for (const o of found) gfxLog('Zeichenfehler durch '+gfxObjTxt(o)+' → ausgeblendet');
   gfxLog((ok?'Zeichenfehler behoben':'Zeichenfehler bleibt')+' ('+found.length+' Objekt(e), '+C.length+' geprüft, '+Math.round(performance.now()-t0)+' ms): '+String(e0&&e0.message).slice(0,80));
   try{ if (ok) toast('Grafik: fehlerhaftes Objekt ausgeblendet, Fahrt läuft weiter'); }catch(e){} return ok; }
+/* 0.238.0 Grafikspeicher voll (Heiko 12.12. 19:35, iPad Bluefy, Stapel createAttribute: three legt für neue Teile einen GPU-Puffer an und kopiert in getMappedRange();
+   schlägt createBuffer fehl, ist der Bereich zu klein → WebKit „Range consisting of offset and length are out of bounds“, bei jedem Bild, für jedes neue Teil).
+   Dann: Bloom aus (gibt die Zwischenbilder frei), im Grafik-Protokoll melden (auch ob „Texturen komprimiert“ aus ist) und Neuladen anbieten. Alt: window.OLD_GFXOOM */
+function gfxOom(e){ GFXR.oom=(GFXR.oom||0)+1; if (GFXR.oom>1) return; let fr='';
+  if (POST.on && !window.NOBLOOM){ try{ if (POST.pipe && POST.pipe.dispose) POST.pipe.dispose(); }catch(_){} POST.pipe=undefined; POST.on=false; fr=' → Bloom aus'; }
+  gfxLog('Grafikspeicher voll: Puffer für neue Teile ließ sich nicht anlegen'+fr+(typeof KZ!=='undefined'&&!KZ.on?' · „Texturen komprimiert“ ist AUS (kostet viel Grafikspeicher)':''));
+  try{ toast('Grafikspeicher voll'+(fr?' – Bloom ausgeschaltet':'')); }catch(_){}
+  setTimeout(()=>{ if (GFXR.rerr>0 && S.running && !GFXR.busy){ gfxLog('Grafikspeicher weiter voll → Neuladen angeboten'); try{ gfxAskReload(false); }catch(_){} } }, 5000); }
 function gfxDrawReloadOk(){ try{ const now=Date.now(), a=JSON.parse(localStorage.getItem('hicoreRide.gfxDR')||'[]').filter(x=>now-x<600000); if (a.length>=1) return false; a.push(now); localStorage.setItem('hicoreRide.gfxDR',JSON.stringify(a)); return true; }catch(e){ return false; } }
 function gfxLost(why, draw){ if (GFXR.busy || GFXR.pend) return; gfxLog('verloren: '+why); try{ gpuLostMark(why); }catch(e){} GFXR.drawLost=!!draw && !window.OLD_GFXISO;
   const now=performance.now(); GFXR.auto=GFXR.auto.filter(t=>now-t<180000);
@@ -26958,7 +26966,7 @@ function frame(now, wd){
   if (HZ.on) try{ hzUpdate(); }catch(e){ console.warn('holzzaun',e); HZ.on=false; }
   if (HZ.zg) try{ zgHzUpdate(); }catch(e){ console.warn('holzzaun zittau',e); HZ.zg=null; }
   if (HALME.on) try{ halmeUpdate(); }catch(e){ console.warn('grashalme',e); HALME.on=false; if (HALME.mesh) HALME.mesh.visible=false; }
-  if (!wd && !GFXR.busy){ rk0=performance.now(); try{ lateWarm(); }catch(e){ console.warn('nachkompilieren',e); } RK.c.Vorkompilieren=performance.now()-rk0; rkMem(0); rk0=performance.now(); try{ POST.render(); GFXR.rerr=0; }catch(e){ if (++GFXR.rerr===1){ console.warn('Zeichnen',e); try{ gfxErrNote(e,'Bild'); }catch(_){} } if ((GFXR.rerr===3 || (GFXR.rerr>3 && GFXR.rerr%90===0)) && !window.OLD_GFXISO){ let ok=false; try{ ok=gfxIsolate(e); }catch(_){ console.warn('isolieren',_); } if (ok) GFXR.rerr=0; } if (GFXR.rerr===60){ if (window.OLD_GFXISO || window.OLD_GFXNORST) gfxLost('Fehler beim Zeichnen: '+(e&&e.message), true); else {   /* 0.233.0: Zeichenfehler ≠ Geräteverlust; Neustart kam am iPad als WebGL2 zurück (leere Welt). Alt: window.OLD_GFXNORST */ gfxLog('Zeichenfehler hält an ('+String(e&&e.message).slice(0,60)+') – kein Neustart, Grafikgerät ist in Ordnung'); try{ toast('Grafikfehler – Fahrt läuft weiter'); }catch(_){} } } if (GFXR.rerr===600 && !window.OLD_GFXISO && !window.OLD_GFXNORST && S.running){ gfxLog('Zeichenfehler nach 600 Bildern nicht behoben → Neuladen angeboten'); try{ gfxAskReload(false); }catch(_){} } } }
+  if (!wd && !GFXR.busy){ rk0=performance.now(); try{ lateWarm(); }catch(e){ console.warn('nachkompilieren',e); } RK.c.Vorkompilieren=performance.now()-rk0; rkMem(0); rk0=performance.now(); try{ POST.render(); GFXR.rerr=0; }catch(e){ if (++GFXR.rerr===1){ console.warn('Zeichnen',e); try{ gfxErrNote(e,'Bild'); }catch(_){} } if (GFXR.rerr===2 && !window.OLD_GFXOOM && /Range consisting of offset|out of memory/i.test(String(e&&e.message)) && /createAttribute|createBuffer|getMappedRange/.test(String(e&&e.stack))) try{ gfxOom(e); }catch(_){} if ((GFXR.rerr===3 || (GFXR.rerr>3 && GFXR.rerr%90===0)) && !window.OLD_GFXISO){ let ok=false; try{ ok=gfxIsolate(e); }catch(_){ console.warn('isolieren',_); } if (ok) GFXR.rerr=0; } if (GFXR.rerr===60){ if (window.OLD_GFXISO || window.OLD_GFXNORST) gfxLost('Fehler beim Zeichnen: '+(e&&e.message), true); else {   /* 0.233.0: Zeichenfehler ≠ Geräteverlust; Neustart kam am iPad als WebGL2 zurück (leere Welt). Alt: window.OLD_GFXNORST */ gfxLog('Zeichenfehler hält an ('+String(e&&e.message).slice(0,60)+') – kein Neustart, Grafikgerät ist in Ordnung'); try{ toast('Grafikfehler – Fahrt läuft weiter'); }catch(_){} } } if (GFXR.rerr===600 && !window.OLD_GFXISO && !window.OLD_GFXNORST && S.running){ gfxLog('Zeichenfehler nach 600 Bildern nicht behoben → Neuladen angeboten'); try{ gfxAskReload(false); }catch(_){} } } }
   if (!wd && !GFXR.busy){ RK.c.Zeichnen=performance.now()-rk0; rkMem(1); } try{ rkEnd(performance.now()-fcpu0); }catch(e){}
   FCPU.a+=performance.now()-fcpu0; FCPU.n++;
   /* 0.20.0: Anzeige mit CPU-Zeit je Bild (JS + Zeichenbefehle) und Grund der Begrenzung: „30 FPS · max 30 · CPU 12 ms“. Hängt die Bildrate bei 30, obwohl die CPU nur wenig braucht, liegt es an der Grafik oder am Gerät (Stromsparmodus). */

@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.235.0 (aus UEBERGABE.md verschoben am 12.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.235.0** | **Umgebindehäuser nie mit Flachdach, keine grünen Gesichter** (Heiko 12.12. 17:48/17:50). **Häuser** (`gtHousesGen`, alle Welten mit Hausbaukasten): (1) Sagt die Quelle Flachdach (LoD2 Dachform 1 oder Straßenprofil `f`), ist es kein Umgebinde: `htNoUg` zieht einen anderen Typ (htPick ohne `ty.ug`, Rückfall GARAGE/EFH/HALLE). (2) Hauptursache war der Hang: Traufe mindestens 1,9 m über dem höchsten Geländepunkt lag über dem LoD2-First (`rdQ<E+0.45`) → flaches Dach. Jetzt bleibt das Dach geneigt (Neigung aus `ty.p`) für jedes Umgebinde und für jedes Haus mit geneigter Quelle (LoD2 2–6). Zählung `window.UGST` (n, um = umgetypt, steil = Umgebinde geneigt statt flach, hang = andere Hanghäuser, ex/exu Beispielorte). Gesamtdaten: 173 Umgebinde-/Fachwerk-Codes mit LoD2 flach, Region Nord ohne LoD2 (dort keine Fälle). Gemessen um Jonsdorf/Oybin (549 Kacheln): 40 umgetypt, 36 Umgebinde und 1.255 weitere Hanghäuser jetzt mit geneigtem Dach. Alt `OLD_UGFLAT`. **Gesichter** (`altTint`, Kleidungsfarben-Varianten 0.198.0): Hautmaske nahm feste Abstände r−g/g−b im linearen Farbraum, dunkle/schattige Haut fiel durch und wurde mitgedreht (Variante 3 um 137° = grün). Jetzt nach Farbton (r größter Kanal, Farbton rot–orange, Sättigung < 0,82) unabhängig von Helligkeit. Nebenwirkung: beige/braune Kleidung bleibt in den Varianten original. Alt `OLD_ALTSKIN`. Prüfbilder vorschau/760–762 (Figuren in der Cloud mit `ln -s ../../webgpu-spiel/figuren`, vorher prüfen, ob `quelle/gpu/figuren` schon existiert). |
+
 ## Versionsnotiz 0.234.0 (aus UEBERGABE.md verschoben am 12.12.2026)
 
 | Version | Inhalt |
