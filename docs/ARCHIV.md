@@ -1,5 +1,18 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.238.0 (aus UEBERGABE.md verschoben am 12.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.239.0** | **Shader-Vorwärmen im Hintergrund** (Heiko 12.12. 19:35, iPad Bluefy 0.237 Start Talsperre Bautzen: 1. Start 120 s mit Shader übersetzen 63 s + vorwärmen 41 s, 2. Start 20,6 s mit 5,5 + 4,5 s). `warmShaders` → `warmLater()`: was die Kamera am Start sieht, übersetzt weiter `gpuCompile(scene)` vor dem Start; alles andere (hinter/neben der Kamera bis 1,5 km, Fernes ohne Bilder, vorgebaute Autos) wird als Stellvertreter in Päckchen zu 10 (`WL_CH`) nacheinander mit `gpuCompile(g, scene)` übersetzt, dazwischen kommt `lateWarm` dran. Objekte einer noch nicht übersetzten Art sind per `lwHide` unsichtbar (Schlüssel in `LW.pend`, auch für später gespawnte Autos), höchstens `WL_MS` 90 s. Ladeprotokoll-Zeile „Shader vorwärmen … im Hintergrund n Arten, fertig nach x s“. Cloud: Vorwärmen vor dem Start 2,9 s → 0,02 s (Cloud kann die Fahrt dabei nicht beurteilen). Dazu: Ladeprotokoll erscheint erst nach dem Startvorlauf (Zeile „Startvorlauf“ zeigte „–“, Alt `OLD_LDPPRE`). Alt `OLD_WARMLATER`. Befund für später: ~35 Shader-Paare unterscheiden sich nur in `DiffuseColor.w = 1.0` (transparent an/aus) oder einer Farbumrechnung → weniger Pipelines möglich. |
+| **0.238.0** | **Grafikspeicher voll erkennen** (Heiko 12.12. 19:35, iPad Bluefy: Stapel des Zeichenfehlers endlich da: `createAttribute` → three legt für neue Teile einen GPU-Puffer an und kopiert in `getMappedRange()`; schlägt `createBuffer` fehl (Speicher voll), ist der Bereich zu klein → WebKit „Range consisting of offset and length are out of bounds“, bei jedem Bild für jedes neue Teil; die Teile-Suche fand darum wechselnde, unschuldige Objekte). `gfxOom`: nach 2 Fehlbildern mit diesem Muster Bloom aus (Zwischenbilder frei), Grafik-Protokoll „Grafikspeicher voll“ (+ Hinweis, wenn „Texturen komprimiert“ aus ist: Heikos Admin-Gerät hatte KZ aus), nach 5 s weiter fehlerhaft → Neuladen angeboten. Test `ART=oom node tests/tgfxiso.js`. Alt `OLD_GFXOOM`. Offen: wie viel Grafikspeicher das Dreiländereck am iPad wirklich braucht (nicht messbar in der Cloud).
+
+## Versionsnotiz 0.237.0 (aus UEBERGABE.md verschoben am 12.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.237.0** | **Prüfschlüssel bleiben über Neustarts** (Thread „Kacheln vorab bauen für schnellen Start“, Teil 3). `BAUPRE.key` (transitiver Quelltext-Hash für gemerkte Bauteile: Baumgerüste, Schilder, Wolken, Autolampen) kostete beim Start ~0,5–0,8 s (eval je Bezeichner). Jetzt im localStorage `hicoreRide.baupreK` je Spielstand: `build_gpu.py` schreibt `window.BUILD_H` = md5 der fertigen index.html in den Kopf; gleicher Stand und gleiche Alt-Schalter (OLD_/NO_-Werte je Schlüssel gespeichert) → Schlüssel ohne Rechnen. Cloud 2. Start: ezGrow-Schlüssel 427 → 1 ms, Welt bauen 10,1 → 8,6 s. Alt `OLD_BAUPREP`. Erster Start nach jedem Update rechnet wie bisher. |
+
 ## Versionsnotiz 0.236.0 (aus UEBERGABE.md verschoben am 12.12.2026)
 
 | Version | Inhalt |
