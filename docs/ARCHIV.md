@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.231.0 (aus UEBERGABE.md verschoben am 12.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.231.0** | **Figuren als Modelldatei mit Meshopt, alle Welten** (Teil von Heikos Auftrag 12.12. 17:15: Welt schnell starten). Die 35 Higgsfield-Figuren (Alltag, Wanderer, Polizist, Läufer …) kamen als Base64 in `figuren/<name>.js` (21 MB roh, 11,7 MB gzip). Jetzt zusätzlich `figuren/<name>.glb?h=` (Meshopt, verlustfrei, 7,8 MB gzip für alle), `WALK.load` holt per fetch, Rückfall auf .js. Quelle bleibt `webgpu-spiel/figuren/*.js`; gepackt nach `quelle/figuren_mo/` (+ `liste.json` md5 der entpackten GLB) mit `cd quelle/werkzeuge/meshopt && SRC=/tmp/fig/src OUT=../../figuren_mo ALLE=1 node mo_bau.mjs` (vorher .js nach /tmp/fig/src/*.glb entpacken); build_gpu.py nimmt sie nur bei passendem md5 (sonst Meldung VERALTET), `window.FIG_G`. Test `tests/tfigglb.js` (alle 35 Eckpunkte/Bindematrizen gleich). Dreiländereck Start −6 MB, Weltstart @40 Mbit 52,3→48,3 s (Cloud). Alt `OLD_FIGGLB`. Gemessen Welt bauen Dreiländereck (Cloud-Profil): zfInit 2,8 s, Startkacheln/gtForest 2,8 s, mk85J 1,5 s, Baumatlas 1,1 s, gnSigns 0,9 s, ampGraph 0,8 s.
+
 ## Versionsnotiz 0.230.0 (aus UEBERGABE.md verschoben am 12.12.2026)
 
 | Version | Inhalt |

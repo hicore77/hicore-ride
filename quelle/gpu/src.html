@@ -702,7 +702,7 @@ function gpuLostMark(m){ if (window.OLD_DIAGBAR){ STG('GPU verloren: '+m); retur
    In der Cloud nicht nachstellbar (tests/tstack.js: Zeichnen und Shader-Übersetzen brauchen weniger als ein Zehntel des Stapels, auch nach Weltwechsel). Deshalb wird beim
    ersten Zeichenfehler einer Serie der Aufrufstapel gekürzt gemerkt (Name@Zeile:Spalte der index.html dieser Version, sich wiederholendes Muster nur einmal) samt Lage
    (Welt, km, Sekunden seit Fahrtbeginn, Zeichenziel, laufende Übersetzungen). Steht im Leistungstest unter „Letzter GPU-Verlust“ und in localStorage hicoreRide.gfxErr. */
-const HR_VER='0.233.0';   /* 0.137.0: stand seit 0.67.0 still (Ladeprotokoll und Schlüssel der Geländehülle). Bei jeder Version mit „Version 0.x.y Beta“ zusammen ändern */ try{ if (!(Error.stackTraceLimit>=60)) Error.stackTraceLimit=60; }catch(e){}   /* Chrome merkt sonst nur 10 Zeilen */
+const HR_VER='0.234.0';   /* 0.137.0: stand seit 0.67.0 still (Ladeprotokoll und Schlüssel der Geländehülle). Bei jeder Version mit „Version 0.x.y Beta“ zusammen ändern */ try{ if (!(Error.stackTraceLimit>=60)) Error.stackTraceLimit=60; }catch(e){}   /* Chrome merkt sonst nur 10 Zeilen */
 function gfxStackTxt(e){ const L=String(e&&e.stack||'').split('\n').map(l=>l.trim()).filter(l=>l && /:\d+:\d+\)?$|\[native code\]/.test(l)).map(l=>{ const m=l.match(/([^\/\s()@]*):(\d+):(\d+)\)?$/);
     const nm=(/^at /.test(l)?((l.match(/^at (?:async )?(?:new )?(.*?) \(/)||[])[1]||''):(l.indexOf('@')>=0?l.split('@')[0]:'')).slice(0,22); if (!m) return (nm||'?')+'@nativ';
     const f=m[1].split('?')[0]; return (nm||'?')+'@'+(/^index\.html$|^$/.test(f)?'':f.slice(0,10)+':')+m[2]+':'+m[3]; });
@@ -14411,7 +14411,7 @@ function hutMat(c,k){ const K=k+c; if (!HUT.mats[K]){ const m=new THREE.MeshStan
 /* Kopf vermessen: Eckpunkte, die (fast) nur am Kopfknochen hängen, im Kopfknochen-Raum (Einheit = Modelleinheit, hier cm); Radius je Richtung vom Kopfmittelpunkt */
 function hutScan(W){ const hd=W.R.B.Head, pts=[]; let key=(W.altN||W.fig||'')+':'; const v=new THREE.Vector3(), M=new THREE.Matrix4();
   W.G.traverse(m=>{ if (!m.isSkinnedMesh || !m.skeleton) return; const hi=m.skeleton.bones.indexOf(hd); if (hi<0) return; const P=m.geometry.attributes.position, SI=m.geometry.attributes.skinIndex, SW=m.geometry.attributes.skinWeight; if (!P||!SI||!SW) return;
-    key+=P.count+','; M.copy(m.skeleton.boneInverses[hi]).multiply(m.bindMatrix);
+    key+=P.count+','; M.copy(m.skeleton.boneInverses[hi]).multiply(m._bm0||m.bindMatrix);   /* 0.234.0 HPSK: Bindung steht in _bm0 */
     for (let i=0;i<P.count;i++){ let w=0; for (let k=0;k<4;k++) if (SI.getComponent(i,k)===hi) w+=SW.getComponent(i,k); if (w<0.85) continue; v.fromBufferAttribute(P,i).applyMatrix4(M); pts.push(v.x,v.y,v.z); } });
   if (HUT.cache.has(key)) return HUT.cache.get(key); const n=pts.length/3; if (n<40){ HUT.cache.set(key,null); return null; }
   const ys=[]; for (let i=0;i<n;i++) ys.push(pts[i*3+1]); ys.sort((a,b)=>a-b); const yT=ys[Math.floor(n*0.995)], y0=ys[Math.floor(n*0.01)], H=yT-y0;
@@ -21035,7 +21035,7 @@ function worldStats(def){
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
   try{ SZN.menu(); }catch(e){}   /* 0.163.0 */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.233.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.234.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();
@@ -21969,7 +21969,33 @@ try{ document.getElementById('fps').addEventListener('click',()=>{ if (ADMUI.on(
    Automatik aus: window.NO_GFXAUTO. Protokoll: localStorage hicoreRide.gfxLog */
 var GFXR={busy:false, n:0, rerr:0, lastF:0, wdN:0, auto:[], log:[]};
 function gfxLog(t){ const e=new Date().toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'})+' '+t; GFXR.log.push(e); console.warn('Grafik:',t); try{ const a=JSON.parse(localStorage.getItem('hicoreRide.gfxLog')||'[]'); a.push(e); localStorage.setItem('hicoreRide.gfxLog',JSON.stringify(a.slice(-12))); }catch(_){} }
-function gfxHook(r){ try{ gfxTrack(r); }catch(e){ console.warn('gfx track',e); } const o=r.onDeviceLost; r.onDeviceLost=function(info){ try{ o.call(r,info); }catch(e){} if (!r._gfxOld) gfxLost((info&&info.api||'')+' '+(info&&(info.message||info.reason)||'')); };
+/*HPREC>*/ /* 0.234.0 Zittern fern von Zittau (Heiko 12.12.: eigener Fahrer zittert auf der Runde Talsperre Bautzen, ~45 km vom Weltursprung):
+   Die Grafikkarte rechnet mit 32-bit-Zahlen, bei 45 km Abstand ist die kleinste Stufe ~4 mm. three multipliziert Kamera- und Objektmatrix erst auf
+   der Grafikkarte (beide mit 45 km Verschiebung, Ergebnis klein) und die Knochenmatrizen der Figur stehen in Weltkoordinaten → jedes Bild anders gerundet,
+   Glieder springen um mm gegeneinander. Fix: (1) renderer.highPrecision = Modell-Ansicht-Matrix je Objekt in JS (64 bit),
+   (2) HPSK: Knochenmatrizen relativ zur Figur in JS rechnen (bindMatrix/-Inverse = Einheit, Ergebnis identisch). Alt window.OLD_HPREC. Test tests/tzittern.js */
+function hpPrec(r){ if (window.OLD_HPREC) return; try{ r.highPrecision=true; }catch(e){ console.warn('highPrecision',e); } }
+const HPSK={on:false};
+function hpSkinPatch(on){ HPSK.on=!!on; const SK=THREE.Skeleton.prototype, SM=THREE.SkinnedMesh.prototype; if (SK._hpU) return;
+  const oU=SK._hpU=SK.update, oW=SM.updateMatrixWorld, oC=SM.copy, oB=SM.bind, I=new THREE.Matrix4(), M=new THREE.Matrix4(), V=new THREE.Matrix4();
+  SK.update=function(){ const m=this._hpM; if (!m || !m._bm0 || m.skeleton!==this) return oU.call(this);
+    const b=this.bones, bi=this.boneInverses, A=this.boneMatrices; V.copy(m.matrixWorld).invert();
+    for (let i=0;i<b.length;i++){ M.multiplyMatrices(b[i]?b[i].matrixWorld:I, bi[i]).premultiply(V).multiply(m._bm0); M.toArray(A,i*16); }
+    if (this.boneTexture!==null && this.boneTexture!==undefined) this.boneTexture.needsUpdate=true; };
+  SM.updateMatrixWorld=function(f){ oW.call(this,f); const s=this.skeleton; if (!s || !HPSK.on) return;
+    if (!this._bm0){ if (this.bindMode!=='attached') return; this._bm0=this.bindMatrix.clone(); this.bindMode='detached'; this.bindMatrix.identity(); this.bindMatrixInverse.identity(); }
+    const o=s._hpM;   /* Skelett mit anderer Figur geteilt und andere Lage/Bindung: eigenes Skelett (gleiche Knochen) */
+    if (o && o!==this && o.skeleton===s && o.parent && (!o.matrixWorld.equals(this.matrixWorld) || !o._bm0.equals(this._bm0))){ this.skeleton=new THREE.Skeleton(s.bones, s.boneInverses); this.skeleton._hpM=this; return; }
+    s._hpM=this; };
+  SM.copy=function(src,r){ oC.call(this,src,r); if (src._bm0) this._bm0=src._bm0.clone(); return this; };
+  SM.bind=function(s,bm){ oB.call(this,s,bm); if (this._bm0){ this._bm0.copy(this.bindMatrix); this.bindMatrix.identity(); this.bindMatrixInverse.identity(); } };
+  const oA=SM.applyBoneTransform;   /* rechnet in three direkt mit Knochen-Weltmatrizen (Hüllkugel, getVertexPosition): dafür kurz die echte Bindung einsetzen */
+  SM.applyBoneTransform=function(i,t){ if (!this._bm0) return oA.call(this,i,t); const b=this.bindMatrix, bi=this.bindMatrixInverse;
+    if (!this._hpW || !this._hpW.equals(this.matrixWorld)){ (this._hpW||(this._hpW=new THREE.Matrix4())).copy(this.matrixWorld); (this._hpI||(this._hpI=new THREE.Matrix4())).copy(this.matrixWorld).invert(); }
+    b.copy(this._bm0); bi.copy(this._hpI); try{ oA.call(this,i,t); } finally { b.identity(); bi.identity(); } return t; };
+}
+/*<HPREC*/ hpSkinPatch(!window.OLD_HPREC);
+function gfxHook(r){ hpPrec(r); try{ gfxTrack(r); }catch(e){ console.warn('gfx track',e); } const o=r.onDeviceLost; r.onDeviceLost=function(info){ try{ o.call(r,info); }catch(e){} if (!r._gfxOld) gfxLost((info&&info.api||'')+' '+(info&&(info.message||info.reason)||'')); };
   /* 0.34.2: GPU-Fehler zählen (Heiko 29.11. 21:45: nach „⟳ Grafik“ teils schwarze Straße/Häuser = Texturen angelegt, aber nicht befüllt, vermutlich Speicher beim Hochladen) */
   const oe=r.onError; r.onError=function(info){ try{ oe.call(r,info); }catch(e){} if (r._gfxOld) return; GFXR.errN=(GFXR.errN||0)+1; if (GFXR.errN<=3) gfxLog('GPU-Fehler: '+(info&&info.type||'')+' '+String(info&&info.message||'').slice(0,120)); try{ gfxErrSeen(); }catch(e){} }; }
 /* 0.230.0 (Heiko 12.12. 17:06, iPad Bluefy Dreiländereck: gleich nach dem Laden „Fehler beim Zeichnen: Maximum call stack size exceeded“ bzw. „Range…“,
