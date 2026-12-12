@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.228.0 (aus UEBERGABE.md verschoben am 12.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.228.0** | **Erster Start schneller (Download), alle Welten** (Heiko 12.12. 16:18: erstes Laden Dreiländereck „gefühlt 5 Minuten“). Gemessen Cloud Dreiländereck erster Start: 175 MB (Menü 86 + Start 90), davon KTX-Texturen 65 MB, Modelle 55 MB, Figuren 11 MB; GitHub Pages packt .js/.glb/.bin per gzip, .ktx2 nicht. Bei 40 Mbit/s (`tests/tlade_netz.js`, BW=Mbit/s) „Warten auf Dateien“ 17,6 s. **1) Kleinere KTX2-Fassungen:** `build_gpu.py` legt je großer KZ-Textur Dateien ohne die obersten Mip-Stufen ab (`werkzeuge/ktx/ktx_kappen.py`, nur Container umgeschrieben, Umwandlung bitgleich geprüft), `KTX_Z[k].c['512'|'1024']`. Spiel: `propTexCap(name)` (wie `capPropTex`) wird in `loadProps` als `KZ.curCap` dem GLTF-Plugin mitgegeben, `kzGet(k,cap)`/`kzUrl` nimmt die passende Datei (Oybin 5 MB → 1,3 MB, Wahrzeichen 1,2 → 0,34 MB). Alt `OLD_KZCAP`. **2) Schlanke GLB:** Farbbilder, die als KTX2 vorliegen, stehen nicht mehr im GLB (`werkzeuge/ktx/glb_schlank.py`, 54 Modelle, −7,4 MB), sondern als `props/kzj_<schlüssel>.jpg` für den Rückfall; Bild-Eintrag `extras.hrkz`/`hrj`, Plugin `glbLeanPlugin` (setzt absolute uri), `kzTexFor`. Ausgenommen: Fahrzeuge mit `px` (Lackfarbe aus JPG), GLB mit Wurzel-`extras` (zs_anim). Alt (Build) `OLD_GLBSCHLANK=1 python3 build_gpu.py`, im Spiel `window.OLD_GLBSCHLANK` nimmt das JPG. Ergebnis Cloud: 175 → 147 MB, Start 90 → 69 MB (mit Merge 81), „Warten auf Dateien“ bei 40 Mbit/s 17,6 → 11,9 s. Ladeprotokoll neue Zeile „Texturen komprimiert“ (Dateien, MB, verkleinert, Umwandlungszeit). Test `tests/tkzschlank.js` (auch `QS='&ktxz=0'`). |
+
 ## Versionsnotiz 0.227.0 (aus UEBERGABE.md verschoben am 12.12.2026)
 
 | Version | Inhalt |
