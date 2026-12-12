@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.248.0 (aus UEBERGABE.md verschoben am 12.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.248.0** | **Foto-Modelle als eigener Nachbau, Teil 1** (Heiko 12.12. 22:41: man sieht den Higgsfield-Modellen das Foto an, die selbst gebauten wirken besser). Kirche Spitzkunnersdorf (`spkirche`: Westturm, dreiseitiger Chorschluss mit echt berechnetem Walm, zwei welsche Hauben + Laterne), Gemeindeamt (`spamt`), Bergkirche Oybin (`oykirche`, in den Hang gesetzt, Turm aus der Ostfassade mit Zwiebelhaube) in RB_GEN (Block „0.248.0 Foto-Modelle“), Gruppen sp/oy, RB_KEYS ergänzt, OSM-Umriss über ZG_NOBLD weg. `lmProc(m)`/`LM_PROC_ALL` schaltet GLB-Laden (propNamesFor), lmMatch und LMQ für diese Modelle ab. Alt: `window.OLD_LMPROC=1` (alle) oder `='kirche_oybin,…'`. ~6.300 statt ~45.000 Dreiecke, 3 GLB-Texturen weniger. `ringbau_bild.py` setzt jetzt `window={}` (RB_GEN fragt window.OLD_KLOSTER ab). Bild vorschau/766. |
+
 ## Versionsnotiz 0.246.0 (aus UEBERGABE.md verschoben am 12.12.2026)
 
 | Version | Inhalt |
