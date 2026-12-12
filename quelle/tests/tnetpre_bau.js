@@ -8,6 +8,6 @@ const {chromium}=require('playwright'); const serve=require('./serve'); const fs
  await p.goto('http://127.0.0.1:8765/index.html?gl=1'); await p.waitForFunction(()=>window.glbRiderReady,null,{timeout:800000}); await p.evaluate(async()=>{ await (window.PROPS_READY||0); await (window.KZ_READY||0); }); await p.waitForTimeout(1000);
  await p.evaluate(()=>{ selWorld='zittau'; $('bots').value='0'; BIKE='road'; $('bSim').click(); }); await p.waitForFunction(()=>S.running,null,{timeout:1500000,polling:200});
  const r=await p.evaluate(()=>{ const sec=Object.fromEntries(Object.entries(NETPRE.rec||{}).map(([k,A])=>[k,Object.fromEntries(['u8','u16','i32','f32','f64'].map(t=>[t,A[t].length]))])); const u=NETPRE.pack(); let s=''; for (let i=0;i<u.length;i+=32768) s+=String.fromCharCode.apply(null,u.subarray(i,i+32768)); return {key:NETPRE.key(), sec, b64:btoa(s)}; });
- if (!r.sec.rg || !r.sec.side) { console.log('FEHLT', JSON.stringify(r.sec), errs.join('\n')); process.exit(1); }
+ if (!r.sec.rg || !r.sec.side || !r.sec.signs) { console.log('FEHLT', JSON.stringify(r.sec), errs.join('\n')); process.exit(1); }
  const raw=Buffer.from(r.b64,'base64'), gz=zlib.gzipSync(raw,{level:9}); const out=path.join(__dirname,'..','zg2','netpre.bin'); fs.writeFileSync(out,gz);
  console.log('Schlüssel', r.key, 'Abschnitte', JSON.stringify(r.sec)); console.log('roh', (raw.length/1048576).toFixed(2), 'MB, gzip', (gz.length/1048576).toFixed(2), 'MB ->', out); if (errs.length) console.log(errs.slice(0,5).join('\n')); await b.close(); })();

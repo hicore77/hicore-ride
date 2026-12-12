@@ -5217,8 +5217,7 @@ function schTables(d,out){ const S=schData(d), far=(e,n)=>{ const E=d.edges[e]; 
         if (JP && jpLook(x,z,1.2)) continue; const g=zoPath(x,z,20); if (g.d<g.w+0.75) continue; return {x, z, rot:Math.atan2(-fx,-fz)}; } return null; };
       const lnd=rgSchOn()?rgLand(N.x,N.z):-1, land=lnd===1?'pl':lnd===2?'cz':'';   /* 0.209.0: Tschechien/Polen blaue Tafel, weiße Schrift (Land aus den Staatsgrenzen) */
       if (REG){ /* 0.209.0 Region: Standort (zoPath mit Ortsstraßen der Kachel) erst beim Kachelbau */ const p0=S.along(A,ni,Math.min(21,EA.len*0.8)), sp=[]; for (const s of [15,21,28,36]){ if (s>EA.len*0.8) break; const p=S.along(A,ni,s), p2=S.along(A,ni,s+4); sp.push([p.x,p.z,p2.x,p2.z]); }
-        const ew=EA.w, o={t:'tw', x:p0.x, z:p0.z, rot:0, blocks:blocks.slice(0,3), node:ni, arm:A, land}; o.res=()=>{ for (const [px,pz,qx,qz] of sp){ let fx=px-qx, fz=pz-qz; const fl=Math.hypot(fx,fz)||1; fx/=fl; fz/=fl; const off=ew/2+1.7, x=px-fz*off, z=pz+fx*off;
-            if (JP && jpLook(x,z,1.2)) continue; const g=zoPath(x,z,20); if (g.d<g.w+0.75) continue; o.x=x; o.z=z; o.rot=Math.atan2(-fx,-fz); return true; } return false; };
+        const ew=EA.w, o={t:'tw', x:p0.x, z:p0.z, rot:0, blocks:blocks.slice(0,3), node:ni, arm:A, land}; o.res=schTwRes(o,sp,ew);
         if (!sp.length) continue; out.push(o); nT++; nReg++; if (ex.some(e=>e.nm.osm)) nOsm++; continue; }
       const pos=posF(); if (!pos) continue; out.push({t:'tw', x:pos.x, z:pos.z, rot:pos.rot, blocks:blocks.slice(0,3), node:ni, arm:A, land}); nT++; if (ex.some(e=>e.nm.osm)) nOsm++; } });
   d.schStat={tafeln:nT, mitOsm:nOsm, region:nReg}; }
@@ -5234,10 +5233,24 @@ function schVzPos(q){ let x=q[0], z=q[1], fx=q[2], fz=q[3]; const p=zoPath(x,z,2
     if (!fx && !fz){ /* ohne Richtung: quer zur Straße stellen, Gesicht zur näheren Seite */ const a=zoDir(p.px,p.pz); fx=Math.sin(a); fz=Math.cos(a); }
     const l=Math.hypot(fx,fz)||1; fx/=l; fz/=l; const sd=q[5]==='l'?-1:1, off=Math.max(p.w,1.2)+0.75; x=p.px-fz*off*sd; z=p.pz+fx*off*sd;
     const o=jpOff(x,z,0.5,0.6,'vz'); if (!o) return null; return {x:o[0], z:o[1], rot:Math.atan2(-fx,-fz)}; }
+/* 0.233.0 Schilder vorab (NETPRE-Abschnitt 'signs'): Standortsuche der Regionsschilder als benannte Funktion, damit sie gespeichert (f.d) und beim Einlesen neu erzeugt werden kann */
+function schTwRes(o,sp,ew){ const f=()=>{ for (const [px,pz,qx,qz] of sp){ let fx=px-qx, fz=pz-qz; const fl=Math.hypot(fx,fz)||1; fx/=fl; fz/=fl; const off=ew/2+1.7, x=px-fz*off, z=pz+fx*off;
+    if (JP && jpLook(x,z,1.2)) continue; const g=zoPath(x,z,20); if (g.d<g.w+0.75) continue; o.x=x; o.z=z; o.rot=Math.atan2(-fx,-fz); return true; } return false; }; f.d=['tw',sp,ew]; return f; }
+function schVzRes(o,q){ const f=()=>{ const r=schVzPos(q); if (!r) return false; o.x=r.x; o.z=r.z; o.rot=r.rot; return true; }; f.d=['vz',q.slice(),q.rg?1:0]; return f; }
+/* Schlüssel: Netzdatei-Schlüssel + Quelltext aller rechnenden Funktionen (transitiv) + Schilder-/Grenzdaten. Alt (immer rechnen): window.OLD_SIGNPRE */
+function gnSignsKey(){ if (window.OLD_SIGNPRE || !schOn()) return null; let h=0x811c9dc5; const S=t=>{ for (let i=0;i<t.length;i++){ h^=t.charCodeAt(i); h=Math.imul(h,16777619)>>>0; } };
+  for (const k of ['ZGSCH','RGSCH','RGLAND','RGZT','ZGZT','ZG_KERN','SCH_KR','SCH_SHOW','CZ_NAMES','RG_ZREG']){ let v; try{ v=eval(k); }catch(e){ v=undefined; } S(k+':'); try{ S(typeof v==='string'?v:JSON.stringify(v)||'-'); }catch(e){ S('?'); } }
+  S('rg'+rgOn()+rgSchOn()); return NETPRE.key()+':'+BAUPRE.key(['gnSigns'])+':'+(h>>>0).toString(16); }
+function gnSignsPut(d,out,k){ if (!k) return;   /* Schlüssel vom Anfang (gnSigns ändert Teile der Schilderdaten) */ const W=NETPRE.w('signs'); if (!W) return; W.j.k=k;
+  const js=JSON.stringify({out, stat:d.schStat||null}, (key,v)=>key==='res' && typeof v==='function'?v.d:v), u=new TextEncoder().encode(js); for (let i=0;i<u.length;i++) W.u8(u[i]); }
+function gnSignsGet(d,k){ const R=NETPRE.get('signs'); if (!R){ NETPRE.sig='nicht da ('+NETPRE.st+')'; return null; } if (!k || R.j.k!==k){ delete NETPRE.used.signs; NETPRE.sig='Schlüssel '+k+' ≠ '+R.j.k; return null; } NETPRE.sig='ok'; const t0=performance.now();
+  try{ const u=new Uint8Array(NETPRE.buf, NETPRE.hdr.sec.signs.u8[0], NETPRE.hdr.sec.signs.u8[1]); const o=JSON.parse(new TextDecoder().decode(u)), out=o.out;
+    for (const s of out){ const r=s.res; if (!r) continue; if (r[0]==='tw') s.res=schTwRes(s,r[1],r[2]); else if (r[0]==='vz'){ const q=r[1]; if (r[2]) q.rg=1; s.res=schVzRes(s,q); } else delete s.res; }
+    if (o.stat) d.schStat=o.stat; d.schMs={vorab:Math.round(performance.now()-t0)}; return out; }catch(e){ console.warn('schilder vorab',e); return null; } }
 function schVz(d,out){ const Z=schZ(); let n=0, skip=0, lz=0;
   for (const q of Z.vz){ const cs=schCode(q[4]); if (!cs.length){ skip++; continue; }
     /* 0.209.0 Region: Standort erst beim Bau der Geländekachel (zoPath braucht die gezeichneten Ortsstraßen der Kachel, beim Weltstart für 2.800 Zeichen zu teuer) */
-    if (q.rg){ const o={t:'vz', x:q[0], z:q[1], rot:0, cs, x0:q[0], z0:q[1]}; o.res=()=>{ const r=schVzPos(q); if (!r) return false; o.x=r.x; o.z=r.z; o.rot=r.rot; return true; }; out.push(o); lz++; continue; }
+    if (q.rg){ const o={t:'vz', x:q[0], z:q[1], rot:0, cs, x0:q[0], z0:q[1]}; o.res=schVzRes(o,q); out.push(o); lz++; continue; }
     const r=schVzPos(q); if (!r){ skip++; continue; } out.push({t:'vz', x:r.x, z:r.z, rot:r.rot, cs, x0:q[0], z0:q[1]}); n++; }
   d.schStat=Object.assign(d.schStat||{},{zeichen:n, zeichenWeg:skip, zeichenRegion:lz}); }
 /* Zeichnung eines Verkehrszeichens (128 px), Form: d = Dreieck Spitze unten, u = Dreieck Spitze oben, o = Achteck, k = Kreis, q = Quadrat */
@@ -5332,7 +5345,7 @@ function rgRadSigns(){ if (!rgRadOn() || !zkOn() || !window.RGRAD.sg) return; co
 /* ---------- Schilder: gelbe Pfeilwegweiser an Kreuzungen, Ortstafeln aus OSM (traffic_sign=city_limit) ---------- */
 const CZ_NAMES=['Petrovice','Varnsdorf','Krompach','Valy','Mařenice','Kytlice','Cvikov','Lindava','Svor','Hrádek nad Nisou','Jablonné v Podještědí','Dolní Světlá','Horní Světlá','Heřmanice','Dolní Podluží','Horní Podluží','Rybniště','Chřibská'];
 function isCZ(n){ return /[ěščřžůňťď]/i.test(n) || CZ_NAMES.includes(n); }
-function gnSigns(){ const d=gnData(); if (!d) return []; if (d.signs) return d.signs; const out=[], _t0=performance.now();
+function gnSigns(){ const d=gnData(); if (!d) return []; if (d.signs) return d.signs; const _sk=gnSignsKey(); { const pre=gnSignsGet(d,_sk); if (pre) return (d.signs=pre); } const out=[], _t0=performance.now();
   /* Ortstafeln */
   let cl=(window.ZGRES&&window.ZGRES.cl)||[]; const tc=s=>s.replace(/(^|\s)(\S)/g,(m,a,b)=>a+b.toUpperCase()), SO=schOn();
   if (SO){ const N=schZ().cl.map(q=>[q[0],q[1],q[2],q[3],q[4],q[5]]); cl=N.concat(cl.filter(q=>!N.some(n=>Math.hypot(n[0]-q[0],n[1]-q[1])<60)).map(q=>[q[0],q[1],q[2],'',0,0])); }
@@ -5362,6 +5375,7 @@ function gnSigns(){ const d=gnData(); if (!d) return []; if (d.signs) return d.s
     arrows.forEach(q=>q.txt=q.name+(q.km>=1?'  '+Math.round(q.km):''));
     if (arrows.length>=2) out.push({t:'jw', x:pos[0], z:pos[1], arrows:arrows.slice(0,4)}); });
   if (JP && !window.OLD_JPSIGN) for (let i=out.length-1;i>=0;i--){ const o=out[i]; if (o.t!=='ort') continue; const q=jpOff(o.x,o.z,0.8,0.9,'ort'); if (!q) out.splice(i,1); else if (q[2]){ o.x=q[0]; o.z=q[1]; } }
+  try{ gnSignsPut(d,out,_sk); }catch(e){ console.warn('schilder aufnehmen',e); }
   return (d.signs=out); }
 function signCv(w,h,f){ const c=document.createElement('canvas'); c.width=w; c.height=h; f(c.getContext('2d'),w,h); const t=new THREE.CanvasTexture(c); t.anisotropy=4; t.encoding=THREE.sRGBEncoding; return t; }
 function fitFont(g,txt,maxW,px,bold){ let s=px; do { g.font=(bold?'bold ':'')+s+'px "DIN Alternate","Arial Narrow",system-ui,sans-serif'; s-=2; } while (g.measureText(txt).width>maxW && s>10); }
@@ -9095,13 +9109,17 @@ function versInfo(){ const L=[]; if (!WORLD || (WORLD.id!=='insel' && window.OLD
 /* 0.193.0 (Heiko 10.12.: Laden einer Welt dauert zu lange): Schlüssel für vorberechnete/gemerkte Bauergebnisse ohne Versionsnummer. Bisher hing die gemerkte Hülle an HR_VER und galt
    damit nach jedem Update (fast täglich) nicht mehr. Jetzt: Quelltext der beteiligten Funktionen samt allem, was sie aufrufen (transitiv, globale Funktionen und Klassen), dazu die Werte aller
    darin abgefragten Schalter window.OLD_… und window.NO_…. Ändert sich eine dieser Funktionen, ist der Schlüssel neu und es wird wie bisher gerechnet. */
-const BAUPRE={ _k:new Map(), info:{},
+const BAUPRE={ _k:new Map(), _m:new Map(), info:{},
   key(names){ const id=names.join(','); if (this._k.has(id)) return this._k.get(id); const t0=performance.now(); let h=0x811c9dc5, h2=0x9e3779b9; const S=s=>{ for (let i=0;i<s.length;i++){ const c=s.charCodeAt(i); h^=c; h=Math.imul(h,16777619)>>>0; h2=(Math.imul(h2^c,2246822519)+i)>>>0; } };
-    const seen=new Set(), q=names.slice(), fl=new Set(), fn=[]; let nc=0;
-    while (q.length){ const n=q.pop(); if (seen.has(n)) continue; seen.add(n); let f; try{ f=eval(n); }catch(e){ continue; } if (typeof f!=='function') continue; const s=Function.prototype.toString.call(f); if (s.indexOf('[native code]')>=0) continue;
-      fn.push(n); nc+=s.length; const ids=s.match(/[A-Za-z_$][\w$]*/g)||[]; for (const w of ids) if (!seen.has(w)) q.push(w); const fm=s.match(/window\.(?:OLD|NO)_[A-Z0-9_]+/g); if (fm) fm.forEach(x=>fl.add(x.slice(7))); }
-    fn.sort(); fn.forEach(n=>{ let f=null; try{ f=eval(n); }catch(e){} S(n+':'+Function.prototype.toString.call(f)); }); [...fl].sort().forEach(n=>S(n+'='+String(window[n])));
-    const k=h.toString(16)+h2.toString(16); this.info[id]={n:fn.length, kb:Math.round(nc/1024), fl:fl.size, ms:Math.round(performance.now()-t0), fn}; this._k.set(id,k); return k; } };
+    const seen=new Set(), q=names.slice(), fl=new Set(), fn=[]; let nc=0; const M=this._m;
+    /* 0.233.0: je Bezeichner nur einmal auswerten (eval/Quelltext/Bezeichnerliste gemerkt); Start Dreiländereck rief key für viele Baumgerüste je ~40 ms. Gleicher Schlüssel wie vorher. Alt: window.OLD_BAUPREM */
+    const look=n=>{ if (!window.OLD_BAUPREM && M.has(n)) return M.get(n); let r=null; try{ const f=eval(n); if (typeof f==='function'){ const s=Function.prototype.toString.call(f); if (s.indexOf('[native code]')<0){ const fm=s.match(/window\.(?:OLD|NO)_[A-Z0-9_]+/g); r={s, ids:[...new Set(s.match(/[A-Za-z_$][\w$]*/g)||[])], fm:fm?fm.map(x=>x.slice(7)):null}; } } }catch(e){} M.set(n,r); return r; };
+    while (q.length){ const n=q.pop(); if (seen.has(n)) continue; seen.add(n); const r=look(n); if (!r) continue;
+      fn.push(n); nc+=r.s.length; for (const w of r.ids) if (!seen.has(w)) q.push(w); if (r.fm) r.fm.forEach(x=>fl.add(x)); }
+    fn.sort(); const fls=[...fl].sort(), sig=window.OLD_BAUPREM?null:fn.join(',')+'|'+fls.map(n=>n+'='+String(window[n])).join(','); const ks=this._ks||(this._ks=new Map());
+    if (sig && ks.has(sig)){ const k=ks.get(sig); this.info[id]={n:fn.length, kb:Math.round(nc/1024), fl:fl.size, ms:Math.round(performance.now()-t0), fn}; this._k.set(id,k); return k; }   /* gleiche Funktionsmenge → gleicher Schlüssel */
+    fn.forEach(n=>S(n+':'+look(n).s)); fls.forEach(n=>S(n+'='+String(window[n])));
+    const k=h.toString(16)+h2.toString(16); this.info[id]={n:fn.length, kb:Math.round(nc/1024), fl:fl.size, ms:Math.round(performance.now()-t0), fn}; this._k.set(id,k); if (sig) ks.set(sig,k); return k; } };
 /* 0.204.0 Ladezeit Teil 2 (Heiko 10.12. 23:47): weitere Bauergebnisse auf dem Gerät merken (IndexedDB 'hicoreRide'/'bau', Einträge 'bauc:<name>'). Jeder Eintrag trägt seinen Schlüssel
    (BAUPRE.key über die rechnenden Funktionen + Eingaben); passt er nicht, wird wie bisher gerechnet und neu gemerkt. Alle Einträge werden vor dem Weltaufbau in einem Rutsch gelesen (BAUC.load),
    neue erst einige Sekunden nach Fahrtbeginn geschrieben (kein Ruckeln). Genutzt für: Wolkenbilder (WK.cuTex), EZ-Baumgerüste (ezGrow), Lampenlagen der Autos (TRAFFIC.lampPos).
@@ -14760,7 +14778,7 @@ function ampSt(sl){ return ampStK(sl.I, sl.ax, Date.now()/1000); }
 /* 0.83.0: Ampel-Graph = ganzes befahrbares Straßennetz (Hauptstraßen-Stücke + Nebenstraßen side2), Zufahrten (c 27) nur mit OSM-Signal direkt daran */
 function ampGraph(){ const R=gnRG(); if (!R) return null; const drv=E=>E && E.dup==null && E.a!==E.b && ((E.kind==='r' && E.c!==15) || (E.kind==='s' && E.c>=20 && E.c<=25)), zuf=E=>E && E.dup==null && E.a!==E.b && E.kind==='s' && E.c===27;
   const adj=R.nodes.map(()=>[]), deg=new Int16Array(R.nodes.length); R.edges.forEach(E=>{ const d=drv(E); if (!d && !zuf(E)) return; adj[E.a].push(E.k); adj[E.b].push(E.k); if (d){ deg[E.a]++; deg[E.b]++; } });
-  const grid=new Map(), CS=40; R.edges.forEach(E=>{ if (!drv(E) && !zuf(E)) return; if (rgOn() && RG.k0 && E.kind==='r' && E.src>=RG.k0 && !rgSchOn()) return;   /* 0.148.0: Region Nord hatte keine Ampeln; 0.209.0 mit RGSCH.amp */ const P=E.P; for (let i=0;i<P.length-1;i++){ const k=Math.floor((P[i].x+P[i+1].x)/2/CS)+','+Math.floor((P[i].z+P[i+1].z)/2/CS); let L=grid.get(k); if (!L) grid.set(k,L=[]); L.push([E,i]); } });
+  const grid=new Map(), CS=40; R.edges.forEach(E=>{ if (!drv(E) && !zuf(E)) return; if (rgOn() && RG.k0 && E.kind==='r' && E.src>=RG.k0 && !rgSchOn()) return;   /* 0.148.0: Region Nord hatte keine Ampeln; 0.209.0 mit RGSCH.amp */ const P=(!window.OLD_AMPLAZY && E instanceof RGE && !E._P && E.xz)?rgXZ(E):E.P;   /* 0.233.0: Raster nur aus Lage, Höhen erst bei Bedarf (roadAt). Alt: window.OLD_AMPLAZY */ for (let i=0;i<P.length-1;i++){ const k=Math.floor((P[i].x+P[i+1].x)/2/CS)+','+Math.floor((P[i].z+P[i+1].z)/2/CS); let L=grid.get(k); if (!L) grid.set(k,L=[]); L.push([E,i]); } });
   const roadAt=(x,z,rmax)=>{ let best=null, bd=rmax; const cx=Math.floor(x/CS), cz=Math.floor(z/CS); for (let u=-1;u<=1;u++) for (let v=-1;v<=1;v++){ const L=grid.get((cx+u)+','+(cz+v)); if (!L) continue;
       for (const [E,i] of L){ const A=E.P[i], B=E.P[i+1], dx=B.x-A.x, dz=B.z-A.z, l2=dx*dx+dz*dz||1; let t=((x-A.x)*dx+(z-A.z)*dz)/l2; t=Math.max(0,Math.min(1,t)); const px=A.x+dx*t, pz=A.z+dz*t, d=Math.hypot(px-x,pz-z);
         if (d<bd-(drv(E)?0.5:0)){ bd=d; const l=Math.sqrt(l2); best={x:px, y:A.y+(B.y-A.y)*t, z:pz, tx:dx/l, tz:dz/l, w:E.w||6, E, d}; } } } return best; };
@@ -18167,7 +18185,7 @@ const TRAFFIC={ rRight(W0){ return W0<3.4 ? -Math.max(0, Math.min(0.3, W0/2-0.6)
     this.nvAppend(c, k, from); c.s=clamp(sOff,0,c.B.cut-1); const sg=c.B.seg[0], ow=this.nvOw(E); if (ow && (E.lanes||1)>=2 && (E.w||6)>=6 && Math.random()<0.45) c.lane=1; c.lat=c.latT=this.nvLane(c,sg); if (c.rf) c.rf.s0=c.s;
     this.nvExtend(c); const p=this.nvAt(c.B,c.s), tw=this.town(p.x,p.z); c.v=(E.kind==='s'?(E.c===25?2.8:8.3):tw?c.vU:c.vR*0.9)*0.9; c.hd=Math.atan2(p.tx,p.tz); if (c.ras) c.v=c.ras*0.8; if (!window.OLD_LANDZG && this.types[c.ti] && this.types[c.ti].slow && c.vS) c.v=Math.min(c.v,c.vS);   /* 0.205.0 Traktor/Kutsche starten langsam */ c.o=this.make(c); if (!c.o) return null; pick.busy=true; scene.add(c.o); this.nvPlace(c, 0); return c; },
   /* Edge-Liste fürs Spawnen (Raster 200 m) */
-  nvGrid(){ const R=GN.rg; if (this.nv.G && this.nv.G.R===R) return this.nv.G; const G={R, m:new Map(), C:200}; R.edges.forEach(E=>{ if (!this.nvDrv(E)) return; const P=E.P; for (let i=0;i<P.length;i+=Math.max(1,Math.floor(P.length/6))){ const key=Math.floor(P[i].x/200)+','+Math.floor(P[i].z/200); let l=G.m.get(key); if (!l) G.m.set(key,l=[]); if (l[l.length-1]!==E.k) l.push(E.k); } }); return this.nv.G=G; },
+  nvGrid(){ const R=GN.rg; if (this.nv.G && this.nv.G.R===R) return this.nv.G; const G={R, m:new Map(), C:200}; R.edges.forEach(E=>{ if (!this.nvDrv(E)) return; const P=(!window.OLD_AMPLAZY && E instanceof RGE && !E._P && E.xz)?rgXZ(E):E.P;   /* 0.233.0: nur Lage */ for (let i=0;i<P.length;i+=Math.max(1,Math.floor(P.length/6))){ const key=Math.floor(P[i].x/200)+','+Math.floor(P[i].z/200); let l=G.m.get(key); if (!l) G.m.set(key,l=[]); if (l[l.length-1]!==E.k) l.push(E.k); } }); return this.nv.G=G; },
   /* Hälfte der neuen Autos auf der Strecke des Fahrers: weit voraus (außer Sicht) oder hinter ihm (Kamera schaut nach vorn), sie kommen ihm dann entgegen bzw. holen ihn ein */
   nvRouteCand(rMin){ try{ if (!NET || !NET.cur) return null; const s=S.dir||1, back=Math.random()<0.55, dd=back?-(Math.max(230,rMin*0.65)+Math.random()*220):(rMin+Math.random()*260), d=(((S.dist+s*dd)%L)+L)%L, E=gEdgeAt(d); if (!E || !this.nvDrv(E)) return null;
       const q=posAt(d), P=E.P; let bi=0, bd=1e18; for (let i=0;i<P.length;i++){ const e=(P[i].x-q.x)**2+(P[i].z-q.z)**2; if (e<bd){ bd=e; bi=i; } } if (bd>100) return null;
@@ -18866,7 +18884,7 @@ const BS_BA=[[3923,-5821],[3924,-5830],[3932,-5846],[3977,-5888],[4026,-5936],[4
 const BS_GATE=[[4116.7,-6057.7],[4115.5,-6123.1],[4114.9,-6135],[4113.1,-6164.5],[4106.7,-6186.8],[4084.7,-6300.9],[4151.6,-6063],[4151,-6072.4],[4152.1,-6094],[4151.5,-6103.6],[4148.9,-6123.5],[4150.4,-6134.3],[4148,-6153.7],[4147.3,-6164],[4145.3,-6183],[4144.3,-6193.1],[4141.4,-6219.4],[4140,-6230.5],[4133.3,-6248.7],[4131.3,-6260.9],[4128.4,-6278.6],[4127.5,-6291],[4124.8,-6315.4]];
 /* Linie entlang einer Nebenstraße: Stützpunkte (OSM) alle step Meter, auf die Fahrbahnmitte im Spielnetz eingerastet (x,z,y, Tangente t, linke Normale n, Breite w, ok) */
 function bsLine(A, step){ const R=gnRG(), C=[]; let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9; A.forEach(p=>{ x0=Math.min(x0,p[0]); x1=Math.max(x1,p[0]); z0=Math.min(z0,p[1]); z1=Math.max(z1,p[1]); });
-  R.edges.forEach(E=>{ if (E.kind==='w') return; const P=E.P; if (!P || !P.length) return; const a=P[0], b=P[P.length-1]; if (Math.max(a.x,b.x)<x0-80 || Math.min(a.x,b.x)>x1+80 || Math.max(a.z,b.z)<z0-80 || Math.min(a.z,b.z)>z1+80) return; C.push(E); });
+  R.edges.forEach(E=>{ if (E.kind==='w') return; let a, b; if (!window.OLD_AMPLAZY && E instanceof RGE && !E._P && E.xz && E.xz.length>=4){ const X=E.xz, m=X.length; a={x:X[0],z:X[1]}; b={x:X[m-2],z:X[m-1]}; } else { const P=E.P; if (!P || !P.length) return; a=P[0]; b=P[P.length-1]; }   /* 0.233.0: Enden aus der Lage, Höhen nur für nahe Kanten */ if (Math.max(a.x,b.x)<x0-80 || Math.min(a.x,b.x)>x1+80 || Math.max(a.z,b.z)<z0-80 || Math.min(a.z,b.z)>z1+80) return; C.push(E); });
   const snap=(x,z)=>{ let bd=1e9, o=null; for (const E of C){ const P=E.P; for (let i=0;i<P.length-1;i++){ const a=P[i], b=P[i+1], dx=b.x-a.x, dz=b.z-a.z, l2=dx*dx+dz*dz||1, t=Math.max(0,Math.min(1,((x-a.x)*dx+(z-a.z)*dz)/l2)), qx=a.x+dx*t, qz=a.z+dz*t, d=Math.hypot(x-qx,z-qz); if (d<bd){ bd=d; o={x:qx, z:qz, y:a.y+(b.y-a.y)*t, w:E.w||4.5, E}; } } } return o&&bd<4?o:null; };
   const out=[]; let s=0; for (let k=0;k<A.length-1;k++){ const a=A[k], b=A[k+1], l=Math.hypot(b[0]-a[0],b[1]-a[1]), n=Math.max(1,Math.round(l/step)); for (let j=(k?1:0);j<=n;j++){ const f=j/n, x=a[0]+(b[0]-a[0])*f, z=a[1]+(b[1]-a[1])*f, q=snap(x,z);
         out.push(q?{x:q.x, z:q.z, y:q.y, w:q.w, E:q.E, ok:true}:{x, z, y:terrainH(x,z), w:4.5, E:null, ok:false}); } }
