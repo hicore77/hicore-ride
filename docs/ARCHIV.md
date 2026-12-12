@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.238.0 (aus UEBERGABE.md verschoben am 12.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.238.0** | **Grafikspeicher voll erkennen** (Heiko 12.12. 19:35, iPad Bluefy: Stapel des Zeichenfehlers endlich da: `createAttribute` → three legt für neue Teile einen GPU-Puffer an und kopiert in `getMappedRange()`; schlägt `createBuffer` fehl (Speicher voll), ist der Bereich zu klein → WebKit „Range consisting of offset and length are out of bounds“, bei jedem Bild für jedes neue Teil; die Teile-Suche fand darum wechselnde, unschuldige Objekte). `gfxOom`: nach 2 Fehlbildern mit diesem Muster Bloom aus (Zwischenbilder frei), Grafik-Protokoll „Grafikspeicher voll“ (+ Hinweis, wenn „Texturen komprimiert“ aus ist: Heikos Admin-Gerät hatte KZ aus), nach 5 s weiter fehlerhaft → Neuladen angeboten. Test `ART=oom node tests/tgfxiso.js`. Alt `OLD_GFXOOM`. Offen: wie viel Grafikspeicher das Dreiländereck am iPad wirklich braucht (nicht messbar in der Cloud).
+
 ## Versionsnotiz 0.237.0 (aus UEBERGABE.md verschoben am 12.12.2026)
 
 | Version | Inhalt |
@@ -10,6 +16,7 @@
 
 | Version | Inhalt |
 |---|---|
+| **0.237.0** | **Prüfschlüssel bleiben über Neustarts** (Thread „Kacheln vorab bauen für schnellen Start“, Teil 3). `BAUPRE.key` (transitiver Quelltext-Hash für gemerkte Bauteile: Baumgerüste, Schilder, Wolken, Autolampen) kostete beim Start ~0,5–0,8 s (eval je Bezeichner). Jetzt im localStorage `hicoreRide.baupreK` je Spielstand: `build_gpu.py` schreibt `window.BUILD_H` = md5 der fertigen index.html in den Kopf; gleicher Stand und gleiche Alt-Schalter (OLD_/NO_-Werte je Schlüssel gespeichert) → Schlüssel ohne Rechnen. Cloud 2. Start: ezGrow-Schlüssel 427 → 1 ms, Welt bauen 10,1 → 8,6 s. Alt `OLD_BAUPREP`. Erster Start nach jedem Update rechnet wie bisher. |
 | **0.236.0** | **Welt bauen schneller (Thread „Kacheln vorab bauen für schnellen Start“, Teil 2).** (1) **Schilder vorab:** Ortstafeln, Wegweiser, Verkehrszeichen (`gnSigns`, 4.687 Stück) stehen als fertige Daten im neuen Abschnitt `signs` von `data/netpre.bin` (JSON als u8). Eigener Schlüssel `gnSignsKey()` = NETPRE-Schlüssel + `BAUPRE.key(['gnSigns'])` (Quelltext transitiv) + Schilder-/Grenzdaten (ZGSCH, RGSCH, RGLAND, RGZT …); wird am Anfang von gnSigns gebildet, weil gnSigns Teile der Daten ändert. Standortsuche der Regionsschilder als benannte Funktionen `schTwRes`/`schVzRes` (f.d = speicherbare Beschreibung). Cloud 0,76 s → 9 ms; Gleichheit alt/neu geprüft (bis auf −0/0 und Ortstafel Nechern 1 m, hängt schon im alten Code vom Startzustand ab). Alt `OLD_SIGNPRE`. (2) **Weghöhen erst bei Bedarf:** `ampGraph`, `bsLine` und `TRAFFIC.nvGrid` lasen `E.P` aller 14.750 Weg-/Nebenstraßenkanten (Höhenberechnung rgPts, ~1,5 s), brauchen aber nur die Lage → `rgXZ(E)`; Höhen nur noch für Kanten, die gebaut/abgefragt werden (1.639 beim Start). Dabei genauer: früh gerechnete Höhen wichen von später gerechneten bei 10.436 Kanten bis 3,7 m ab, jetzt 65 Kanten bis 0,4 m. Ampeln (tamp.js) identisch. Alt `OLD_AMPLAZY`. (3) `BAUPRE.key` merkt je Bezeichner Quelltext/Bezeichnerliste und je Funktionsmenge den Schlüssel (gleiche Schlüssel, Baumgerüste ezGrowC 0,53 s → ~0,05 s). Alt `OLD_BAUPREM`. Cloud Dreiländereck gleicher Stand alt/neu (2 Läufe): Welt bauen 16,0 → 13,3 s, bis Fahrt 47,5 → 40,3 s; truck.js 1. km >16 ms 2 (vorher 4). netpre.bin gzip 1,9 → 2,15 MB. FALLE: Änderung an gnSigns oder irgendeiner davon gerufenen Funktion → Schilder rechnen still live, bis `node tnetpre_bau.js` + build (prüft jetzt auch Abschnitt signs). |
 
 ## Versionsnotiz 0.235.0 (aus UEBERGABE.md verschoben am 12.12.2026)
