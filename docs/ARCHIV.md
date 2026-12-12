@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.232.0 (aus UEBERGABE.md verschoben am 12.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.232.0** | **Nahstart, alle Welten mit Kachelgelände** (Heiko 12.12. 17:15: Welt schnell starten; Thread „Kacheln vorab bauen für schnellen Start“, Ziel Dreiländereck < 15 s am iPad). `nahR()` (700 m, LITE 550, MINI 450; `window.NAH_R`): `gtStream(…, 999)` (Start, Vorlauf, Sprung) baut Kacheln/Häuser (`gtHouseStep(cp,ms,maxD)`)/Wald (`gtForestRange(cp,ms,maxD)`) nur bis dahin, `ZK.sync(p, nahR())` ebenso, `kcWait` Umkreis nahR+1000 statt 2600 m. Rest kommt wie unterwegs in Zeitscheiben. Startvorlauf: ruhig = `nahDone()` (alles bis nahR gebaut) + kein Nachübersetzen + Bild < 70 ms, höchstens 3,5 s statt 6 s (vorher wartete er auf ferne Kacheln). `TRAFFIC.prebuild('y')` baut die Autos in 30-ms-Stücken, während `gpuCompile(scene)` läuft (`OLD_CARPAR`). `kcPrefetch`: Häuserpakete um gewählten Start bzw. Start der letzten Fahrt (`store kcLast_zittau`) vor `buildWorld` anfordern, `kcLoad` nimmt sie aus `KC.pf` (`OLD_KCPF`). `gtKitsWarm()` legt Fels-/Holzzaun-Bausätze hinter dem Ladebild an (sonst 30–76 ms am Stück in der Fahrt), `gtFenceGen` gibt alle 24 Zaunfelder ab (`OLD_FOYIELD2`). Ladeprotokoll neu: „Netz, Region, Merker laden“, „Startvorlauf“ (ms, Bilder, längstes), Shader mit „daneben Autos“; Sonstiges entsprechend kleiner (`OLD_LDP232`). Cloud Dreiländereck: Klick bis Fahrt 44,0 → 41,0 s (Shader+Autos 7,4 → 5,7 s; Vorlauf in der Cloud nicht messbar, Bilder dort 2–4 s). Preis: erste ca. 100 s Fahrt mehr Nachbau, `truck.js` erster km: Bilder > 8 ms 19 → 96, > 16 ms 0 → 4, längstes 14 → 21 ms. Alt alles: `window.OLD_NAHSTART=1` (+ `OLD_CARPAR`, `OLD_KCPF`). Werkzeug `tests/tvorlauf2.js` (Vorlauf je Bild: GT.wk, LW, Kacheln). |
+
 ## Versionsnotiz 0.231.0 (aus UEBERGABE.md verschoben am 12.12.2026)
 
 | Version | Inhalt |

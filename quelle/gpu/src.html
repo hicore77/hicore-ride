@@ -702,7 +702,7 @@ function gpuLostMark(m){ if (window.OLD_DIAGBAR){ STG('GPU verloren: '+m); retur
    In der Cloud nicht nachstellbar (tests/tstack.js: Zeichnen und Shader-Übersetzen brauchen weniger als ein Zehntel des Stapels, auch nach Weltwechsel). Deshalb wird beim
    ersten Zeichenfehler einer Serie der Aufrufstapel gekürzt gemerkt (Name@Zeile:Spalte der index.html dieser Version, sich wiederholendes Muster nur einmal) samt Lage
    (Welt, km, Sekunden seit Fahrtbeginn, Zeichenziel, laufende Übersetzungen). Steht im Leistungstest unter „Letzter GPU-Verlust“ und in localStorage hicoreRide.gfxErr. */
-const HR_VER='0.234.0';   /* 0.137.0: stand seit 0.67.0 still (Ladeprotokoll und Schlüssel der Geländehülle). Bei jeder Version mit „Version 0.x.y Beta“ zusammen ändern */ try{ if (!(Error.stackTraceLimit>=60)) Error.stackTraceLimit=60; }catch(e){}   /* Chrome merkt sonst nur 10 Zeilen */
+const HR_VER='0.235.0';   /* 0.137.0: stand seit 0.67.0 still (Ladeprotokoll und Schlüssel der Geländehülle). Bei jeder Version mit „Version 0.x.y Beta“ zusammen ändern */ try{ if (!(Error.stackTraceLimit>=60)) Error.stackTraceLimit=60; }catch(e){}   /* Chrome merkt sonst nur 10 Zeilen */
 function gfxStackTxt(e){ const L=String(e&&e.stack||'').split('\n').map(l=>l.trim()).filter(l=>l && /:\d+:\d+\)?$|\[native code\]/.test(l)).map(l=>{ const m=l.match(/([^\/\s()@]*):(\d+):(\d+)\)?$/);
     const nm=(/^at /.test(l)?((l.match(/^at (?:async )?(?:new )?(.*?) \(/)||[])[1]||''):(l.indexOf('@')>=0?l.split('@')[0]:'')).slice(0,22); if (!m) return (nm||'?')+'@nativ';
     const f=m[1].split('?')[0]; return (nm||'?')+'@'+(/^index\.html$|^$/.test(f)?'':f.slice(0,10)+':')+m[2]+':'+m[3]; });
@@ -6172,6 +6172,9 @@ function htFromCode(b, area, asp, rnd, city, mtn){ const W=(o)=>{ let t=0; for (
     case 'SCHUPPEN': return 'SCHUPPEN';
     case 'STALL': return 'STALL'; }
   return null; }
+/* 0.235.0: Haustyp ohne Umgebinde (Quelle sagt Flachdach). Zählung UGST: n Umgebinde gebaut, um umgetypt, steil Flachdach verhindert */
+const UGST={n:0, um:0, steil:0, hang:0, ex:[], exu:[]}; window.UGST=UGST;
+function htNoUg(b, area, asp, rnd, city, mtn){ for (let q=0;q<10;q++){ const t=htPick(b,area,asp,rnd,city,mtn); if (HT[t] && !HT[t].ug) return t; } return area<60?'GARAGE':area>300?'HALLE':'EFH'; }
 function htPick(b, area, asp, rnd, city, mtn){ const W=(o)=>{ let t=0; for (const k in o) t+=o[k]; let r=rnd()*t; for (const k in o){ r-=o[k]; if (r<=0) return k; } return Object.keys(o)[0]; };
   const k=b.k;
   /* 0.25.0 Dolomiten (vorläufig, eigene Alpenhäuser folgen): Holzstadel, Hütten, Bauernhäuser mit Holz-Obergeschoss, Hotels */
@@ -6262,7 +6265,9 @@ function* gtHousesGen(i,j){ const M=gtBldIndex(); if (!M) return null; const L=M
     const SBP=sbProf(b); if (SBP && SBP.haus && SBP.fill && !(b.rf>0)) b=Object.assign({},b,SBP.fill); if (SBP && SBP.fill2 && b.rf>1 && b.ev<SBP.fill2.ev) b=Object.assign({},b,{ev:SBP.fill2.ev, h:b.h+SBP.fill2.ev-b.ev}, SBP.fill2.rf?{rf:SBP.fill2.rf}:{});
     if (b.k===4){ gtChurch({P,area,u0,u1,v0,v1,ax,az,Wp,p3,gmin,gmax,y0,rnd,isCity,quad,tri,lathe,GU,col}); continue; }
     const OV=HT_OVR[Math.round(b.cx)+','+Math.round(b.cz)], SRC=!window.OLD_HTSRC && !OV; const tc=SRC&&b.hc?htFromCode(b,area,asp,rnd,isCity,!isCity&&b.cz>-2200):null;
-    let tn=OV&&HT[OV.t]?OV.t:tc&&HT[tc]?tc:htPick(b,area,asp,rnd,isCity,!isCity&&b.cz>-2200); if (SBP && SBP.t && HT[SBP.t] && (SBP.haus || (SB_RESI[tn] && area>100))) tn=SBP.t; const ty=HT[tn], SBR=SBP&&(SBP.haus||SB_RESI[tn]);
+    let tn=OV&&HT[OV.t]?OV.t:tc&&HT[tc]?tc:htPick(b,area,asp,rnd,isCity,!isCity&&b.cz>-2200); if (SBP && SBP.t && HT[SBP.t] && (SBP.haus || (SB_RESI[tn] && area>100))) tn=SBP.t;
+    /* 0.235.0 (Heiko 12.12.: Umgebindehäuser haben nie ein Flachdach): sagt die Quelle flach (LoD2 Dachform 1, Straßenprofil f), ist es kein Umgebinde -> anderer Haustyp. Alt: window.OLD_UGFLAT */
+    const UGF=!window.OLD_UGFLAT; if (UGF && HT[tn].ug && !OV && ((SRC&&b.rf===1) || (SBP&&SBP.haus&&SBP.f))){ UGST.um++; if (UGST.exu.length<12) UGST.exu.push([Math.round(b.cx),Math.round(b.cz)]); tn=htNoUg(b,area,asp,rnd,isCity,!isCity&&b.cz>-2200); } const ty=HT[tn], SBR=SBP&&(SBP.haus||SB_RESI[tn]);
     /* 0.44.0: Trauf- und Firsthöhe, Dachform aus LoD2 Sachsen (bzw. Geschosse aus RÚIAN), über dem tiefsten Geländepunkt gemessen. Alt: window.OLD_HTSRC */
     const RF=SRC&&b.rf?b.rf:0; let wallH=ty.H[0]+rnd()*(ty.H[1]-ty.H[0]); if (b.h>0 && (ty.flat || ty.tall || tn==='ALT' || tn==='BLOCK' || tn==='HALLE')) wallH=Math.max(2.4, ty.flat?b.h:b.h*0.78);
     if (!isCity && !RF) wallH=Math.min(wallH,10);
@@ -6286,7 +6291,11 @@ function* gtHousesGen(i,j){ const M=gtBldIndex(); if (!M) return null; const L=M
           else quad(cc,Ac,Bc,ya,yb,fu0,fu1,0,fv1,cl,ao); } } }
     const flw=FLG.cur?FLG.cur.a:null, fls=FLG.cur?FLG.cur.s:null; FLG.cur=null;
     try{ const ne=xmgNote(b,P,gmin,gmax,E,tn,flw,fls); if (ne){ ne.ok=false; NT.push(ne); } }catch(e){}   /* 0.216.0 Weihnachtsbeleuchtung: Haus merken */
-    const rdQ=RF&&RF!==1?gmin+b.h:0, flat=(SBP&&SBP.haus&&SBP.f)||(RF?(RF===1||(RF===7&&ty.flat)||(RF!==7&&rdQ<E+0.45)):(ty.flat||area>1400||(area<14&&tn!=='SCHUPPEN')));
+    const rdQ=RF&&RF!==1?gmin+b.h:0; let flat=(SBP&&SBP.haus&&SBP.f)||(RF?(RF===1||(RF===7&&ty.flat)||(RF!==7&&rdQ<E+0.45)):(ty.flat||area>1400||(area<14&&tn!=='SCHUPPEN')));
+    /* 0.235.0: Umgebinde immer mit geneigtem Dach. Häufigster Grund war der Hang: Traufe mindestens 1,9 m über dem höchsten Geländepunkt hob sie über den LoD2-First, dann wurde
+       das Dach flach. Gleiches gilt für jedes Haus, dessen Quelle ein geneigtes Dach nennt (LoD2 2–6): Neigung dann aus dem Haustyp. Alt: window.OLD_UGFLAT */
+    if (flat && UGF && (ty.ug || (RF>=2 && RF<=6 && !(SBP&&SBP.haus&&SBP.f) && !ty.flat))){ flat=false; if (ty.ug){ UGST.steil++; if (UGST.ex.length<12) UGST.ex.push([Math.round(b.cx),Math.round(b.cz)]); } else UGST.hang++; }
+    if (ty.ug) UGST.n++;
     if (flat){ let tr=null; try{ tr=THREE.ShapeUtils.triangulateShape(P.map(p=>new THREE.Vector2(p[0],p[1])),[]); }catch(e){} col.setHSL(0,0,0.42+rnd()*0.18); if (tr) tr.forEach(([a1,b1,c1])=>tri('flat',[P[a1][0],E,P[a1][1]],[P[b1][0],E,P[b1][1]],[P[c1][0],E,P[c1][1]],[0,0],[1,0],[0,1],col)); continue; }
     // Dach
     const ov=ty.alp?0.95:ty.ug?0.32:0.28, og=ty.alp?0.7:0.14;   /* 0.25.2 Alpenhaus: Traufe ca. 1 m, Giebel 70 cm */ const uo0=u0-og, uo1=u1+og, vo0=v0-ov, vo1=v1+ov;   /* 0.10.20 (Hicore): Dachüberstand real: Traufe ca. 30 cm, Giebel ca. 15 cm */ const vm=(v0+v1)/2, hw=(v1-v0)/2, pitch=(RF&&RF!==7&&rdQ>E)?clamp((rdQ-E)/Math.max(0.5,RF===5?2*hw:hw),0.05,2.2):ty.p?Math.min(ty.p[0]+rnd()*(ty.p[1]-ty.p[0]), hw>6.5?(2.4+hw*0.3)/hw:9):0.5, Hr=E+hw*pitch, Ee=E-ov*pitch;   /* 0.11.0: breite Hallen/Scheunen flacher (sonst Riesendach) */
@@ -12140,7 +12149,10 @@ const ALT_FIGS0=['spaziergaengerin','wanderer_m','wanderer_w'];
 const ALT_TINT=[null,{a:0.75,l:1.0},{a:-0.8,l:0.95},{a:2.4,l:0.78}];
 function altTint(G, cv){ const P=ALT_TINT[cv]; if (!P || !window.GPU_MODE) return; G.traverse(m=>{ if (!m.isMesh || !m.material || !m.material.map) return; const mt=m.material.clone(), map=mt.map; m.material=mt;
   mt.userData.colNode=()=>{ const T=TSL, {vec3,vec4,float,dot,cross,smoothstep,max,min,mix}=T, tn=T.texture(map, T.uv()), c=tn.rgb, mx=max(max(c.r,c.g),c.b), mn=min(min(c.r,c.g),c.b), sat=mx.sub(mn).div(mx.add(0.02));
-    const skin=smoothstep(0.02,0.08,c.r.sub(c.g)).mul(smoothstep(0.0,0.05,c.g.sub(c.b))).mul(float(1.0).sub(smoothstep(0.55,0.75,sat))), w=smoothstep(0.18,0.35,sat).mul(float(1.0).sub(skin));
+    /* 0.235.0 (Heiko 12.12.: manche Leute mit grünem Gesicht): die Hauterkennung nahm feste Abstände r−g/g−b im linearen Farbraum, dunkle/schattige Haut fiel durch und wurde mit
+       der Kleidung im Farbton gedreht (Variante 3 um 137° = grün). Jetzt nach Farbton (rot bis orange, r größter Kanal) unabhängig von der Helligkeit. Alt: window.OLD_ALTSKIN */
+    const skin=window.OLD_ALTSKIN?smoothstep(0.02,0.08,c.r.sub(c.g)).mul(smoothstep(0.0,0.05,c.g.sub(c.b))).mul(float(1.0).sub(smoothstep(0.55,0.75,sat)))
+      :smoothstep(-0.03,0.0,c.r.sub(max(c.g,c.b)).div(mx.add(0.01))).mul(smoothstep(-0.08,0.0,c.g.sub(c.b).div(mx.add(0.01)))).mul(smoothstep(0.12,0.28,c.r.sub(c.g).div(max(c.r.sub(c.b),0.004)))).mul(float(1.0).sub(smoothstep(0.82,0.95,sat))).mul(smoothstep(0.004,0.02,mx)), w=smoothstep(0.18,0.35,sat).mul(float(1.0).sub(skin));
     const k=vec3(0.57735,0.57735,0.57735), ca=Math.cos(P.a), sa=Math.sin(P.a), r=c.mul(ca).add(cross(k,c).mul(sa)).add(k.mul(dot(k,c).mul(1-ca))).max(0.0).mul(P.l);
     const gr=float(1.0).sub(smoothstep(0.1,0.22,sat)).mul(float(1.0).sub(skin)).mul(smoothstep(0.05,0.2,mx));   /* graue Stoffe: nur heller/dunkler */
     return vec4(mix(mix(c, r, w), c.mul(P.l<0.9?0.7:1.12), gr.mul(cv===1?0:1)), tn.a); }; }); }
@@ -21035,7 +21047,7 @@ function worldStats(def){
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
   try{ SZN.menu(); }catch(e){}   /* 0.163.0 */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.234.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.235.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();
