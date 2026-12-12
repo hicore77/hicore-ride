@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.225.0 (aus UEBERGABE.md verschoben am 12.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.225.0** | **Eis im Dreiländereck, schmale eigene Spur, runde Schneekanten, öfter Schnee** (Heiko 11.12. 23:36–23:51). **Eis:** `eisZOk()` (Zittau-Welt, Winter, alt `OLD_EISZG`), alle Wellenwasser-Netze (`zgseeWellen`, `rgSee`) melden sich über `eisReg` an, `eisZSet` tauscht Material ↔ `EIS.mat`; `eisZFind` sucht 30–180 m um den Fahrer eine Bahn (R 11 bei Uferabstand ≥16 m, sonst 6), `eisStepZ`/`eisRun` mit 4 Läufern; `zoBath` aus bei `EIS.zOn`. Regionsseen-Netze entstehen erst nach ~80 m Fahrt. Geprüft Berzdorfer + Olbersdorfer See (112 Netze vereist), Talsperre Bautzen nur über `rgSee`, Flüsse/Bäche bleiben offen. **Eigene Spur:** `TRK.ownStep` hält die letzten 16 Punkte der Reifenbahn (`TRK.op`) als Uniforms, `TRK.ownL(P)` zeichnet eine scharfe Linie (Halbbreite Reifen×0,62) in Straßenschnee, Randschnee (`cutB`, vorher verdeckte der Bankett-Schnee die Spur) und Wiesenschnee; was hinten herausfällt, kommt per `rast` ins Spurbild, das eigene Rad stempelt nicht mehr live. Alt `OLD_TRKOWN`. **Kästchen:** Spurbild kubisch gelesen (`TRK.smp`, 4 Abfragen, alt `OLD_TRKBIC`), feines Rauschen im Straßenschnee als Gradienten-Rauschen `gnz` (gedrehtes Gitter, alt `OLD_GNZ`). **Schnee öfter:** neue Wintertage (Schneefall-Tag 36 %, Schauertage mit `sx` sicher zufallendem Schauer `SZN.shw`), Sturm früher (alt `OLD_SZW225`); Admin-Auswahl `wxForceSel` → `SZN.force('schnee'|'sturm'|'klar')` über `SZN.fxo`. |
+
 ## Versionsnotiz 0.224.0 (aus UEBERGABE.md verschoben am 12.12.2026)
 
 | Version | Inhalt |

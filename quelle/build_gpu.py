@@ -11,9 +11,23 @@ if os.path.isdir(pd):
 # 0.11.0: 3D-Modelle als eigene Dateien neben index.html (gpu/props/*.glb), werden beim Start parallel geladen und vom Browser zwischengespeichert
 import shutil
 os.makedirs(D+'gpu/props',exist_ok=True)
-for n in props: shutil.copyfile(pd+n+'.glb', D+'gpu/props/'+n+'.glb')
-import hashlib as _h
-ph={n:_h.md5(open(pd+n+'.glb','rb').read()).hexdigest()[:8] for n in props}
+import hashlib as _h, importlib.util as _ilu
+# 0.228.0 schlanke GLB: Farbbilder, die als KTX2 vorliegen, nicht mehr eingebettet (werkzeuge/ktx/glb_schlank.py), JPG als props/kzj_*.jpg für den Rückfall
+_gs=_ilu.spec_from_file_location('glb_schlank', D+'werkzeuge/ktx/glb_schlank.py'); _gsm=_ilu.module_from_spec(_gs); _gs.loader.exec_module(_gsm)
+_kzl=json.load(open(D+'ktx/z/liste.json')) if os.path.exists(D+'ktx/z/liste.json') else {}
+for _f in os.listdir(D+'gpu/props'):
+    if _f.startswith('kzj_'): os.remove(D+'gpu/props/'+_f)
+ph={}; _gsn=[0,0]
+for n in props:
+    _b=open(pd+n+'.glb','rb').read(); _o=None
+    if _kzl and not os.environ.get('OLD_GLBSCHLANK'):
+        try: _o,_jj=_gsm.schlank(_b,_kzl,lambda k,d:'props/kzj_'+k+'.jpg?h='+_h.md5(d).hexdigest()[:8])
+        except Exception as _e: print('schlank',n,_e); _o=None
+        if _o:
+            for _k,_d in _jj.items(): open(D+'gpu/props/kzj_'+_k+'.jpg','wb').write(_d)
+            _gsn[0]+=1; _gsn[1]+=len(_b)-len(_o)
+    open(D+'gpu/props/'+n+'.glb','wb').write(_o or _b); ph[n]=_h.md5(_o or _b).hexdigest()[:8]
+print('GLB schlank', _gsn[0], 'Modelle,', round(_gsn[1]/1048576,1), 'MB weniger')
 pj='window.PROP_GLB={};window.PROP_LIST='+json.dumps(sorted(props))+';window.PROP_HASH='+json.dumps(ph)+';'
 rj=''
 import hashlib as _hl
@@ -72,9 +86,19 @@ for _m in ('etc1s','uastc'):
 rj=rj+'window.KTX_FILES='+json.dumps(_kt)+';'
 # 0.39.0 Zittau-Texturen komprimiert: GLB-Farbtexturen und einige Bilddateien als KTX2 UASTC (quelle/ktx/z, erzeugt von werkzeuge/ktx/ktx_glb.mjs)
 _kz={}
+import importlib.util as _ilu; _ks=_ilu.spec_from_file_location('ktx_kappen', D+'werkzeuge/ktx/ktx_kappen.py'); _kkap=_ilu.module_from_spec(_ks); _ks.loader.exec_module(_kkap)
 if os.path.exists(D+'ktx/z/liste.json'):
     for _k,_v in json.load(open(D+'ktx/z/liste.json')).items():
-        if os.path.exists(D+'ktx/z/'+_k+'.ktx2'): _kz[_k]=dict(_v, u=imgf(D+'ktx/z/'+_k+'.ktx2','kz_'+_k+'.ktx2')); _kz[_k].pop('src',None)
+        if os.path.exists(D+'ktx/z/'+_k+'.ktx2'):
+            _kz[_k]=dict(_v, u=imgf(D+'ktx/z/'+_k+'.ktx2','kz_'+_k+'.ktx2')); _kz[_k].pop('src',None)
+            # 0.228.0 kleinere Fassungen ohne die größten Mip-Stufen (bitgleich, werkzeuge/ktx/ktx_kappen.py): Spiel lädt bei Textur-Grenze 512/1024 nur diese
+            if _k[0]=='g' and max(_v.get('w',0),_v.get('h',0))>512:
+                _kb=open(D+'ktx/z/'+_k+'.ktx2','rb').read(); _kc={}
+                for _cap in (1024,512):
+                    _o,_n=_kkap.kappen(_kb,_cap)
+                    if _o:
+                        _fn='kz_'+_k+'_c'+str(_cap)+'.ktx2'; open(D+'gpu/data/img/'+_fn,'wb').write(_o); _kc[str(_cap)]='data/img/'+_fn+'?h='+_hl.md5(_o).hexdigest()[:8]
+                if _kc: _kz[_k]['c']=_kc
 rj=rj+'window.KTX_Z='+json.dumps(_kz,separators=(',',':'))+';'
 if os.path.exists(D+'basis/basis_transcoder.js'):
     rj=rj+'window.BASIS_JS='+json.dumps(imgf(D+'basis/basis_transcoder.js','basis_transcoder.js'))+';window.BASIS_WASM='+json.dumps(imgf(D+'basis/basis_transcoder.wasm','basis_transcoder.wasm'))+';'
