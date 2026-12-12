@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.230.0 (aus UEBERGABE.md verschoben am 12.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.230.0** | **Zeichenfehler-Schleife gestoppt** (Heiko 12.12. 17:06, iPad Bluefy Dreiländereck: „Fehler beim Zeichnen: Maximum call stack size exceeded“/„Range…“ gleich nach dem Laden → Neustart kam als WebGL2 → Seite neu → wieder). `gfxIsolate`: nach 3 Fehlbildern Objekt per Halbieren suchen (layers.mask=0), ausblenden, im Grafik-Protokoll mit Name/Art/Eltern melden; nur Nachbearbeitung schuld → Bloom aus. Neuladen wegen Zeichenfehler max 1×/10 min (`gfxDrawReloadOk`, localStorage), gfxAutoReloadOk jetzt localStorage. Ladeprotokoll zeigt Zeichenfehler-Stapel. `pushA` statt push(...großesArray) (WebKit wirft ab ~65.000 Werten, z. B. mergeGeoC/FKK-Modelle). Alt `OLD_GFXISO`, `OLD_PUSHA`. Test `tests/tgfxiso.js` (ART=range|stack). Netz vorberechnet war veraltet → neu. Auslöser auf dem iPad noch unbekannt: Grafik-Protokoll im Ladeprotokoll nennt jetzt das Objekt. **Dazu Modelle mit Meshopt gepackt, alle Welten** (Heiko 12.12. 17:01 per Karte „Ja, Meshopt einbauen“). `quelle/werkzeuge/meshopt/mo_bau.mjs` (gltf-transform 4.5.1 + meshoptimizer 1.3.0, `npm i` dort) packt `quelle/props/*.glb` nach `quelle/props_mo/` (+ `liste.json` mit md5 des Originals): `reorder()` + `EXT_meshopt_compression` Methode QUANTIZE (keine Filter, keine neue Quantisierung). Prüfung je Datei: entpackt, Menge aller Dreiecke aus den Eckwerten gleich (Drehung egal), sonst Original; genommen nur bei ≥5 % kleinerem gzip. 162 Modelle, gzip 54,5 → 39,1 MB; 32 bleiben (nicht kleiner), `zs_anim` nie (Wurzel-`extras`). `build_gpu.py` nimmt die gepackte Fassung nur bei passendem md5 (sonst Meldung „VERALTET“: `node mo_bau.mjs` laufen lassen), danach wie bisher `glb_schlank` (kann jetzt Meshopt-Puffer). Entpacker `quelle/meshopt/meshopt_decoder.js` (MIT) inline im Platz `/*GLTF*/`, `GP.parse` setzt `setMeshoptDecoder`. Alt (Build) `OLD_MESHOPT=1 python3 build_gpu.py`. Prüfung `tests/tmeshopt.js` (Fingerabdruck aller 153 Modelle + Autolampen nach Weltstart, alt/neu gleich). **FALLE neues Modell:** nach Hinzufügen/Ändern in `quelle/props/` `node werkzeuge/meshopt/mo_bau.mjs`, sonst kommt es ungepackt (funktioniert, nur größer). |
+
 ## Versionsnotiz 0.229.0 (aus UEBERGABE.md verschoben am 12.12.2026)
 
 | Version | Inhalt |
