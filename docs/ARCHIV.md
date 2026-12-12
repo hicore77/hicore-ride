@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.229.0 (aus UEBERGABE.md verschoben am 12.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.229.0** | **Alltagsradler nach Leistung, Fernwald je Jahreszeit** (Heiko 12.12.: normale Radler überholten ihn bergauf; ferne Bäume im Herbst/Winter wie im Sommer). **Radler:** `cyrPwInit` je Radler 70–100 W, 88–106 kg, eigene Schiebegrenze 7,5–9 %, Gehtempo 3,6–4,5 km/h; `cyrVP` löst Leistung = Tempo × (Hangabtrieb + Rollwiderstand 0,008) + Luft (CdA 0,6) per Newton, `cyrPwV` nimmt das Minimum aus Wohlfühltempo und Leistungstempo, schiebt ab Grenze oder wenn fahrend < 0,8 × Gehtempo (Steigung aus `c.gr`), 0,9 s Halt zum Ab-/Aufsteigen, frühestens nach 8 s und unter Grenze −2,5 % wieder aufs Rad. `cyrPush`: Figur 0,45 m rechts neben dem Rad (Bordsteinseite), `WALK.pose` + `armTo` rechte Hand Lenker, linke Sattel, Kurbel steht. E-Bike (3 %) 250 W gesamt, schiebt nie. Ausweichen nutzt jetzt das echte Tempo `c.vc` (Schieber breiter 0,75 m). Rechnung: 8 % → 49 % schieben, 9 % → alle, 4 % fahrend 5–8 km/h. Alt `OLD_CYRPW`, Test `tests/tcyrpw.js` (ohne Browser), Bild `tests/tcyrschieb.js`. **Fernwald:** Shaderblock `fx.fwald` mischt nach `szU` (Frühling hellgrün, Herbst gelb/orange/rot/braun mit grünlichen Nachzüglern, Winter graubraunes Zweigwerk) nur für Laubbäume: Fernsicht-Kugeln (`fwFx(..., {sz:1})`), Minikronen je Instanz über neues Attribut `iSz` (x = Laub, yzw = Instanzfarbe; Lärche als Kegel goldgelb). three multipliziert die Instanzfarbe nach dem colorNode, darum Zielfarbe ÷ Instanzfarbe; Minikronen-Farben je Art sehr verschieden (feste Bezugsfarbe und `vInstanceColor` gaben Magenta), daher die echte Farbe im Attribut. Gilt in Zittau-Welt und Dolomiten (wo `fwOn`). Alt `OLD_FWSZN`, Test `tests/tfwszn.js` (W, CAM, OUT, DBG). |
+
 ## Versionsnotiz 0.228.0 (aus UEBERGABE.md verschoben am 12.12.2026)
 
 | Version | Inhalt |

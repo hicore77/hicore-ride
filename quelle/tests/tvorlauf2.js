@@ -1,0 +1,12 @@
+// 0.232.0 Startvorlauf: warum wird er nicht ruhig? Protokolliert je Bild im Vorlauf GT.wk, LW.busy, LW.q, offene Kacheln in der Nähe. Aufruf: W=zittau node tvorlauf2.js [PRE=...]
+const {chromium}=require('playwright'); const serve=require('./serve');
+(async()=>{ const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']});
+ const ctx=await b.newContext({viewport:{width:480,height:270},userAgent:'Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1', hasTouch:true}); await serve(ctx); const p=await ctx.newPage();
+ const errs=[]; p.on('pageerror',e=>errs.push('PE '+(e.stack||e.message).slice(0,300)));
+ await p.addInitScript(()=>{ try{ localStorage.setItem('hicoreRide.gfx','0.7'); localStorage.setItem('hicoreRide.gfxUser','1'); }catch(e){} }); if (process.env.PRE) await p.addInitScript(process.env.PRE);
+ await p.goto('http://127.0.0.1:8765/index.html?gl=1'+(process.env.QS||'')); await p.waitForFunction(()=>window.glbRiderReady,null,{timeout:800000}); await p.evaluate(async()=>{ await (window.PROPS_READY||0); await (window.KZ_READY||0); }); await p.waitForTimeout(2000);
+ await p.evaluate(()=>{ const L=window.__VL=[]; const f0=window.startPreroll; window.startPreroll=async function(def){ const t0=performance.now(); let on=true; (function tick(){ if (!on) return; const cp=posAt(S.dist||0); let nearOpen=0; try{ const Sz=GT.S, ci=Math.floor(cp.x/Sz), cj=Math.floor(cp.z/Sz); for (let a=-3;a<=3;a++) for (let c=-3;c<=3;c++){ const i=ci+a,j=cj+c, dx=Math.max(0,Math.abs(cp.x-(i+0.5)*Sz)-Sz/2), dz=Math.max(0,Math.abs(cp.z-(j+0.5)*Sz)-Sz/2); if (Math.hypot(dx,dz)<600 && !GT.tiles.has(i+','+j)) nearOpen++; } }catch(e){}
+   L.push([Math.round(performance.now()-t0), String(GT.wk||''), LW.busy, LW.q.length, GT.tiles.size, nearOpen, GT.fj?1:0]); requestAnimationFrame(tick); })(); try{ return await f0.apply(this,arguments); } finally{ on=false; } }; });
+ const t0=Date.now(); await p.evaluate(w=>{ selWorld=w; $('bots').value='0'; BIKE='road'; $('bSim').click(); },process.env.W||'zittau'); await p.waitForFunction(()=>S.running,null,{timeout:1500000,polling:100});
+ const r=await p.evaluate(()=>({L:window.__VL, P:window.PREROLL, LOADT:window.LOADT}));
+ console.log('Wand',Date.now()-t0,'PREROLL',JSON.stringify(r.P)); r.L.forEach(x=>console.log(x.join('\t'))); console.log(errs.length?errs.join('\n'):'Fehler: none'); await b.close(); })();
