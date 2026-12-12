@@ -10,7 +10,7 @@ import { ALL_EXTENSIONS, EXTMeshoptCompression } from '@gltf-transform/extension
 import { reorder } from '@gltf-transform/functions';
 import { MeshoptEncoder, MeshoptDecoder } from 'meshoptimizer'; import zlib from 'zlib';
 import fs from 'fs'; import path from 'path'; import crypto from 'crypto'; import { fileURLToPath } from 'url';
-const Q=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..','..'), SRC=Q+'/props', OUT=Q+'/props_mo';
+const Q=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..','..'), SRC=process.env.SRC||Q+'/props', OUT=process.env.OUT||Q+'/props_mo';
 fs.mkdirSync(OUT,{recursive:true}); await MeshoptEncoder.ready; await MeshoptDecoder.ready;
 const io=new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({'meshopt.encoder':MeshoptEncoder,'meshopt.decoder':MeshoptDecoder});
 const LF=OUT+'/liste.json', L=fs.existsSync(LF)?JSON.parse(fs.readFileSync(LF)):{};

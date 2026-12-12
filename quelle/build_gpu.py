@@ -67,6 +67,19 @@ rj=rj+'window.TEX_JPG='+json.dumps(tj)+';'
 # 0.192.0 Figuren (liegen nur in webgpu-spiel/figuren) mit Inhalts-Hash laden, damit der Service Worker sie dauerhaft zwischenspeichern darf
 _fd=D+'../webgpu-spiel/figuren/'
 if os.path.isdir(_fd): rj=rj+'window.FIG_H='+json.dumps({f[:-3]:_hl.md5(open(_fd+f,'rb').read()).hexdigest()[:8] for f in sorted(os.listdir(_fd)) if f.endswith('.js')},separators=(',',':'))+';'
+# 0.231.0 Figuren zusätzlich als echte GLB-Datei mit Meshopt (quelle/figuren_mo, werkzeuge/meshopt: SRC=… OUT=… node mo_bau.mjs), statt Base64 im Skript:
+# über die Leitung ca. 11,7 → 7,8 MB für alle 35, kein Base64-Entpacken im Spiel. Genommen nur, wenn liste.json zum md5 der Figur im .js passt. Alt: OLD_FIGGLB
+_fm=D+'figuren_mo/'
+if os.path.isdir(_fd) and os.path.isdir(_fm) and not os.environ.get('OLD_FIGGLB'):
+    import re as _re
+    _fl=json.load(open(_fm+'liste.json')); _fg={}; os.makedirs(D+'gpu/figuren',exist_ok=True); _alt=[]
+    for f in sorted(os.listdir(_fd)):
+        if not f.endswith('.js'): continue
+        nm=f[:-3]; m=_re.search(r'="([A-Za-z0-9+/=]+)"',open(_fd+f).read())
+        if not m or not os.path.exists(_fm+nm+'.glb') or _fl.get(nm)!=_hl.md5(base64.b64decode(m.group(1))).hexdigest(): _alt.append(nm); continue
+        b=open(_fm+nm+'.glb','rb').read(); open(D+'gpu/figuren/'+nm+'.glb','wb').write(b); _fg[nm]=_hl.md5(b).hexdigest()[:8]
+    rj=rj+'window.FIG_G='+json.dumps(_fg,separators=(',',':'))+';'
+    print('Figuren GLB+Meshopt', len(_fg), ('VERALTET (mo_bau.mjs mit SRC/OUT laufen lassen): '+','.join(_alt)) if _alt else '')
 tp={}
 if os.path.isdir(D+'texjpg_ph/'):
     for f in sorted(os.listdir(D+'texjpg_ph/')):
