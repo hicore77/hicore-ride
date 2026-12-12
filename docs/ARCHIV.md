@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.234.0 (aus UEBERGABE.md verschoben am 12.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.234.0** | **Kein Zittern fern vom Weltursprung** (Heiko 12.12.: eigener Fahrer zittert auf der Runde Talsperre Bautzen, ~45 km vom Ursprung Zittau). Ursache: GPU rechnet 32 bit (bei 45 km Stufe ~4 mm). three multipliziert Kamera- und Objektmatrix standardmäßig auf der GPU und Knochenmatrizen stehen in Weltkoordinaten → jedes Bild anders gerundet, Glieder springen gegeneinander. Fix (Block `HPREC` in src.html): `renderer.highPrecision=true` in `gfxHook` (Modell-Ansicht-Matrix je Objekt in JS, 64 bit) + `hpSkinPatch`: Knochenmatrizen relativ zur Figur (`Skeleton.update` mit `_hpM`, SkinnedMesh auf `detached` mit Einheits-Bindung, echte Bindung in `_bm0`, `applyBoneTransform`/`bind`/`copy` angepasst; geteiltes Skelett mit anderer Lage bekommt eigenes). FALLE: wer `m.bindMatrix` liest, nimmt `m._bm0||m.bindMatrix`. Test `tests/tzittern.js` (rider.glb + Kamera in 1,37-cm-Schritten, Talsperre: 1.182 → 0 flackernde Pixel/Bild, Ursprung 13 → 0). Kosten ~0,03 µs je Zeichenaufruf (Cloud 571 Aufrufe ≈ 0,02 ms/Bild); alle Shader einmal neu übersetzt (neuer Kontext). Alt `window.OLD_HPREC=1`. |
+
 ## Versionsnotiz 0.233.0 (aus UEBERGABE.md verschoben am 12.12.2026)
 
 | Version | Inhalt |
