@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.243.0 (aus UEBERGABE.md verschoben am 12.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.243.0** | **Grafikspeicher-Plan** (Heiko 12.12. 20:37/20:41: Neuladen ist keine Lösung, was hinter dem Fahrer liegt, soll frei werden, bevor der Speicher voll ist; 21:47 Absturz 25 s nach Start Zittau mit 0.242, KZ an, Bloom an). Block `GSP` vor `POST` in src.html: (1) **Fernes auslagern:** feste Netze außerhalb GT/ZK/osmobj/Fernsicht (Wahrzeichen, Szenen, Bergstraße, Brücken …) weiter als RF+15×Radius (RF 4000 m) → `layers.mask=0` + Geometrie/Bilder `dispose()` (Daten bleiben im RAM, three lädt beim Näherkommen neu; geteilte nur, wenn kein gezeichnetes Netz sie nutzt; freeCv-Leinwände nie; Bilder mit `needsUpdate`, damit WebGPU neu bindet; GPU-Fehler kurz nach Rückkehr → `GSP.noTex`). (2) **Unbenutzte Bilder:** `info.createTexture` wird mitgezählt (`GSP.live`), Bilder ohne Material in der Szene (inkl. `userData.fx`/uniforms) nach 30 s (über Grenze 8 s) freigeben; binnen 60 s wieder gebraucht → `_gspKeep` (Alt `OLD_GSPTEX`). (3) **Leck osmobj:** ZO-Zellen wurden hinter dem Fahrer nur unsichtbar, jetzt `zoDrop` ab R.dec+700 m (Alt `OLD_ZODROP`). (4) **Waldpuffer schrumpfen** (Alt `OLD_GTWSHRINK`). (5) **Grenze:** `renderer.info.memory.total` alle 4 s; über `GSP.B` (Mobil 450, sonst 1200 MB) Stufe hoch (RF 2800/2000 m, aufgehobene Geländekacheln weg, `window.GSP_LVL`). **Gerät lernt Grenze:** bei „Grafikspeicher voll“ (`gfxOom` → `gspPanic`) 85 % des Belegten in `localStorage hicoreRide.gspB`, sofort höchste Stufe + alle unbenutzten Bilder frei. (6) Bloom-Kette auf Mobil halbe Auflösung (`OLD_GSPBLOOM`). Zeile „Grafikspeicher“ im Ladeprotokoll/Leistungstest. Cloud (iPad-Kennung, camAbs-Fahrt 700-m-Schritte, Start Oberland -5472/-6464): siehe PR. Tests `ART=oom|enc|range tgfxiso.js`. Alt gesamt `OLD_GSP`. |
+
 ## Versionsnotiz 0.238.0 (aus UEBERGABE.md verschoben am 12.12.2026)
 
 | Version | Inhalt |
