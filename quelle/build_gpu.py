@@ -193,6 +193,11 @@ if os.path.exists(D+'dolo/net.json'):
     if os.path.exists(D+'dolo/huelle.bin'):
         _hb=open(D+'dolo/huelle.bin','rb').read(); open(D+'gpu/data/huelle_dolo.bin','wb').write(_hb); dlj+='<script>window.HULL_FILE="data/huelle_dolo.bin?h='+hashlib.md5(_hb).hexdigest()[:8]+'";</script>'
     elif os.path.exists(D+'gpu/data/huelle_dolo.bin'): os.remove(D+'gpu/data/huelle_dolo.bin')
+# 0.259.0: Runden-Welt Osterzgebirge (ERZTALER RTF 100 km, werkzeuge/erz_overture.py + erz_bau.py erzeugen quelle/erz/), eigene Datei, erst bei Wahl geladen
+if os.path.exists(D+'erz/net.json'):
+    em=json.load(open(D+'erz/meta.json'))
+    ed='window.ERDATA={ZGNET:'+open(D+'erz/net.json').read()+',ZGRES:'+open(D+'erz/res.json').read()+',ZGSIDE:"'+base64.b64encode(open(D+'erz/side.bin','rb').read()).decode()+'",ZGBLD:"'+open(D+'erz/bld.b64').read().strip()+'",ZGLC:"'+base64.b64encode(open(D+'erz/lc.png','rb').read()).decode()+'",ZGLCO:['+str(em['lc'][0])+','+str(em['lc'][1])+'],meta:'+json.dumps(em,ensure_ascii=False)+',satN:'+json.dumps(imgf(D+'erz/sat_near.jpg','erz_sat_near.jpg'))+',satF:'+json.dumps(imgf(D+'erz/sat_far.jpg','erz_sat_far.jpg'))+'};'
+    dlj+='<script>window.ER_FILE="data/'+wfile('erzgebirge.js', ed)+'";</script>'
 t=t.replace('<script>/*SPK*/</script>',dlj+'<script>/*SPK*/</script>',1)
 t=t.replace('<script>/*SPK*/</script>',NPJS+'<script src="data/'+zs+'"></script>',1)
 supa=open(D+'sbtest/package/dist/umd/supabase.js').read().replace('</script','<\\/script')
