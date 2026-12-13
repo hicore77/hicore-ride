@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.250.0 (aus UEBERGABE.md verschoben am 13.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.250.0** | **Foto-Modelle als eigener Nachbau, Teil 2: Bauden** (Heiko 12.12. 22:41). Jägerwäldchen (`jaeger`, lachsfarben, Schieferwalm, Vordach), Sonnebergbaude (`sonne`, Umgebinde mit Holzbögen, Fachwerk-OG, Krüppelwalm `kwalm`, Schleppgauben `shed`), Hubertusbaude (`hubert`, gelb + braun verschaltes DG, Zwerchgiebel, Holzbalkone), Rübezahlbaude (`ruebe`, Erker, Schleppgauben, Balkon mit Blumen, Holzvorbau). Neue Helfer im Block 0.250.0: hang, boards/boardsT, flowers, shutters, balcony, fachwerk, umgebinde, kwalm, shed. LM_PROC_ALL + ZG_NOBLD + RB_KEYS erweitert; alt `window.OLD_LMPROC`. ~12.500 Dreiecke statt GLB. Bild vorschau/767. |
+
 ## Versionsnotiz 0.249.0 (aus UEBERGABE.md verschoben am 13.12.2026)
 
 | Version | Inhalt |
