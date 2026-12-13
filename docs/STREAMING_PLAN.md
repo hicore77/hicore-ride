@@ -157,6 +157,7 @@ Nur Recherche, kein Code. Heikos Strategie (13.12.): Dreiländereck/Zittau bleib
 **Entscheidung Heiko 13.12.2026:** erst 100 km, dann 40/60/80, später 150. 200/230 offen (brauchen CZ-Höhen DMR 5G + RÚIAN, Müglitztal).
 
 **Bauhinweise:**
+- **Regel Heiko 13.12.2026 23:10:** nur die Strecke befahrbar, auch in Ortschaften nur die Hauptstraße der Runde; alle Nebenstraßen nur gezeichnet (sichtbar, nicht befahrbar). Vorgegebene Strecke wie beim RTF, freies Fahren bleibt dem Dreiländereck. Bei mehreren Runden im selben Netz ist jeweils nur die gewählte Runde befahrbar.
 - „Vorab gebaut“ = Daten/Kacheln offline fertig, beim Fahren gestreamt; nicht die ganze Geometrie gleichzeitig im Speicher.
 - Detail ±0,5–1 km, grobes Ferngelände bis 10–15 km (Kammblick, wie Dolomiten-Panorama), sonst wirkt der Kamm wie eine Insel.
 - Eigener Weltursprung (ca. 13,65 °O / 50,85 °N), Erzgebirge liegt ~78 km westlich vom Zittauer Ursprung.
