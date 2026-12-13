@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.254.0 (aus UEBERGABE.md verschoben am 13.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.254.0** | **Vollstart** (Heiko 13.12. 16:46, iPad Bluefy 0.252.1 Dreiländereck: 83,8 s, davon Shader übersetzen 51,6 s, Startvorlauf 12 s Höchstzeit mit 1 Bild, danach im Hintergrund 521 Shader-Arten, 1–3 FPS, Ruckler 13/min, Welt fehlte stückweise; Wunsch: lieber länger laden, dann flüssig). Ursache: Nahstart (0.232) + warmLater (0.239) verlegten Kachelbau und Übersetzen in die Fahrt; WebKit übersetzt Pipelines nicht nebenläufig zum Zeichnen. Neu (`vollOn()`, alt `window.OLD_VOLLSTART` = Nahstart wie 0.252): `startPreroll` → `vollPreroll`: (1) alle GT-Kacheln bis `GT.R` (`window.__VOLLPRE` hebt `nahR()` auf, `vollDone` = Anteil), `ZK.sync` volle `rin`, kcWait GT.R+600; (2) `warmAll()`: alle Arten in Päckchen zu 12 hinter dem Ladebild, inkl. Sprites und Figuren mit Skelett (Stellvertreter am selben Skelett, alt `OLD_WARMSKIN`); ferne Objekte mit Bildern >1,5 km und nicht im Bild bleiben auf `LW.far` (Grafikspeicher); `warmShaders()` im Aufbau entfällt; (3) einschwingen: 15 ruhige Bilder (<70 ms, kein GT.wk/ZK.job/LW/FV.fg), max 20 s (`PREROLL_MS`). **Restzeit** `LETA`: Schritte dat/bau/kc/shader/voll/warm/vor, gemerkt je Gerät in localStorage `leta_<welt>` (Aufbau) und `leta_<welt>_k|w` (Shader: erster Start nach neuem `BUILD_H` = k, sonst w), geglättet 35/65; nach dem Schritt shader wird warm im Verhältnis skaliert, im Schritt warm per Fortschritt hochgerechnet; Anzeige `#loadeta` + Balken. Ladeprotokoll-Zeilen „Startvorlauf (Vollstart …)“ und „Restzeit-Anzeige“ (geschätzt/tatsächlich je Schritt). Cloud Dreiländereck (SwiftShader, nicht iPad-vergleichbar): Start 28 → ~125 s, 1.250 Arten statt 213 Programme + 488 im Hintergrund; nach dem Start in 60 Bildern 93 nachübersetzt (54 fern) statt 589; Grafikspeicher nach Start 408 MB (54 Kacheln) gegen 353 MB (14 Kacheln, Rest kam unterwegs) = derselbe Fahrtzustand, nur früher. Test `tests/tvollstart.js`. Bild vorschau 773. |
+
 ## Versionsnotiz 0.253.0 (aus UEBERGABE.md verschoben am 13.12.2026)
 
 | Version | Inhalt |
