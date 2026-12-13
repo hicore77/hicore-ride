@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.251.0 (aus UEBERGABE.md verschoben am 13.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.251.0** | **Foto-Modelle als eigener Nachbau, Teil 3 (Rest)** (Heiko 12.12. 22:41). Im RB-Block: Hotel Hochwaldbaude/Hain (`hotelhwb`, 5 Baukörper), Kreuzhaus Lückendorf (`kreuz`, Fachwerk-OG mit Brettern), Haus Johannisquelle (`jqhaus`, Schiefer), Hochwaldturm (`hwturm` Rundturm + `hwtsch` Schuppen + `hwthaus` Turmhaus, Gruppe `hwt`; `buildHochwaldTurm` erster Zweig bei `lmProc('hw_turm')` ersetzt auch das alte `hochwaldturm`-GLB), Hochwaldbaude (`hwbaude`, Sandsteinsockel, Schindel-OG, Blechwalm, Terrassen). Johannisquelle: `jqQuelleProc` (Efeuhügel, Grotte mit Sandsteinrahmen, Achteckbecken) in `zgExtras099`. Gruft: prozedurale Fassung (`zgGruft`, dunkler Sandstein) ist jetzt Standard, GLB nur noch mit `OLD_LMPROC`. Dreiecke: Hotel 6.000, Kreuz 1.200, Haus JQ 1.500, Turm 3.000, Baude 1.600 statt je 20–45 Tsd. GLB; diese GLB werden nicht mehr geladen. Alt: `window.OLD_LMPROC=1` bzw. `='hotel_hwb,…'`. Nicht nachgebaut (Absicht): `oybin_berg`, `burg_oybin` (Felsen/Ruine, Gelände), `kelchsteine` (Felsen). Prüfung: tstrasse 0 Treffer, terr2 sauber, Spielbilder vorher/nachher `vorschau/768_fotomodelle3_vorher_nachher.jpg`. |
+
 ## Versionsnotiz 0.250.0 (aus UEBERGABE.md verschoben am 13.12.2026)
 
 | Version | Inhalt |
