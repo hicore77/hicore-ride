@@ -133,3 +133,32 @@ Zwei Lecks gefunden: (1) Merkliste `ZGP.m` (befestigter Boden) wuchs mit jedem G
 4. Netz-Fenster im Spiel: Abbiegemöglichkeiten, Netzverkehr, Kreuzungsflächen, Schilder entstehen je Kachel und verschwinden wieder (heute einmal beim Start).
 5. UTM + verschiebbarer Ursprung, Auslieferung R2, Werkzeug `region_nord.py` → allgemeines `region.py` je Bundesland.
 Schätzung: 6–10 Versionen bis zum Nachweis „Speicher flach bei beliebiger Kartengröße“.
+
+## Runden-Welten: Probe Osterzgebirge (ERZTALER), 13.12.2026
+
+Nur Recherche, kein Code. Heikos Strategie (13.12.): Dreiländereck/Zittau bleiben offene Welten; neue Gebiete als Runden-Welt (Korridor um eine Strecke), Auswahl Bundesland → Region → Runde. Bau erst nach dem Thread „Ruckelfreien Weltstart“.
+
+**Veranstaltung:** ERZTALER, Radteam Tharandter Wald / SG Kurort Hartha, Start/Ziel Grundschule Kurort Hartha, jährlich Anfang Juni (2026: 06.06., 668 Starter), kein Rennen. Offiziell: Marathon 230 km/3.300 Hm, 200/2.700; RTF 150/2.250, 100/1.350, 80/1.100, 60/750, 40/550 (+ Offroad 20–120 km).
+**GPX:** ZIP aller Strecken auf radteam-tharandterwald.de (Seite veranstaltungen/erztaler, `wp-content/uploads/2026/04/ERZTALER_Strecken_2026.zip`). Aus der Claude-Cloud gesperrt, über die Higgsfield-Sandbox ladbar. RTF/Marathon-Dateien von 02/2023, Punktabstand bis 900 m → Strecke per Map-Matching aufs OSM-Netz legen, GPX nur als Vorgabe.
+**Verlauf 100 km:** Kurort Hartha – Grillenburg – Pretzschendorf – Frauenstein – Neuhermsdorf – Cínovec/Zinnwald (Kamm, ~880 m) – Altenberg – Oberbärenburg – Dippoldiswalde – Tharandt.
+
+**Größe** (eigene Auswertung, OSM-Gebäude über Overpass-Spiegel):
+| Runde | Korridor ±1 km | Häuser ±1 km | gemeinsam mit 100er | Korridor zusätzlich |
+|---|---|---|---|---|
+| 100 km | 191 km² | 17.000 (±500 m 13.100) | – | – |
+| 40 km | 76 km² | 5.300 | 62 % | +22 km² |
+| 60 km | 103 km² | 6.800 | 64 % | +29 km² |
+| 80 km | 161 km² | 13.900 | 81 % | +28 km² |
+| 150 km | 244 km² | 20.800 | fast ganze 100er (+31 km eigene) | +53 km² |
+| 200 km | 330 km² | 32.900 | 59 % | +139 km² |
+| 230 km | 372 km² | 40.400 | 48 % | +190 km² |
+40–150 zusammen ca. 300 km². Vergleich: Zittau-Kern ~260 km²/33.000 Häuser, Dreiländereck ~3.200 km²/~300.000.
+
+**Entscheidung Heiko 13.12.2026:** erst 100 km, dann 40/60/80, später 150. 200/230 offen (brauchen CZ-Höhen DMR 5G + RÚIAN, Müglitztal).
+
+**Bauhinweise:**
+- „Vorab gebaut“ = Daten/Kacheln offline fertig, beim Fahren gestreamt; nicht die ganze Geometrie gleichzeitig im Speicher.
+- Detail ±0,5–1 km, grobes Ferngelände bis 10–15 km (Kammblick, wie Dolomiten-Panorama), sonst wirkt der Kamm wie eine Insel.
+- Eigener Weltursprung (ca. 13,65 °O / 50,85 °N), Erzgebirge liegt ~78 km westlich vom Zittauer Ursprung.
+- Vorhandene Werkzeuge: `region_kacheln.py`/`region_nord.py` (Netz, Höhen, Landbedeckung), LoD2 Sachsen/haus_quellen, Overture. Neu: Rahmen Runden-Welt, Menü Bundesland → Region → Runde, Wahrzeichen von Hand (Frauenstein, Altenberg, Tharandt). Schätzung 5–8 Versionen.
+- Name: Runde nach der echten Strecke, ohne Logos des Veranstalters.
