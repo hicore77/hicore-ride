@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.252.0 (aus UEBERGABE.md verschoben am 13.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.252.0** | **Grafikspeicher iPad senken** (Heiko 13.12. 09:20). Cloud-Messung Zittau Stadt (iPad-Kennung, Mittel): 447 → 328 MB (Geometrie 205 → 128, Bilder 239 → 194). (1) **Geometrie kompakt** (`GQ`-Block vor `HR_VER`, `gqInstall` in `gfxHook`): Normalen als snorm8, Farben (0–1) als unorm8, UV (0–1) als unorm16 nur auf der GPU; CPU-Puffer bleiben Float32 (Raycast/Höhen unverändert). Umschalten nur in Backend-createAttribute/updateAttribute/Layout/VAO, Speicheranzeige korrigiert. Dynamische Puffer und Werte außerhalb 0–1 bleiben Float (z. B. Parkautofarben bis 1,48); später außerhalb hochgeladene Werte werden gezählt (`GQS.clamp`, Warnung). −63 MB. Alt `?altgq=1` bzw. `window.OLD_GQ`. Leistungstest-Zeile „Geometrie kompakt“. (2) **Figurenbilder geteilt** (`figTexShare` vor `WALK`): gleiche Figur (laeufer, polizist, wanderer …) nutzt ein Bild statt je 1024²-Kopie, doppelte ImageBitmap wird geschlossen. −21 MB. Alt `OLD_FIGTEX`. (3) **Figuren mit Skelett auslagern** wie andere ferne Netze (`gspList`, Oybin/Hainfelsen 16–18 km entfernt), kommen beim Näherkommen zurück (geprüft). −27 MB. Alt `OLD_GSPSKIN`. (4) **Ruckler-Liste nennt die Kachel**: „Kachel strassen 12,34“, „Kachel fertig … i,j“, „Häuser i,j“ (`ZK.lastK`, alt `OLD_RKZK`). Bildvergleich alt/neu: gleich (nur Wolken). Test `tests/tgq.js` (WebGPU-SwiftShader oder GL=1). Bild vorschau/771. |
+
 ## Versionsnotiz 0.251.0 (aus UEBERGABE.md verschoben am 13.12.2026)
 
 | Version | Inhalt |
