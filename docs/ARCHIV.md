@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.255.0 (aus UEBERGABE.md verschoben am 13.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.255.0** | **Baumübergang Sonneninsel** (Heiko 13.12. 20:21–20:30: ferne Bäume „Aura“, pixelig, dann Pop zum detailreichen Baum; nicht von 0.252.0, Gegenprobe `?altgq=1` gleich). Ursache: 3D-Bäume nur bis 80 m (`impR` 60/`TREE_SHR` 80), dahinter Bildbäume (Atlas-Zelle 256 px, am iPad nah ca. 2× vergrößert = pixelig), Wechsel in 12 m per Bayer-Raster je Bildpunkt (Rasterkante wandert als Saum durch die Krone). Neu nur Sonneninsel (`tfSet(def)` in `setupTreeLOD`, Uniforms `TFU.b`/`TFU.c`): 3D bis 140 m (`TF_ADD` 80), Band 30 m, Überblendung nach Entfernung zur Baummitte (`iO` bzw. Bildbaum `iP.xz`), ganzer Baum gleichmäßig. Andere Welten unverändert (TFU 12 m/je Bildpunkt). Kosten Cloud: Baumdreiecke 0,97 → 1,43 Mio. Admin-Schalter Einstellungen › Grafik „Baumübergang Sonneninsel“ (`hicoreRide.tf` neu/alt), alt `OLD_TREEFADE`. |
+
 ## Versionsnotiz 0.254.0 (aus UEBERGABE.md verschoben am 13.12.2026)
 
 | Version | Inhalt |
