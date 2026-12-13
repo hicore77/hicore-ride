@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.252.1 (aus UEBERGABE.md verschoben am 13.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.252.1** | **Straßenrand ändert sich vor dem Fahrer** (Heiko 13.12. 10:46, Sonneninsel, 2 Screenshots: Rand „immer im gleichen Abstand vor mir geändert“). Ursache seit 0.223.0: Kies-Bankett (`buildCorridor`, gravel) beginnt 50 cm unter der Fahrbahnkante, 1,4–2,3 cm tiefer; sein `polygonOffsetFactor −1` (Neigungsanteil) wächst bei flachem Blick mit der Entfernung (ca. 0,0015·d m) und schob es ab ca. 10 m vor der Kamera über den äußeren Fahrbahnstreifen samt Randlinie/`rrEdge`-Kante. Jetzt Faktor 0 (Einheiten −2 bleiben), Fahrbahn gewinnt überall. Alt `OLD_SHLDOFF`. Prüfbild-Schalter `window.RR_DBG=1` färbt die `rrEdge`-Zone (rot Erde, grün Saum, blau Bruchkante). Bild vorschau 772. |
+
 ## Versionsnotiz 0.252.0 (aus UEBERGABE.md verschoben am 13.12.2026)
 
 | Version | Inhalt |
