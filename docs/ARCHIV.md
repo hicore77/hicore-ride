@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.253.0 (aus UEBERGABE.md verschoben am 13.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.253.0** | **Unruhiger Straßenrand in allen Welten** (Heiko 13.12. 17:15: Sonneninsel „jetzt super“, Karte „Ja, alle Welten“). `rrMode()` Standard `alle`, neuer Speicherplatz `hicoreRide.rr2` (alter `hicoreRide.rr` hätte frühere Wahl festgehalten); Admin-Schalter Einstellungen › Grafik „Straßenrand unruhig“ bleibt (alle/insel/alt). Alt `OLD_RRALLE`. Zittau-Start Cloud gleich (12,9 gegen 12,7 s, Netz vorberechnet eingesetzt), Dolomiten Hülle aus Datei. |
+
 ## Versionsnotiz 0.252.1 (aus UEBERGABE.md verschoben am 13.12.2026)
 
 | Version | Inhalt |
