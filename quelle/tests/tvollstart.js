@@ -1,4 +1,4 @@
-// 0.253.0 Vollstart: Ladeanzeige (Schritt + Restzeit) sekündlich mitschreiben, danach PREROLL.V, Restzeit-Schätzung gegen echt, was in den ersten 60 Bildern noch neu dazukommt.
+// 0.254.0 Vollstart: Ladeanzeige (Schritt + Restzeit) sekündlich mitschreiben, danach PREROLL.V, Restzeit-Schätzung gegen echt, was in den ersten 60 Bildern noch neu dazukommt.
 // N=2 = zweimal hintereinander starten (gleiches Profil: 2. Start nutzt die gemerkten Dauern). Alt: PRE='window.OLD_VOLLSTART=1'
 // Aufruf: W=zittau IPAD=1 N=2 node tvollstart.js
 const {chromium}=require('playwright'); const serve=require('./serve');
