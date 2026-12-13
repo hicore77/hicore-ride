@@ -136,6 +136,8 @@ Schätzung: 6–10 Versionen bis zum Nachweis „Speicher flach bei beliebiger K
 
 ## Runden-Welten: Probe Osterzgebirge (ERZTALER), 13.12.2026
 
+**Stand 0.260.0 (14.12.2026):** 100-km-RTF gebaut als Welt `erz` (nur Admin). Weg der Daten: `werkzeuge/erz_overture.py` (Overture Maps von S3 statt Geofabrik/Overpass, beide aus der Cloud gesperrt) → `werkzeuge/erz_bau.py` (Map-Matching, Glättung, Kanten, Nebenstraßen nur sichtbar, Häuser, Raster, Satellit) → `quelle/erz/` → `build_gpu.py` schreibt `data/erzgebirge.js`. Ganzer Korridor liegt als eine Datei vor (9,7 MB), noch nicht in Kacheln gestreamt; reicht bei 100 km (Welt bauen 7 s, Grafikspeicher wie Dolomiten). Für 150/230 km oder mehrere Runden im selben Netz: Daten je Runde in Kacheln teilen.
+
 Nur Recherche, kein Code. Heikos Strategie (13.12.): Dreiländereck/Zittau bleiben offene Welten; neue Gebiete als Runden-Welt (Korridor um eine Strecke), Auswahl Bundesland → Region → Runde. Bau erst nach dem Thread „Ruckelfreien Weltstart“.
 
 **Veranstaltung:** ERZTALER, Radteam Tharandter Wald / SG Kurort Hartha, Start/Ziel Grundschule Kurort Hartha, jährlich Anfang Juni (2026: 06.06., 668 Starter), kein Rennen. Offiziell: Marathon 230 km/3.300 Hm, 200/2.700; RTF 150/2.250, 100/1.350, 80/1.100, 60/750, 40/550 (+ Offroad 20–120 km).
