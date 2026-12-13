@@ -184,6 +184,7 @@ Pages veröffentlicht seit 12.12.2026 per GitHub Action (Settings › Pages › 
 
 
 ## 6. Nächste Schritte
+0. **Runden-Welt Osterzgebirge (geplant, erst NACH dem Thread „Ruckelfreien Weltstart“):** Strategie Heiko 13.12.: Dreiländereck bleibt offene Heimatwelt, Neues als Runden-Welten (Korridor um die Strecke, Daten/Kacheln offline vorbereitet und beim Fahren gestreamt), Auswahl Bundesland → Region → Runde. Probe = ERZTALER (Kurort Hartha). Heikos Reihenfolge (13.12. 23:09): **erst 100-km-RTF, dann 40/60/80 km, später 150 km**; Marathons 200/230 (Müglitztal, Abstecher Tschechien) offen. Zahlen, GPX-Weg und Bauhinweise: `docs/STREAMING_PLAN.md` Abschnitt „Runden-Welten“.
 0. **0.257.0 am iPad:** Leistungstest zweimal hintereinander: Liste „Letzte Ruckler“ ohne die Ruckler direkt nach dem ersten Test? Kommt der Zeichenfehler „Range … out of bounds“ nach einem GPU-Verlust wieder (Leistungstest Zeile Geometrie kompakt: „Float-Rückfall“)?
 0. **0.256.0 am iPad (Sonneninsel, auch Herbst):** Ferne Bäume jetzt einzelne Bäume statt großer Klumpen, kein Sprung beim Näherkommen? Kronenrand flimmert noch (Bildbaum-Alpha, Stellschraube `IMP_AB` 0,35)? FPS gegen Admin „Baumübergang Sonneninsel: alt“.
 0. **0.255.0 am iPad (Sonneninsel):** Bäume in 80–150 m nicht mehr pixelig, kein flimmernder Saum, Wechsel zum 3D-Baum weich? FPS gegen Admin „Baumübergang Sonneninsel: alt“. Danach auf Heikos Urteil andere Welten (gtForest nutzt gleiche Uniforms, dort eigener `impR`-Weg `gtNearRk`).
