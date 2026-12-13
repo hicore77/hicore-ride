@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.256.0 (aus UEBERGABE.md verschoben am 13.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.256.0** | **Fernbäume Sonneninsel** (Heiko 13.12. 20:51 zu 0.255.0: in der Ferne „größer, alle gleich groß“, dann Sprung auf kleineren Baum, dann Detail). Messung: Bildbaum und 3D-Baum sind gleich groß und liegen gleich (Sommer und Herbst aus 90 m verglichen). Ursache war die dritte Stufe: ab ca. 200 m (`T.R`=GFX_TREE_R) grobe Fernkronen (`FAR`: dunkler Klumpen + große Zweigkarten, wirken größer und gleichförmig). Neu nur Sonneninsel mit 0.255.0-Schalter: Arten mit Bildbaum bleiben bis 700 m Bildbaum (`TF_FAR`, in `updateTreeLOD` `Rt=max(Rt0,700)`), Fernkronen erst dahinter. Bildbäume Cloud: 3.110 Instanzen (ein Zeichenaufruf). Bild vorschau/772. |
+
 ## Versionsnotiz 0.255.0 (aus UEBERGABE.md verschoben am 13.12.2026)
 
 | Version | Inhalt |
