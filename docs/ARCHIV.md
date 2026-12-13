@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.249.0 (aus UEBERGABE.md verschoben am 13.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.249.0** | **Straßenränder natürlicher, Kurven runder** (Heiko 12.12. 22:40, Screenshot Dreiländereck: Asphaltkanten „wie mit dem Lineal“, auch auf Geraden; Kurven teils eckig). (1) **Kurvenglättung Dreiländereck** in `gnData` (Block vor der Dolomiten-Glättung): 0.25.9 galt nur Dolomiten (`D.lat0<48`). Jetzt Zittau-Netz (5-m-Punkte, 2 Gänge, höchstens 1 m Versatz) und Regionsnetz (`e.rg`, 10-m-Punkte, 3 Gänge, höchstens 1,5 m), Catmull-Rom erst ab ca. 4° Knick (max. 5 Teile): Kantenpunkte 222.967 → 261.606, Knicke >5° Zittau 2.843 → 421, Region 18.931 → 3.790; 0,12 s (`GN.curv`). Dazu Fahrlinie Zittau **6000 statt 3000 Punkte** (13-km-Runde: Abstand 4,6 → 2,3 m). Alt `OLD_CURVEZG` (schaltet netpre ab), `OLD_RTNZG`. netpre.bin und dolo/huelle.bin neu erzeugt (gnData im Schlüssel). Cloud Welt bauen Zittau 10,3 (main) gegen 10,8 s, Heap +20 MB. (2) **Unruhige Asphaltkante** (`rrEdge` im Straßen-Shader, nur Farbe): Splitt/Erde/etwas Gras frisst unterschiedlich tief in die Decke (Abschnitte ~20 m, Wellen ~2 m, Fransen ~30 cm), dunklere Bruchkante, außen immer etwas Splitt. Material-Marker `userData.rEdge={u0,dw,mx}`: Hauptstrecke 0,07, unmarkiert 0,09, Querstraßen u0 0,07 (neues Material `xr_pr`, `xr_p` bleibt für Kreisel/Scheiben), Sonneninsel dw 0,03 mit `mx` 0,022 (Randlinie bleibt heil). (3) **Grasstreifen wellig**: innere Kante 0,6–2,1 m statt fest 1,3 m (`rrHalmE`, Alt `OLD_RRHALM`). Heikos Regel: (2)+(3) Standard nur Sonneninsel; Admin-Schalter Einstellungen › Grafik „Straßenrand unruhig“ (`hicoreRide.rr`: insel/alle/alt, gilt nach Neuladen), Konsole `window.RR_ALL=1`. Alt gesamt `OLD_RRAND`. Bilder vorschau 768–770. |
+
 ## Versionsnotiz 0.248.0 (aus UEBERGABE.md verschoben am 12.12.2026)
 
 | Version | Inhalt |
