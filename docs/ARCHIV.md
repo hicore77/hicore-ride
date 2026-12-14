@@ -54,6 +54,12 @@ Hinweis 0.122.0: FPS-Vergleiche „gegen Schalter alt“ gehen für die Sonnenin
 0. **0.146.1 am iPad (Zittau, Fernwald, jetzt Standard):** Übergang fern → nah weich genug (kein plötzliches Auftauchen mehr)? FPS Mittel. Zone per `fwFade` verschiebbar. Gesehen, nicht angefasst: von oben (Berg) ist der Wald ab 280 m lückig (Minikronen nur an Detailbaum-Stellen, Boden scheint durch). 0.149.0: Dolomiten ebenso (Lärche/Zirbe bleibt), dort iPad-FPS Mittel offen.
 0. **0.192.0 am iPad (Bluefy und Chrome, Dolomiten oder Dreiländereck):** Ladeprotokoll beim ersten Start nach dem Update und nach Neuladen beim zweiten Start fotografieren. Zeile „Dauer-Cache“: steht „aktiv“ (Service Worker) oder „nicht verfügbar · Cache über die Seite“ (App erlaubt keinen)? „Dauer-Cache Start“ beim 2. Start fast nur Treffer? „Warten auf Dateien“ vorher 6,4 s. Bluetooth (Trainer, Puls) unverändert? Nächster Hebel danach: weitere Teile des Weltaufbaus vorberechnen/merken (wie Geländehülle HULLC, netpre.bin), Welt bauen Dolomiten 13,3 s.
 
+## Versionsnotiz 0.259.0 (aus UEBERGABE.md verschoben am 14.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.259.0** | **Baumübergang in allen Welten** (Heiko 13.12. 23:05: „Können wir das so auf die anderen Welten auch übertragen?“ nach Sonneninsel-Urteil „okay“). Schalter `tfSel` jetzt alle|insel|alt (Standard alle, altes „neu“ = alle, `OLD_TFALL` = nur Insel). `tfSet(def)` am Anfang von `buildWorld`, damit auch Kachelwelten (Wald/Stadtbäume `gtForestLOD`, `gtNearRk`) den Übergang bekommen: Baummitte, Band 30 m, 3D der Bildbaum-Arten +40 m (`tfAddGT`, Insel-Streckenbäume +80 m). Bildbäume bis 700 m hatten die Kachelwelten schon (0.241.0). Cloud (iPad-Kennung): Speicher gleich; 3D-Wald am Start Zittau 0,21→0,46 Mio. Dreiecke (+80 m wären 0,89), Dolomiten 0,03→0,08. Messung `tests/ttfall.js` (W=, PRE=). |
+
 ## Versionsnotiz 0.258.0 (aus UEBERGABE.md verschoben am 14.12.2026)
 
 | Version | Inhalt |
