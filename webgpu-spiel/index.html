@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="de">
-<head><script>window.BUILD_H="968c081f6504";</script>
+<head><script>window.BUILD_H="b4ccd2535b6d";</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <title>Hicore Ride</title>
@@ -5370,7 +5370,7 @@ function gqInstall(r){ if (!r || r._gq) return; const go=()=>{ try{ if (r._gq ||
   }catch(e){ console.warn('gq',e); } };
   const i0=r.init; r.init=function(){ const p=i0.apply(r,arguments); try{ Promise.resolve(p).then(go,()=>{}); }catch(_){} return p; }; }
 function gqInfo(){ if (window.OLD_GQ) return 'aus (alt)'; const S=gqS(); return S.n+' Puffer kompakt, '+Math.round(S.saved/1048576)+' MB gespart'+(S.fail?' · Float-Rückfall nach Fehler: '+S.fail:'')+(S.clamp?' · nachträglich abgeschnitten: '+Object.entries(S.clamp).map(([k,v])=>v+' '+k).join(', '):'')+(Object.keys(S.skip).length?' (nicht umgestellt: '+Object.entries(S.skip).map(([k,v])=>v+' '+k).join(', ')+')':''); }
-const HR_VER='0.263.1';   /* 0.137.0: stand seit 0.67.0 still (Ladeprotokoll und Schlüssel der Geländehülle). Bei jeder Version mit „Version 0.x.y Beta“ zusammen ändern */ try{ if (!(Error.stackTraceLimit>=60)) Error.stackTraceLimit=60; }catch(e){}   /* Chrome merkt sonst nur 10 Zeilen */
+const HR_VER='0.264.0';   /* 0.137.0: stand seit 0.67.0 still (Ladeprotokoll und Schlüssel der Geländehülle). Bei jeder Version mit „Version 0.x.y Beta“ zusammen ändern */ try{ if (!(Error.stackTraceLimit>=60)) Error.stackTraceLimit=60; }catch(e){}   /* Chrome merkt sonst nur 10 Zeilen */
 function gfxStackTxt(e){ const L=String(e&&e.stack||'').split('\n').map(l=>l.trim()).filter(l=>l && /:\d+:\d+\)?$|\[native code\]/.test(l)).map(l=>{ const m=l.match(/([^\/\s()@]*):(\d+):(\d+)\)?$/);
     const nm=(/^at /.test(l)?((l.match(/^at (?:async )?(?:new )?(.*?) \(/)||[])[1]||''):(l.indexOf('@')>=0?l.split('@')[0]:'')).slice(0,22); if (!m) return (nm||'?')+'@nativ';
     const f=m[1].split('?')[0]; return (nm||'?')+'@'+(/^index\.html$|^$/.test(f)?'':f.slice(0,10)+':')+m[2]+':'+m[3]; });
@@ -11099,6 +11099,43 @@ function roofSnowMesh(SC){ const R=0.2, v=new Float32Array(SC.v.length); for (le
 /* Schneehöhe auf Dächern aus der Schneelage: nur bei geschlossener Decke (viel Schnee), bei Tauwetter weniger */
 function roofSnowTick(){ const a=SNOW.a.value, d=SNOW.d.value, mm=SNOW.m.value, k=clamp((a-0.62)/0.38,0,1), th=0.24*k*k*(3-2*k)*d*(1-0.8*mm);
   if (Math.abs(th-SNOWCAP.v)<0.002) return; SNOWCAP.v=th; SNOWCAP.th.value=th; if (SNOWCAP.mat) SNOWCAP.mat.visible=th>0.01; GURtouch(); }
+/* 0.264.0 Dächer nach dem Grundriss (Heiko 14.12.: Hausecken springen nach innen, Dach steht über der Innenecke). Helfer für gtHousesGen: Zerlegung in Rechteck-Flügel (hsWings),
+   Dachplan mit Überständen/Kehlen je Flügel (hsRoofPlan), Halbebenen-Schnitt (hsClip), Dreiecke (hsTri). Zähler window.HSWST, alt window.OLD_HSWING */
+const HSWST={n:0, wing:0, fl:0, hf:0, erz:0}; window.HSWST=HSWST;
+function hsInPoly(x,z,P){ let c=false; for (let i=0,j=P.length-1;i<P.length;j=i++){ const a=P[i], b=P[j]; if ((a[1]>z)!==(b[1]>z) && x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0]) c=!c; } return c; }
+function hsClip(R,f){ const O=[]; for (let i=0;i<R.length;i++){ const A=R[i], B=R[(i+1)%R.length], fa=f(A), fb=f(B); if (fa>=0) O.push(A); if ((fa>=0)!==(fb>=0)){ const t=fa/(fa-fb); O.push([A[0]+(B[0]-A[0])*t, A[1]+(B[1]-A[1])*t]); } } return O; }
+function hsClipRect(Q,a0,a1,b0,b1){ let R=hsClip(Q,p=>p[0]-a0); if (R.length) R=hsClip(R,p=>a1-p[0]); if (R.length) R=hsClip(R,p=>p[1]-b0); if (R.length) R=hsClip(R,p=>b1-p[1]); return R; }
+function hsArea(R){ let s=0; for (let i=0;i<R.length;i++){ const A=R[i], B=R[(i+1)%R.length]; s+=A[0]*B[1]-B[0]*A[1]; } return s/2; }
+function hsTri(R){ const Q=[]; for (const p of R){ const l=Q[Q.length-1]; if (!l || Math.abs(l[0]-p[0])+Math.abs(l[1]-p[1])>1e-4) Q.push(p); } while (Q.length>2 && Math.abs(Q[0][0]-Q[Q.length-1][0])+Math.abs(Q[0][1]-Q[Q.length-1][1])<=1e-4) Q.pop();
+  if (Q.length<3) return null; let t=null; try{ t=THREE.ShapeUtils.triangulateShape(Q.map(p=>new THREE.Vector2(p[0],p[1])),[]); }catch(e){ return null; } return t&&t.length?[Q,t]:null; }
+function hsWings(Q, area){ /* Grundriss Q in (u,v): Raster aus allen Eckkoordinaten (auf 0,6 m zusammengefasst), Zellen innen, gierig größte Rechtecke (max. 6) */
+  const clus=vals=>{ vals.sort((a,b)=>a-b); const C=[]; let s=vals[0], n=1, last=vals[0]; for (let i=1;i<vals.length;i++){ if (vals[i]-last<0.6){ s+=vals[i]; n++; } else { C.push(s/n); s=vals[i]; n=1; } last=vals[i]; } C.push(s/n); return C; };
+  const U=clus(Q.map(p=>p[0])), V=clus(Q.map(p=>p[1])), nu=U.length-1, nv=V.length-1; if (nu<1||nv<1||nu>10||nv>10) return null;
+  let mu0=1e9,mu1=-1e9,mv0=1e9,mv1=-1e9; for (const p of Q){ mu0=Math.min(mu0,p[0]); mu1=Math.max(mu1,p[0]); mv0=Math.min(mv0,p[1]); mv1=Math.max(mv1,p[1]); } U[0]=mu0; U[nu]=mu1; V[0]=mv0; V[nv]=mv1;
+  const ins=[]; for (let i=0;i<nu;i++){ ins.push([]); for (let j=0;j<nv;j++) ins[i].push(hsInPoly((U[i]+U[i+1])/2,(V[j]+V[j+1])/2,Q)?1:0); }
+  const W=[]; for (let it=0; it<6; it++){ let best=null, ba=0;
+    for (let i0=0;i0<nu;i0++) for (let j0=0;j0<nv;j0++){ if (ins[i0][j0]!==1) continue; let jm=nv; for (let i1=i0;i1<nu;i1++){ if (ins[i1][j0]!==1) break; let j1=j0; while (j1<jm && ins[i1][j1]===1) j1++; jm=j1; const ar=(U[i1+1]-U[i0])*(V[jm]-V[j0]); if (ar>ba){ ba=ar; best=[i0,i1+1,j0,jm]; } } }
+    if (!best) break; const w={a0:U[best[0]],a1:U[best[1]],b0:V[best[2]],b1:V[best[3]]}; if (W.length && (ba<6 || Math.min(w.a1-w.a0,w.b1-w.b0)<2.2)) break;
+    W.push(w); for (let i=best[0];i<best[1];i++) for (let j=best[2];j<best[3];j++) ins[i][j]=2; }
+  let inter=0, sum=0, rest=0; for (let i=0;i<nu;i++) for (let j=0;j<nv;j++) if (ins[i][j]===1) rest+=Math.abs(hsArea(hsClipRect(Q,U[i],U[i+1],V[j],V[j+1])));
+  for (const w of W){ sum+=(w.a1-w.a0)*(w.b1-w.b0); inter+=Math.abs(hsArea(hsClipRect(Q,w.a0,w.a1,w.b0,w.b1))); }
+  return {W, spill:sum-inter, unc:area-inter-rest, rest}; }
+function hsRoofPlan(P,ax,az,area,ov,og){ /* null = Rechteck (altes Dach), {W:[Flügel], hwP} = Flügeldach, {hf:1,Q} = Dach nach dem Umriss */
+  const Q=P.map(([x,z])=>[x*ax+z*az,-x*az+z*ax]); let u0=1e9,u1=-1e9,v0=1e9,v1=-1e9; for (const p of Q){ u0=Math.min(u0,p[0]); u1=Math.max(u1,p[0]); v0=Math.min(v0,p[1]); v1=Math.max(v1,p[1]); }
+  if (area>=0.95*(u1-u0)*(v1-v0)) return null; const Wp=(u,v)=>[u*ax-v*az, v*ax+u*az];
+  const r=hsWings(Q,area), tol=Math.max(3,0.08*area); if (!r || !r.W.length || r.spill>tol || r.unc+r.rest>Math.max(tol,0.2*area)) return {hf:1,Q};
+  if (r.W.length===1 && r.spill+Math.max(0,r.unc)+r.rest>2) return {hf:1,Q};
+  const W=r.W.map(w=>Object.assign({},w,{rid:(w.a1-w.a0)>=(w.b1-w.b0)?'u':'v'})), HWF=w=>{ w.hw=(w.rid==='u'?w.b1-w.b0:w.a1-w.a0)/2; }; W.forEach(HWF);
+  const E6=1e-6, cov=(w,sd)=>{ const onU=sd[0]==='a', x=w[sd], lo=onU?w.b0:w.a0, hi=onU?w.b1:w.a1, opp=sd==='a0'?'a1':sd==='a1'?'a0':sd==='b0'?'b1':'b0'; let s=0, nb=null, bo=0;
+    for (const j of W){ if (j===w || Math.abs(j[opp]-x)>E6) continue; const jl=onU?j.b0:j.a0, jh=onU?j.b1:j.a1, o=Math.max(0,Math.min(hi,jh)-Math.max(lo,jl)); s+=o; if (o>bo){ bo=o; nb=j; } } return {f:s/Math.max(1e-6,hi-lo), nb}; };
+  W.forEach((w,k)=>{ if (!k) return; const la=w.a1-w.a0, lb=w.b1-w.b0; if (Math.max(la,lb)>1.3*Math.min(la,lb)) return; let bs=null, bf=0.3; for (const sd of ['a0','a1','b0','b1']){ const c=cov(w,sd); if (c.f>bf){ bf=c.f; bs=sd; } }
+    if (bs && (bs[0]==='a')!==(w.rid==='u')){ w.rid=w.rid==='u'?'v':'u'; HWF(w); } });   /* fast quadratischer Anbau: First zeigt zum Nachbarflügel (Kehle statt Parallel-Dach) */
+  const out=W.map((w,k)=>{ const sd=w.rid==='u'?['a0','a1','b0','b1']:['b0','b1','a1','a0'], C=sd.map(s=>cov(w,s)), O={main:k===0};
+    O.s0=C[0].f>=0.9?0:og; O.s1=C[1].f>=0.9?0:og; O.t0=C[2].f>=0.9?0:ov; O.t1=C[3].f>=0.9?0:ov;
+    [0,1].forEach(e=>{ const c=C[e]; if (c.f>=0.9 && c.nb.rid!==w.rid && w.hw<=c.nb.hw+0.01) O['x'+e]=w.hw+0.05; });
+    const e0=C[2].f<0.1, e1=C[3].f<0.1; O.ds=e0&&e1?undefined:e0?0:e1?1:-1;
+    return w.rid==='u'?{s0:w.a0,s1:w.a1,t0:w.b0,t1:w.b1,Wp,O}:{s0:w.b0,s1:w.b1,t0:-w.a1,t1:-w.a0,Wp:(s,t)=>Wp(-t,s),O}; });
+  return {W:out, hwP:W[0].hw, Q}; }
 function gtHouses(i,j){ const g=gtHousesGen(i,j); let r; do r=g.next(); while(!r.done); return r.value; }
 function* gtHousesGen(i,j){ const M=gtBldIndex(); if (!M) return null; const L=M.get(i+','+j); if (!L || !L.length) return null; const T=facadeTextures();
   if (!GT.hm){ const at=T.atlasFn(); const lam=o=>new THREE.MeshLambertMaterial(Object.assign({side:THREE.DoubleSide, vertexColors:true},o)); GT.hm={wall:lam({map:at}), roof:lam({map:T.roof}), roofS:lam({map:T.slate}), flat:lam({color:0xffffff})}; }
@@ -11199,6 +11236,8 @@ function* gtHousesGen(i,j){ const M=gtBldIndex(); if (!M) return null; const L=M
     if (ty.ug) UGST.n++;
     /* 0.261.0 Osterzgebirge: große verwinkelte Bauten (Schloss, Schule, Gasthof, Hofanlage) bekamen ohne Dachquelle ein Flachdach (über 1.400 m²). Jetzt umlaufendes Dach:
        jede Wand bekommt eine Dachfläche bis zur Flügelmitte (Flügelbreite aus Fläche/Umfang), so entstehen geneigte Dächer auf jedem Flügel. Alt: window.OLD_ERZH2 */
+    const HW=(!window.OLD_HSWING && RF!==5 && !(SBR&&SBP.mans&&!window.NO_SBMANS) && (!flat || erzOn()))?hsRoofPlan(P,ax,az,area,ty.alp?0.95:ty.ug?0.32:0.28,ty.alp?0.7:0.14):null; if (HW && !flat) HSWST.n++;   /* 0.264.0 Dachplan nach Grundriss */
+    if (flat && HW && HW.W && erzOn() && !ty.flat && RF!==1 && !/HALLE|STALL|SCHEUNE/.test(tn) && area>=150 && n>=4){ flat=false; HSWST.erz++; HSWST.n++; }   /* 0.264.0: große verwinkelte Erzgebirgsbauten mit Flügeldach statt umlaufendem Dach */
     if (flat && erzOn() && !ty.flat && RF!==1 && !/HALLE|STALL|SCHEUNE/.test(tn) && area>=150 && n>=4){ let per=0; for (let q=0;q<n;q++){ const A=P[q], B=P[(q+1)%n]; per+=Math.hypot(B[0]-A[0],B[1]-A[1]); }
       const dd=clamp(area/per*1.15,2.5,9), pz=0.95, Ht=E+dd*pz, ov2=0.3, Ne=[]; for (let q=0;q<n;q++){ const A=P[q], B=P[(q+1)%n], l=Math.hypot(B[0]-A[0],B[1]-A[1])||1; Ne.push([-(B[1]-A[1])/l,(B[0]-A[0])/l]); }
       const off=(q,d)=>{ const n1=Ne[(q+n-1)%n], n2=Ne[q], dt=n1[0]*n2[0]+n1[1]*n2[1], f=Math.min(2.5,1/Math.max(0.2,(1+dt)/2)), mx=(n1[0]+n2[0]), mz=(n1[1]+n2[1]), ml=Math.hypot(mx,mz)||1; return [P[q][0]+mx/ml*d*Math.sqrt(f), P[q][1]+mz/ml*d*Math.sqrt(f)]; };
@@ -11223,7 +11262,8 @@ function* gtHousesGen(i,j){ const M=gtBldIndex(); if (!M) return null; const L=M
         if (!small && H>9){ tri('flat',[i0[0],yR,i0[1]],[i1[0],yR,i1[1]],[i1[0],yt,i1[1]],[0,0],[1,0],[1,1],ic); tri('flat',[i0[0],yR,i0[1]],[i1[0],yt,i1[1]],[i0[0],yt,i0[1]],[0,0],[1,1],[0,1],ic); } }   /* Innenseite nur bei hohen Bauten (von oben sichtbar), spart Dreiecke */
       HST.attika++; continue; }
     // Dach
-    const ov=ty.alp?0.95:ty.ug?0.32:0.28, og=ty.alp?0.7:0.14;   /* 0.25.2 Alpenhaus: Traufe ca. 1 m, Giebel 70 cm */ const uo0=u0-og, uo1=u1+og, vo0=v0-ov, vo1=v1+ov;   /* 0.10.20 (Hicore): Dachüberstand real: Traufe ca. 30 cm, Giebel ca. 15 cm */ const vm=(v0+v1)/2, hw=(v1-v0)/2, pitch=(FX&&RF&&RF!==7&&b.h-b.ev>=0.45)?clamp((b.h-b.ev)/Math.max(0.5,RF===5?2*hw:hw),0.12,2.2):(RF&&RF!==7&&rdQ>E&&!FX)?clamp((rdQ-E)/Math.max(0.5,RF===5?2*hw:hw),0.05,2.2):ty.p?Math.min(ty.p[0]+rnd()*(ty.p[1]-ty.p[0]), hw>6.5?(2.4+hw*0.3)/hw:9):0.5, Hr=E+hw*pitch, Ee=E-ov*pitch;   /* 0.11.0: breite Hallen/Scheunen flacher (sonst Riesendach) */
+    const hwP=HW&&HW.W?HW.hwP:(v1-v0)/2;   /* 0.264.0: Neigung aus der Breite des Hauptflügels */
+    const ov=ty.alp?0.95:ty.ug?0.32:0.28, og=ty.alp?0.7:0.14;   /* 0.25.2 Alpenhaus: Traufe ca. 1 m, Giebel 70 cm */ const uo0=u0-og, uo1=u1+og, vo0=v0-ov, vo1=v1+ov;   /* 0.10.20 (Hicore): Dachüberstand real: Traufe ca. 30 cm, Giebel ca. 15 cm */ const vm=(v0+v1)/2, hw=(v1-v0)/2, pitch=(FX&&RF&&RF!==7&&b.h-b.ev>=0.45)?clamp((b.h-b.ev)/Math.max(0.5,RF===5?2*hw:hwP),0.12,2.2):(RF&&RF!==7&&rdQ>E&&!FX)?clamp((rdQ-E)/Math.max(0.5,RF===5?2*hw:hwP),0.05,2.2):ty.p?Math.min(ty.p[0]+rnd()*(ty.p[1]-ty.p[0]), hwP>6.5?(2.4+hwP*0.3)/hwP:9):0.5, Hr=E+hw*pitch, Ee=E-ov*pitch;   /* 0.11.0: breite Hallen/Scheunen flacher (sonst Riesendach) */
     const rk0=ty.rf==='s'||ty.rf==='m'||ty.rf==='w'?'roofS':ty.rf==='r'?'roof':(rnd()<0.45?'roofS':'roof'), rk=SBR&&SBP.rk?(SBP.rk==='s'?'roofS':'roof'):OV&&OV.rs?'roofS':OV&&OV.r?'roof':(rk0==='roof'&&erzOn()&&rnd()<0.85)?'roofS':rk0;   /* 0.261.0 Osterzgebirge: fast nur Schiefer, kaum rote Ziegel */
     if (rk==='roof'){ const g2=0.8+rnd()*0.25; col.setRGB(g2,g2*(0.84+rnd()*0.12),g2*(0.78+rnd()*0.12)); if (rnd()<0.18) col.setRGB(0.55,0.42,0.38); if (OV&&OV.r) col.setRGB(OV.r[0]/0.86,OV.r[1]/0.62,OV.r[2]/0.52); } else if (ty.rf==='w'){ const g2=0.62+rnd()*0.22; col.setRGB(g2*1.05,g2*0.8,g2*0.6); } else if (ty.rf==='m'){ const g2=0.5+rnd()*0.28, q=rnd(); if (q<0.2) col.setRGB(0.62,0.3,0.24); else if (q<0.32) col.setRGB(0.36,0.46,0.4); else col.setRGB(g2,g2*1.01,g2*1.05); } else { const g2=ty.eo?0.66+rnd()*0.24:0.78+rnd()*0.3; col.setRGB(g2,g2*1.01,g2*1.04); }   /* w = Lärchenschindeln, m = Blech grau/rot/grün */
     if (SBR && SBP.rc){ const q=SBP.rc; if (q.length===2){ const g2=q[0]+rnd()*(q[1]-q[0]); col.setRGB(g2,g2*1.01,g2*1.04); } else { const g2=0.94+rnd()*0.08; col.setRGB(q[0]/0.86*g2,q[1]/0.62*g2,q[2]/0.52*g2); } }   /* 0.55.0: Dachfarbe aus dem Straßenprofil */
@@ -11250,38 +11290,67 @@ function* gtHousesGen(i,j){ const M=gtBldIndex(); if (!M) return null; const L=M
       const gi=ty.g!==undefined?ty.g:14; [[u0,gcA],[u1,gcB]].forEach(([ue,gc])=>tri('wall',p3(ue,v0,E),p3(ue,v1,E),p3(ue,v1,Hh),GU(gi,0,0),GU(gi,1,0),GU(gi,1,0.9),gc));
       tri('wall',p3(u0,v1,E),p3(u1,v1,E),p3(u1,v1,Hh),GU(gi,0,0),GU(gi,1,0),GU(gi,1,0.3),wc); tri('wall',p3(u0,v1,E),p3(u1,v1,Hh),p3(u0,v1,Hh),GU(gi,0,0),GU(gi,1,0.3),GU(gi,0,0.3),wc);
       continue; }
-    if (RF?(RF===3||RF===4||RF===6||(RF===7&&ty.hip)):ty.hip){ const uc=(u0+u1)/2, rr=Math.max(0,(uo1-uo0)/2-(hw+ov)); const ra=uc-rr, rb=uc+rr;
-      [[vo0],[vo1]].forEach(([ve])=>{ const a=p3(uo0,ve,Ee), b2=p3(uo1,ve,Ee), c=p3(rb,vm,Hr), d=p3(ra,vm,Hr); tri(rk,a,b2,c,[0,0],[rl,0],[(rb-uo0)/3,sl],col); tri(rk,a,c,d,[0,0],[(rb-uo0)/3,sl],[(ra-uo0)/3,sl],col);
+    /* 0.264.0 (Heiko 14.12.: Hausecken springen nach innen, Dach steht über der Innenecke): Wände folgen dem echten Grundriss, das Dach war immer das Hüllrechteck. Dach jetzt je Flügel (roofWing):
+       L/T/U-Grundrisse in Rechteck-Flügel zerlegt (hsRoofPlan), eigener First je Flügel, schmalere Flügel laufen mit Kehle ins Nachbardach, innen kein Überstand; schiefe/runde Grundrisse Dach nach dem Umriss (roofHF). Rechteckige Häuser wie bisher. Alt: window.OLD_HSWING */
+    const isHip=RF?(RF===3||RF===4||RF===6||(RF===7&&ty.hip)):ty.hip; let FB=null;
+    const roofWing=(u0,u1,v0,v1,Wp,O)=>{ const p3=(u,v,y)=>{ const [x,z]=Wp(u,v); return [x,y,z]; }, RC=!!O.rect, ovA=O.t0, ovB=O.t1, uo0=u0-(O.x0||O.s0), uo1=u1+(O.x1||O.s1), vo0=v0-ovA, vo1=v1+ovB, vm=(v0+v1)/2, hw=(v1-v0)/2, Hr=E+hw*pitch, EeA=E-ovA*pitch, EeB=E-ovB*pitch, Ee=EeA, um=(u0+u1)/2, ov=Math.max(ovA,ovB), EV=ve=>ve===vo0?EeA:EeB;
+      const rl=(uo1-uo0)/3, sl=Math.hypot(hw+ov,(hw+ov)*pitch)/3;
+      if (isHip){ const h0=!O.x0, h1=!O.x1; let ra, rb; if (RC){ const uc=(u0+u1)/2, rr=Math.max(0,(uo1-uo0)/2-(hw+ov)); ra=uc-rr; rb=uc+rr; } else { ra=h0?uo0+hw+ov:uo0; rb=h1?uo1-hw-ov:uo1; if (ra>rb) ra=rb=(h0&&h1)?(uo0+uo1)/2:h0?uo1:uo0; }
+        [[vo0],[vo1]].forEach(([ve])=>{ const E2=EV(ve), a=p3(uo0,ve,E2), b2=p3(uo1,ve,E2), c=p3(rb,vm,Hr), d=p3(ra,vm,Hr); tri(rk,a,b2,c,[0,0],[rl,0],[(rb-uo0)/3,sl],col); tri(rk,a,c,d,[0,0],[(rb-uo0)/3,sl],[(ra-uo0)/3,sl],col);
         if (SC){ if (ve===vo0) scFace(a,b2,c,d); else scFace(b2,a,d,c); } });
-      if (SC){ scFace(p3(uo0,vo1,Ee),p3(uo0,vo0,Ee),p3(ra,vm,Hr),p3(ra,vm,Hr)); scFace(p3(uo1,vo0,Ee),p3(uo1,vo1,Ee),p3(rb,vm,Hr),p3(rb,vm,Hr)); }
-      const wv=(vo1-vo0)/3; [[uo0,ra],[uo1,rb]].forEach(([ue,ur])=>{ tri(rk,p3(ue,vo0,Ee),p3(ue,vo1,Ee),p3(ur,vm,Hr),[0,0],[wv,0],[wv/2,sl],col); });
-      continue; }
-    [[vo0],[vo1]].forEach(([ve])=>{ const a=p3(uo0,ve,Ee), b2=p3(uo1,ve,Ee), c=p3(uo1,vm,Hr), d=p3(uo0,vm,Hr); tri(rk,a,b2,c,[0,0],[rl,0],[rl,sl],col); tri(rk,a,c,d,[0,0],[rl,sl],[0,sl],col); });
-    if (SC){ const R1=p3(uo0,vm,Hr), R2=p3(uo1,vm,Hr), n1=scFace(p3(uo0,vo0,Ee),p3(uo1,vo0,Ee),R2,R1), n2=scFace(p3(uo1,vo1,Ee),p3(uo0,vo1,Ee),R1,R2); if (n1&&n2){ scTri(R1,n1,R2,n1,R2,n2); scTri(R1,n1,R2,n2,R1,n2); } }   /* First geschlossen */
-    [[u0,gcA],[u1,gcB]].forEach(([ue,gc])=>{ const a=p3(ue,v0,E), b2=p3(ue,v1,E), c=p3(ue,vm,Hr-0.05); const gi=ty.g!==undefined?ty.g:14; tri('wall',a,b2,c,GU(gi,0,0),GU(gi,1,0),GU(gi,0.5,1),gc); });
-    if (ty.eo && (ty.sg||ty.zw) && !MINI && hw>=3.2 && (u1-u0)>=8 && pitch>0.6){ /* 0.261.0 Schleppgaube bzw. Zwerchhaus auf einer Traufseite (Giebelzelle mit Fenster, Wangen in Obergeschossfarbe) */
-      const S=rnd()<0.5, V=v=>S?(v0+v1)-v:v, ry=v=>Ee+(v-vo0)*pitch, gi=ty.g, gc=gcA, GP=[GU(gi,0.08,0.15),GU(gi,0.2,0.15),GU(gi,0.14,0.3)];
-      if (ty.sg){ const dW=Math.min(5.6,(u1-u0)*0.45), ua=um-dW/2, ub=um+dW/2, vf=v0+0.55, yb=ry(vf), p2=pitch*0.3, yc=yb+1.55, vt=(yc-p2*vf-Ee+vo0*pitch)/(pitch-p2);
-        if (vt>vf+0.3 && vt<vm-0.3){ const nW=Math.max(1,Math.round(dW/1.9)), sw=dW/nW;
-          for (let k2=0;k2<nW;k2++){ const a1=ua+k2*sw, b1=a1+sw, A=p3(a1,V(vf),yb), B=p3(b1,V(vf),yb), C=p3(b1,V(vf),yc), D=p3(a1,V(vf),yc); tri('wall',A,B,C,GU(gi,0.28,0.2),GU(gi,0.72,0.2),GU(gi,0.72,0.66),gc); tri('wall',A,C,D,GU(gi,0.28,0.2),GU(gi,0.72,0.66),GU(gi,0.28,0.66),gc); }
-          [ua,ub].forEach(ue=>tri('wall',p3(ue,V(vf),yb),p3(ue,V(vf),yc),p3(ue,V(vt),ry(vt)),GP[0],GP[1],GP[2],gc));
-          const yF=yc-0.3*p2, F1=p3(ua-0.15,V(vf-0.3),yF), F2=p3(ub+0.15,V(vf-0.3),yF), B2=p3(ub+0.15,V(vt),ry(vt)), B1=p3(ua-0.15,V(vt),ry(vt)), dl=Math.hypot(vt-vf+0.3,ry(vt)-yF)/3;
-          tri(rk,F1,F2,B2,[0,0],[(dW+0.3)/3,0],[(dW+0.3)/3,dl],col); tri(rk,F1,B2,B1,[0,0],[(dW+0.3)/3,dl],[0,dl],col);
-          const fbD=new THREE.Color(0.3,0.22,0.16), F3=p3(ua-0.15,V(vf-0.3),yF-0.16), F4=p3(ub+0.15,V(vf-0.3),yF-0.16); tri('flat',F1,F2,F4,[0,0],[1,0],[1,1],fbD); tri('flat',F1,F4,F3,[0,0],[1,1],[0,1],fbD); } }
-      else { const zW=Math.min(4.8,(u1-u0)*0.38), za=um-zW/2, zb=um+zW/2, Ez=E+Math.min(1.7,Math.max(1.0,hw*pitch*0.35)), Hz=Ez+zW/2*pitch, oz=0.25;
-        if (Hz<Hr-0.5){ const fvz=y=>(y-E)/(Hz-E), A0=p3(za,V(v0),E), B0=p3(zb,V(v0),E), A1=p3(za,V(v0),Ez), B1=p3(zb,V(v0),Ez), M=p3(um,V(v0),Hz), fz=fvz(Ez);
-          tri('wall',A0,B0,B1,GU(gi,0,0),GU(gi,1,0),GU(gi,1,fz),gc); tri('wall',A0,B1,A1,GU(gi,0,0),GU(gi,1,fz),GU(gi,0,fz),gc); tri('wall',A1,B1,M,GU(gi,0,fz),GU(gi,1,fz),GU(gi,0.5,1),gc);
-          const veZ=vo0+(Ez-Ee)/pitch; [za,zb].forEach(ue=>tri('wall',p3(ue,V(v0),E),p3(ue,V(v0),Ez),p3(ue,V(veZ),Ez),GP[0],GP[1],GP[2],gc));
-          const vF=v0-0.3, yE=Ez-oz*pitch, vE=vo0+(yE-Ee)/pitch, vr=vo0+(Hz-Ee)/pitch, zl=Math.hypot(zW/2+oz,(zW/2+oz)*pitch)/3;
-          if (vE>vF) [[za-oz],[zb+oz]].forEach(([ue])=>{ const P1=p3(ue,V(vF),yE), P2=p3(um,V(vF),Hz+0.03), P3=p3(um,V(vr),Hz+0.03), P4=p3(ue,V(vE),yE); tri(rk,P1,P2,P3,[0,0],[0,zl],[(vr-vF)/3,zl],col); tri(rk,P1,P3,P4,[0,0],[(vr-vF)/3,zl],[(vE-vF)/3,0],col); }); } } }
-    // Traufbrett mit Dachrinne, Ortgangbretter, Firstziegel, Schornstein
-    const fb=new THREE.Color(); if (ty.ug||ty.alp||ty.eo||tn==='SCHEUNE'||tn==='SCHEUNE2'||tn==='SCHUPPEN') fb.setRGB(0.32,0.22,0.15); else if (rnd()<0.6) fb.setRGB(0.93,0.92,0.9); else fb.setRGB(0.42,0.3,0.22);
-    const gut=new THREE.Color(0.55,0.56,0.58), FT=0.22;
-    [[vo0],[vo1]].forEach(([ve])=>{ const a=p3(uo0,ve,Ee), b2=p3(uo1,ve,Ee), c=p3(uo1,ve,Ee-FT), d=p3(uo0,ve,Ee-FT); tri('flat',a,b2,c,[0,0],[1,0],[1,1],fb); tri('flat',a,c,d,[0,0],[1,1],[0,1],fb);
-      if (!ty.ug && tn!=='SCHUPPEN'){ const k=ve<vm?-0.12:0.12, e=p3(uo0,ve+k,Ee-FT*0.6), f2=p3(uo1,ve+k,Ee-FT*0.6); tri('flat',d,c,f2,[0,0],[1,0],[1,1],gut); tri('flat',d,f2,e,[0,0],[1,1],[0,1],gut); } });
-    if (!MINI) [uo0,uo1].forEach(ue=>[vo0,vo1].forEach(ve=>{ const a=p3(ue,ve,Ee), b2=p3(ue,vm,Hr), c=p3(ue,vm,Hr-FT), d=p3(ue,ve,Ee-FT); tri('flat',a,b2,c,[0,0],[1,0],[1,1],fb); tri('flat',a,c,d,[0,0],[1,1],[0,1],fb); }));
-    { const rc=col.clone().multiplyScalar(0.72), a=p3(uo0,vm-0.14,Hr-0.14*pitch+0.03), b2=p3(uo1,vm-0.14,Hr-0.14*pitch+0.03), c=p3(uo1,vm,Hr+0.07), d=p3(uo0,vm,Hr+0.07), e=p3(uo1,vm+0.14,Hr-0.14*pitch+0.03), f2=p3(uo0,vm+0.14,Hr-0.14*pitch+0.03);
-      tri(rk,a,b2,c,[0,0],[rl,0],[rl,0.05],rc); tri(rk,a,c,d,[0,0],[rl,0.05],[0,0.05],rc); tri(rk,d,c,e,[0,0],[rl,0],[rl,0.05],rc); tri(rk,d,e,f2,[0,0],[rl,0.05],[0,0.05],rc); }
+        if (SC){ if (h0) scFace(p3(uo0,vo1,EeB),p3(uo0,vo0,EeA),p3(ra,vm,Hr),p3(ra,vm,Hr)); if (h1) scFace(p3(uo1,vo0,EeA),p3(uo1,vo1,EeB),p3(rb,vm,Hr),p3(rb,vm,Hr)); }
+        const wv=(vo1-vo0)/3; [[uo0,ra,h0],[uo1,rb,h1]].forEach(([ue,ur,hh])=>{ if (hh) tri(rk,p3(ue,vo0,EeA),p3(ue,vo1,EeB),p3(ur,vm,Hr),[0,0],[wv,0],[wv/2,sl],col); });
+        return true; }
+      [[vo0],[vo1]].forEach(([ve])=>{ const E2=EV(ve), a=p3(uo0,ve,E2), b2=p3(uo1,ve,E2), c=p3(uo1,vm,Hr), d=p3(uo0,vm,Hr); tri(rk,a,b2,c,[0,0],[rl,0],[rl,sl],col); tri(rk,a,c,d,[0,0],[rl,sl],[0,sl],col); });
+      if (SC){ const R1=p3(uo0,vm,Hr), R2=p3(uo1,vm,Hr), n1=scFace(p3(uo0,vo0,EeA),p3(uo1,vo0,EeA),R2,R1), n2=scFace(p3(uo1,vo1,EeB),p3(uo0,vo1,EeB),R1,R2); if (n1&&n2){ scTri(R1,n1,R2,n1,R2,n2); scTri(R1,n1,R2,n2,R1,n2); } }   /* First geschlossen */
+      [[u0,gcA,O.x0],[u1,gcB,O.x1]].forEach(([ue,gc,xx])=>{ if (xx) return; const a=p3(ue,v0,E), b2=p3(ue,v1,E), c=p3(ue,vm,Hr-0.05); const gi=ty.g!==undefined?ty.g:14; tri('wall',a,b2,c,GU(gi,0,0),GU(gi,1,0),GU(gi,0.5,1),gc); });
+      if (O.main && O.ds!==-1 && ty.eo && (ty.sg||ty.zw) && !MINI && hw>=3.2 && (u1-u0)>=8 && pitch>0.6){ /* 0.261.0 Schleppgaube bzw. Zwerchhaus auf einer Traufseite (Giebelzelle mit Fenster, Wangen in Obergeschossfarbe) */
+        const S0=rnd()<0.5, S=O.ds===0?false:O.ds===1?true:S0, V=v=>S?(v0+v1)-v:v, ry=v=>Ee+(v-vo0)*pitch, gi=ty.g, gc=gcA, GP=[GU(gi,0.08,0.15),GU(gi,0.2,0.15),GU(gi,0.14,0.3)];
+        if (ty.sg){ const dW=Math.min(5.6,(u1-u0)*0.45), ua=um-dW/2, ub=um+dW/2, vf=v0+0.55, yb=ry(vf), p2=pitch*0.3, yc=yb+1.55, vt=(yc-p2*vf-Ee+vo0*pitch)/(pitch-p2);
+          if (vt>vf+0.3 && vt<vm-0.3){ const nW=Math.max(1,Math.round(dW/1.9)), sw=dW/nW;
+            for (let k2=0;k2<nW;k2++){ const a1=ua+k2*sw, b1=a1+sw, A=p3(a1,V(vf),yb), B=p3(b1,V(vf),yb), C=p3(b1,V(vf),yc), D=p3(a1,V(vf),yc); tri('wall',A,B,C,GU(gi,0.28,0.2),GU(gi,0.72,0.2),GU(gi,0.72,0.66),gc); tri('wall',A,C,D,GU(gi,0.28,0.2),GU(gi,0.72,0.66),GU(gi,0.28,0.66),gc); }
+            [ua,ub].forEach(ue=>tri('wall',p3(ue,V(vf),yb),p3(ue,V(vf),yc),p3(ue,V(vt),ry(vt)),GP[0],GP[1],GP[2],gc));
+            const yF=yc-0.3*p2, F1=p3(ua-0.15,V(vf-0.3),yF), F2=p3(ub+0.15,V(vf-0.3),yF), B2=p3(ub+0.15,V(vt),ry(vt)), B1=p3(ua-0.15,V(vt),ry(vt)), dl=Math.hypot(vt-vf+0.3,ry(vt)-yF)/3;
+            tri(rk,F1,F2,B2,[0,0],[(dW+0.3)/3,0],[(dW+0.3)/3,dl],col); tri(rk,F1,B2,B1,[0,0],[(dW+0.3)/3,dl],[0,dl],col);
+            const fbD=new THREE.Color(0.3,0.22,0.16), F3=p3(ua-0.15,V(vf-0.3),yF-0.16), F4=p3(ub+0.15,V(vf-0.3),yF-0.16); tri('flat',F1,F2,F4,[0,0],[1,0],[1,1],fbD); tri('flat',F1,F4,F3,[0,0],[1,1],[0,1],fbD); } }
+        else { const zW=Math.min(4.8,(u1-u0)*0.38), za=um-zW/2, zb=um+zW/2, Ez=E+Math.min(1.7,Math.max(1.0,hw*pitch*0.35)), Hz=Ez+zW/2*pitch, oz=0.25;
+          if (Hz<Hr-0.5){ const fvz=y=>(y-E)/(Hz-E), A0=p3(za,V(v0),E), B0=p3(zb,V(v0),E), A1=p3(za,V(v0),Ez), B1=p3(zb,V(v0),Ez), M=p3(um,V(v0),Hz), fz=fvz(Ez);
+            tri('wall',A0,B0,B1,GU(gi,0,0),GU(gi,1,0),GU(gi,1,fz),gc); tri('wall',A0,B1,A1,GU(gi,0,0),GU(gi,1,fz),GU(gi,0,fz),gc); tri('wall',A1,B1,M,GU(gi,0,fz),GU(gi,1,fz),GU(gi,0.5,1),gc);
+            const veZ=vo0+(Ez-Ee)/pitch; [za,zb].forEach(ue=>tri('wall',p3(ue,V(v0),E),p3(ue,V(v0),Ez),p3(ue,V(veZ),Ez),GP[0],GP[1],GP[2],gc));
+            const vF=v0-0.3, yE=Ez-oz*pitch, vE=vo0+(yE-Ee)/pitch, vr=vo0+(Hz-Ee)/pitch, zl=Math.hypot(zW/2+oz,(zW/2+oz)*pitch)/3;
+            if (vE>vF) [[za-oz],[zb+oz]].forEach(([ue])=>{ const P1=p3(ue,V(vF),yE), P2=p3(um,V(vF),Hz+0.03), P3=p3(um,V(vr),Hz+0.03), P4=p3(ue,V(vE),yE); tri(rk,P1,P2,P3,[0,0],[0,zl],[(vr-vF)/3,zl],col); tri(rk,P1,P3,P4,[0,0],[(vr-vF)/3,zl],[(vE-vF)/3,0],col); }); } } }
+      // Traufbrett mit Dachrinne, Ortgangbretter, Firstziegel, Schornstein
+      if (!FB){ FB=new THREE.Color(); if (ty.ug||ty.alp||ty.eo||tn==='SCHEUNE'||tn==='SCHEUNE2'||tn==='SCHUPPEN') FB.setRGB(0.32,0.22,0.15); else if (rnd()<0.6) FB.setRGB(0.93,0.92,0.9); else FB.setRGB(0.42,0.3,0.22); } const fb=FB;
+      const gut=new THREE.Color(0.55,0.56,0.58), FT=0.22;
+      [[vo0,ovA],[vo1,ovB]].forEach(([ve,ovs])=>{ if (!RC && ovs<=0) return; const Ee=EV(ve), a=p3(uo0,ve,Ee), b2=p3(uo1,ve,Ee), c=p3(uo1,ve,Ee-FT), d=p3(uo0,ve,Ee-FT); tri('flat',a,b2,c,[0,0],[1,0],[1,1],fb); tri('flat',a,c,d,[0,0],[1,1],[0,1],fb);
+        if (!ty.ug && tn!=='SCHUPPEN'){ const k=ve<vm?-0.12:0.12, e=p3(uo0,ve+k,Ee-FT*0.6), f2=p3(uo1,ve+k,Ee-FT*0.6); tri('flat',d,c,f2,[0,0],[1,0],[1,1],gut); tri('flat',d,f2,e,[0,0],[1,1],[0,1],gut); } });
+      if (!MINI) [[uo0,O.x0],[uo1,O.x1]].forEach(([ue,xx])=>{ if (!xx) [vo0,vo1].forEach(ve=>{ const Ee=EV(ve), a=p3(ue,ve,Ee), b2=p3(ue,vm,Hr), c=p3(ue,vm,Hr-FT), d=p3(ue,ve,Ee-FT); tri('flat',a,b2,c,[0,0],[1,0],[1,1],fb); tri('flat',a,c,d,[0,0],[1,1],[0,1],fb); }); });
+      { const rc=col.clone().multiplyScalar(0.72), a=p3(uo0,vm-0.14,Hr-0.14*pitch+0.03), b2=p3(uo1,vm-0.14,Hr-0.14*pitch+0.03), c=p3(uo1,vm,Hr+0.07), d=p3(uo0,vm,Hr+0.07), e=p3(uo1,vm+0.14,Hr-0.14*pitch+0.03), f2=p3(uo0,vm+0.14,Hr-0.14*pitch+0.03);
+        tri(rk,a,b2,c,[0,0],[rl,0],[rl,0.05],rc); tri(rk,a,c,d,[0,0],[rl,0.05],[0,0.05],rc); tri(rk,d,c,e,[0,0],[rl,0],[rl,0.05],rc); tri(rk,d,e,f2,[0,0],[rl,0.05],[0,0.05],rc); }
+      if (O.main && !/SCHEUNE|STALL|SCHUPPEN|HALLE|GARAGE|BLECH|STADEL|TABIA/.test(tn) && rnd()<0.85){ const cu=um+(rnd()-0.5)*(u1-u0)*0.45, dv=(rnd()<0.5?-1:1)*hw*(0.15+rnd()*0.3), ry=Hr-Math.abs(dv)*pitch; const [cx,cz]=Wp(cu,vm+dv);
+        const brick=rnd()<0.55, cc=brick?new THREE.Color(0.56,0.3,0.24):rk==='roofS'?new THREE.Color(0.32,0.33,0.36):new THREE.Color(0.86,0.84,0.8);
+        box('flat',cx,cz,0.55,0.55,ry-0.4,Math.max(ry+0.6,Hr+0.5),ax,az,cc,new THREE.Color(0.12,0.12,0.12)); } return false; };
+    const roofHF=Q0=>{ /* 0.264.0 Dach nach dem Umriss (schiefe, runde, verwinkelte Grundrisse): Dachflächen = Ebenen des Hüllrechteck-Dachs, aber nur über dem Grundriss plus Überstand;
+         wo eine Wand unter einer Dachfläche endet, wird sie bis zur Dachfläche hochgezogen (Giebel auch an schiefen Wänden) */
+      const Q=hsArea(Q0)<0?Q0.slice().reverse():Q0, n=Q.length; let a0=1e9,a1=-1e9,b0=1e9,b1=-1e9; for (const p of Q){ a0=Math.min(a0,p[0]); a1=Math.max(a1,p[0]); b0=Math.min(b0,p[1]); b1=Math.max(b1,p[1]); }
+      const D=[p=>p[1]-b0, p=>b1-p[1]], G=[[0,1],[0,-1],[1,0],[-1,0]]; if (isHip){ D.push(p=>p[0]-a0, p=>a1-p[0]); }
+      const Hm=(p)=>{ let h=1e9; for (const d of D) h=Math.min(h,d(p)); return h; }, p3=(p,y)=>{ const [x,z]=Wp(p[0],p[1]); return [x,y,z]; }, sq=Math.sqrt(1+pitch*pitch);
+      const Pe=[]; for (let i=0;i<n;i++){ const A=Q[(i+n-1)%n], B=Q[i], C=Q[(i+1)%n], l1=Math.hypot(B[0]-A[0],B[1]-A[1])||1, l2=Math.hypot(C[0]-B[0],C[1]-B[1])||1, n1=[(B[1]-A[1])/l1,-(B[0]-A[0])/l1], n2=[(C[1]-B[1])/l2,-(C[0]-B[0])/l2], dt=1+n1[0]*n2[0]+n1[1]*n2[1];
+        Pe.push(dt>0.3?[B[0]+(n1[0]+n2[0])/dt*ov, B[1]+(n1[1]+n2[1])/dt*ov]:[B[0]+n2[0]*ov, B[1]+n2[1]*ov]); }
+      for (let k=0;k<D.length;k++){ let R=Pe; for (let j=0;j<D.length && R.length>2;j++) if (j!==k) R=hsClip(R,p=>D[j](p)-D[k](p)); if (R.length<3) continue; const T=hsTri(R); if (!T) continue; const g=G[k], [gx,gz]=Wp(g[0],g[1]);
+        let nn=[-pitch*gx,1,-pitch*gz]; const nl=Math.hypot(nn[0],nn[1],nn[2]); nn=nn.map(x=>x/nl); const V=T[0].map(p=>p3(p,E+pitch*D[k](p))), UV=T[0].map(p=>[(-g[1]*p[0]+g[0]*p[1])/3, (g[0]*p[0]+g[1]*p[1])*sq/3]);
+        for (const [i0,i1,i2] of T[1]){ tri(rk,V[i0],V[i1],V[i2],UV[i0],UV[i1],UV[i2],col); if (SC && nn[1]>=0.45) scTri(V[i0],nn,V[i1],nn,V[i2],nn); } }
+      const brk=(A,B)=>{ const ts=[0,1]; for (let j=0;j<D.length;j++) for (let k=j+1;k<D.length;k++){ const fa=D[j](A)-D[k](A), fb=D[j](B)-D[k](B); if (fa*fb<0) ts.push(fa/(fa-fb)); } return ts.sort((x,y)=>x-y); }, lp=(A,B,t)=>[A[0]+(B[0]-A[0])*t, A[1]+(B[1]-A[1])*t];
+      const gi=ty.g!==undefined?ty.g:14, Hx=pitch*Math.max(0.1,isHip?Math.min((b1-b0)/2,(a1-a0)/2):(b1-b0)/2);
+      for (let i=0;i<n;i++){ const A=Q[i], B=Q[(i+1)%n], ts=brk(A,B); for (let q=0;q+1<ts.length;q++){ const pa=lp(A,B,ts[q]), pb=lp(A,B,ts[q+1]), ha=pitch*Math.max(0,Hm(pa)), hb=pitch*Math.max(0,Hm(pb)); if (ha+hb<0.03) continue;
+          const A0=p3(pa,E), B0=p3(pb,E), B1=p3(pb,E+hb), A1=p3(pa,E+ha), fa=ts[q], fb2=ts[q+1]; tri('wall',A0,B0,B1,GU(gi,fa,0),GU(gi,fb2,0),GU(gi,fb2,hb/Hx),gcA); tri('wall',A0,B1,A1,GU(gi,fa,0),GU(gi,fb2,hb/Hx),GU(gi,fa,ha/Hx),gcA); } }
+      if (!FB){ FB=new THREE.Color(); if (ty.ug||ty.alp||ty.eo||tn==='SCHEUNE'||tn==='SCHEUNE2'||tn==='SCHUPPEN') FB.setRGB(0.32,0.22,0.15); else if (rnd()<0.6) FB.setRGB(0.93,0.92,0.9); else FB.setRGB(0.42,0.3,0.22); }
+      if (!MINI) for (let i=0;i<n;i++){ const A=Pe[i], B=Pe[(i+1)%n], ts=brk(A,B); for (let q=0;q+1<ts.length;q++){ const pa=lp(A,B,ts[q]), pb=lp(A,B,ts[q+1]), ya=E+pitch*Hm(pa), yb=E+pitch*Hm(pb), a=p3(pa,ya), b2=p3(pb,yb), c=p3(pb,yb-0.22), d=p3(pa,ya-0.22);
+          tri('flat',a,b2,c,[0,0],[1,0],[1,1],FB); tri('flat',a,c,d,[0,0],[1,1],[0,1],FB); } } };   /* Ortgang-/Traufbrett rundum */
+    if (HW && HW.W){ HSWST.wing++; HSWST.fl+=HW.W.length; const TL=hsTri(P); if (TL){ const lc=new THREE.Color(0.3,0.3,0.31), Pq=TL[0]; TL[1].forEach(([a1,b1,c1])=>tri('flat',[Pq[a1][0],E-0.03,Pq[a1][1]],[Pq[b1][0],E-0.03,Pq[b1][1]],[Pq[c1][0],E-0.03,Pq[c1][1]],[0,0],[1,0],[0,1],lc)); }   /* Deckel unter den Flügeln (Restzellen, Lücken) */
+      for (const w of HW.W) roofWing(w.s0,w.s1,w.t0,w.t1,w.Wp,w.O); continue; }
+    if (HW && HW.hf){ HSWST.hf++; roofHF(HW.Q); continue; }
+    const hipR=roofWing(u0,u1,v0,v1,Wp,{rect:1,s0:og,s1:og,t0:ov,t1:ov,main:1}); if (hipR) continue;
     if (ty.bal && !MINI){ /* 0.25.2: Holzbalkone an beiden Traufseiten (Brett-Brüstung, Boden, Konsolen); Hotel je Geschoss */
       const bc=new THREE.Color(0.36,0.24,0.15), bc2=new THREE.Color(0.28,0.19,0.12), lu=(u1-u0)*0.84, cu=(u0+u1)/2, fl=ty.bal===2?Math.max(1,Math.round(Hw/3)-1):1;
       /* 0.208.0 Balkone-Bug (Brüstung lag mitten vor einer Fensterreihe): Boden auf Geschosshöhe der Fassade (je Atlaszeile 2 Geschosse), Brüstung deckt nur den Brüstungsbereich unter den Fenstern. Alt: window.OLD_BALFL */
@@ -11294,10 +11363,7 @@ function* gtHousesGen(i,j){ const M=gtBldIndex(); if (!M) return null; const L=M
           if (window.BALP) BALP.push([cx,cz,yb,rx-cx,rz-cz,lu,tn]);
           box('flat',cx,cz,lu,1.2,yb-0.16,yb,ax,az,bc2); if (BF){ box('flat',rx,rz,lu,0.07,yb,yb+0.55,ax,az,bc); const np=Math.max(1,Math.round(lu/1.6)); for (let k=1;k<np;k++){ const [px,pz]=Wp(cu-lu/2+k*lu/np,vw+sg*1.15); box('flat',px,pz,0.09,0.08,yb+0.5,yb+1.0,ax,az,bc); } } else box('flat',rx,rz,lu,0.07,yb,yb+1.0,ax,az,bc);   /* 0.208.0: Brüstung unten geschlossen, darüber offen mit Pfosten (Fenster dahinter sichtbar) */ const [hx,hz]=Wp(cu,vw+sg*1.1); box('flat',hx,hz,lu+0.05,0.12,yb+0.98,yb+1.06,ax,az,bc2);
           for (const e of [-1,1]){ const [sx,sz]=Wp(cu+e*lu/2,vw+sg*0.6); box('flat',sx,sz,0.07,1.2,yb,yb+1.0,ax,az,bc); } } } }
-    if (!/SCHEUNE|STALL|SCHUPPEN|HALLE|GARAGE|BLECH|STADEL|TABIA/.test(tn) && rnd()<0.85){ const cu=um+(rnd()-0.5)*(u1-u0)*0.45, dv=(rnd()<0.5?-1:1)*hw*(0.15+rnd()*0.3), ry=Hr-Math.abs(dv)*pitch; const [cx,cz]=Wp(cu,vm+dv);
-      const brick=rnd()<0.55, cc=brick?new THREE.Color(0.56,0.3,0.24):rk==='roofS'?new THREE.Color(0.32,0.33,0.36):new THREE.Color(0.86,0.84,0.8);
-      box('flat',cx,cz,0.55,0.55,ry-0.4,Math.max(ry+0.6,Hr+0.5),ax,az,cc,new THREE.Color(0.12,0.12,0.12)); } }
-  if (!window.OLD_HSPLIT){ /* 0.36.0: Abschluss auf mehrere Bilder verteilen. Vorher in einem Bild: Zahlenlisten umwandeln, Normalen, Dachschnee (Cloud bis 29 ms) und danach bis 10 MB Puffer auf einmal hochladen.
+  }  if (!window.OLD_HSPLIT){ /* 0.36.0: Abschluss auf mehrere Bilder verteilen. Vorher in einem Bild: Zahlenlisten umwandeln, Normalen, Dachschnee (Cloud bis 29 ms) und danach bis 10 MB Puffer auf einmal hochladen.
        Jetzt je Teil ein Bild, Teile hängen nacheinander in der Szene (Hochladen verteilt). Aus: window.OLD_HSPLIT */
     const grp=new THREE.Group(); yield 0; GT.grp.add(grp); yield grp;
     for (const key in G){ const [v,uv,cc]=G[key]; if (!v.length) continue; const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(v,3)); yield 0; g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); g.setAttribute('color',new THREE.Float32BufferAttribute(cc,3)); yield 0; g.computeVertexNormals(); yield 0;
@@ -26389,7 +26455,7 @@ function rwCard(box){ if (window.OLD_RWMENU) return; const L=WORLDS.filter(w=>w.
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
   try{ SZN.menu(); }catch(e){}   /* 0.163.0 */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.263.1 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.264.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();
