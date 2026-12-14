@@ -392,6 +392,17 @@ open(os.path.join(OUT, 'side.bin'), 'wb').write(bytes(buf)); print('Nebenstraße
 
 # ---------------- Gebäude ----------------
 def area(P): return abs(sum(P[i][0] * P[(i + 1) % len(P)][1] - P[(i + 1) % len(P)][0] * P[i][1] for i in range(len(P)))) / 2
+# Haustyp-Codes wie im Spiel (HCODE); 20-29 nur in der Welt erz belegt (ERZ_HCODE in src.html)
+HCODE = ['', 'UMG', 'FACH', 'GZ', 'VILLA', 'BLOCK', 'PLATTE', 'ALTHAUS', 'SIED', 'DDR58', 'DDR65', 'NEU', 'SCHEUNE', 'HALLE', 'FAKTOR', 'GASTHOF', 'MFH', 'GARAGE', 'SCHUPPEN', 'STALL',
+         'E_SCHULE', 'E_AMT', 'E_FEUER', 'E_EFH', 'E_MFH', 'E_GEWERBE', 'E_HOTEL', 'E_LANDW', 'E_BAHN', 'E_GARTEN']
+HC_E = {n: i for i, n in enumerate(HCODE)}
+ECODE = {b: HC_E[c] for c, L in {'E_SCHULE': ('school', 'kindergarten', 'college', 'university'), 'E_AMT': ('civic', 'government', 'public', 'townhall', 'office'),
+         'E_FEUER': ('fire_station',), 'E_EFH': ('house', 'detached', 'bungalow', 'semidetached_house'), 'E_MFH': ('apartments', 'terrace', 'dormitory'),
+         'E_GEWERBE': ('retail', 'industrial', 'warehouse', 'service', 'manufacture', 'supermarket'), 'E_HOTEL': ('hotel', 'guest_house'), 'E_LANDW': ('farm', 'farm_auxiliary', 'cowshed', 'stable'),
+         'E_BAHN': ('train_station', 'transportation'), 'E_GARTEN': ('allotment_house', 'cabin', 'hut')}.items() for b in L}
+ECODE.update({'garage': HC_E['GARAGE'], 'garages': HC_E['GARAGE'], 'carport': HC_E['GARAGE'], 'shed': HC_E['SCHUPPEN'], 'barn': HC_E['SCHEUNE'], 'greenhouse': HC_E['SCHUPPEN']})
+DACH = {'flat': 1, 'gabled': 2, 'hipped': 3, 'half_hipped': 4, 'skillion': 5, 'pyramidal': 6, 'mansard': 7, 'gambrel': 7, 'saltbox': 2, 'round': 7}
+DST = {}
 bl = []; nb = 0; BMAX = float(os.environ.get('BMAX', '1300'))   # Häuser bis 1,3 km neben der Strecke
 blds = [(o[2], o[3]) for o in W.values() if 'building' in o[2]] + [(o[2], g) for o in O if o[0] == 'r' and 'building' in o[2] for role, g in o[3] if role == 'outer']
 for t, geo in blds:
@@ -414,12 +425,36 @@ for t, geo in blds:
     try: hd = int(float(str(hh).split()[0]) * 10) if hh else int(float(nf) * 30) if nf else 0
     except Exception: hd = 0
     hd = min(hd, 800)
+    # 0.261.0 Erzgebirgs-Häuser: k Bit 4-8 Haustyp (HCODE, 20-29 = Erzgebirge-Codes im Spiel), Bit 9-11 Dachform, dann hd gepackt: Bit 0-9 First dm, 10-15 Traufe 0,5 m.
+    # LoD2 Sachsen/Denkmalliste sind aus der Cloud nicht erreichbar: Höhe aus OSM/Overture (height, building:levels, roof:height), sonst Spielwerte.
+    hc = ECODE.get(b, 0)
+    if b in ('residential', 'yes') and A > 380: hc = HC_E['E_MFH'] if b == 'residential' else 0
+    if b == 'commercial': hc = HC_E['E_GEWERBE'] if A > 300 else 0
+    if b == 'barn' and A >= 600: hc = HC_E['E_LANDW']
+    rs = DACH.get(t.get('roof:shape'), 0)
+    hgt = hd / 10 if hh else (float(nf) * 2.9 + 1.2 if nf and str(nf).replace('.', '').isdigit() else 0)
+    if hgt and not rs and k in (0, 2) and hgt > 4.2 and 40 < A < 1500 and b not in ('industrial', 'warehouse', 'commercial', 'retail', 'garage', 'garages'): rs = 2   # Erzgebirge: geneigtes Dach ist Regel, Neigung ca. 45°
+    if rs and hgt:
+        bl_ = 0; ang = 0
+        for q in range(len(P)):
+            a_, b_ = P[q], P[(q + 1) % len(P)]; l_ = math.dist(a_, b_)
+            if l_ > bl_: bl_ = l_; ang = math.atan2(b_[1] - a_[1], b_[0] - a_[0])
+        vs = [-x * math.sin(ang) + z * math.cos(ang) for x, z in P]; hw = (max(vs) - min(vs)) / 2
+        if rs == 1: ev = hgt
+        else:
+            try: rh = float(t.get('roof:height')) if t.get('roof:height') else None
+            except Exception: rh = None
+            if rh is None: rh = min(hw * (2 if rs == 5 else 1) * 1.0, hgt * 0.55)
+            ev = max(2.4, hgt - rh)
+        hd = (min(63, round(ev * 2)) << 10) | min(1023, round(hgt * 10)); hd = hd - 65536 if hd >= 32768 else hd
+        DST[rs] = DST.get(rs, 0) + 1
+    k = k | (hc << 4) | (rs << 9)
     q0 = (round(P[0][0]), round(P[0][1])); arr = [len(P), k, hd, q0[0], q0[1]]; qx, qz = round(q0[0] * 4), round(q0[1] * 4)
     for x, z in P[1:]:
         ix, iz = round(x * 4), round(z * 4); arr += [ix - qx, iz - qz]; qx, qz = ix, iz
     if max(abs(v) for v in arr) > 32000: continue
     bl += arr; nb += 1
-open(os.path.join(OUT, 'bld.b64'), 'w').write(base64.b64encode(struct.pack('<%dh' % len(bl), *bl)).decode()); print('Gebäude', nb)
+open(os.path.join(OUT, 'bld.b64'), 'w').write(base64.b64encode(struct.pack('<%dh' % len(bl), *bl)).decode()); print('Gebäude', nb, 'Dachform je Code', DST)
 
 # ---------------- Orte (innerorts), Ortstafeln, Wald, Bergwertungen ----------------
 RC = 40; rx0, rz0 = -13000, -20000; rw, rh = 650, 1000
