@@ -369,6 +369,7 @@ body:not(.oldMenu) #tDev .grid{grid-template-columns:repeat(3,1fr)}
         <div class="admOnly"><label>Neue Technik (alle Welten)</label><select id="vAll"><option value="alt" selected>alt (wie bisher)</option><option value="neu">neu (komprimierte Fotos + feiner Boden; Sonneninsel: Gelände auf dem Grafikchip)</option></select></div>
         <div class="admOnly"><label>Bodentexturen</label><select id="texSet"><option value="neu" selected>Poly Haven (Standard)</option><option value="alt">bisherige</option></select></div>
         <div class="admOnly"><label>Leuchten heller Stellen (Bloom)</label><select id="bloom"><option value="1" selected>an</option><option value="0">aus</option></select></div>
+        <div class="admOnly"><label>Lastbremse</label><select id="lastSel"><option value="an" selected>an (bei zu wenig FPS trotz kleinster Auflösung: 3D-Bäume näher, Schatten seltener)</option><option value="aus">aus (wie bis 0.262)</option></select></div>
         <div class="admOnly"><label>Bildtakt-Regler</label><select id="taktSel"><option value="neu">neu, Versuch (zählt Mikroruckler statt FPS, hält Abstand zur Kante, Bewegung im Bildschirmtakt)</option><option value="alt" selected>alt (Regler nach FPS wie bis 0.261)</option></select></div>
         <div class="admOnly"><label>Auflösung automatisch anpassen</label><select id="dres"><option value="1" selected>an (senkt bei Ruckeln die Auflösung leicht)</option><option value="0">aus</option></select></div>
         <div class="admOnly"><label>Bilder pro Sekunde anzeigen</label><select id="fpsShow"><option value="0">aus</option><option value="1" selected>an</option></select></div>
@@ -744,7 +745,7 @@ function gqInstall(r){ if (!r || r._gq) return; const go=()=>{ try{ if (r._gq ||
   }catch(e){ console.warn('gq',e); } };
   const i0=r.init; r.init=function(){ const p=i0.apply(r,arguments); try{ Promise.resolve(p).then(go,()=>{}); }catch(_){} return p; }; }
 function gqInfo(){ if (window.OLD_GQ) return 'aus (alt)'; const S=gqS(); return S.n+' Puffer kompakt, '+Math.round(S.saved/1048576)+' MB gespart'+(S.fail?' · Float-Rückfall nach Fehler: '+S.fail:'')+(S.clamp?' · nachträglich abgeschnitten: '+Object.entries(S.clamp).map(([k,v])=>v+' '+k).join(', '):'')+(Object.keys(S.skip).length?' (nicht umgestellt: '+Object.entries(S.skip).map(([k,v])=>v+' '+k).join(', ')+')':''); }
-const HR_VER='0.262.2';   /* 0.137.0: stand seit 0.67.0 still (Ladeprotokoll und Schlüssel der Geländehülle). Bei jeder Version mit „Version 0.x.y Beta“ zusammen ändern */ try{ if (!(Error.stackTraceLimit>=60)) Error.stackTraceLimit=60; }catch(e){}   /* Chrome merkt sonst nur 10 Zeilen */
+const HR_VER='0.263.0';   /* 0.137.0: stand seit 0.67.0 still (Ladeprotokoll und Schlüssel der Geländehülle). Bei jeder Version mit „Version 0.x.y Beta“ zusammen ändern */ try{ if (!(Error.stackTraceLimit>=60)) Error.stackTraceLimit=60; }catch(e){}   /* Chrome merkt sonst nur 10 Zeilen */
 function gfxStackTxt(e){ const L=String(e&&e.stack||'').split('\n').map(l=>l.trim()).filter(l=>l && /:\d+:\d+\)?$|\[native code\]/.test(l)).map(l=>{ const m=l.match(/([^\/\s()@]*):(\d+):(\d+)\)?$/);
     const nm=(/^at /.test(l)?((l.match(/^at (?:async )?(?:new )?(.*?) \(/)||[])[1]||''):(l.indexOf('@')>=0?l.split('@')[0]:'')).slice(0,22); if (!m) return (nm||'?')+'@nativ';
     const f=m[1].split('?')[0]; return (nm||'?')+'@'+(/^index\.html$|^$/.test(f)?'':f.slice(0,10)+':')+m[2]+':'+m[3]; });
@@ -21741,7 +21742,7 @@ function rwCard(box){ if (window.OLD_RWMENU) return; const L=WORLDS.filter(w=>w.
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
   try{ SZN.menu(); }catch(e){}   /* 0.163.0 */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.262.2 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.263.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();
@@ -22646,6 +22647,29 @@ const FPSCTL={settle:0, probe:0, good:0, f1:null, block:0, upAt:0, upLock:0, log
       if (D.k<=D.MIN+1e-3 && this.f1!=null && fps<this.f1+3){ D.set(1); this.block=now+300000; this.f1=null; this.settle=1; return; }
       if (fps<50 && fps>10){ F.cap=true; F.next=now+180000; } return; }
     if (fps>=59 && D.k<0.999 && !(now<this.upLock)){ if (++this.good>=4){ this.good=0; D.set(D.k+0.05); this.upAt=now; this.settle=1; } } else if (fps<59) this.good=0; } };
+/* 0.263.0 Lastbremse (Heiko 14.12. 20:29, iPad Bluefy ERZTALER km 2,3–2,6: 21–24 FPS bei Begrenzung 30, Ruckler 99→466/min, „unspielbar“).
+   Stelle: Allee aus großen 3D-Laubbäumen, Kronen über der Straße füllen die halbe Bildfläche mit Blättern (Alpha). Auf dem iPad (Kachel-GPU) läuft für jede
+   Blattschicht der volle Bildpunkt-Shader, die Verdeckung greift bei Alpha nicht. Die Auflösung stand dabei auf 100 % (Anzeige ohne „%“: „Auflösung automatisch“
+   aus oder vom Regler zurückgesetzt), der alte Regler begrenzt dann nur auf 30 und wartet 3 min. Mehr kann er nicht.
+   Neu: Kann die Auflösung nicht weiter sinken (aus, am Minimum oder gesperrt) und bleibt die Bildrate 2 Fenster (4 s) deutlich unter dem Ziel
+   (begrenzt < 27, sonst < 45 FPS), sinkt die Baumlast in Stufen: 1) 3D-Bäume nur noch bis 60 m statt 100–140 m (dahinter Bildbäume, wie vor 0.255/0.259),
+   2) Schattenkarte nur 8×/s neu, 3) 3D-Bäume nur bis 45 m (wie Stufe Niedrig). Zurück eine Stufe nach 60 s im Ziel; fällt es danach gleich wieder,
+   5 min Sperre (kein Pendeln). Leistungstest misst ohne Eingriff. Anzeige „Last n“ in der FPS-Zeile (Admin). Admin-Schalter „Lastbremse“; alt: window.OLD_LAST */
+const LAST={st:0, low:0, ok:0, lock:0, downAt:0, settle:0, sf:0,
+  on(){ if (window.OLD_LAST) return false; let v=null; try{ v=localStorage.getItem('hicoreRide.last'); }catch(e){} return v!=='aus'; },
+  set(st){ st=Math.max(0,Math.min(3,st)); if (st===this.st) return; this.st=st;
+    if (st>=1) window.TF_ADD=0; else delete window.TF_ADD;
+    if (st>=3) window.__IR=45; else delete window.__IR;
+    if (st<2 && !sun.shadow.autoUpdate && !(window.LTEST&&LTEST.on)) sun.shadow.autoUpdate=true;
+    try{ updateTreeLOD(camera.position,true); }catch(e){} try{ GT.flast=null; }catch(e){} this.settle=1; },
+  frame(){ if (this.st>=2 && !(typeof LTEST!=='undefined' && LTEST.on)){ sun.shadow.autoUpdate=false; const n=performance.now(); if (n-this.sf>=125){ this.sf=n; sun.shadow.needsUpdate=true; } } },
+  win(fps, mx, now, capped){ if (!this.on()){ if (this.st) this.set(0); return; } if (typeof LTEST!=='undefined' && LTEST.on) return; if (this.settle>0){ this.settle--; return; } if (mx>250) return;
+    const D=DRES, resLow=!D.on() || D.k<=D.MIN+1e-3 || (FPSCTL.block && now<FPSCTL.block);
+    const bad=capped ? fps<27 : fps<45, good=capped ? fps>=29.5 : fps>=57;
+    if (bad && resLow){ this.ok=0; if (++this.low>=2 && this.st<3){ this.low=0; if (now-this.downAt<20000) this.lock=now+300000; this.set(this.st+1); } return; }
+    this.low=0; if (good && this.st>0 && !(now<this.lock)){ if (++this.ok>=30){ this.ok=0; this.downAt=now; this.set(this.st-1); } } else if (!good) this.ok=0; },
+  label(){ return this.st?' · Last '+this.st:''; } };
+try{ const e=document.getElementById('lastSel'); if (e){ try{ e.value=localStorage.getItem('hicoreRide.last')==='aus'?'aus':'an'; }catch(x){} e.addEventListener('change',()=>{ try{ localStorage.setItem('hicoreRide.last',e.value); }catch(x){} if (e.value==='aus') LAST.set(0); }); } }catch(e){}
 /* 0.262.0 Bildtakt (Heiko 14.12., iPad Bluefy ERZTALER: „60 FPS, kaum Ruckler, trotzdem ruckelt und stockt das Bild ständig“).
    Ursache: der Regler (FPSCTL) wertet nur die mittlere Bildrate. 55–59 FPS galten als gut, und die Auflösung stieg nach 4 Fenstern ≥ 59 FPS wieder an,
    bis die Grafikkarte genau an der Kante lag (Leistungstest: 100 % = 44 FPS, 70 % = 58, 50 % = 60; gelaufen ist 80 %). Dann verpasst je Sekunde 1–5 Bilder den
@@ -22897,6 +22921,7 @@ const LTEST={on:false,
       DRES.MIN0=DRES.MIN; DRES.MIN=0.5; DRES.set(0.7); await meas('Auflösung 70 %'); DRES.set(0.5); await meas('Auflösung 50 %'); DRES.MIN=DRES.MIN0; DRES.set(1);
       hide(alpha); await meas('ohne Laub/Gras (Alpha)'); unhide();
       hide(isTree); await meas('ohne Bäume/Wald'); unhide();
+      if (!window.OLD_LAST){ const s0=LAST.st; try{ LAST.set(1); await new Promise(r=>setTimeout(r,1500)); await meas('Lastbremse 1: 3D-Bäume bis 60 m'); LAST.set(3); await new Promise(r=>setTimeout(r,1500)); await meas('Lastbremse 3: 3D-Bäume bis 45 m'); } finally{ LAST.set(s0); } }   /* 0.263.0 */
       hide(o=>!isTree(o) && alpha(o)); await meas('ohne Gras/Deko (Alpha)'); unhide();
     }catch(e){ res.push('Fehler: '+e.message); }
     unhide(); F.off=keep.off; F.cap=keep.cap; POST.on=keep.bloom; renderer.shadowMap.enabled=keep.sh; DRES.set(1);
@@ -23108,8 +23133,8 @@ function frame(now, wd){
   if (SIGS.ph.length) zgSignalsTick(now); if (AMP.lamps) ampTick();
   if (!builtWorld || window.LOADING){ last=now; return; }   /* WebGPU: während des Ladens nicht zeichnen, Shader werden parallel vorbereitet */
   /* Gleichmäßiger Bildtakt: schafft das Gerät keine ~55 Bilder/s, wird fest auf 30 begrenzt (jedes 2. Bild). 40-50 fps mit wechselnden Abständen ruckeln sichtbar, 30 gleichmäßige nicht. ?fps=60 schaltet das ab. */
-  { const F=FCAP; if (F.cap && now-F.ld < 1000/30-6) return; const fiv=F.ld?now-F.ld:0; F.ld=now; F.n++; if (!wd && fiv>0) try{ TAKT.frame(fiv, now, F.cap?2:1); }catch(e){} if (fiv>(F.mx||0)) F.mx=fiv; if (!F.t0) F.t0=now;
-    if (now-F.t0>=2000){ const fps=F.n*1000/(now-F.t0), fmx=F.mx||0; F.n=0; F.t0=now; F.mx=0; if (S.running && !F.off){ if (TAKT.on()){ DRES.MIN=TAKT.MIN; TAKT.win(fps, fmx, now); } else if (!window.OLD_FPSCTL){ DRES.MIN=0.7; FPSCTL.win(fps, fmx, now); } else {
+  { const F=FCAP; if (F.cap && now-F.ld < 1000/30-6) return; const fiv=F.ld?now-F.ld:0; F.ld=now; F.n++; if (!wd && fiv>0) try{ TAKT.frame(fiv, now, F.cap?2:1); }catch(e){} if (!wd && LAST.st) try{ LAST.frame(); }catch(e){} if (fiv>(F.mx||0)) F.mx=fiv; if (!F.t0) F.t0=now;
+    if (now-F.t0>=2000){ const fps=F.n*1000/(now-F.t0), fmx=F.mx||0; F.n=0; F.t0=now; F.mx=0; if (S.running && !F.off){ try{ LAST.win(fps, fmx, now, !!F.cap); }catch(e){} if (TAKT.on()){ DRES.MIN=TAKT.MIN; TAKT.win(fps, fmx, now); } else if (!window.OLD_FPSCTL){ DRES.MIN=0.7; FPSCTL.win(fps, fmx, now); } else {
       if (!F.probe && DRES.tick(fps, F.cap)){ /* erst Auflösung senken, dann begrenzen */ }
       else if (!F.cap && !F.probe && fps<54 && fps>18){ F.cap=true; F.next=now+45000; }
       else if (F.cap && now>F.next){ F.cap=false; F.probe=true; }
@@ -23262,7 +23287,7 @@ function frame(now, wd){
   FCPU.a+=performance.now()-fcpu0; FCPU.n++;
   /* 0.20.0: Anzeige mit CPU-Zeit je Bild (JS + Zeichenbefehle) und Grund der Begrenzung: „30 FPS · max 30 · CPU 12 ms“. Hängt die Bildrate bei 30, obwohl die CPU nur wenig braucht, liegt es an der Grafik oder am Gerät (Stromsparmodus). */
   fpsN++; if (now-fpsT>1000){ const el=$('fps'); const cpu=FCPU.n?FCPU.a/FCPU.n:0; window.FPSINFO={fps:fpsN*1000/(now-fpsT), cpu, cap:FCAP.cap, k:DRES.k}; FCPU.a=0; FCPU.n=0;
-    if (el){ el.textContent=Math.round(fpsN*1000/(now-fpsT))+' FPS'+(!ADMUI.on()?'':(FCAP.cap?' · max 30':'')+(DRES.k<0.999?' · '+Math.round(DRES.k*100)+' %':'')+(window.OLD_DRES?'':' · CPU '+cpu.toFixed(cpu<10?1:0)+' ms')+rkLabel()+TAKT.label()); el.style.display=$('fpsShow')&&$('fpsShow').value==='0'?'none':'block'; } fpsN=0; fpsT=now; }
+    if (el){ el.textContent=Math.round(fpsN*1000/(now-fpsT))+' FPS'+(!ADMUI.on()?'':(FCAP.cap?' · max 30':'')+(DRES.k<0.999?' · '+Math.round(DRES.k*100)+' %':'')+(window.OLD_DRES?'':' · CPU '+cpu.toFixed(cpu<10?1:0)+' ms')+rkLabel()+TAKT.label()+LAST.label()); el.style.display=$('fpsShow')&&$('fpsShow').value==='0'?'none':'block'; } fpsN=0; fpsT=now; }
 }
 addEventListener('resize',()=>{ camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth,innerHeight); profImg=null; PROF.cw=-1; });
 // Hintergrund im Menü: erste Welt zeigen
