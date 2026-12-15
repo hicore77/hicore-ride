@@ -369,6 +369,7 @@ body:not(.oldMenu) #tDev .grid{grid-template-columns:repeat(3,1fr)}
         <div class="admOnly"><label>Neue Technik (alle Welten)</label><select id="vAll"><option value="alt" selected>alt (wie bisher)</option><option value="neu">neu (komprimierte Fotos + feiner Boden; Sonneninsel: Gelände auf dem Grafikchip)</option></select></div>
         <div class="admOnly"><label>Bodentexturen</label><select id="texSet"><option value="neu" selected>Poly Haven (Standard)</option><option value="alt">bisherige</option></select></div>
         <div class="admOnly"><label>Leuchten heller Stellen (Bloom)</label><select id="bloom"><option value="1" selected>an</option><option value="0">aus</option></select></div>
+        <div class="admOnly"><label>Ruhiger Regler (0.265)</label><select id="ruheSel"><option value="neu">neu (erst Baumlast, Auflösung höchstens 85 %, sonst ruhige 30 bei voller Auflösung, merkt sich den Stand je Welt)</option><option value="alt">alt (Auflösung bis 70 %, Lastbremse/Bildtakt wie 0.263)</option></select></div>
         <div class="admOnly"><label>Lastbremse</label><select id="lastSel"><option value="an" selected>an (bei zu wenig FPS trotz kleinster Auflösung: 3D-Bäume näher, Schatten seltener)</option><option value="aus">aus (wie bis 0.262)</option></select></div>
         <div class="admOnly"><label>Bildtakt-Regler</label><select id="taktSel"><option value="neu">neu, Versuch (zählt Mikroruckler statt FPS, hält Abstand zur Kante, Bewegung im Bildschirmtakt)</option><option value="alt" selected>alt (Regler nach FPS wie bis 0.261)</option></select></div>
         <div class="admOnly"><label>Auflösung automatisch anpassen</label><select id="dres"><option value="1" selected>an (senkt bei Ruckeln die Auflösung leicht)</option><option value="0">aus</option></select></div>
@@ -745,7 +746,7 @@ function gqInstall(r){ if (!r || r._gq) return; const go=()=>{ try{ if (r._gq ||
   }catch(e){ console.warn('gq',e); } };
   const i0=r.init; r.init=function(){ const p=i0.apply(r,arguments); try{ Promise.resolve(p).then(go,()=>{}); }catch(_){} return p; }; }
 function gqInfo(){ if (window.OLD_GQ) return 'aus (alt)'; const S=gqS(); return S.n+' Puffer kompakt, '+Math.round(S.saved/1048576)+' MB gespart'+(S.fail?' · Float-Rückfall nach Fehler: '+S.fail:'')+(S.clamp?' · nachträglich abgeschnitten: '+Object.entries(S.clamp).map(([k,v])=>v+' '+k).join(', '):'')+(Object.keys(S.skip).length?' (nicht umgestellt: '+Object.entries(S.skip).map(([k,v])=>v+' '+k).join(', ')+')':''); }
-const HR_VER='0.264.0';   /* 0.137.0: stand seit 0.67.0 still (Ladeprotokoll und Schlüssel der Geländehülle). Bei jeder Version mit „Version 0.x.y Beta“ zusammen ändern */ try{ if (!(Error.stackTraceLimit>=60)) Error.stackTraceLimit=60; }catch(e){}   /* Chrome merkt sonst nur 10 Zeilen */
+const HR_VER='0.265.0';   /* 0.137.0: stand seit 0.67.0 still (Ladeprotokoll und Schlüssel der Geländehülle). Bei jeder Version mit „Version 0.x.y Beta“ zusammen ändern */ try{ if (!(Error.stackTraceLimit>=60)) Error.stackTraceLimit=60; }catch(e){}   /* Chrome merkt sonst nur 10 Zeilen */
 function gfxStackTxt(e){ const L=String(e&&e.stack||'').split('\n').map(l=>l.trim()).filter(l=>l && /:\d+:\d+\)?$|\[native code\]/.test(l)).map(l=>{ const m=l.match(/([^\/\s()@]*):(\d+):(\d+)\)?$/);
     const nm=(/^at /.test(l)?((l.match(/^at (?:async )?(?:new )?(.*?) \(/)||[])[1]||''):(l.indexOf('@')>=0?l.split('@')[0]:'')).slice(0,22); if (!m) return (nm||'?')+'@nativ';
     const f=m[1].split('?')[0]; return (nm||'?')+'@'+(/^index\.html$|^$/.test(f)?'':f.slice(0,10)+':')+m[2]+':'+m[3]; });
@@ -21830,7 +21831,7 @@ function rwCard(box){ if (window.OLD_RWMENU) return; const L=WORLDS.filter(w=>w.
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
   try{ SZN.menu(); }catch(e){}   /* 0.163.0 */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.264.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.265.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();
@@ -22757,6 +22758,49 @@ const LAST={st:0, low:0, ok:0, lock:0, downAt:0, settle:0, sf:0,
     this.low=0; if (good && this.st>0 && !(now<this.lock)){ if (++this.ok>=30){ this.ok=0; this.downAt=now; this.set(this.st-1); } } else if (!good) this.ok=0; },
   label(){ return this.st?' · Last '+this.st:''; } };
 try{ const e=document.getElementById('lastSel'); if (e){ try{ e.value=localStorage.getItem('hicoreRide.last')==='aus'?'aus':'an'; }catch(x){} e.addEventListener('change',()=>{ try{ localStorage.setItem('hicoreRide.last',e.value); }catch(x){} if (e.value==='aus') LAST.set(0); }); } }catch(e){}
+/* 0.265.0 Ruhiger Regler (Heiko 15.12., iPad Bluefy ERZTALER 30 min: „am Anfang sehr geruckelt, dann weniger, hat auf 70 % Auflösung runtergeregelt,
+   Grafik nicht mehr so schön, aber kaum noch geruckelt“). Ursachen: (1) Der Admin hat „Auflösung automatisch“ an, der Regler (FPSCTL) senkt bei < 55 FPS in
+   10-%-Schritten bis 70 % und geht erst nach 4 Fenstern ≥ 59 FPS wieder hoch. In der Erzgebirgs-Welt schafft das iPad bei 100 % nur ca. 44 FPS (Leistungstest
+   14.12.), also bleibt es dauerhaft bei 70 %. (2) Jede Fahrt beginnt bei 100 % und ungebremst: die ersten Fenster nach dem Start (Kacheln/Wald bauen sich fertig,
+   erste Bilder neuer Objekte) und jede Senkstufe (Größenwechsel = kurzer Hänger) liegen genau in der ersten Minute: das „Anfangsruckeln“.
+   Neu (RUHE, Admin-Schalter „Ruhiger Regler“, Standard neu für Admin, Mitglieder alt bis Heikos Urteil; alt: window.OLD_RUHE):
+   - Einschwingen: die ersten 20 s nach dem Start regelt nichts (nur messen); Fenster mit Nachladehängern (> 250 ms) zählen nie.
+   - Gedächtnis je Welt und Gerät: der zuletzt ruhige Stand (Begrenzung 30, Auflösung, Baumstufe) wird beim nächsten Start sofort gesetzt, kein Herantasten mehr.
+   - Reihenfolge bei zu wenig FPS (2 Fenster in Folge): 1) 3D-Bäume nur bis 60 m (Lastbremse Stufe 1), 2) Auflösung 90 %, 85 % (nie tiefer),
+     3) feste 30 Bilder/s, dabei Auflösung zurück auf 100 % und Bäume wieder voll, wenn die gemessene Bildrate dafür reicht (≥ 36 FPS ungebremst gemessen).
+     Hält es selbst 30 nicht (< 27), dann wieder Bäume 60 m, Auflösung 90/85 %.
+   - Schattenkarte wird nie seltener gezeichnet (Lastbremse Stufe 2 „8×/s“ ließ den Fahrerschatten hinterherspringen).
+   - Hoch nur nach 30 s ohne Fehlfenster, in umgekehrter Reihenfolge; fällt es gleich wieder, 5 min Sperre. Ungebremst probieren alle 3 min.
+   Anzeige in der FPS-Zeile „Ruhe: 30 · 100 % · Bäume 60 m“ (Admin). */
+const RUHE={run:0, low:0, ok:0, settle:0, probe:0, upAt:0, upLock:0, fk:{}, st:0, memT:0, MIN:0.85, _mt:0, _mv:false,
+  on(){ if (window.OLD_RUHE) return false; const now=performance.now(); if (now-this._mt>1000){ this._mt=now; let v=null; try{ v=localStorage.getItem('hicoreRide.ruhe'); }catch(e){} this._mv=v?v==='neu':(!!window.RUHE_NEU || (typeof ADMUI!=='undefined' && ADMUI.on())); const e=document.getElementById('ruheSel'); if (e && document.activeElement!==e) e.value=this._mv?'neu':'alt'; } return this._mv; },
+  key(){ let w='?'; try{ w=selWorld; }catch(e){} return 'hicoreRide.ruheMem.'+w+'.'+(IS_PHONE?'p':'t')+Math.round(devicePixelRatio*10); },
+  setSt(st){ st=st?1:0; this.st=st; if (LAST.st!==st) LAST.set(st); },
+  setK(k){ const D=DRES; if (!D.on()) k=1; k=Math.max(this.MIN,Math.min(1,Math.round(k*100)/100)); if (Math.abs(D.k-k)>1e-3){ D.MIN=this.MIN; D.set(k); this.settle=1; } },
+  cap(on, now){ const F=FCAP; F.cap=!!on; if (on){ F.next=now+180000; } this.settle=1; },
+  /* beste Stufe unter fester 30er-Begrenzung: volle Auflösung und volle Bäume, wenn ungebremst ≥ 36 FPS gemessen (oder nie gemessen = probieren) */
+  capBest(now){ const f=this.fk['100_0']; this.cap(true, now); this.setK(f==null||f>=36 ? 1 : (this.fk['90_1']||0)>=36 ? 0.9 : this.MIN); this.setSt(f==null||f>=36 ? 0 : 1); },
+  start(now){ this.run=now; this.low=0; this.ok=0; this.probe=0; this.upLock=0; this.fk={}; let m=null; try{ m=JSON.parse(localStorage.getItem(this.key())||'null'); }catch(e){}
+    if (m && m.v===1){ this.fk=m.fk||{}; this.setK(m.k||1); this.setSt(m.st||0); this.cap(!!m.cap, now); } else { this.setK(1); this.setSt(0); FCAP.cap=false; } this.settle=0; },
+  save(){ try{ localStorage.setItem(this.key(), JSON.stringify({v:1, k:DRES.k, st:this.st, cap:FCAP.cap, fk:this.fk})); }catch(e){} },
+  win(fps, mx, now){ const F=FCAP, D=DRES; D.MIN=this.MIN; if (!D.on() && D.k<1) D.set(1);
+    if (!this.run || now-this.lw>6000) this.start(now); this.lw=now;   /* neue Fahrt (vorher lange kein Fenster) */
+    if (typeof LTEST!=='undefined' && LTEST.on) return; if (mx>250) return;
+    if (!F.cap && !this.settle) this.fk[Math.round(D.k*100)+'_'+this.st]=fps;   /* ungebremst gemessene Bildrate je Stand */
+    if (this.settle>0){ this.settle--; return; }
+    if (now-this.run<20000) return;   /* Einschwingen */
+    if (now-this.memT>60000 && this.low===0){ this.memT=now; this.save(); }
+    const canK=D.on() && D.k>this.MIN+1e-3;
+    if (F.cap){ if (now>F.next){ F.cap=false; this.probe=1; this.settle=1; return; }
+      if (fps<27){ this.ok=0; if (++this.low<2) return; this.low=0; if (!this.st){ this.setSt(1); this.settle=1; } else if (canK) this.setK(D.k-(D.k>0.95?0.1:0.05)); this.save(); return; }
+      this.low=0; if (fps>=29.5 && (this.st || D.k<0.999)){ if (++this.ok>=15 && !(now<this.upLock)){ this.ok=0; this.upAt=now; if (D.k<0.999) this.setK(D.k+0.05); else this.setSt(0); } } else this.ok=0;
+      if (fps<29 && now-this.upAt<20000) this.upLock=now+300000; return; }
+    if (this.probe){ this.probe=0; if (fps<55){ this.capBest(now); this.save(); } return; }
+    if (fps<55){ this.ok=0; if (now-this.upAt<20000) this.upLock=now+300000; if (++this.low<2) return; this.low=0;
+      if (!this.st) this.setSt(1), this.settle=1; else if (canK) this.setK(D.k-(D.k>0.95?0.1:0.05)); else this.capBest(now); this.save(); return; }
+    this.low=0; if (fps>=59 && (this.st || D.k<0.999) && !(now<this.upLock)){ if (++this.ok>=15){ this.ok=0; this.upAt=now; if (D.k<0.999) this.setK(D.k+0.05); else this.setSt(0); this.save(); } } else if (fps<59) this.ok=0; },
+  label(){ if (!this.on() || !this.run) return ''; const a=[]; if (FCAP.cap) a.push('30'); a.push(Math.round(DRES.k*100)+' %'); if (this.st) a.push('Bäume 60 m'); if (performance.now()-this.run<20000) a.push('einschwingen'); return ' · Ruhe: '+a.join(' · '); } };
+try{ const e=document.getElementById('ruheSel'); if (e){ e.value=RUHE.on()?'neu':'alt'; e.addEventListener('change',()=>{ try{ localStorage.setItem('hicoreRide.ruhe',e.value); RUHE._mt=0; RUHE.run=0; FPSCTL.settle=1; if (e.value==='alt'){ DRES.MIN=0.7; } }catch(_){} }); } }catch(e){}
 /* 0.262.0 Bildtakt (Heiko 14.12., iPad Bluefy ERZTALER: „60 FPS, kaum Ruckler, trotzdem ruckelt und stockt das Bild ständig“).
    Ursache: der Regler (FPSCTL) wertet nur die mittlere Bildrate. 55–59 FPS galten als gut, und die Auflösung stieg nach 4 Fenstern ≥ 59 FPS wieder an,
    bis die Grafikkarte genau an der Kante lag (Leistungstest: 100 % = 44 FPS, 70 % = 58, 50 % = 60; gelaufen ist 80 %). Dann verpasst je Sekunde 1–5 Bilder den
@@ -23215,13 +23259,21 @@ setInterval(()=>{ try{ const now=performance.now(); if (!builtWorld || window.LO
   if (now-GFXR.lastF>1500){ GFXR.wN=(GFXR.wN||0)+1; frame(now, true); if (++GFXR.wdN%5===0) requestAnimationFrame(frame); if (GFXR.wdN===40 && !GFXR.busy && !window.NO_GFXSTALL && now-(GFXR.doneT||0)>30000) gfxLost('Bildschleife steht');   /* 30 s Schonzeit nach einem Neustart (erstes Hochladen dauert) */ } else GFXR.wdN=0; }catch(e){ if (!GFXR.wdE){ GFXR.wdE=1; console.warn('gfx wächter',e); } } }, 200);
 const HUDT={t:0, r:0, v:{}, gc:null}; function hudT(id,v){ v=String(v); if (HUDT.v[id]===v) return; HUDT.v[id]=v; const e=$(id); if (e) e.textContent=v; }
 const FCAP={cap:false, probe:false, ld:0, n:0, t0:0, next:0, off:/[?&]fps=60/.test(location.search)};
+/* 0.265.0 Schatten ohne Kriechen (Heiko 15.12., iPad ERZTALER: „Schatten sahen ganz komisch aus“). Der Schattenbereich (80 × 80 m, 1024 Punkte, ca. 8 cm je Punkt) wanderte
+   jedes Bild um Bruchteile eines Kartenpunkts mit der Kamera. Dann rastern alle Schattenkanten (Häuser, Zäune, Fahrer) jedes Bild anders: sie kriechen, zittern und
+   flimmern beim Fahren, mit dem einfachen Filter (0.65.0, 1 Abtastung) besonders deutlich. Neu: Bereichsmitte im Lichtraum auf ganze Kartenpunkte einrasten, damit liegt
+   jede Kante von Bild zu Bild auf demselben Punkt. Kostet nichts. Alt: window.OLD_SHSNAP */
+const SHSN={r:new THREE.Vector3(), u:new THREE.Vector3(), o:[0,0,0]};
+function shSnap(x,y,z){ const r=SHSN.r, u=SHSN.u, d=SUN_DIR; r.set(d.z,0,-d.x); const rl=r.length(); if (rl<1e-4){ SHSN.o[0]=x; SHSN.o[1]=y; SHSN.o[2]=z; return SHSN.o; } r.multiplyScalar(1/rl); u.crossVectors(d,r).normalize();
+  const ts=(sc.right-sc.left)/Math.max(1,sun.shadow.mapSize.x); const a=x*r.x+z*r.z, b=x*u.x+y*u.y+z*u.z, da=Math.round(a/ts)*ts-a, db=Math.round(b/ts)*ts-b;
+  SHSN.o[0]=x+r.x*da+u.x*db; SHSN.o[1]=y+u.y*db; SHSN.o[2]=z+r.z*da+u.z*db; return SHSN.o; }
 function frame(now, wd){
   if (!wd){ if (now===GFXR.lastNow){ GFXR.dup=(GFXR.dup||0)+1; return; } GFXR.lastNow=now; GFXR.fN=(GFXR.fN||0)+1; requestAnimationFrame(frame); GFXR.lastF=performance.now(); }   /* gleicher Zeitstempel = zweite Kette (nach Anstoß durch den Wächter) endet hier */   /* wd: Aufruf durch den Wächter, wenn die Bildschleife steht (Logik läuft weiter) */
   if (SIGS.ph.length) zgSignalsTick(now); if (AMP.lamps) ampTick();
   if (!builtWorld || window.LOADING){ last=now; return; }   /* WebGPU: während des Ladens nicht zeichnen, Shader werden parallel vorbereitet */
   /* Gleichmäßiger Bildtakt: schafft das Gerät keine ~55 Bilder/s, wird fest auf 30 begrenzt (jedes 2. Bild). 40-50 fps mit wechselnden Abständen ruckeln sichtbar, 30 gleichmäßige nicht. ?fps=60 schaltet das ab. */
   { const F=FCAP; if (F.cap && now-F.ld < 1000/30-6) return; const fiv=F.ld?now-F.ld:0; F.ld=now; F.n++; if (!wd && fiv>0) try{ TAKT.frame(fiv, now, F.cap?2:1); }catch(e){} if (!wd && LAST.st) try{ LAST.frame(); }catch(e){} if (fiv>(F.mx||0)) F.mx=fiv; if (!F.t0) F.t0=now;
-    if (now-F.t0>=2000){ const fps=F.n*1000/(now-F.t0), fmx=F.mx||0; F.n=0; F.t0=now; F.mx=0; if (S.running && !F.off){ try{ LAST.win(fps, fmx, now, !!F.cap); }catch(e){} if (TAKT.on()){ DRES.MIN=TAKT.MIN; TAKT.win(fps, fmx, now); } else if (!window.OLD_FPSCTL){ DRES.MIN=0.7; FPSCTL.win(fps, fmx, now); } else {
+    if (now-F.t0>=2000){ const fps=F.n*1000/(now-F.t0), fmx=F.mx||0; F.n=0; F.t0=now; F.mx=0; if (S.running && !F.off && RUHE.on()){ try{ RUHE.win(fps, fmx, now); }catch(e){ console.warn('ruhe',e); } } else if (S.running && !F.off){ try{ LAST.win(fps, fmx, now, !!F.cap); }catch(e){} if (TAKT.on()){ DRES.MIN=TAKT.MIN; TAKT.win(fps, fmx, now); } else if (!window.OLD_FPSCTL){ DRES.MIN=0.7; FPSCTL.win(fps, fmx, now); } else {
       if (!F.probe && DRES.tick(fps, F.cap)){ /* erst Auflösung senken, dann begrenzen */ }
       else if (!F.cap && !F.probe && fps<54 && fps>18){ F.cap=true; F.next=now+45000; }
       else if (F.cap && now>F.next){ F.cap=false; F.probe=true; }
@@ -23344,8 +23396,9 @@ function frame(now, wd){
   if (window.camAbs){ const o=window.camAbs; camera.position.set(o[0],o[1],o[2]); camera.lookAt(o[3],o[4],o[5]); } else
   if (window._camFix){ const o=window._camFix; camera.position.set(o[0],o[1],o[2]); camera.lookAt(o[3],o[4],o[5]); }
   if (window.camOverride){ const o=window.camOverride; me.g.localToWorld(camera.position.set(o[0],o[1],o[2])); camera.lookAt(me.g.localToWorld(tmp.set(o[3],o[4],o[5]))); }
-  { camera.getWorldDirection(tmp); tmp.y=0; tmp.normalize(); const ex=sc.right*0.55; const cx=p.x+tmp.x*ex, cz=p.z+tmp.z*ex;   // Schattenbereich vor die Kamera legen
-    sun.position.set(cx+SUN_DIR.x*140, p.y+SUN_DIR.y*140, cz+SUN_DIR.z*140); sun.target.position.set(cx,p.y,cz); SUNU.value.copy(SUN_DIR);
+  { camera.getWorldDirection(tmp); tmp.y=0; tmp.normalize(); const ex=sc.right*0.55; let cx=p.x+tmp.x*ex, cz=p.z+tmp.z*ex;   // Schattenbereich vor die Kamera legen
+    let ty=p.y; if (!window.OLD_SHSNAP){ const q=shSnap(cx,p.y,cz); cx=q[0]; ty=q[1]; cz=q[2]; }
+    sun.position.set(cx+SUN_DIR.x*140, ty+SUN_DIR.y*140, cz+SUN_DIR.z*140); sun.target.position.set(cx,ty,cz); SUNU.value.copy(SUN_DIR);
     if (SUN_SPR){ SUN_SPR.position.copy(camera.position).addScaledVector(SUN_DIR,2700); } }
   if (skyDome) skyDome.position.copy(camera.position); if (cloudLayer) cloudLayer.position.set(camera.position.x, CLD.ly(camera.position.y), camera.position.z); try{ ATMO.update(dt); }catch(e){}   // Himmel immer um die endgültige Kameraposition   // tiefere Sonne: längere Schatten, mehr Tiefe
 
@@ -23374,7 +23427,7 @@ function frame(now, wd){
   FCPU.a+=performance.now()-fcpu0; FCPU.n++;
   /* 0.20.0: Anzeige mit CPU-Zeit je Bild (JS + Zeichenbefehle) und Grund der Begrenzung: „30 FPS · max 30 · CPU 12 ms“. Hängt die Bildrate bei 30, obwohl die CPU nur wenig braucht, liegt es an der Grafik oder am Gerät (Stromsparmodus). */
   fpsN++; if (now-fpsT>1000){ const el=$('fps'); const cpu=FCPU.n?FCPU.a/FCPU.n:0; window.FPSINFO={fps:fpsN*1000/(now-fpsT), cpu, cap:FCAP.cap, k:DRES.k}; FCPU.a=0; FCPU.n=0;
-    if (el){ el.textContent=Math.round(fpsN*1000/(now-fpsT))+' FPS'+(!ADMUI.on()?'':(FCAP.cap?' · max 30':'')+(DRES.k<0.999?' · '+Math.round(DRES.k*100)+' %':'')+(window.OLD_DRES?'':' · CPU '+cpu.toFixed(cpu<10?1:0)+' ms')+rkLabel()+TAKT.label()+LAST.label()); el.style.display=$('fpsShow')&&$('fpsShow').value==='0'?'none':'block'; } fpsN=0; fpsT=now; }
+    if (el){ el.textContent=Math.round(fpsN*1000/(now-fpsT))+' FPS'+(!ADMUI.on()?'':(FCAP.cap?' · max 30':'')+(DRES.k<0.999?' · '+Math.round(DRES.k*100)+' %':'')+(window.OLD_DRES?'':' · CPU '+cpu.toFixed(cpu<10?1:0)+' ms')+rkLabel()+TAKT.label()+(RUHE.on()?RUHE.label():LAST.label())); el.style.display=$('fpsShow')&&$('fpsShow').value==='0'?'none':'block'; } fpsN=0; fpsT=now; }
 }
 addEventListener('resize',()=>{ camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth,innerHeight); profImg=null; PROF.cw=-1; });
 // Hintergrund im Menü: erste Welt zeigen
