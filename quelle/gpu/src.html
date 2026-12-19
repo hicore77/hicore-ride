@@ -362,6 +362,7 @@ body:not(.oldMenu) #tDev .grid{grid-template-columns:repeat(3,1fr)}
         <div class="admOnly"><label>Eis auf Seen und Teichen im Winter</label><select id="eisSel"><option value="neu" selected>neu (im Winter zugefroren, mit Schlittschuhläufern)</option><option value="alt">alt (offenes Wasser)</option></select></div>
         <div class="admOnly"><label>Winterwetter auslösen (Test, nur im Winter während der Fahrt)</label><select id="wxForceSel"><option value="" selected>nichts auslösen</option><option value="schnee">Schneefall jetzt (ca. 15 min)</option><option value="sturm">Schneesturm jetzt (ca. 6 min)</option><option value="klar">aufklaren, Schneefall beenden</option></select></div>
         <div class="admOnly"><label>Schnee auf der Straße Sonneninsel (Versuch)</label><select id="rsdSel"><option value="neu" selected>neu (Straße schneit zu, taut, trocknet ab; gilt ab dem nächsten Weltstart)</option><option value="alt">alt (wie bis 0.218)</option></select></div>
+        <div class="admOnly"><label>Elbsandstein: Sonneninsel-Paket (0.266)</label><select id="elbeInsSel"><option value="neu" selected>neu (Wind, Rinde, Grasstreifen, Holzzäune, Felsblöcke, neue Autos, Traktor, Landleben, Alltag, Wildwechsel, Winter, Wellenwasser; gilt ab dem nächsten Weltstart)</option><option value="alt">alt (wie bis 0.265)</option></select></div>
         <div class="admOnly"><label>Baumübergang (gilt nach Neuladen der Seite)</label><select id="tfSel"><option value="alle" selected>neu in allen Welten (ganzer Baum blendet über, 3D bis 140 m, Bildbäume bis 700 m)</option><option value="insel">neu nur Sonneninsel</option><option value="alt">alt (Raster-Kante wandert durch den Baum, 3D bis 80 m)</option></select></div>
         <div class="admOnly"><label>Straßenrand unruhig (gilt nach Neuladen der Seite)</label><select id="rrSel"><option value="alle" selected>neu in allen Welten (Asphaltkante ausgefranst, Grasstreifen wellig)</option><option value="insel">neu nur Sonneninsel</option><option value="alt">alt (gerade Kanten, wie bis 0.244)</option></select></div>
         <div class="admOnly"><label>Fensterlicht nachts (Sonneninsel, Dreiländereck)</label><select id="flSel"><option value="neu" selected>neu (in einzelnen Räumen brennt warmes Licht, ab Dämmerung)</option><option value="alt">alt (ohne Fensterlicht)</option></select></div>
@@ -2019,6 +2020,24 @@ function buildRiver(def){ riverD=null; RIVER=null; if (def.terrain!=='sandstone'
   RIVER=[...ext(P[0],P[4]).reverse(), ...P, ...ext(P[P.length-1],P[P.length-5])];
   riverD=new Float32Array((G+1)*(G+1)); const W=G+1;
   for (let gz=0; gz<=G; gz++) for (let gx=0; gx<=G; gx++){ const x=OFF+gx*CELL, z=OFF+gz*CELL; let b=1e12; for (let i=0;i<RIVER.length;i++){ const dx=RIVER[i][0]-x, dz=RIVER[i][1]-z, dd=dx*dx+dz*dz; if (dd<b) b=dd; } riverD[gz*W+gx]=Math.sqrt(b); } }
+/* 0.266.0 Elbe mit dem Wellenwasser der Sonneninsel (seeWaterMat: Windsee nach Streichlänge, Uferschaum, Himmelsspiegelung, Regenringe, Licht nach Tageszeit).
+   Streifen ±80 m um die Flussmitte (Wasser reicht bis ca. 52 m), Raster 4 m längs × 3 m quer, nur Felder, die nass sein können, in Blöcken je ca. 400 m (nur Sichtbares zeichnen).
+   Gebaut wird der Abschnitt entlang der Runde plus 800 m je Ende; dahinter bleibt die große Wasserfläche, die dafür 0,3 m tiefer liegt (kein Flimmern an der Nahtstelle).
+   Streichlänge 1200 m (Wind längs des langen Elbtals, Test window.ELBE_FETCH): Wellen kürzer als das Raster wirken nur über das Licht, wie an den kleineren Seen im Dreiländereck. Alt: window.OLD_ELBI_WASSER */
+function elbeRiverFine(grp, plane){ if (!RIVER || RIVER.length<400 || !window.GPU_MODE || typeof TSL==='undefined') return false; const t0=performance.now(), wy=WORLD._rY, R=RIVER, n0=Math.max(0,180-40), n1=Math.min(R.length-1,R.length-181+40);
+  const C=[]; let acc=0; for (let i=n0;i<=n1;i++){ if (i>n0) acc+=Math.hypot(R[i][0]-R[i-1][0],R[i][1]-R[i-1][1]); C.push(acc); }
+  const at=s=>{ let lo=0, hi=C.length-1; while (hi-lo>1){ const m=(lo+hi)>>1; if (C[m]<=s) lo=m; else hi=m; } const f=(s-C[lo])/Math.max(1e-6,C[hi]-C[lo]), a=R[n0+lo], b=R[n0+hi]; return [a[0]+(b[0]-a[0])*f, a[1]+(b[1]-a[1])*f]; };
+  const DS=4, DV=3, HW=80, NV=Math.round(2*HW/DV)+1, tot=C[C.length-1], NS=Math.floor(tot/DS)+1, BL=100, FE=window.ELBE_FETCH||1200, mat=seeWaterMat(true); let tri=0, nb=0, nwet=0;
+  for (let b0=0; b0<NS-1; b0+=BL){ const b1=Math.min(NS-1,b0+BL), p=[], d=[], w=[], f=[], sp=[], wet=[], idx=[];
+    for (let i=b0;i<=b1;i++){ const sA=i*DS, c=at(sA), q=at(Math.min(tot,sA+3)), o=at(Math.max(0,sA-3)), hx=q[0]-o[0], hz=q[1]-o[1], l=Math.hypot(hx,hz)||1, nx=-hz/l, nz=hx/l;
+      for (let j=0;j<NV;j++){ const v=-HW+j*DV, x=c[0]+nx*v, z=c[1]+nz*v, h=terrainH(x,z); p.push(x,wy+0.02,z); d.push(Math.max(0,Math.min(4,wy-h))); w.push(1); f.push(FE); sp.push(DS); wet.push(h<wy+0.5?1:0); } }
+    for (let i=0;i<b1-b0;i++) for (let j=0;j<NV-1;j++){ const a=i*NV+j, b=a+1, c2=a+NV, e=c2+1; if (!(wet[a]|wet[b]|wet[c2]|wet[e])) continue; idx.push(a,b,c2, b,e,c2); }
+    if (!idx.length) continue; const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(p,3)); g.setAttribute('dep',new THREE.Float32BufferAttribute(d,1)); g.setAttribute('wk',new THREE.Float32BufferAttribute(w,1)); g.setAttribute('fe',new THREE.Float32BufferAttribute(f,1)); g.setAttribute('sp',new THREE.Float32BufferAttribute(sp,1));
+    const nr=new Float32Array(p.length); for (let k=1;k<nr.length;k+=3) nr[k]=1; g.setAttribute('normal',new THREE.BufferAttribute(nr,3)); g.setIndex(idx);
+    /* Umlaufsinn: Fläche muss nach oben zeigen */ { const P=g.attributes.position.array, I=idx, ax=P[I[1]*3]-P[I[0]*3], az=P[I[1]*3+2]-P[I[0]*3+2], bx=P[I[2]*3]-P[I[0]*3], bz=P[I[2]*3+2]-P[I[0]*3+2]; if (az*bx-ax*bz<0) for (let k=0;k<I.length;k+=3){ const t=I[k+1]; I[k+1]=I[k+2]; I[k+2]=t; } g.setIndex(I); }
+    g.computeBoundingBox(); g.boundingBox.min.y-=1; g.boundingBox.max.y+=1; g.computeBoundingSphere(); g.boundingSphere.radius+=1;
+    const m=new THREE.Mesh(g,mat); m.name='elbeWellen'; m.receiveShadow=true; m.frustumCulled=true; grp.add(m); tri+=idx.length/3; nb++; nwet+=wet.reduce((x,y)=>x+y,0); }
+  if (!nb) return false; if (plane) plane.position.y=wy-0.3; SEEW.on=true; SEEW.st={elbe:1, km:+(tot/1000).toFixed(2), bloecke:nb, tri, nass:nwet, fetch:FE, ms:Math.round(performance.now()-t0)}; return true; }
 function planSandstone(def){ SANDR=[]; SANDT=[]; BASTEI=null; if (def.terrain!=='sandstone') return; const R=rand;
   const ok=(x,z,r,dmin)=>{ if (BASTEI && basteiHit(x,z,r*1.4+10)) return false; if (Math.abs(x)>EXT/2-r-80 || Math.abs(z)>EXT/2-r-80) return false; if (roadD(x,z)<dmin) return false; if (riverD && sampleGrid(riverD,x,z)<r*1.4+75) return false; if (ponds.some(p=>Math.hypot(p.x-x,p.z-z)<p.r+r*1.4+8)) return false; return SANDR.every(q=>Math.hypot(q.x-x,q.z-z)>q.r*1.36*q.e+r*1.36+5); };
   const add=(x,z,r,H,kind,e,hd)=>{ const b=terrainH(x,z), o={x,z,r,H,kind,e:e||1,hd:hd||0,top:b+H,p:[R()*6,R()*6,R()*6,R()*6],k:3+Math.floor(r/2.4)}; SANDR.push(o); if (kind==='tafel') SANDT.push(o); };
@@ -2284,7 +2303,8 @@ function luBlocks(types,n,CS){ const R=flsRnd(0x1a6d), blk=new Int16Array(n*n).f
 function luSetBlock(b,t,o){ if (!LU || !LU.B) return; const B=LU.B[b]; B.t=t; if (o!=null) B.o=o; for (let iv=B.iv0;iv<=B.iv1;iv++) for (let iu=B.iu0;iu<=B.iu1;iu++){ const i=iv*64+iu; LU.types[i]=t; LU.tex.image.data[i*4]=t; LU.tex.image.data[i*4+1]=B.o*255; } LU.tex.needsUpdate=true; }   /* o: Bearbeitungsrichtung an die Maschinen anpassen */
 /* Kandidaten bewerten und unter den größten zufällig wählen (Gewicht Fläche²) */
 function luPickField(cand, fn, R){ const ok=[]; for (const b of cand){ const r=fn(b); if (r && r.F) ok.push(r.F); } if (!ok.length) return null; ok.sort((p,q)=>q.Lf*q.N-p.Lf*p.N); const top=ok.slice(0,4); let t=0; top.forEach(F=>t+=Math.pow(F.Lf*F.N,2)); let x=R()*t; for (const F of top){ x-=Math.pow(F.Lf*F.N,2); if (x<=0) return F; } return top[0]; }
-function landOn(def){ if (window.OLD_LAND || !def || def.id!=='insel') return false; return true; }   /* 0.175.0 fest eingebaut (Heiko 09.12. abgenommen), Schalter weg */
+function luRdMax(){ return (WORLD && WORLD.id==='elbe' && !window.OLD_ELBRD)?220:110; }   /* 0.266.0 Elbsandstein: Felder liegen oben auf der Ebenheit, Traktor/Mähdrescher dürfen bis 220 m von der Straße arbeiten (sonst fast nie ein Feld). Alt window.OLD_ELBRD */
+function landOn(def){ if (window.OLD_LAND || !def || !inselW(def,'LAND')) return false; return true; }   /* 0.175.0 fest eingebaut (Heiko 09.12. abgenommen), Schalter weg */
 function luClear(x,z){ if (!LU) return; const lu=landUse(x,z); if (lu.t<2) return; const iu=Math.floor(lu.u/LU.CS[0])+32, iv=Math.floor(lu.v/LU.CS[1])+32; if (iu<0||iv<0||iu>63||iv>63) return; const i=iv*64+iu; LU.types[i]=0; LU.tex.image.data[i*4]=0; LU.tex.needsUpdate=true; }   // Hofstelle/Weide: Wiese statt Acker
 function landUse(x,z){ if (!LU) return {t:0,edge:99,key:0}; const [wx,wz]=luWarp(x,z); const u=wx*LU.c-wz*LU.s, v=wx*LU.s+wz*LU.c; const cu=u/LU.CS[0], cv=v/LU.CS[1]; const iu=Math.floor(cu), iv=Math.floor(cv);
   const fu=(cu-iu)*LU.CS[0], fv=(cv-iv)*LU.CS[1]; const eu=Math.min(fu,LU.CS[0]-fu), ev=Math.min(fv,LU.CS[1]-fv); const gx=clamp(iu+32,0,63), gy=clamp(iv+32,0,63);
@@ -2770,7 +2790,7 @@ function gpuFx(nm, m){ const T=TSL, u=m.userData||{}, fx=u.fx||{}; if (u.posNode
          Raps trocken; Herbst Stoppeln mit Fahrgassen, Raps und mancher Acker gepflügt; Winter Stoppeln/Acker unter dem Schnee. Feld des Feldtraktors (Flurwert 9): Frühling/Winter Acker,
          Sommer/Herbst Stoppeln. Neue Feldarten im Shader: 7 Stoppeln, 8 junge Saat. Alt: window.OLD_SZN */
       let ttc=tt, l7=l3, l8=l5, l4x=l4;
-      if (!window.OLD_SZN && WORLD && WORLD.id==='insel'){ const Zs=szU(), on=szOnU().greaterThan(0.5), hF=LU.blk?T.fract(luTx.b.mul(255.0).mul(0.6180339).add(0.31)):H.h21(ci.add(vec2(3.7,9.1))), isF=Zs.x.greaterThan(0.5), isS=Zs.y.greaterThan(0.5), isA=Zs.z.greaterThan(0.5), isW=Zs.w.greaterThan(0.5), eq=v=>T.abs(tt.sub(v)).lessThan(0.5);
+      if (!window.OLD_SZN && WORLD && inselW(WORLD,'LAND')){ const Zs=szU(), on=szOnU().greaterThan(0.5), hF=LU.blk?T.fract(luTx.b.mul(255.0).mul(0.6180339).add(0.31)):H.h21(ci.add(vec2(3.7,9.1))), isF=Zs.x.greaterThan(0.5), isS=Zs.y.greaterThan(0.5), isA=Zs.z.greaterThan(0.5), isW=Zs.w.greaterThan(0.5), eq=v=>T.abs(tt.sub(v)).lessThan(0.5);
         let mp=tt; mp=T.select(isS.and(eq(2)).and(hF.lessThan(0.45)), float(3.0), mp); mp=T.select(isA.or(isW).and(eq(3)), float(7.0), mp); mp=T.select(isA.or(isW).and(eq(4)), float(5.0), mp);
         mp=T.select(isA.and(eq(2)).and(hF.lessThan(0.5)), float(5.0), mp); mp=T.select(isW.and(eq(2)).and(hF.lessThan(0.4)), float(5.0), mp); mp=T.select(isF.and(eq(3)), float(8.0), mp); mp=T.select(isF.and(eq(5)).and(hF.lessThan(0.5)), float(8.0), mp);
         mp=T.select(eq(9), T.select(isF.or(isW), float(5.0), float(7.0)), mp); ttc=T.select(on, mp, T.select(eq(9), float(3.0), tt));
@@ -3076,7 +3096,7 @@ const LACK={R:GUR(60)};   /* 0.103.0 Autolack: Reichweite des Klarlacks (Glanz l
 /* 0.12.0 Schnee: a Menge (0-1), d Tiefe (0 angezuckert … 1 dicke Decke), m Tauwetter, r festgefahrene Straße, gl Glitzern (Sonne), y0 Höhe über NN bei y=0 */
 const SNOW={a:GUR(0), d:GUR(0), m:GUR(0), r:GUR(0), gl:GUR(0), y0:GUR(300), t:{a:0,d:0,m:0,r:0}, rs:GUR(0), rw:GUR(0), re:GUR(0), rv:GUR(0), rm:GUR(0), ek:GUR(new THREE.Vector3(1,1,1))};   /* 0.219.0 rs/rw/re/rv/rm: Straßenschnee als Verlauf (RSD): Menge, Fahrspuren, Reste am Rand, Verwehung, Tauen */
 /* 0.219.0 Straßenschnee als Verlauf, erst nur Sonneninsel (Regel neue Optik). Admin-Schalter „Schnee auf der Straße Sonneninsel“ (hicoreRide.rsd, neu/alt, wirkt beim nächsten Weltstart), alt: window.OLD_RSD */
-function rsdSh(){ if (window.OLD_RSD || !window.GPU_MODE) return false; try{ if (!WORLD || WORLD.id!=='insel') return false; }catch(e){ return false; } try{ if (localStorage.getItem('hicoreRide.rsd')==='alt') return false; }catch(e){} return true; }
+function rsdSh(){ if (window.OLD_RSD || !window.GPU_MODE) return false; try{ if (!WORLD || !inselW(WORLD,'SCHNEE')) return false; }catch(e){ return false; } try{ if (localStorage.getItem('hicoreRide.rsd')==='alt') return false; }catch(e){} return true; }
 const SNWD=GUR(new THREE.Vector2(-0.91,-0.41));   /* 0.181.0 Windseite für angewehten Schnee an der Rinde (Fläche zeigt gegen den Wind) */
 const WIND={t:GU(0), rp:GU(new THREE.Vector3(1e6,0,1e6)), rv:GU(new THREE.Vector2(0,1)), rs:GU(0), k:GUR(0.6), tr:GUR(0), rpR:GUR(new THREE.Vector3(1e6,0,1e6)), rvR:GUR(new THREE.Vector2(0,1)), rsR:GUR(0)};   /* k: Windstärke für schaukelnde Bäume (0.110.0), nach Wetter */
 function windify(mat, amp, hRef, tree){ hRef=hRef||0.4; const ob=mat.onBeforeCompile; mat.userData.fx=Object.assign({},mat.userData.fx,{wind:{amp,hRef,tree:tree||null}});
@@ -3404,9 +3424,16 @@ function ezOn(def){ if (window.OLD_EZT || !ezW(def)) return false; return true; 
 const EZT=window.EZT={stat:null};
 function ezBOn(def){ if (window.OLD_EZB || !ezW(def)) return false; return true; } /* 0.122.0: fest an, Schalter weg (Heiko 08.12.) */   /* 0.97.0 Sträucher Sonneninsel nach EZ-Tree, alt: window.OLD_EZB */
 /* 0.130.0 (Heiko 08.12.: alles, was auf der Sonneninsel fest übernommen wurde, auch ins Zittauer Gebirge): zgIns(def,k) = Zittau bekommt Sonneninsel-Neuerung k. Alt: window.OLD_ZGINSEL (alle) oder window.OLD_ZGI_<k> */
-function zgIns(def,k){ const id=(def&&def.id)||def; if (id==='erz') return !window.OLD_ERZINS && ERZ_INS.includes(k) && !window['OLD_ERZI_'+k]; return id==='zittau' && !window.OLD_ZGINSEL && !window['OLD_ZGI_'+k]; }
+function zgIns(def,k){ const id=(def&&def.id)||def; if (id==='elbe') return ELBE_ZG.includes(k) && elbeIns(k); if (id==='erz') return !window.OLD_ERZINS && ERZ_INS.includes(k) && !window['OLD_ERZI_'+k]; return id==='zittau' && !window.OLD_ZGINSEL && !window['OLD_ZGI_'+k]; }
 /* 0.259.0: in der Runden-Welt Osterzgebirge von Anfang an dabei (Heiko 13.12.: ganzes Sonneninsel-Know-how). Einzeln abschaltbar: window.OLD_ERZI_<NAME> */
 const ERZ_INS=['WIND','RINDE','GRAS','AUTO','TRAKTOR','LEBEN'];
+/* 0.266.0 (Heiko 19.12.2026: Elbsandstein bekommt alles, was die Sonneninsel hat). Elbsandstein ist eine Rundwelt wie die Sonneninsel, die Bausteine der Insel laufen dort direkt.
+   inselW(def,k) = Sonneninsel oder Elbsandstein mit Baustein k. ELBE_ZG = Bausteine, die über zgIns laufen (dort ohne Kachel-Code). Admin-Schalter Einstellungen › Grafik
+   „Elbsandstein: Sonneninsel-Paket“ (hicoreRide.elbeIns neu/alt, wirkt beim nächsten Weltstart), alt: window.OLD_ELBEINS (alles) oder window.OLD_ELBI_<k> */
+const ELBE_INS=['WIND','RINDE','GRAS','AUTO','TRAKTOR','ZAUN','FELS','LAND','ALLTAG','WILD','WINTER','SCHNEE','WASSER'], ELBE_ZG=['WIND','RINDE','GRAS','AUTO','TRAKTOR'];
+function elbeMode(){ if (window.OLD_ELBEINS) return 'alt'; try{ return localStorage.getItem('hicoreRide.elbeIns')==='alt'?'alt':'neu'; }catch(e){ return 'neu'; } }
+function elbeIns(k){ return elbeMode()==='neu' && ELBE_INS.includes(k) && !window['OLD_ELBI_'+k]; }
+function inselW(def,k){ const id=(def&&def.id)||def; return id==='insel' || (id==='elbe' && elbeIns(k)); }
 function ezWOn(def){ if (window.OLD_EZWIND || !def || (def.id!=='insel' && !zgIns(def,'WIND'))) return false; return true; } /* 0.122.0: fest an, Schalter weg (Heiko 08.12.) */   /* 0.110.0 Bäume/Sträucher schaukeln im Wind, erst nur Sonneninsel */
 function ezKOn(def){ if (window.OLD_EZKNORR || !def || (def.id!=='insel' && !zgIns(def,'RINDE')) || !ezOn(def)) return false; return true; } /* 0.122.0: fest an, Schalter weg (Heiko 08.12.) */   /* 0.111.0 Rinde mit Relief + knorrigerer Wuchs (Heiko 07.12. 23:03, EZ-Artikel „high gnarliness“), erst nur Sonneninsel */
 function ezBarkTex(){ if (EZT.bark!==undefined) return EZT.bark; const ci=photo('ez_rinde'), ni=photo('ez_rinde_n'); if (!ci||!ni) return EZT.bark=null;
@@ -9183,6 +9210,7 @@ try{ const e=document.getElementById('fwImpSel'); if (e){ try{ e.value=localStor
 try{ const e=document.getElementById('eisSel'); if (e){ try{ e.value=localStorage.getItem('hicoreRide.eis')==='alt'?'alt':'neu'; }catch(_){} e.addEventListener('change',()=>{ try{ localStorage.setItem('hicoreRide.eis',e.value); }catch(_){} }); } }catch(e){}   /* 0.224.0 Eis auf dem See */
 try{ const e=document.getElementById('wxForceSel'); if (e) e.addEventListener('change',()=>{ const v=e.value; e.value=''; let ok=false; try{ ok=SZN.force(v); }catch(_){} try{ toast(ok?(v==='sturm'?'Schneesturm zieht auf':v==='schnee'?'Schneefall setzt ein':'Es klart auf'):'Nur im Winter während der Fahrt möglich'); }catch(_){} }); }catch(e){}   /* 0.225.0 */
 try{ const e=document.getElementById('rsdSel'); if (e){ try{ e.value=localStorage.getItem('hicoreRide.rsd')==='alt'?'alt':'neu'; }catch(_){} e.addEventListener('change',()=>{ try{ localStorage.setItem('hicoreRide.rsd',e.value); }catch(_){} }); } }catch(e){}   /* 0.219.0 Straßenschnee als Verlauf */
+try{ const e=document.getElementById('elbeInsSel'); if (e){ e.value=elbeMode(); e.addEventListener('change',()=>{ try{ localStorage.setItem('hicoreRide.elbeIns',e.value); }catch(_){} }); } }catch(e){}   /* 0.266.0 Elbsandstein: Sonneninsel-Paket */
 try{ const e=document.getElementById('tfSel'); if (e){ e.value=tfMode(); e.addEventListener('change',()=>{ try{ localStorage.setItem('hicoreRide.tf',e.value); }catch(_){} }); } }catch(e){}   /* 0.255.0 Baumübergang Sonneninsel */
 try{ const e=document.getElementById('rrSel'); if (e){ e.value=rrMode(); e.addEventListener('change',()=>{ try{ localStorage.setItem(window.OLD_RRALLE?'hicoreRide.rr':'hicoreRide.rr2',e.value); }catch(_){} }); } }catch(e){}   /* 0.249.0 Straßenrand unruhig */
 try{ const e=document.getElementById('flSel'); if (e){ try{ e.value=localStorage.getItem('hicoreRide.fl')==='alt'?'alt':'neu'; }catch(_){} e.addEventListener('change',()=>{ try{ localStorage.setItem('hicoreRide.fl',e.value); }catch(_){} try{ FL.t=0; }catch(_){} }); } }catch(e){}   /* 0.212.0 Fensterlicht Sonneninsel */
@@ -9463,7 +9491,7 @@ function halmeStripNodes(){ const T=TSL, {vec2,vec3,vec4,float,texture,clamp,len
   const wind=sin(T.dot(wdir,gw).mul(50.0).add(wn.mul(5.5)).add(tw)).mul(0.09).mul(v).mul(sc.div(3.1));
   const xz=ctr.add(vec2(lx,lz).mul(sc)).add(vec2(wind,wind)), y=P.y.add(pg.y.mul(sc).mul(0.55)).add(raise).sub(0.03);
   const pos=vec3(xz.x,y,xz.y).sub(T.modelPosition);
-  const uvOf=w=>w.sub(float(G.off)).div(float(G.ext)), gc=WN?vec3(...(window.ZG_HALMEC||[0.34,0.45,0.25])).mul(nz.mul(0.25).add(0.9)):(()=>{ const cs=texture(G.colT, uvOf(ctr)).level(0); return cs.rgb.mul(cs.rgb); })();   /* Zittau: feste Wiesenfarbe (keine Farbkarte) */
+  const uvOf=w=>w.sub(float(G.off)).div(float(G.ext)), gc=(WN || !G.colT)?vec3(...(window.ZG_HALMEC||[0.34,0.45,0.25])).mul(nz.mul(0.25).add(0.9)):(()=>{ const cs=texture(G.colT, uvOf(ctr)).level(0); return cs.rgb.mul(cs.rgb); })();   /* Zittau: feste Wiesenfarbe (keine Farbkarte) */
   const cBase=gc.mul(0.28), cT1=gc.mul(vec3(1.0,1.18,0.7)), cT2=gc.mul(vec3(0.36,0.5,0.36));
   const tip=mix(cT1, cT2, nz.mul(1.8).sub(0.4).clamp(0.0,1.0)), cG=mix(cBase, tip, v.mul(1.2).clamp(0.0,1.0));
   const Z=szU(), cG0=cG.mul(vec3(...(window.HALME_C||[0.69,0.845,0.36]))), luG=T.dot(cG0,vec3(0.3,0.59,0.11));   /* 0.163.0 Jahreszeit (Sommer unverändert) */
@@ -9515,7 +9543,7 @@ function halmeBuild(def, grp){ const Hm=HALME; Hm.on=false; Hm.mesh=null; Hm.ms=
   }catch(e){ console.warn('gras',e); Hm.st='Fehler '+String(e.message||e).slice(0,60); } Hm.ms0=performance.now()-t0; }
 function halmeUpdate(){ const Hm=HALME; if (!Hm.on || !Hm.mesh) return; if (Hm.band){ halmeStripUpdate(); return; } const c=window._camFix?{x:window._camFix[0],z:window._camFix[2]}:camera.position; halmeChUpdate(c.x,c.z);
   for (const m of Hm.ms){ const d=m.userData.d, x=Math.round(c.x/d)*d, z=Math.round(c.z/d)*d; if (m.position.x!==x || m.position.z!==z){ m.position.set(x,0,z); m.updateMatrix(); m.updateMatrixWorld(); } } }
-function halmeInfo(){ const Hm=HALME; if (!WORLD || !(WORLD.id==='insel' || HSTRIP.win)) return ''; return 'Gras (FluffyGrass): '+Hm.st+(Hm.on&&Hm.band?' · '+HSTRIP.back+' m hinter bis '+HSTRIP.ahead+' m voraus, '+Hm.n+' Büschel, '+Math.round(Hm.tri/1000)+' Tsd. Dreiecke, '+Math.round(Hm.verts/1000)+' Tsd. Eckpunkte je Bild · Aufbau '+Math.round(Hm.ms0)+' ms':'')+(Hm.on&&!Hm.band?' · Umkreis '+Hm.R+' m, '+Hm.ringe.length+' Ringe, ca. '+Math.round(Hm.n).toLocaleString('de-DE')+' Büschel, ca. '+Math.round(Hm.tri/1000)+' Tsd. Dreiecke, '+Math.round(Hm.verts/1000)+' Tsd. Eckpunkte je Bild · Aufbau '+Math.round(Hm.ms0)+' ms':''); }
+function halmeInfo(){ const Hm=HALME; if (!WORLD || !(WORLD.id==='insel' || HSTRIP.win || HALME.on)) return ''; return 'Gras (FluffyGrass): '+Hm.st+(Hm.on&&Hm.band?' · '+HSTRIP.back+' m hinter bis '+HSTRIP.ahead+' m voraus, '+Hm.n+' Büschel, '+Math.round(Hm.tri/1000)+' Tsd. Dreiecke, '+Math.round(Hm.verts/1000)+' Tsd. Eckpunkte je Bild · Aufbau '+Math.round(Hm.ms0)+' ms':'')+(Hm.on&&!Hm.band?' · Umkreis '+Hm.R+' m, '+Hm.ringe.length+' Ringe, ca. '+Math.round(Hm.n).toLocaleString('de-DE')+' Büschel, ca. '+Math.round(Hm.tri/1000)+' Tsd. Dreiecke, '+Math.round(Hm.verts/1000)+' Tsd. Eckpunkte je Bild · Aufbau '+Math.round(Hm.ms0)+' ms':''); }
 /* Umschalten alt/neu ohne Neuaufbau (Leistungstest) */
 function gtxShow(gpu){ const G=GTX; if (!G.on) return; G.gpu=!!gpu; G.mesh.forEach(m=>{ m.visible=G.gpu; }); if (G.old) G.old.visible=!G.gpu; G.key=''; }
 function versInfo(){ const L=[]; if (!WORLD || (WORLD.id!=='insel' && window.OLD_VERSALL)) return '';
@@ -9698,7 +9726,8 @@ function buildWorld(def){ try{ tfSet(def); }catch(e){}   /* 0.259.0: Baumüberga
     if (def.real){ const fill=new THREE.Mesh(geo, new THREE.MeshLambertMaterial({vertexColors:true, map:gt})); fill.position.y=-0.3; fill.receiveShadow=true; worldGroup.add(fill); }   // Unterboden: füllt Lücken in engen Kurven
     if (def.water){ let ep=null; for (let d=0; d<L && !ep; d+=60) for (let o=40; o<500 && !ep; o+=20) for (const sd of [1,-1]){ const pp=posAt(d), hd=headingAt(d), x=pp.x+Math.cos(hd)*o*sd, z=pp.z-Math.sin(hd)*o*sd; if (terrainH(x,z)<waterY-0.6){ ep=new THREE.Vector3(x,waterY+2.5,z); break; } }
       const w = new THREE.Mesh(new THREE.PlaneGeometry(12000,12000), waterMaterial(def.terrain==='sandstone'?0x1f5a86:0x0f3550, def.terrain==='sandstone'?260:600, ep));
-      w.rotation.x=-Math.PI/2; w.position.y=waterY; worldGroup.add(w); }
+      w.rotation.x=-Math.PI/2; w.position.y=waterY; worldGroup.add(w);
+      if (def.terrain==='sandstone' && inselW(def,'WASSER')) try{ elbeRiverFine(worldGroup, w); }catch(e){ console.warn('elbe-wellen',e); SEEW.on=false; w.position.y=waterY; } }
   }
   // Teiche: Wasserfläche mit unregelmäßigem Ufer, Schilf, Seerosen
   if (ponds.length){
@@ -9803,7 +9832,7 @@ function buildWorld(def){ try{ tfSet(def); }catch(e){}   /* 0.259.0: Baumüberga
             const h=terrainMeshH(x,z); if (def.water && h<minY-1.2) continue; const sc=tgOn()?1.08*tgSize(x,z,'reihe'):0.95+rand()*0.3; if (tgOn()) rand();   /* 0.196.0: Allee gleich groß, selten nachgepflanzt (Zufallsfolge bleibt) */ q.setFromEuler(new THREE.Euler((rand()-0.5)*0.05,rand()*6.28,(rand()-0.5)*0.05)); s.set(sc,sc*(1.0+rand()*0.2),sc); p.set(x,h-0.1,z); m.compose(p,q,s);
             const f=0.8+rand()*0.3; treeTint(tcol,f); set.mats.push(m.clone()); set.cols.push(tcol.clone()); set.c++; window._alleyN=(window._alleyN||0)+1; } } } }
     try{ vlaTrees(sets); }catch(e){ console.warn('villen-baeume',e); }   /* 0.111.0 */
-    try{ if (def.id==='insel') wszTrees(sets); else WSZ.tg=null; }catch(e){ console.warn('winter-baeume',e); }   /* 0.181.0 */
+    try{ if (inselW(def,'WINTER')) wszTrees(sets); else WSZ.tg=null; }catch(e){ console.warn('winter-baeume',e); }   /* 0.181.0 */
     try{ ngLitter(sets, worldGroup, def); }catch(e){ console.warn('zapfen/obst',e); }   /* 0.196.0 */
     setupTreeLOD(sets, kit, worldGroup, def);
     if (!def.real) try{ buildEdgeDecals(def, worldGroup); }catch(e){ console.warn('Randdetails',e); }
@@ -12537,7 +12566,7 @@ function dorfAt(x,z){ if (window.OLD_DORF || !WORLD || WORLD.id!=='zittau') retu
   for (const o of L){ const R=DORF_R[o.r]||800, q=((o.x-x)**2+(o.z-z)**2)/(R*R); if (q<bq){ bq=q; best=o; } } return best?dorfProf(best.n):null; }
 function dorfNow(){ if (!WORLD || WORLD.id!=='zittau' || typeof me==='undefined' || !me.g) return null; const t=performance.now(); if (t-DORF.t>2000){ DORF.t=t; DORF.cur=dorfAt(me.g.position.x, me.g.position.z); } return DORF.cur; }
 function dorfArt(p, base){ if (!p) return null; const a=base.map(([n,w])=>[n,w*(p.art[n]||1)]); let r=a.reduce((s,q)=>s+q[1],0)*Math.random(); for (const [n,w] of a){ if ((r-=w)<=0) return n; } return a[0][0]; }
-function altOn(){ const m=altMode(), id=WORLD&&WORLD.id; if (m==='alt' || MINI) return false; return id==='insel' || (m==='alle' && id==='zittau'); }
+function altOn(){ const m=altMode(), id=WORLD&&WORLD.id; if (m==='alt' || MINI) return false; return id==='insel' || (m==='alle' && id==='zittau') || (id==='elbe' && elbeIns('ALLTAG')); }
 /* kurzer Blick je Vorbeifahrt: entschieden, wenn der Fahrer auf 40 m herankommt, gilt bis er wieder weg ist */
 function altGlance(p, dR){ if (window.OLD_GUCK) return dR<28; if (dR>45){ p.gk=null; return false; } if (p.gk==null) p.gk=Math.random()<0.32; return p.gk && dR<24; }
 /* 0.217.0 (Heiko 11.12. 20:10: „abends noch weniger Leute und Radfahrer, nachts fast niemand, da sind die meisten drin, deswegen brennen ja die Lichter“): Anteil der Leute draußen nach Helligkeit.
@@ -12787,7 +12816,7 @@ function altClear(){ try{ spzClear(); katClear(); cyrClear(); }catch(e){} ALT.gr
    - selten (Überraschung, nie in Texten nennen) eine Schneeballschlacht von 2–3 Kindern
    Figuren nur in der Nähe (< 150 m) und tagsüber. Alt: window.OLD_WSZ. Test: window.WSZ_BALL=1 (Schneeballschlacht sicher), WSZ_NEAR=1 (alles nahe am Start). */
 const WSZ={plan:null, tg:null, st:{}, mat:null, t:0};
-function wszOn(){ if (window.OLD_WSZ) return false; try{ return !MINI && WORLD && (WORLD.id==='insel' || (WORLD.id==='zittau' && !window.OLD_WSZZG)) && SZN.on && SZN.opt==='winter'; }catch(e){ return false; } }
+function wszOn(){ if (window.OLD_WSZ) return false; try{ return !MINI && WORLD && (inselW(WORLD,'WINTER') || (WORLD.id==='zittau' && !window.OLD_WSZZG)) && SZN.on && SZN.opt==='winter'; }catch(e){ return false; } }
 /* 0.203.0 Winterszenen im Dreiländereck (Heiko 10.12.2026: alles von der Sonneninsel auch ins Dreiländereck): die Welt ist zu groß für einen Plan je Fahrt. Darum wird je Abschnitt
    von 120–720 m voraus neu gewürfelt, sobald der alte Abschnitt hinter dir liegt (mind. 750 m weiter, alles > 130 m weg). Schneemänner nur in Orten (Vorgärten der Häuser, Wiese am Ortsrand),
    Rodelhang nur bei passendem freien Hang (kein Wald), Schneeballschlacht noch seltener (4 % je Abschnitt), Schneehaufen an Hauseingängen und Wälle am Straßenrand. Alt: window.OLD_WSZZG */
@@ -13718,7 +13747,7 @@ function zgVlbScan(dt, P){ const Z=VLB.zg; Z.t-=dt; if (Z.t>0) return; Z.t=0.7; 
         o.pp={fig, mode, A, B, stand, yaw:0, s:R(), dir:1, wait:0, out:false, seen:-1, W:null}; st.menschen++; }
       if (o.dog || o.pp) VLB.lots.push(o); } }
   st.aktiv=VLB.lots.length; }
-function flsOn(def){ if (window.OLD_RK || !def || def.id!=='insel') return false; return true; } /* 0.122.0: fest an, Schalter weg (Heiko 08.12.) */
+function flsOn(def){ if (window.OLD_RK || !def || !inselW(def,'FELS')) return false; return true; } /* 0.122.0: fest an, Schalter weg (Heiko 08.12.) */
 function flsRnd(a){ return ()=>{ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
 function flsNz(seed){ const h=(x,y,z)=>{ let n=Math.imul(x,374761393)+Math.imul(y,668265263)+Math.imul(z,1274126177)+Math.imul(seed,2246822519); n=Math.imul(n^(n>>>13),1274126177); return ((n^(n>>>16))>>>0)/4294967296; }, f=t=>t*t*(3-2*t), l=(a,b,t)=>a+(b-a)*t;
   const vn=(x,y,z)=>{ const X=Math.floor(x),Y=Math.floor(y),Z=Math.floor(z), u=f(x-X),v=f(y-Y),w=f(z-Z);
@@ -13763,11 +13792,12 @@ function flsGeo(art, seed, det){ const A=FLS_ART[art], R=flsRnd(seed*7919+art*31
   g.setAttribute('color',new THREE.BufferAttribute(S,3)); g.computeBoundingSphere(); g.userData.top=yTop; return g; }
 /* Fels-Foto: Mittelwert der Helligkeit, damit das Foto nur Struktur bringt und die Punktfarbe den Ton bestimmt */
 function flsTexMean(){ if (FLS.tm) return FLS.tm; let m=0.45; try{ const im=photo('fels'); if (im){ const c=document.createElement('canvas'); c.width=c.height=16; const g=c.getContext('2d'); g.drawImage(im,0,0,16,16); const d=g.getImageData(0,0,16,16).data; let s=0; for (let i=0;i<d.length;i+=4) s+=(d[i]*0.2126+d[i+1]*0.7152+d[i+2]*0.0722)/255; m=s/256; } }catch(e){} return FLS.tm=m; }
-function flsMat(){ if (FLS.mat) return FLS.mat; const mat=new THREE.MeshStandardMaterial({color:0xffffff, roughness:0.93, metalness:0, vertexColors:true}); let tex=null; try{ tex=photoTex('fels',512); if (tex){ tex.wrapS=tex.wrapT=THREE.RepeatWrapping; tex.needsUpdate=true; } }catch(e){}
+function flsMat(){ const sand=!!(WORLD && WORLD.terrain==='sandstone' && !window.OLD_ELBFELSF);   /* 0.266.0 Elbsandstein: Blöcke in Sandsteinfarbe statt Granitgrau (alt window.OLD_ELBFELSF) */
+  if (FLS.mat && FLS.matSand===sand) return FLS.mat; FLS.matSand=sand; const mat=new THREE.MeshStandardMaterial({color:sand?0xf0dcb4:0xffffff, roughness:0.93, metalness:0, vertexColors:true}); let tex=null; try{ tex=photoTex('fels',512); if (tex){ tex.wrapS=tex.wrapT=THREE.RepeatWrapping; tex.needsUpdate=true; } }catch(e){}
   if (tex && window.GPU_MODE && typeof TSL!=='undefined'){ const m0=flsTexMean();
     mat.userData={noStd:true, colNode:()=>{ const T=TSL, {vec3,float,abs,pow,texture,dot,max,mix}=T, p=T.positionGeometry.mul(0.55), nn=abs(T.normalGeometry), w0=pow(nn,vec3(4.0)), w=w0.div(max(dot(w0,vec3(1.0)),float(1e-4)));
       const tx=texture(tex,p.zy).rgb, ty=texture(tex,p.xz.add(0.37)).rgb, tz=texture(tex,p.xy.add(0.71)).rgb, t=tx.mul(w.x).add(ty.mul(w.y)).add(tz.mul(w.z));
-      const l=dot(t,vec3(0.2126,0.7152,0.0722)).div(m0), vc=T.attribute('color','vec3'); return vc.mul(mix(float(1.0),l.mul(l),0.9)); }}; }
+      const l=dot(t,vec3(0.2126,0.7152,0.0722)).div(m0), vc=T.attribute('color','vec3'), r=vc.mul(mix(float(1.0),l.mul(l),0.9)); return sand?r.mul(vec3(1.22,1.02,0.74)):r; }}; }
   return FLS.mat=mat; }
 /* Felsen setzen: mats = Matrizen aus roadside() (Mitte auf dem Gelände), je Fels Art/Form aus dem Ort, Höhe = tiefster Geländepunkt im Umkreis */
 function flsPlace(group, mats, def){ const t0=performance.now(); FLS.on=false; FLS.v=[]; FLS.st={n:0, kiesel:0, triNah:0, triFern:0};
@@ -13796,7 +13826,7 @@ function flsUpdate(force){ if (!FLS.on) return; if (!force && (++FLS.k%20)) retu
    Latten schräg) und schließen in Kurven ohne Lücke an. Nah (unter HZ.near m) feines Netz, fern ein grobes mit gleicher Form. Nur Sonneninsel (Heikos Regel 07.12.),
    Schalter Admin: Einstellungen › Grafik › „Holzzäune Sonneninsel“ (hicoreRide.hz), alt window.OLD_HZ. Test tests/tzaun.js. */
 const HZ={on:false, v:[], near:38, k:0, st:{}, tex:null, mat:null};
-function hzOn(def){ if (window.OLD_HZ || !def || def.id!=='insel') return false; return true; } /* 0.122.0: fest an, Schalter weg (Heiko 08.12.) */
+function hzOn(def){ if (window.OLD_HZ || !def || !inselW(def,'ZAUN')) return false; return true; } /* 0.122.0: fest an, Schalter weg (Heiko 08.12.) */
 function hzTex(){ if (HZ.tex) return HZ.tex; const W=256, H=512, R=flsRnd(4711), tab=n=>{ const a=new Float32Array(n); for (let i=0;i<n;i++) a[i]=R(); return a; };
   const n1=(t,a)=>{ const n=a.length; t=((t%n)+n)%n; const i=Math.floor(t), f=t-i, s=f*f*(3-2*f); return a[i]+(a[(i+1)%n]-a[i])*s; };   /* periodisches Rauschen: Bild kachelt in beide Richtungen */
   const A=tab(48), B=tab(96), C=tab(8), D=tab(16), E=tab(32), F=tab(6);
@@ -14012,8 +14042,8 @@ function ftrPlan(def){ FTR.list=[]; FTR.zg=null; FTR.on=ftrOn(def); if (FTR.on &
   if (LU.blk){ /* 0.165.0 große Schläge: Feldtraktor bearbeitet einen ganzen Schlag nahe der Runde */
     const n=Math.max(1,Math.round(plan.tractor*L/1000)), why={}, R=flsRnd(0x7e11^Math.floor(Math.random()*1e6)); const cand=[];
     LU.B.forEach((B,b)=>{ if (B.t<2 || B.t>5 || (B.iu1-B.iu0+1)*(B.iv1-B.iv0+1)<4) return; cand.push(b); }); cand.sort(()=>R()-0.5);
-    for (let k=0;k<n;k++){ const F=luPickField(cand.filter(b=>!(MDR.used && MDR.used.has(b))), b=>{ const r=luBlockField(b, FTR.W, FTR.E, 300, 40, 6, 16, 110); if (!r.F){ why[r.why]=(why[r.why]||0)+1; return null; }
-        if (r.F.strasse>110){ why.fern=(why.fern||0)+1; return null; } if (FTR.list.some(o=>Math.hypot(o.C[0]-r.F.C[0],o.C[1]-r.F.C[1])<300)) return null; return r; }, R); if (!F) break;
+    for (let k=0;k<n;k++){ const F=luPickField(cand.filter(b=>!(MDR.used && MDR.used.has(b))), b=>{ const r=luBlockField(b, FTR.W, FTR.E, 300, 40, 6, 16, luRdMax()); if (!r.F){ why[r.why]=(why[r.why]||0)+1; return null; }
+        if (r.F.strasse>luRdMax()){ why.fern=(why.fern||0)+1; return null; } if (FTR.list.some(o=>Math.hypot(o.C[0]-r.F.C[0],o.C[1]-r.F.C[1])<300)) return null; return r; }, R); if (!F) break;
       F.zelle=LU.B[F.b].t; luSetBlock(F.b,3,F.o); if (!window.OLD_SZN){ const B=LU.B[F.b]; for (let iv=B.iv0;iv<=B.iv1;iv++) for (let iu=B.iu0;iu<=B.iu1;iu++) LU.tex.image.data[(iv*64+iu)*4]=9; LU.tex.needsUpdate=true; }   /* 0.167.0 Jahreszeiten: Traktorfeld im Bild 9 (Shader: Frühling/Winter Acker, Sommer/Herbst Stoppeln, alt Weizen) */ FTR.list.push(F); (MDR.used=MDR.used||new Set()).add(F.b); }
     FTR.st={felder:FTR.list.length, schlag:true, why, gross:FTR.list.map(F=>+(F.Lf*F.N*FTR.W/1e4).toFixed(1))}; if (!FTR.list.length) FTR.on=false; return; }
   const n=Math.max(1,Math.round(plan.tractor*L/1000)), HP=window.HOUSE_PTS||[], W=FTR.W, E=FTR.E, CS=LU.CS; let tries=0, why={zelle:0,rand:0,eng:0};
@@ -14128,7 +14158,7 @@ function mdrPlan(def){ MDR.used=new Set(); MDR.F=null; MDR.on=false; MDR.st={}; 
   const R=flsRnd(0x3d41^Math.floor(Math.random()*1e6)), A=[], B2=[], why={};
   LU.B.forEach((B,b)=>{ const n=(B.iu1-B.iu0+1)*(B.iv1-B.iv0+1); if (n<4) return; if (B.t===3) A.push(b); else if (B.t===2 || B.t===4) B2.push(b); });
   const cand=A.sort(()=>R()-0.5).concat(B2.sort(()=>R()-0.5));
-  const F=luPickField(cand, b=>{ const r=luBlockField(b, MDR.W, MDR.E, 320, 44, 6, 16, 110); if (!r.F){ why[r.why]=(why[r.why]||0)+1; return null; } if (r.F.strasse>110){ why.fern=(why.fern||0)+1; return null; } return r; }, R);
+  const F=luPickField(cand, b=>{ const r=luBlockField(b, MDR.W, MDR.E, 320, 44, 6, 16, luRdMax()); if (!r.F){ why[r.why]=(why[r.why]||0)+1; return null; } if (r.F.strasse>luRdMax()){ why.fern=(why.fern||0)+1; return null; } return r; }, R);
   if (F){ MDR.F=F; MDR.used.add(F.b); luSetBlock(F.b,3,F.o); }
   MDR.st={why, feld:MDR.F?{ha:+(MDR.F.Lf*MDR.F.N*MDR.W/1e4).toFixed(1), L:Math.round(MDR.F.Lf), N:MDR.F.N, strasse:MDR.F.strasse}:null}; MDR.on=!!MDR.F; }
 function mdrIn(x,z,m){ const F=MDR.F; if (!MDR.on || !F) return false; const dx=x-F.O[0], dz=z-F.O[1], s=dx*F.e[0]+dz*F.e[1], l=dx*F.n[0]+dz*F.n[1];
@@ -14362,7 +14392,7 @@ function rtrStep(dt){ if (!RTR.on || typeof worldGroup==='undefined' || !worldGr
    Überraschung: nirgends in Spielertexten/Menüs erwähnen. Ort: Strecke voraus mit Wald (Flurplan Art 6) beidseits, möglichst gerade. Autos davor bremsen, solange Tiere auf der Fahrbahn sind.
    Alt: window.OLD_WILD. Test: window.WW_T0 (Sekunden bis zum ersten Versuch), WW_KIND ('reh'|'sau'|'fuchs'), WW_ALL=1 (immer scharf). --- */
 const WW={on:false, done:false, armed:false, t:0, G:null, st:{n:0, why:{}}};
-function wwOn(def){ return !window.OLD_WILD && !!def && (def.id==='insel' || (def.id==='zittau' && !window.OLD_WWZG) || (def.id==='erz' && !window.OLD_ERZWW)); }   /* 0.203.0 auch Zittauer Gebirge/Dreiländereck: Wald aus der Landbedeckung (gnForest), Häuser aus den Kachelgebäuden, Netzautos bremsen (wwNvCap). Alt window.OLD_WWZG */
+function wwOn(def){ return !window.OLD_WILD && !!def && (inselW(def,'WILD') || (def.id==='zittau' && !window.OLD_WWZG) || (def.id==='erz' && !window.OLD_ERZWW)); }   /* 0.203.0 auch Zittauer Gebirge/Dreiländereck: Wald aus der Landbedeckung (gnForest), Häuser aus den Kachelgebäuden, Netzautos bremsen (wwNvCap). Alt window.OLD_WWZG */
 function wwReset(def){ if (WW.G) wwDrop(); WW.on=wwOn(def) && !!PROP_LIB.reh; WW.done=false; WW.st={n:0, why:{}, try:0}; WW.armed=!!window.WW_ALL || Math.random()<0.8;
   WW.t=window.WW_T0!=null?window.WW_T0:90+Math.random()*540; }
 function wwDrop(){ const G=WW.G; WW.G=null; if (!G) return; G.A.forEach(a=>{ if (a.o.parent) a.o.parent.remove(a.o); if (a.kind==='frisch') a.o.traverse(m=>{ if (m.isMesh && m.material) try{ m.material.dispose(); }catch(e){} }); }); }
@@ -21831,7 +21861,7 @@ function rwCard(box){ if (window.OLD_RWMENU) return; const L=WORLDS.filter(w=>w.
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
   try{ SZN.menu(); }catch(e){}   /* 0.163.0 */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.265.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.266.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();
@@ -22363,9 +22393,9 @@ async function start(){
   const def=WORLDS.find(w=>w.id===selWorld)||WORLDS[0];
   const midRide=S.running && builtWorld===def.id; if (!midRide) S.real=false; if (!S.sim) S.real=true;   /* 0.68.0 S.real: diese Fahrt lief (auch nur zeitweise) mit echtem Trainer/Leistungsmesser -> bleibt eine echte Fahrt, auch wenn später Daten ausfallen */   /* Grafik während der Fahrt umgestellt: Welt bleibt, Fahrt läuft weiter */
   if (!midRide){
-    if (builtWorld!==def.id || BUILT_R!==GFX_BUILD_R || ((def.id==='insel' || !window.OLD_VERSALL) && window._versSig!==VERS.sig())){ const tS=performance.now(); const lb=$('loadbox'); $('loadname').textContent=def.name; $('loadstep').textContent='Modelle werden vorbereitet …'; lb.style.display='flex'; $('menu').style.display='none'; if (vollOn() && !window.OLD_PREROLL){ LETA.begin(def.id, ['dat','bau', ...(def.id==='zittau' && window.ZGKC?['kc']:[]), 'shader','voll','warm','vor']); LETA.step('dat'); }   /* 0.254.0 Restzeit-Anzeige */
+    if (builtWorld!==def.id || BUILT_R!==GFX_BUILD_R || (def.id==='elbe' && window._elbeSig!==elbeMode()) || ((def.id==='insel' || !window.OLD_VERSALL) && window._versSig!==VERS.sig())){ const tS=performance.now(); const lb=$('loadbox'); $('loadname').textContent=def.name; $('loadstep').textContent='Modelle werden vorbereitet …'; lb.style.display='flex'; $('menu').style.display='none'; if (vollOn() && !window.OLD_PREROLL){ LETA.begin(def.id, ['dat','bau', ...(def.id==='zittau' && window.ZGKC?['kc']:[]), 'shader','voll','warm','vor']); LETA.step('dat'); }   /* 0.254.0 Restzeit-Anzeige */
       const paint=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
-      try{ await paint(); try{ await dataSwitch(def); }catch(e){ console.warn('weltdaten',e); toast('Weltdaten konnten nicht geladen werden'); } await propsFor(def.id); await ezLoad(def); await (window.LC_READY||Promise.resolve()); await (window.DOPM_READY||Promise.resolve()); await (window.PARK_READY||Promise.resolve()); await (window.PHOTO_READY||Promise.resolve()); await (window.KZ_READY||Promise.resolve()); try{ await ktxPrep(def); }catch(e){ console.warn('ktx',e); } window._versSig=(def.id==='insel' || !window.OLD_VERSALL)?VERS.sig():''; const tPre=performance.now()-tS; if (LETA.cur) LETA.step('bau'); $('loadstep').textContent='Gelände, Straße, Bäume und Felsen werden gebaut …'; await paint();
+      try{ await paint(); try{ await dataSwitch(def); }catch(e){ console.warn('weltdaten',e); toast('Weltdaten konnten nicht geladen werden'); } await propsFor(def.id); await ezLoad(def); await (window.LC_READY||Promise.resolve()); await (window.DOPM_READY||Promise.resolve()); await (window.PARK_READY||Promise.resolve()); await (window.PHOTO_READY||Promise.resolve()); await (window.KZ_READY||Promise.resolve()); try{ await ktxPrep(def); }catch(e){ console.warn('ktx',e); } window._versSig=(def.id==='insel' || !window.OLD_VERSALL)?VERS.sig():''; window._elbeSig=elbeMode(); const tPre=performance.now()-tS; if (LETA.cur) LETA.step('bau'); $('loadstep').textContent='Gelände, Straße, Bäume und Felsen werden gebaut …'; await paint();
         try{ if (def.id==='dolo') await HULLC.load(def.id); else { HULLC.rec=null; HULLC.st=''; } }catch(e){} try{ await Promise.race([BAUC.load(), new Promise(r=>setTimeout(r,2500))]); }catch(e){} if (def.id==='zittau') try{ await Promise.race([NETPRE.load(), new Promise(r=>setTimeout(r,8000))]); }catch(e){} if (def.id==='zittau') try{ $('loadstep').textContent='Region Nord wird geladen …'; await rgLoad(); }catch(e){}   /* 0.137.0 vorberechnetes Netz (lädt seit dem Seitenstart im Hintergrund) */ if (def.id==='zittau' && nahOn()) try{ let sp=null; try{ sp=START_PICK||null; }catch(e){} const last=store.get('kcLast_'+def.id,null); window.__kcPf=kcPrefetch([sp, last], nahR()+1000); }catch(e){ console.warn('kc vorab',e); } window.LOADING=!!window.GPU_MODE; const tB0=performance.now(); buildWorld(def); if (def.id==='zittau' && window.ZGKC && GT.on){ $('loadstep').textContent='Umgebung wird geladen …'; if (LETA.cur) LETA.step('kc'); const p0=posAt(0); let sp=null; try{ sp=START_PICK||null; }catch(e){} const tK0=performance.now(); await kcWait([p0,sp], nahOn()?nahR()+1000:2600, 15000); window.__kcT=performance.now()-tK0; gtStream(p0, 999); if (nahOn() && sp) gtStream(sp, 999); } else window.__kcT=0; gpuFixInst(scene); builtWorld=def.id; window.LOADT={b:performance.now()-tB0, t0:tB0, tS, pre:tPre, kc:window.__kcT, w0:def.name, hc:HULLC.hit}; HULLC.rec=null; HULLC.file=null; if (LETA.cur) LETA.step('shader'); $('loadstep').textContent='Grafik wird vorbereitet …'; await paint();
         /* 0.244.0: Seeobjekt-Atlas (2048², 16 MB) vor dem Start komplett füllen. Vorher kam jedes neue Modell erst unterwegs dazu und lud den ganzen Atlas samt Mipmaps neu hoch (Cloud 10–17 ms im Bild, am iPad deutlich mehr). Alt: window.OLD_ZAPRE */
         if (!window.OLD_ZAPRE && typeof ZA!=='undefined' && ZA.on && WORLD && WORLD.id==='zittau') try{ let zn=0; ZA.names.forEach(n=>{ if (PROP_LIB[n] && zaGeo(n)) zn++; }); window.ZAPRE_N=zn; }catch(e){ console.warn('za vorab',e); }
@@ -23563,7 +23593,7 @@ function propNamesFor(id){ const def=WORLDS.find(w=>w.id===id)||{}; const all=[.
   if (!window.OLD_OSTER){ const k=all.indexOf('busch_blumen'); if (k>=0) all.splice(k,1); }   /* 0.172.2: Blumenbusch-Modell wird nirgends mehr gebraucht */
   /* 0.112.0: neue Fahrzeugmodelle (veh_n_*) nur dort laden, wo sie fahren; dort dafür die alten nicht (Speicher, Download) */
   const cn=(()=>{ try{ return TRAFFIC.carsNew(id); }catch(e){ return false; } })(), vN=/^veh_n_/, vO=/^(veh_|polizeiauto$)/;
-  return all.filter(n=>vN.test(n)?cn:vO.test(n)?!cn:true).filter(n=>!lmProc(n)).filter(n=>PROP_WORLD.zittau.includes(n)?id==='zittau':PROP_WORLD.dolo.includes(n)?id==='dolo':PROP_WORLD.graph.includes(n)?(!!def.graph || ((n==='katze'||(n==='reh'&&!window.OLD_WILD)) && id==='insel')):PROP_WORLD.insel.includes(n)?(id==='insel' || (/^hund_/.test(n) && zgIns(id,'LEBEN')) || (/^(wildschwein|frischling|fuchs)$/.test(n) && (id==='zittau'||id==='erz') && !window.OLD_WWZG && !window.OLD_WILD) || (n==='mdrescher' && (id==='zittau'||id==='erz') && !window.OLD_MDRZG)):true); }
+  return all.filter(n=>vN.test(n)?cn:vO.test(n)?!cn:true).filter(n=>!lmProc(n)).filter(n=>PROP_WORLD.zittau.includes(n)?id==='zittau':PROP_WORLD.dolo.includes(n)?id==='dolo':PROP_WORLD.graph.includes(n)?(!!def.graph || ((n==='katze'||(n==='reh'&&!window.OLD_WILD)) && id==='insel') || (id==='elbe' && ((n==='katze' && elbeIns('ALLTAG')) || (n==='reh' && elbeIns('WILD') && !window.OLD_WILD)))):PROP_WORLD.insel.includes(n)?(id==='insel' || (/^hund_/.test(n) && (zgIns(id,'LEBEN') || (id==='elbe' && elbeIns('ALLTAG')))) || (id==='elbe' && ((/^(wildschwein|frischling|fuchs)$/.test(n) && elbeIns('WILD') && !window.OLD_WILD) || (n==='mdrescher' && elbeIns('LAND')))) || (/^(wildschwein|frischling|fuchs)$/.test(n) && (id==='zittau'||id==='erz') && !window.OLD_WWZG && !window.OLD_WILD) || (n==='mdrescher' && (id==='zittau'||id==='erz') && !window.OLD_MDRZG)):true); }
 function propsFor(id){ const names=propNamesFor(id), want=names.filter(n=>!PROPS_REQ.has(n)); if (want.length){ const p=loadProps(want).catch(e=>console.warn('Props',e)); want.forEach(n=>PROPS_REQ.set(n,p)); }
   return Promise.all(names.map(n=>PROPS_REQ.get(n))); }
 window.PROPS_READY=propsFor(selWorld).then(()=>{ LDP.props=performance.now(); });
