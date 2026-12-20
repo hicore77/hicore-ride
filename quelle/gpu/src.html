@@ -6602,10 +6602,39 @@ function hsRoofPlan(P,ax,az,area,ov,og){ /* null = Rechteck (altes Dach), {W:[Fl
     const e0=C[2].f<0.1, e1=C[3].f<0.1; O.ds=e0&&e1?undefined:e0?0:e1?1:-1;
     return w.rid==='u'?{s0:w.a0,s1:w.a1,t0:w.b0,t1:w.b1,Wp,O}:{s0:w.b0,s1:w.b1,t0:-w.a1,t1:-w.a0,Wp:(s,t)=>Wp(-t,s),O}; });
   return {W:out, hwP:W[0].hw, Q}; }
+/* 0.271.0 (Heiko 20.12. 17:22, Fotos Bielatalstraße Königstein / Königsteiner Str. 17 Leupoldishain): Hänge sind unter den Häusern oft begradigt, das Haus steht auf einer ebenen Terrasse,
+   talseitig von einer Sandstein-Stützmauer gehalten, oft mit Metallzaun oben. Sächsische Schweiz: Häuser am Hang (Gefälle ab 6 %, Mauer 0,9–4,5 m) bekommen talseitig einen Rasen-Vorgarten auf
+   Fußbodenhöhe (2–5 m tief, nicht näher als 1,2 m an den Fahrbahnrand), davor und seitlich eine Quadermauer (Sandsteinbild der Bastei, 45 cm stark, 25 cm über dem Rasen), bei gut der Hälfte ein Zaun.
+   Das Gelände bleibt unverändert (10-m-Raster kann keine Terrasse zeigen); der Rasen deckt das Gefälle hinter der Mauer zu. Alt: window.OLD_SAXTERR */
+function saxTerrOn(){ return !window.OLD_SAXTERR && !MINI && !!(WORLD && WORLD.id==='sax'); }
+function saxTerrace(P,cx,cz,Fy,G,tri){ let sd=((Math.round(cx*3)*48271)^(Math.round(cz*5)*69621))&0x7fffffff||7; const R=()=>((sd=(sd*16807)%2147483647)/2147483647); R(); R();
+  const hx=terrainH(cx+5,cz)-terrainH(cx-5,cz), hz=terrainH(cx,cz+5)-terrainH(cx,cz-5), gl=Math.hypot(hx,hz); if (gl<0.6) return 0;   /* unter 6 % Gefälle keine Terrasse */
+  let dx=-hx/gl, dz=-hz/gl, bl=0, ux=1, uz=0; for (let q=0;q<P.length;q++){ const A=P[q], B=P[(q+1)%P.length], l=Math.hypot(B[0]-A[0],B[1]-A[1]); if (l>bl){ bl=l; ux=(B[0]-A[0])/l; uz=(B[1]-A[1])/l; } }
+  let best=-2, bx=dx, bz=dz; for (const [a,c] of [[ux,uz],[-ux,-uz],[-uz,ux],[uz,-ux]]){ const k=a*dx+c*dz; if (k>best){ best=k; bx=a; bz=c; } } if (best<0.55) return 0; dx=bx; dz=bz;   /* Mauer parallel zur Hauswand */
+  const ex=-dz, ez=dx; let sMin=1e9, sMax=-1e9, tMin=1e9, tMax=-1e9; for (const [x,z] of P){ const s=x*dx+z*dz, t=x*ex+z*ez; sMin=Math.min(sMin,s); sMax=Math.max(sMax,s); tMin=Math.min(tMin,t); tMax=Math.max(tMax,t); }
+  const t0=tMin-1.2, t1=tMax+1.2, sM=(sMin+sMax)/2, W=(s,t)=>[dx*s+ex*t, dz*s+ez*t], nT=Math.max(1,Math.ceil((t1-t0)/2));
+  let Y=2.5+R()*2.5, ok=false; for (; Y>=0.8; Y-=0.5){ ok=true; for (let k=0;k<=nT && ok;k++){ const [x,z]=W(sMax+Y+0.5,t0+(t1-t0)*k/nT), g=gnNear(x,z,30); if (g.k>=0 && g.d-g.w/2<1.2) ok=false; } if (ok) break; } if (!ok) return 0;
+  const sW=sMax+Y, Fw=Fy-0.12, top=Fw+0.25, foot=(x,z)=>terrMeshY(x,z)-0.5; let hMax=0; for (let k=0;k<=nT;k++){ const [x,z]=W(sW+0.6,t0+(t1-t0)*k/nT); hMax=Math.max(hMax,Fw-terrMeshY(x,z)); } if (hMax<0.9 || hMax>4.5) return 0;   /* höher als 4,5 m: kein Vorgarten, Haus behält den Sockel */
+  const cw=new THREE.Color(0.92+R()*0.08,0.9+R()*0.08,0.86+R()*0.08), cs=new THREE.Color(), cf=R()<0.5?new THREE.Color(0.16,0.22,0.17):new THREE.Color(0.2,0.2,0.21);
+  const face=(A,B,ya0,yb0,ya1,yb1,ua,ub)=>{ if (Math.max(yb0-ya0,yb1-ya1)<0.02) return; tri('terW',[A[0],ya0,A[1]],[B[0],ya1,B[1]],[B[0],yb1,B[1]],[ua,ya0/4],[ub,ya1/4],[ub,yb1/4],cw); tri('terW',[A[0],ya0,A[1]],[B[0],yb1,B[1]],[A[0],yb0,A[1]],[ua,ya0/4],[ub,yb1/4],[ua,yb0/4],cw); };
+  const wallRun=(pts,thk)=>{ for (let k=1;k<pts.length;k++){ const A=pts[k-1], B=pts[k], ya=Math.min(top-0.3,foot(A[0],A[1])), yb=Math.min(top-0.3,foot(B[0],B[1])), la=A[2]/4, lb=B[2]/4;
+      face(A,B,ya,top,yb,top,la,lb); const Ai=[A[0]-thk[0],A[1]-thk[1]], Bi=[B[0]-thk[0],B[1]-thk[1]];
+      tri('terW',[A[0],top,A[1]],[B[0],top,B[1]],[Bi[0],top,Bi[1]],[la,0],[lb,0],[lb,0.11],cw); tri('terW',[A[0],top,A[1]],[Bi[0],top,Bi[1]],[Ai[0],top,Ai[1]],[la,0],[lb,0.11],[la,0.11],cw);
+      face(Ai,Bi,Fw-0.05,top,Fw-0.05,top,la,lb); } };
+  const fr=[]; for (let k=0;k<=nT;k++){ const t=t0+(t1-t0)*k/nT, [x,z]=W(sW,t); fr.push([x,z,t-t0]); } wallRun(fr.slice().reverse(),[-dx*0.45,-dz*0.45]);   /* Front talseitig, Außenseite zeigt zur Straße */
+  const nS=Math.max(1,Math.ceil((sW-sM)/2)); for (const [tt,sg] of [[t0,-1],[t1,1]]){ const sp=[]; for (let k=0;k<=nS;k++){ const s=sW-(sW-sM)*k/nS, [x,z]=W(s,tt); sp.push([x,z,(sW-s)]); } wallRun(sg<0?sp:sp.slice().reverse(),[ex*sg*-0.45,ez*sg*-0.45]); }
+  const a=W(sM,t0), b=W(sM,t1), c=W(sW-0.45,t1), d=W(sW-0.45,t0); cs.setRGB(0.38+R()*0.05,0.45+R()*0.05,0.23+R()*0.04);
+  const uvS=(p)=>[(p[0])/1.75,(p[1])/1.75]; tri('terS',[a[0],Fw,a[1]],[d[0],Fw,d[1]],[c[0],Fw,c[1]],uvS(a),uvS(d),uvS(c),cs); tri('terS',[a[0],Fw,a[1]],[c[0],Fw,c[1]],[b[0],Fw,b[1]],uvS(a),uvS(c),uvS(b),cs);
+  if (R()<0.55){ const sF=sW-0.2, y1=top, post=(t)=>{ const [x,z]=W(sF,t), w=0.05; const C=[[x-w,z-w],[x+w,z-w],[x+w,z+w],[x-w,z+w]]; for (let q=0;q<4;q++){ const A=C[q], B=C[(q+1)%4]; tri('flat',[A[0],y1,A[1]],[B[0],y1,B[1]],[B[0],y1+1.05,B[1]],[0,0],[1,0],[1,1],cf); tri('flat',[A[0],y1,A[1]],[B[0],y1+1.05,B[1]],[A[0],y1+1.05,A[1]],[0,0],[1,1],[0,1],cf); } };
+    const np=Math.max(1,Math.round((t1-t0)/1.8)); for (let k=0;k<=np;k++) post(t0+(t1-t0)*k/np);
+    for (const yy of [y1+0.12,y1+0.98]){ const A=W(sF,t0), B=W(sF,t1); tri('flat',[A[0],yy,A[1]],[B[0],yy,B[1]],[B[0],yy+0.05,B[1]],[0,0],[1,0],[1,1],cf); tri('flat',[A[0],yy,A[1]],[B[0],yy+0.05,B[1]],[A[0],yy+0.05,A[1]],[0,0],[1,1],[0,1],cf); }
+    const ns=Math.round((t1-t0)/0.13); for (let k=1;k<ns;k++){ const t=t0+(t1-t0)*k/ns, [x,z]=W(sF,t); tri('flat',[x-0.012*ex,y1+0.12,z-0.012*ez],[x+0.012*ex,y1+0.12,z+0.012*ez],[x+0.012*ex,y1+1.0,z+0.012*ez],[0,0],[1,0],[1,1],cf); tri('flat',[x-0.012*ex,y1+0.12,z-0.012*ez],[x+0.012*ex,y1+1.0,z+0.012*ez],[x-0.012*ex,y1+1.0,z-0.012*ez],[0,0],[1,1],[0,1],cf); } }
+  if (window.SXTER) SXTER.push([cx,cz,Math.round(hMax*10)/10,Math.round(Y*10)/10]); return 1; }
 function gtHouses(i,j){ const g=gtHousesGen(i,j); let r; do r=g.next(); while(!r.done); return r.value; }
 function* gtHousesGen(i,j){ const M=gtBldIndex(); if (!M) return null; const L=M.get(i+','+j); if (!L || !L.length) return null; const T=facadeTextures();
   if (!GT.hm){ const at=T.atlasFn(); const lam=o=>new THREE.MeshLambertMaterial(Object.assign({side:THREE.DoubleSide, vertexColors:true},o)); GT.hm={wall:lam({map:at}), roof:lam({map:T.roof}), roofS:lam({map:T.slate}), flat:lam({color:0xffffff})}; }
-  const G={wall:[[],[],[]], roof:[[],[],[]], roofS:[[],[],[]], flat:[[],[],[]]}, col=new THREE.Color(), NT=[];   /* NT 0.221.0: gemerkte Häuser dieser Kachel, Schmuck/Licht/Auslagen erst zeigen, wenn die Kachel fertig ist (e.ok) */
+  const G={wall:[[],[],[]], roof:[[],[],[]], roofS:[[],[],[]], flat:[[],[],[]]}, col=new THREE.Color(), NT=[], TERR=saxTerrOn();   /* TERR 0.271.0: Terrassen mit Stützmauer (terW/terS) */
+  if (TERR){ G.terW=[[],[],[]]; G.terS=[[],[],[]]; if (!GT.hm.terW){ const bt=basteiTexture(); GT.hm.terW=new THREE.MeshLambertMaterial({map:bt, vertexColors:true, side:THREE.DoubleSide}); let gt=null; try{ gt=grassDetailTexture(); }catch(e){} GT.hm.terS=new THREE.MeshLambertMaterial(Object.assign({vertexColors:true, side:THREE.DoubleSide, polygonOffset:true, polygonOffsetFactor:-1, polygonOffsetUnits:-1}, gt?{map:gt}:{})); } }   /* NT 0.221.0: gemerkte Häuser dieser Kachel, Schmuck/Licht/Auslagen erst zeigen, wenn die Kachel fertig ist (e.ok) */
   /* 0.23.1: Schneedecke auf Dächern mit sichtbarer Kante an der Traufe. Eigene Geometrie je Kachel: Grundlage = Dachfläche, Attribut so = Verschiebung je Meter Schneehöhe
      (Normale, an der Traufe zusätzlich 0,6 nach außen = Überhang). Höhe kommt aus SNOWCAP.th (nur bei viel Schnee), sonst unsichtbar. Aus: window.NO_ROOFSNOW */
   const SC=(!window.NO_ROOFSNOW && !MINI)?{v:[],o:[]}:null;
@@ -6681,6 +6710,7 @@ function* gtHousesGen(i,j){ const M=gtBldIndex(); if (!M) return null; const L=M
     const base0=window.OLD_HANGSOCKEL?(!tall&&H>wallH+1.2?H-wallH-0.4:0):(gV-y0>0.65?Math.min(gV-y0+0.2, H*0.45):0),   /* 0.270.0 (Heiko 20.12.: am Hang Fenster/Türen halb im Boden, Häuser mit Steinsockel sind richtig): Sockel immer bis knapp über den höchsten sichtbaren Geländepunkt (auch hohe Häuser), alt window.OLD_HANGSOCKEL */ SBso=SBR&&SBP.so&&!ty.flat&&!SBP.f&&base0<=0?Math.min(SBP.so,wallH*0.2)+0.4:0, base=base0>0?base0:SBso;   /* 0.55.0: Sockel (Sandstein/Bruchstein) aus dem Straßenprofil */
     const SBband=SBR&&SBP.band?new THREE.Color(SBP.band[0]*f,SBP.band[1]*f,SBP.band[2]*f):null, SBtr=SBR&&SBP.tr?new THREE.Color(SBP.tr[0]*f,SBP.tr[1]*f,SBP.tr[2]*f):null, SBeg=SBR&&SBP.eg;   // Hanglage: Sockel aus Bruchstein unter dem Haus
     const Hw=H-base, rows=tall&&Hw>7.6?Math.max(2,Math.round(Hw/5.8)):1, rh=Hw/rows, fvTop=rows===1&&Hw<4.2?Hw/6:1, yb0=y0+base;
+    if (TERR && !isCity && area>=40 && area<900) try{ saxTerrace(P,b.cx,b.cz,yb0,G,tri); }catch(e){ console.warn('terrasse',e); }
     FLG.cur=(!window.OLD_FLZG && WORLD && WORLD.id==='zittau')?{g:gmax, a:[], s:[], q:0}:null;
     for (let q=0;q<n;q++){ const A=P[q], B=P[(q+1)%n], l=Math.hypot(B[0]-A[0],B[1]-A[1]); if (l<0.05) continue; const nc=Math.max(1,Math.round(l/4)), cw=l/nc, part=nc===1&&l<3.2?l/4:1, longest=Math.abs(l-bl)<0.01;
       for (let c=0;c<nc;c++){ const t0=c/nc, t1=(c+1)/nc, Ac=[A[0]+(B[0]-A[0])*t0, A[1]+(B[1]-A[1])*t0], Bc=[A[0]+(B[0]-A[0])*t1, A[1]+(B[1]-A[1])*t1];
@@ -21963,7 +21993,7 @@ function rwCard(box){ if (window.OLD_RWMENU) return; const L=WORLDS.filter(w=>w.
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
   try{ SZN.menu(); }catch(e){}   /* 0.163.0 */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.270.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.271.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();
