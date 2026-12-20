@@ -198,6 +198,11 @@ if os.path.exists(D+'erz/net.json'):
     em=json.load(open(D+'erz/meta.json'))
     ed='window.ERDATA={ZGNET:'+open(D+'erz/net.json').read()+',ZGRES:'+open(D+'erz/res.json').read()+',ZGSIDE:"'+base64.b64encode(open(D+'erz/side.bin','rb').read()).decode()+'",ZGBLD:"'+open(D+'erz/bld.b64').read().strip()+'",ZGLC:"'+base64.b64encode(open(D+'erz/lc.png','rb').read()).decode()+'",ZGLCO:['+str(em['lc'][0])+','+str(em['lc'][1])+'],meta:'+json.dumps(em,ensure_ascii=False)+',satN:'+json.dumps(imgf(D+'erz/sat_near.jpg','erz_sat_near.jpg'))+',satF:'+json.dumps(imgf(D+'erz/sat_far.jpg','erz_sat_far.jpg'))+'};'
     dlj+='<script>window.ER_FILE="data/'+wfile('erzgebirge.js', ed)+'";</script>'
+# 0.268.0: Welt Sächsische Schweiz (Elbsandstein echt, werkzeuge/sax_overture.py + sax_bau.py erzeugen quelle/sax/), gleiches Format wie erz, erst bei Wahl geladen
+if os.path.exists(D+'sax/net.json'):
+    sm=json.load(open(D+'sax/meta.json'))
+    sd='window.SXDATA={ZGNET:'+open(D+'sax/net.json').read()+',ZGRES:'+open(D+'sax/res.json').read()+',ZGSIDE:"'+base64.b64encode(open(D+'sax/side.bin','rb').read()).decode()+'",ZGBLD:"'+open(D+'sax/bld.b64').read().strip()+'",ZGLC:"'+base64.b64encode(open(D+'sax/lc.png','rb').read()).decode()+'",ZGLCO:['+str(sm['lc'][0])+','+str(sm['lc'][1])+'],meta:'+json.dumps(sm,ensure_ascii=False)+',satN:'+json.dumps(imgf(D+'sax/sat_near.jpg','sax_sat_near.jpg'))+',satF:'+json.dumps(imgf(D+'sax/sat_far.jpg','sax_sat_far.jpg'))+'};'
+    dlj+='<script>window.SX_FILE="data/'+wfile('saechsische.js', sd)+'";</script>'
 t=t.replace('<script>/*SPK*/</script>',dlj+'<script>/*SPK*/</script>',1)
 t=t.replace('<script>/*SPK*/</script>',NPJS+'<script src="data/'+zs+'"></script>',1)
 supa=open(D+'sbtest/package/dist/umd/supabase.js').read().replace('</script','<\\/script')
