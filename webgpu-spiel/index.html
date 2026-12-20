@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="de">
-<head><script>window.BUILD_H="dcc2112a38c2";</script>
+<head><script>window.BUILD_H="d9faaf2ddf95";</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <title>Hicore Ride</title>
@@ -5803,8 +5803,17 @@ function seeBuild(grp){ if (!SEE) return; SEEW.on=false; SEEW.mesh=null; const t
   try{ seePeople(grp); }catch(e){ console.warn('see-leute',e); }
   SEEW.st.ms=Math.round(performance.now()-t0); }
 
+/* 0.270.0 (Heiko 20.12.: Elbe teilweise kaum als Wasser zu erkennen): das Höhenmodell lag im Flussbett auf Spiegelhöhe oder darüber, Gelände stach durch die Wasserfläche.
+   Sächsische Schweiz: Flussbett unter den Elbe-Feldern (ZGNET.lakes) 1,6 m unter den Spiegel absenken (5-m-Raster), Spiegel je Feld fest (SXE.L). Alt: window.OLD_SAXELBE */
+const SXE={done:null, g:null, L:null, C:5};
+function saxElbeInit(){ if (SXE.done===GN.d) return SXE.g; SXE.done=GN.d; SXE.g=null; SXE.L=null; if (window.OLD_SAXELBE || !GN.d || !(WORLD&&WORLD.id==='sax') || !window.ZGNET || !ZGNET.lakes || !ZGNET.lakes.length) return null;
+  const C=SXE.C, g=new Map(), gi=new Map(), L=[]; ZGNET.lakes.forEach((a,ia)=>{ const P=[]; for (let i=0;i+1<a.length;i+=2) P.push([a[i],a[i+1]]); if (P.length<3){ L.push(null); return; } let y=1e9, x0=1e9,x1=-1e9,z0=1e9,z1=-1e9; P.forEach(([x,z])=>{ y=Math.min(y,baseH(x,z)); x0=Math.min(x0,x); x1=Math.max(x1,x); z0=Math.min(z0,z); z1=Math.max(z1,z); }); L.push(y);
+    for (let gx=Math.floor(x0/C); gx<=Math.floor(x1/C); gx++) for (let gz=Math.floor(z0/C); gz<=Math.floor(z1/C); gz++){ const cx=(gx+0.5)*C, cz=(gz+0.5)*C; if (inPoly(cx,cz,P)){ const k=gx*100003+gz, o=g.get(k); if (o===undefined || y<o){ g.set(k,y); gi.set(k,ia); } } } });
+  SXE.g=g; SXE.gi=gi; SXE.L=L; SXE.n=g.size; return g; }
+function saxElbeH(x,z,h){ const g=SXE.g, C=SXE.C, gx=Math.floor(x/C), gz=Math.floor(z/C), v=g.get(gx*100003+gz); if (v===undefined) return h; return Math.min(h, v-1.6); }
 function terrainH(x,z){
   let h=baseH(x,z); if (window.ZSBC) h=window.ZSBC(x,z,h);
+  if (WORLD.id==='sax' && SXE.done!==GN.d) saxElbeInit(); if (SXE.g && WORLD.id==='sax') h=saxElbeH(x,z,h);
   if (WORLD.id==='zittau' && !window.OLD_ZGLAKE && (ZW.on || ZW.wd!==WORLD || ZW.lcd!==window.LCD || ZW.gd!==GN.d) && zwInit()) h=zwH(x,z,h);
   if (RW.li && WORLD.id==='zittau' && rwOn()) h=rwLakeH(x,z,h);   /* 0.158.0 Seen/Teiche Dreiländereck */
   if (RBN.C && WORLD.id==='zittau' && rbOn()) h=rbH(x,z,h);   /* 0.159.0 Bahn Dreiländereck: Einschnitt/Damm */
@@ -6997,7 +7006,8 @@ function corrH(o, py, Tm, dd, jw, Sw){ if (jw>0.001){ const n=corrH(o,py,Tm,dd,0
   const t=smooth01((o-(S+2.3))/(7.5-(S+2.3))); return (py-0.1-dd*0.4)*(1-t)+(Tm-0.08)*t; }
 function profileH(d, side, off){ const W=roadWAt(d), o=off-W/2, p=posAt(d), hd=headingAt(d);
   if (o<0) return p.y+0.05; const x=p.x+Math.cos(hd)*off*side, z=p.z-Math.sin(hd)*off*side;
-  if (o>CORR.CW) return terrainMeshH(x,z); const jw=juncAt(d); if (SEE && seeBrD(d)) return Math.min(corrH(o, p.y, terrainMeshH(x,z), Math.max(ditchD(d,side)*ruralAt(d),dminAt(d))*(1-jw), jw, swAt(d)), terrainMeshH(x,z)-0.05); return corrH(o, p.y, terrainMeshH(x,z), Math.max(ditchD(d,side)*ruralAt(d),dminAt(d))*(1-jw), jw, swAt(d)); }
+  const TM=(!window.OLD_SAXRAND && WORLD && WORLD.id==='sax' && GT.on)?terrMeshY(x,z):terrainMeshH(x,z);   /* 0.270.0 (Heiko 20.12.: talseits hängt der Grasstreifen in der Luft): Sächsische Schweiz Rand auf das sichtbare 10-m-Gelände statt auf die genaue Höhe (Dammkante dazwischen), alt window.OLD_SAXRAND */
+  if (o>CORR.CW) return TM; const jw=juncAt(d); if (SEE && seeBrD(d)) return Math.min(corrH(o, p.y, TM, Math.max(ditchD(d,side)*ruralAt(d),dminAt(d))*(1-jw), jw, swAt(d)), TM-0.05); return corrH(o, p.y, TM, Math.max(ditchD(d,side)*ruralAt(d),dminAt(d))*(1-jw), jw, swAt(d)); }
 // Bankettbreite: Hauptstraße 1,4 m, Dorfstraßen fast ohne Rand, Nebenstraßen außerhalb schmal
 let SHW=null, DMIN=null; function dminAt(d){ return DMIN?arrAt(DMIN,d):0; } function swAt(d){ return SHW?arrAt(SHW,d):CORR.SW; }
 function maskMaterial(mat, draw, key){
@@ -9057,7 +9067,7 @@ function rdApply(def){ RD.act=null; RD.left=false; if (!NET){ const r=rdGet(def.
   try{ const k='rdStat_'+def.id, st=store.get(k,{}); let up=0; for (let i=0;i<N;i++){ const a=pts[i], b=pts[(i+1)%N], dy=(b.y-a.y)*(r.rev?-1:1); if (dy>0) up+=dy; } st[r.id]={km:+(L/1000).toFixed(2), up:Math.round(up)}; store.set(k,st); }catch(e){} }
 /* Zittau: feste Runde wird zur Hauptrunde (wie die Startroute bei zgApplyStart), Abbiegen/Wenden/Hinweise laufen wie gewohnt; auf der Runde wählt gMakePend den Plan */
 function rdApplyG(def,r){ if (r.zuf && !r.w){ try{ const g=rdZBest(r,12); if (g) r=Object.assign({},r,g); }catch(e){ console.warn('zufallsrunde',e); } } if (r.std || !r.w) return; let list=null; try{ list=rdgBuild(r.w, r.b||BIKE, r.keep); }catch(e){ console.warn('runde bauen',e); } if (!list){ toast('Runde „'+r.n+'“ konnte nicht gebaut werden, du fährst die Gebirgsrunde'); return; }
-  const R=gRoute(list, 'rd_'+r.id); R.main=true; NET.base=NET.base||NET.main; NET.main=R; NET.rc={'':R}; NET.revMain=null; NET.appl.clear(); NET.pend=null; NET.pick=null; setRoute(R); S.dist=0; S.dir=1; meP.dir=1; RD.act=r; snapCam=true; if (r.sp){ let bi=0, bd=1e18; for (let i=0;i<R.pts.length;i++){ const d=Math.hypot(R.pts[i].x-r.sp[0], R.pts[i].z-r.sp[1]); if (d<bd){ bd=d; bi=i; } } S.dist=R.cum[bi]; }
+  const R=gRoute(list, 'rd_'+r.id); R.main=true; NET.base=NET.base||NET.main; NET.main=R; NET.rc={'':R}; NET.revMain=null; NET.appl.clear(); NET.pend=null; NET.pick=null; setRoute(R); S.dist=0; S.dir=1; meP.dir=1; RD.act=r; snapCam=true; if (!r.sp && !window.OLD_KRZFREI){ try{ const p0=posAt(0); if (krzNear(p0.x,p0.z,20)){ for (let d=20; d<=200; d+=5){ const q=posAt(d); if (!krzNear(q.x,q.z,18)){ S.dist=d+5; RD.krz=S.dist; break; } } } }catch(e){} }   /* 0.270.0: Start nicht auf der Kreuzung (Wegpunkt = Knoten), sondern dahinter */ if (r.sp){ let bi=0, bd=1e18; for (let i=0;i<R.pts.length;i++){ const d=Math.hypot(R.pts[i].x-r.sp[0], R.pts[i].z-r.sp[1]); if (d<bd){ bd=d; bi=i; } } S.dist=R.cum[bi]; }
   try{ toast('Runde: '+r.n+' · '+(L/1000).toFixed(1).replace('.',',')+' km · Start '+r.st); }catch(e){} if (r.zuf) RD.act=Object.assign({},r,{n:'Zufallsrunde'});
   try{ const k='rdStat_'+def.id, st=store.get(k,{}); st[r.id]=rdgStat(list); store.set(k,st); }catch(e){} }
 /* 0.127.0: Zufallsrunde (Zittau, Heiko 08.12.: „Button für eine zufällige Runde … die Sinn ergibt“, flach/hügelig/bergig, 12:06 Start wählbar). Je Rad eigene Einstellung (hicoreRide.rdZuf_<rad>: Profil, Länge, gewürfelte Wegpunkte).
@@ -11292,7 +11302,8 @@ function* gtHousesGen(i,j){ const M=gtBldIndex(); if (!M) return null; const L=M
     let wcE=wc, wcO=wc, gcS=null; if (ty.eo){ const pk=(str,P)=>P[str[(rnd()*str.length)|0]], f2=0.93+rnd()*0.07, pe=pk(ty.eg,ERZ_EGC), po=pk(ty.og,ERZ_OGC); wcE=new THREE.Color(pe[0]*f2,pe[1]*f2,pe[2]*f2); wcO=new THREE.Color(po[0]*f2,po[1]*f2,po[2]*f2);
       if (ty.gs){ const ps=pk('lke',ERZ_OGC), f3=0.92+rnd()*0.08; gcS=new THREE.Color(ps[0]*f3,ps[1]*f3,ps[2]*f3); } }
     const gcA=ty.eo?(gcS||wcO):wc, gcB=ty.eo?(gcS||wcO):wc2;
-    const tall=ty.b!==undefined||ty.tall||tn==='BLOCK'||tn==='PLATTE'; const base0=!tall&&H>wallH+1.2?H-wallH-0.4:0, SBso=SBR&&SBP.so&&!ty.flat&&!SBP.f&&base0<=0?Math.min(SBP.so,wallH*0.2)+0.4:0, base=base0>0?base0:SBso;   /* 0.55.0: Sockel (Sandstein/Bruchstein) aus dem Straßenprofil */
+    const tall=ty.b!==undefined||ty.tall||tn==='BLOCK'||tn==='PLATTE'; let gV=gmax; if (!window.OLD_HANGSOCKEL) for (let q=0;q<P.length;q++){ const A=P[q], B=P[(q+1)%P.length]; gV=Math.max(gV, terrMeshY(A[0],A[1]), terrMeshY((A[0]+B[0])/2,(A[1]+B[1])/2)); }
+    const base0=window.OLD_HANGSOCKEL?(!tall&&H>wallH+1.2?H-wallH-0.4:0):(gV-y0>0.65?Math.min(gV-y0+0.2, H*0.45):0),   /* 0.270.0 (Heiko 20.12.: am Hang Fenster/Türen halb im Boden, Häuser mit Steinsockel sind richtig): Sockel immer bis knapp über den höchsten sichtbaren Geländepunkt (auch hohe Häuser), alt window.OLD_HANGSOCKEL */ SBso=SBR&&SBP.so&&!ty.flat&&!SBP.f&&base0<=0?Math.min(SBP.so,wallH*0.2)+0.4:0, base=base0>0?base0:SBso;   /* 0.55.0: Sockel (Sandstein/Bruchstein) aus dem Straßenprofil */
     const SBband=SBR&&SBP.band?new THREE.Color(SBP.band[0]*f,SBP.band[1]*f,SBP.band[2]*f):null, SBtr=SBR&&SBP.tr?new THREE.Color(SBP.tr[0]*f,SBP.tr[1]*f,SBP.tr[2]*f):null, SBeg=SBR&&SBP.eg;   // Hanglage: Sockel aus Bruchstein unter dem Haus
     const Hw=H-base, rows=tall&&Hw>7.6?Math.max(2,Math.round(Hw/5.8)):1, rh=Hw/rows, fvTop=rows===1&&Hw<4.2?Hw/6:1, yb0=y0+base;
     FLG.cur=(!window.OLD_FLZG && WORLD && WORLD.id==='zittau')?{g:gmax, a:[], s:[], q:0}:null;
@@ -11663,6 +11674,9 @@ function waysMat(){ if (WAYS_MAT) return WAYS_MAT; const src=window.WAYS_TEX; if
   im.onload=()=>{ t.needsUpdate=true; }; im.src=jpgSrc(src); }
   WAYS_MAT=new THREE.MeshStandardMaterial({map:t, roughness:0.95, polygonOffset:true, polygonOffsetFactor:-2, polygonOffsetUnits:-2});
   WAYS_MAT.userData.fx={ways:{t}}; return WAYS_MAT; }
+/* 0.270.0 (Heiko 20.12.: Wege am Hang so schräg wie der Hang, müssten waagerecht sein; Wege hängen in der Luft): Sächsische Schweiz quer eben auf der Mittelhöhe (Median aus Mitte und Rändern),
+   je Rand höchstens 0,2 m eingeschnitten bzw. 4 cm aufgeschüttet (ganz eben bzw. 0,25 m ergaben an steilen Hängen breite braune Erdwälle; flache Hänge sind jetzt eben, steile deutlich weniger schräg), an die Hauptstraße angehoben nur noch an den Enden (Einmündung), nicht mehr ein parallel laufender Weg. Alt: window.OLD_SAXWEG */
+function saxWegOn(){ return !window.OLD_SAXWEG && !!(WORLD && WORLD.id==='sax'); }
 function gtSideMesh(i,j,fineOnly){ let L=gtSideIdx().get(i+','+j); { const R=rgSideTile(i+','+j); if (R && R.length) L=L&&L.length?L.concat(R):R; } if (!L || !L.length) return null;
   const wm=WAYS_ON && window.GPU_MODE ? waysMat() : null;
   if (!wm && fineOnly) return null;
@@ -11672,13 +11686,15 @@ function gtSideMesh(i,j,fineOnly){ let L=gtSideIdx().get(i+','+j); { const R=rgS
      Jetzt wie in den Dolomiten (0.25.9/0.26.1): Ende entlang des Fahrbahnrands abschneiden, keine Ecke auf der Fahrbahn. Alt: window.OLD_SIDEEND2 */
   const DOL=WORLD&&(WORLD.id==='dolo'||ERZL(WORLD.id)||(WORLD.id==='zittau'&&!window.OLD_SIDEEND2))&&!window.OLD_SIDECLIP; const pos=[], col=[], idx=[], uv=[], wl=[]; let rs=(i*7919+j*104729)%1000; const C=[[0.33,0.335,0.345],[0.43,0.40,0.37],[0.60,0.56,0.49]];
   L.forEach(({P,w,sf,ly,rut,fine})=>{ if (!!fine!==!!fineOnly) return; if (!wm && fine) return; const cc=C[sf]||C[0], b0=pos.length/3; let along=0; rs=(rs*9301+49297)%233280; const ro=rs/233280;
+    const SXW=saxWegOn(); let tot=0; if (SXW) for (let k=1;k<P.length;k++) tot+=Math.hypot(P[k][0]-P[k-1][0],P[k][1]-P[k-1][1]);
     const SK=[]; let skMax=0;   /* 0.23.1: Böschung, wo der Weg über dem sichtbaren Gelände liegt (an Straßen angehoben, Treppenenden) */
     for (let k=0;k<P.length;k++){ const a=P[Math.max(0,k-1)], b=P[Math.min(P.length-1,k+1)]; let tx=b[0]-a[0], tz=b[1]-a[1]; const l=Math.hypot(tx,tz)||1; tx/=l; tz/=l; const nx=-tz*w/2, nz=tx*w/2;
       if (k) along+=Math.hypot(P[k][0]-P[k-1][0],P[k][1]-P[k-1][1]);
       const EN=DOL && !window.OLD_SIDEEND && (k===0||k===P.length-1) ? gnNear(P[k][0],P[k][1],14) : null, enOk=EN && EN.k>=0 && EN.px!==undefined && EN.d<EN.w/2+0.8 && EN.d>0.02;
+      const yLv=SXW?(()=>{ const a=terrMeshY(P[k][0]+nx,P[k][1]+nz), b=terrMeshY(P[k][0]-nx,P[k][1]-nz), c=terrMeshY(P[k][0],P[k][1]); return Math.max(Math.min(a,b),Math.min(Math.max(a,b),c)); })():0, lfE=!SXW || along<16 || tot-along<16;
       [[P[k][0]+nx,P[k][1]+nz,0],[P[k][0]-nx,P[k][1]-nz,1]].forEach(([x,z,s])=>{ if (enOk){ const rx=(P[k][0]-EN.px)/EN.d, rz=(P[k][1]-EN.pz)/EN.d, lim=EN.w/2-0.1, dn=tx*rx+tz*rz, base=(x-EN.px)*rx+(z-EN.pz)*rz; if (Math.abs(dn)>0.25){ const t=clamp((lim-base)/dn,-w*1.6,w*1.6); if (!(JP && WORLD.id==='zittau' && !window.OLD_SIDEEND2 && t*dn>0 && jpLook(x+tx*t,z+tz*t,0))){ x+=tx*t; z+=tz*t; } } }
         if (JP && WORLD.id==='zittau' && !window.OLD_SIDEEND2 && (k===0||k===P.length-1)){ const sg2=k===0?1:-1; for (let q=0;q<40 && jpLook(x,z,0);q++){ x+=tx*sg2*0.25; z+=tz*sg2*0.25; } }   /* 0.139.1: Bandende nicht in der Kreuzungsfläche einer Hauptstraße (dort lag es 3–4 cm unter der Fläche: nah Fläche, fern Band) */   /* 0.26.1: Ende der Einfahrt genau entlang des Fahrbahnrands abschneiden (keine Pfeilspitzen, nichts auf der Fahrbahn). Alt: OLD_SIDEEND */
-        if (DOL){ const nr=gnNear(x,z,14), lim=nr.w/2-0.25; if (nr.k>=0 && nr.px!==undefined && nr.d<lim && nr.d>0.05){ const f=lim/nr.d; x=nr.px+(x-nr.px)*f; z=nr.pz+(z-nr.pz)*f; } }   /* 0.25.9: Ecken von Einfahrten ragen nicht mehr als Keil in die Fahrbahn, sie enden am Fahrbahnrand */ const y=wayLiftY(x,z,terrMeshY(x,z)+(fine?0.07:0.09)); pos.push(x,y,z); if (wm){ uv.push(s,along); wl.push(ly,rut,w,ro); } else { const f=0.94+Math.random()*0.08; col.push(cc[0]*f,cc[1]*f,cc[2]*f); }
+        if (DOL){ const nr=gnNear(x,z,14), lim=nr.w/2-0.25; if (nr.k>=0 && nr.px!==undefined && nr.d<lim && nr.d>0.05){ const f=lim/nr.d; x=nr.px+(x-nr.px)*f; z=nr.pz+(z-nr.pz)*f; } }   /* 0.25.9: Ecken von Einfahrten ragen nicht mehr als Keil in die Fahrbahn, sie enden am Fahrbahnrand */ const yb=(SXW?(()=>{ const te=terrMeshY(x,z); return clamp(yLv, te-0.2, te+0.04); })():terrMeshY(x,z))+(fine?0.07:0.09), y=lfE?wayLiftY(x,z,yb):yb; pos.push(x,y,z); if (wm){ uv.push(s,along); wl.push(ly,rut,w,ro); } else { const f=0.94+Math.random()*0.08; col.push(cc[0]*f,cc[1]*f,cc[2]*f); }
         if (wm && !window.OLD_WAYSKIRT){ const sg=s?-1:1; let fl=Math.max(0,y-terrMeshY(x,z)-0.06); if (fl>0 && (WORLD.id==='dolo'||ERZL(WORLD.id)||(WORLD.id==='zittau'&&!window.OLD_SIDEEND2)) && !window.OLD_SKIRTRD){ const nr=gnNear(x,z,14); if (nr.k>=0 && nr.d-nr.w/2<4.2) fl=0; }   /* 0.25.9: keine Böschung über dem Pflaster-/Grasstreifen der Hauptstraße (lag als Keil auf dem Randstreifen) */ SK.push([x,z,y,nx/(w/2)*sg,nz/(w/2)*sg,fl,along]); if (fl>skMax) skMax=fl; } });
       if (k){ const v=b0+k*2; idx.push(v-2,v,v-1, v-1,v,v+1); } }
     if (skMax>0.1){ const fo=gnForest(P[0][0],P[0][1])?7:6;
@@ -12970,9 +12986,23 @@ function buildDoloWater2(grp){ if (!window.OLD_DLBACH){ const pts=buildDoloWater
   ((window.ZGNET&&ZGNET.lakes)||[]).forEach(a=>{ const P=[]; for (let i=0;i+1<a.length;i+=2) P.push([a[i],a[i+1]]); if (P.length<3) return; let y=1e9; P.forEach(([x,z])=>{ y=Math.min(y,terrainH(x,z)); }); let tr=null; try{ tr=THREE.ShapeUtils.triangulateShape(P.map(p=>new THREE.Vector2(p[0],p[1])),[]); }catch(e){} if (!tr||!tr.length) return;
     const v=[]; tr.forEach(t=>t.forEach(k=>v.push(P[k][0],y+0.25,P[k][1]))); const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(v,3)); const uv=[]; for (let i=0;i<v.length;i+=3) uv.push(v[i]/8,v[i+2]/8); g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); g.computeVertexNormals(); g.computeBoundingSphere(); const m=new THREE.Mesh(g,lm); m.name='see'; grp.add(m); P.forEach(([x,z],i)=>{ if (i%3===0) pts.push(x,z); }); });
   window.DLWPTS=pts; }
-function dlLakes(grp,pts){ const c=new THREE.Color();
-  const lm=new THREE.MeshPhongMaterial({color:0x2f8c90, specular:0xd8eef6, shininess:120, normalMap:waterNormalTexture(), normalScale:new THREE.Vector2(0.25,0.25), transparent:true, opacity:0.86, polygonOffset:true, polygonOffsetFactor:-3}); lm.userData.noSnow=true;
-  ((window.ZGNET&&ZGNET.lakes)||[]).forEach(a=>{ const P=[]; for (let i=0;i+1<a.length;i+=2) P.push([a[i],a[i+1]]); if (P.length<3) return; let y=1e9; P.forEach(([x,z])=>{ y=Math.min(y,terrainH(x,z)); }); let tr=null; try{ tr=THREE.ShapeUtils.triangulateShape(P.map(p=>new THREE.Vector2(p[0],p[1])),[]); }catch(e){} if (!tr||!tr.length) return;
+/* 0.270.0 (Heiko 20.12.: Elbe kaum als Wasser zu erkennen): Sächsische Schweiz bekommt das Wellenwasser der Sonneninsel (seeWaterMat: Gerstner-Wellen nach Wind, Uferschaum, Himmelsspiegelung)
+   auf einem 10-m-Netz aus dem Elbe-Raster (statt grober Polygon-Dreiecke mit einfachem Glanzmaterial), in 640-m-Blöcken (ca. 104.000 Dreiecke). Elbe Streichlänge ELBE_FETCH, Wellenstärke 0,45, Teiche 0,3. Alt: window.OLD_SAXWELLE */
+function saxWaterGrid(grp,pts){ const g=SXE.g, gi=SXE.gi, C=SXE.C, D=10, R=D/C; if (!g || !gi) return false; const cnt=new Map(), cells=new Map();
+  for (const [k,y] of g){ const ia=gi.get(k); cnt.set(ia,(cnt.get(ia)||0)+1); const gx=Math.round(k/100003), gz=k-gx*100003, X=Math.floor(gx/R), Z=Math.floor(gz/R), q=X*100003+Z, o=cells.get(q); if (!o || y<o[0]) cells.set(q,[y,ia]); }
+  const mat=seeWaterMat(true), blocks=new Map(); let tri=0;
+  for (const [q,[y,ia]] of cells){ const X=Math.round(q/100003), Z=q-X*100003, n=cnt.get(ia)||1, big=n>=4000, wk=big?0.45:0.3, fe=big?(window.ELBE_FETCH||1200):Math.max(15,1.3*Math.sqrt(n*C*C)), bk=(big?'e':'t')+Math.floor(X*D/640)+','+Math.floor(Z*D/640);
+    let B=blocks.get(bk); if (!B) blocks.set(bk,B={p:[], d:[], w:[], f:[], s:[], i:[], m:new Map(), big});
+    const vid=(i,j)=>{ const key=(X+i)+','+(Z+j)+','+y; let v=B.m.get(key); if (v===undefined){ const x=(X+i)*D, z=(Z+j)*D; v=B.p.length/3; B.m.set(key,v); B.p.push(x,y+0.25,z); B.d.push(Math.max(0,Math.min(4,y+0.25-terrainH(x,z)))); B.w.push(wk); B.f.push(fe); B.s.push(D); if (((X+i)&3)===0 && ((Z+j)&3)===0) pts.push(x,z); } return v; };
+    const a=vid(0,0), b=vid(1,0), c=vid(1,1), d=vid(0,1); B.i.push(a,d,b, b,d,c); tri+=2; }
+  for (const B of blocks.values()){ const ge=new THREE.BufferGeometry(); ge.setAttribute('position',new THREE.Float32BufferAttribute(B.p,3)); ge.setAttribute('dep',new THREE.Float32BufferAttribute(B.d,1)); ge.setAttribute('wk',new THREE.Float32BufferAttribute(B.w,1)); ge.setAttribute('fe',new THREE.Float32BufferAttribute(B.f,1)); ge.setAttribute('sp',new THREE.Float32BufferAttribute(B.s,1));
+    const nn=new Float32Array(B.p.length); for (let k=1;k<nn.length;k+=3) nn[k]=1; ge.setAttribute('normal',new THREE.BufferAttribute(nn,3)); ge.setIndex(B.i); ge.computeBoundingBox(); ge.boundingBox.min.y-=1; ge.boundingBox.max.y+=1; ge.computeBoundingSphere(); ge.boundingSphere.radius+=1;
+    const me=new THREE.Mesh(ge,mat); me.name='see'; me.receiveShadow=true; me.frustumCulled=true; grp.add(me); if (!B.big) try{ eisReg(me); }catch(e){} }   /* die Elbe friert nicht zu, nur Teiche */
+  SEEW.on=true; SXE.wst={zellen:cells.size, bloecke:blocks.size, tri}; return true; }
+function dlLakes(grp,pts){ const c=new THREE.Color(); const SX=WORLD && WORLD.id==='sax' && saxElbeInit() && SXE.L;
+  if (SX && !window.OLD_SAXWELLE && window.GPU_MODE && typeof TSL!=='undefined'){ try{ if (saxWaterGrid(grp,pts)) return; }catch(e){ console.warn('sax-wellen',e); } }
+  const lm=SX?new THREE.MeshPhongMaterial({color:0x3f6e7c, specular:0xcfe2ea, shininess:90, normalMap:waterNormalTexture(), normalScale:new THREE.Vector2(0.45,0.45), transparent:true, opacity:0.94, polygonOffset:true, polygonOffsetFactor:-3}):new THREE.MeshPhongMaterial({color:0x2f8c90, specular:0xd8eef6, shininess:120, normalMap:waterNormalTexture(), normalScale:new THREE.Vector2(0.25,0.25), transparent:true, opacity:0.86, polygonOffset:true, polygonOffsetFactor:-3}); lm.userData.noSnow=true;   /* 0.270.0 Elbe: graugrünes Flusswasser, kräftigere Wellen */
+  ((window.ZGNET&&ZGNET.lakes)||[]).forEach((a,ia)=>{ const P=[]; for (let i=0;i+1<a.length;i+=2) P.push([a[i],a[i+1]]); if (P.length<3) return; let y=1e9; if (SX && SXE.L[ia]!=null) y=SXE.L[ia]; else P.forEach(([x,z])=>{ y=Math.min(y,terrainH(x,z)); }); let tr=null; try{ tr=THREE.ShapeUtils.triangulateShape(P.map(p=>new THREE.Vector2(p[0],p[1])),[]); }catch(e){} if (!tr||!tr.length) return;
     const v=[]; tr.forEach(t=>t.forEach(k=>v.push(P[k][0],y+0.25,P[k][1]))); const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(v,3)); const uv=[]; for (let i=0;i<v.length;i+=3) uv.push(v[i]/8,v[i+2]/8); g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); g.computeVertexNormals(); g.computeBoundingSphere(); const m=new THREE.Mesh(g,lm); m.name='see'; grp.add(m); P.forEach(([x,z],i)=>{ if (i%3===0) pts.push(x,z); }); });
 }
 /* 0.26.1 Bach natürlicher (Heiko 27.11.: zu gerade, Wasser liegt flach auf dem Bett, endet abrupt vor der Straße).
@@ -14396,7 +14426,8 @@ function buildWorld(def){ try{ tfSet(def); }catch(e){}   /* 0.259.0: Baumüberga
     if (def.id==='zittau' && rgOn()) try{ buildRgPano(worldGroup); }catch(e){ console.warn('region fernsicht',e); }
     if (def.id==='dolo' && !window.NO_SHRINES) try{ buildDoloShrines(worldGroup); }catch(e){ console.warn('wegkreuze',e); }
     DL88.ch=[]; DL88.m=[];   /* 0.88.0: Bach-Deko der vorigen Welt vergessen */
-    if (def.id==='dolo' && !window.NO_DLWATER) try{ buildDoloWater(worldGroup); }catch(e){ console.warn('bergbach',e); } if (def.id==='dolo') try{ buildDoloBlocks(worldGroup); }catch(e){ console.warn('blockfeld',e); }
+    if (def.id==='dolo' && !window.NO_DLWATER) try{ buildDoloWater(worldGroup); }catch(e){ console.warn('bergbach',e); }
+    if (def.id==='sax' && !window.OLD_SAXELBE) try{ const wp=[]; dlLakes(worldGroup,wp); window.DLWPTS=wp; }catch(e){ console.warn('elbe',e); }   /* 0.270.0: Elbe und Teiche als Wasserfläche (vorher nur blau gefärbtes Gelände) */ if (def.id==='dolo') try{ buildDoloBlocks(worldGroup); }catch(e){ console.warn('blockfeld',e); }
     if (ZF.on) try{ zfBuild(worldGroup, posAt(0)); }catch(e){ console.warn('flüsse bauen',e); }
     if (UF.on) try{ ufBuild(worldGroup); }catch(e){ console.warn('unterführung bauen',e); }
     try{ sbrBuild(worldGroup); }catch(e){ console.warn('straßenbrücke bauen',e); }
@@ -16468,6 +16499,12 @@ $('snowRd').onchange=()=>{ ATMO.snRd=$('snowRd').value; store.set('snowRd',ATMO.
 try{ SZN.menu(); $('jz').onchange=()=>{ SZN.sel=$('jz').value; store.set('jz',SZN.sel); SZN.day=null; SZN.resolve(builtWorld||selWorld); if (!SZN.act) SZN.day=null; $('wx').value=ATMO.wx==='jz'?_ls('wx','sonne'):ATMO.wx; snowUI(); SZN.menu(); RWX.tick(true); ATMO.apply(); }; }catch(e){ console.warn('jahreszeit menü',e); }
 try{ RWX.tick(true); }catch(e){} try{ ATMO.setup(); }catch(e){ console.warn('Wetter-Setup',e); }
 // ---------- Segmente mit Bestzeiten: zählen NUR mit echtem Rollentrainer (nicht im Testmodus ohne Trainer) ----------
+/* 0.270.0 (Heiko 20.12.: Ziele von Bergwertungen und Sprints, Start der Welt und der Runde nicht auf Kreuzungen, lieber 20 m davor): Kreuzung = Knoten mit 3+ Ästen
+   im Straßennetz oder Einmündung einer sichtbaren Nebenstraße. Alt: window.OLD_KRZFREI */
+function krzNear(x,z,R){ if (window.OLD_KRZFREI || !(WORLD&&WORLD.graph)) return false; const D=gnData(); if (D && D.nodes){ for (let i=0;i<D.nodes.length;i++){ const n=D.nodes[i]; if ((D.adj[i]||[]).length>=3 && Math.abs(n.x-x)<R+8 && Math.abs(n.z-z)<R+8 && Math.hypot(n.x-x,n.z-z)<R+4) return true; } }
+  try{ if (sideMouth(x,z,R)) return true; }catch(e){} return false; }
+/* Punkt auf der Linie P (Vector3, cu = Längen) bei Länge t */
+function krzLerp(P,cu,t){ let j=0; while (j<P.length-2 && cu[j+1]<t) j++; const u=clamp((t-cu[j])/((cu[j+1]-cu[j])||1),0,1); return {j, q:P[j].clone().lerp(P[j+1],u)}; }
 const SEG={ list:[], act:[], prev:null, show:null, showT:0,
   fmt(t){ const m=Math.floor(t/60), x=t-m*60; return m+':'+(x<10?'0':'')+x.toFixed(1).replace('.',','); },
   key(){ return 'seg_'+(WORLD&&WORLD.id||''); }, bests(){ return store.get(this.key(),{}); },
@@ -16475,7 +16512,7 @@ const SEG={ list:[], act:[], prev:null, show:null, showT:0,
   build(def){ this.list=[]; this.act=[]; this.prev=null; if (!(L>0)) return; const step=20, y=d=>posAt(d).y;
     const lc=clamp(L*0.12,500,2500); let best=-1e9, bd=0; for (let d=0; d<L; d+=step){ const g=y(d+lc)-y(d); if (g>best){ best=g; bd=d; } }
     if (best>6 && !def.graph) this.list.push({id:'berg', name:'Bergwertung', ico:'⛰️', s:bd, len:lc, col:'#d9480f', info:'+'+Math.round(best)+' Hm'});
-    const ls=300; let fl=1e9, sd=-1; for (let d=0; d<L; d+=step){ if (this.list.length){ const sep=Math.abs((((d-bd)%L)+L*1.5)%L-L/2); if (sep<Math.min(L*0.3,lc+300)) continue; } const g=Math.abs(y(d+ls)-y(d))+Math.abs(y(d+ls/2)-y(d))*0.5; if (g<fl){ fl=g; sd=d; } }
+    const ls=300; let fl=1e9, sd=-1; for (let d=0; d<L; d+=step){ if (this.list.length){ const sep=Math.abs((((d-bd)%L)+L*1.5)%L-L/2); if (sep<Math.min(L*0.3,lc+300)) continue; } const g=Math.abs(y(d+ls)-y(d))+Math.abs(y(d+ls/2)-y(d))*0.5; if (g<fl){ if (def.graph && !window.OLD_KRZFREI){ const a=posAt(d), b=posAt(d+ls); if (krzNear(a.x,a.z,20) || krzNear(b.x,b.z,20)) continue; } fl=g; sd=d; } }
     if (sd>=0) this.list.push({id:'sprint', name:'Sprint', ico:'⚡', s:sd, len:ls, col:'#2b8a3e', info:'300 m'});
     this.list.push({id:'runde', name:'Runde', ico:'🏁', s:0, len:L, col:'#1c7ed6', info:(L/1000).toFixed(1).replace('.',',')+' km', nogate:true});
     this.list.forEach(sg=>{ if (sg.nogate) return; this.gate(def, sg, sg.s, false); this.gate(def, sg, sg.s+sg.len, true); });
@@ -16489,6 +16526,11 @@ const SEG={ list:[], act:[], prev:null, show:null, showT:0,
       try{ const D=gnData(), m0=P.length-1; let dn=null, bd=90; D.nodes.forEach((n,i)=>{ if ((D.adj[i]||[]).length!==1) return; const dd=Math.hypot(n.x-P[m0].x,n.z-P[m0].z); if (dd<bd){ bd=dd; dn=n; } });
         if (dn){ let ic=m0, b2=1e9; for (let i=m0;i>=0 && cu[m0]-cu[i]<160;i--){ const dd=Math.hypot(P[i].x-dn.x,P[i].z-dn.z); if (dd<b2){ b2=dd; ic=i; } }
           const tg=Math.max(cu[ic]-30, cu[m0]*0.6); if (tg<cu[m0]-1){ let j=0; while (j<P.length-2 && cu[j+1]<tg) j++; const u=clamp((tg-cu[j])/((cu[j+1]-cu[j])||1),0,1), q=P[j].clone().lerp(P[j+1],u); P.length=j+1; cu.length=j+1; P.push(q); cu.push(tg); window._komDead=(window._komDead||[]).concat([[c.name,Math.round(q.x),Math.round(q.z)]]); } } }catch(e){ console.warn('kom sackgasse',e); }
+      /* 0.270.0: Ziel an einer Kreuzung -> 20 m davor (bis 120 m zurück suchen); Start an einer Kreuzung -> 20 m danach */
+      if (!window.OLD_KRZFREI && def.graph && P.length>2){ try{ const m0=P.length-1, tot=cu[m0]; let tg=null; for (let t=tot; t>=tot-120 && t>tot*0.6; t-=4){ const q=krzLerp(P,cu,t).q; if (!krzNear(q.x,q.z,14)){ tg=t; break; } }
+          if (tg!=null && tg<tot-1){ tg=Math.max(tot*0.6, tg-(tg<tot-2?6:0)); const r=krzLerp(P,cu,tg); P.length=r.j+1; cu.length=r.j+1; P.push(r.q); cu.push(tg); window._komKrz=(window._komKrz||[]).concat([[c.name,'ziel',Math.round(tot-tg)]]); }
+          const t1=cu[cu.length-1]; let ts=null; for (let t=0; t<=120 && t<t1*0.3; t+=4){ const q=krzLerp(P,cu,t).q; if (!krzNear(q.x,q.z,14)){ ts=t; break; } }
+          if (ts){ ts=Math.min(t1*0.3, ts+6); const r=krzLerp(P,cu,ts), P2=[r.q].concat(P.slice(r.j+1)), c2=[0].concat(cu.slice(r.j+1).map(v=>v-ts)); P.length=0; cu.length=0; P2.forEach(v=>P.push(v)); c2.forEach(v=>cu.push(v)); window._komKrz=(window._komKrz||[]).concat([[c.name,'start',Math.round(ts)]]); } }catch(e){ console.warn('kom kreuzung',e); } }
       const sg={id:'kom'+k, name:c.name, ico:'⛰️', geo:true, P, cu, len:cu[cu.length-1], col:'#d9480f', info:'+'+c.hm+' Hm · '+(c.len/1000).toFixed(1).replace('.',',')+' km'}; this.geo.push(sg);
       const at=(i,j)=>{ const n=gnNear(P[i].x,P[i].z,20); return {a:P[i], b:P[j], hw:(n.k>=0?n.w:6.5)/2+0.7}; }, m=P.length-1; sg.hw=Math.max(at(0,1).hw, at(m,m).hw);
       this.gate(def, sg, 0, false, at(0,Math.min(m,1))); this.gate(def, sg, 0, true, at(m,Math.max(0,m-1)).a?{a:P[m], b:P[m].clone().add(P[m].clone().sub(P[Math.max(0,m-1)])), hw:at(m,m).hw}:null); }); },
@@ -22931,17 +22973,21 @@ const TRAFFIC={ rRight(W0){ return W0<3.4 ? -Math.max(0, Math.min(0.3, W0/2-0.6)
     /* 0.112.0: der neue Satz hat zwölf seltene Typen (zehn Sportwagen, zwei Motorräder). Jeder Platz im Vorrat kostet rund 3 MB Grafikspeicher, deshalb je Sitzung sieben davon auslosen (window.RARE_ALL = alle) */
     if (!this._useN || window.RARE_ALL || o.length<=7) return o; if (!this._rsel || this._rsel.n!==o.length){ const q=o.slice(); for (let i=q.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)), t=q[i]; q[i]=q[j]; q[j]=t; } this._rsel={n:o.length, a:q.slice(0,7).sort((x,y)=>x-y)}; } return this._rsel.a; },
   rareOk(p){ const T=this.types[p.ti]; if (T.proc==='pflug') return this.pflugOk(); if (T.proc==='kutsche' && !this.kutOk()) return false; if (T.moto && typeof ATMO!=='undefined' && (ATMO.snowAmt>0 || (ATMO.sn && ATMO.sn!=='keine'))) return false; return true; },
-  rareDue(){ if (window.OLD_CARS72) return null; const now=this.clk||0; { const pf=this.pool.find(p=>p.rare && !p.busy && this.types[p.ti].proc==='pflug'); if (pf && this.pflugOk()) return pf; } if (this.rareAt==null) this.rareAt=now+(window.RARE_T0!=null?window.RARE_T0:25+Math.random()*50); if (now<this.rareAt) return null; const r=this.pool.filter(p=>p.rare && !p.busy && this.rareOk(p)); return r.length?r[Math.floor(Math.random()*r.length)]:null; },
+  /* 0.270.0 (Heiko 20.12.: Sächsische Schweiz viel zu viel Verkehr, höchstens jedes 50. Fahrzeug ein Sportwagen, Motorräder seltener): nur Welt sax, alt window.OLD_SAXVK */
+  saxV(){ return !window.OLD_SAXVK && !!(WORLD && WORLD.id==='sax'); },
+  saxRareOk(){ return !this.saxV() || (this.nvCnt||0)-(this.rareCnt0||0)>=(window.SAX_RARE_N||50); },
+  rareDue(){ if (window.OLD_CARS72) return null; const now=this.clk||0; { const pf=this.pool.find(p=>p.rare && !p.busy && this.types[p.ti].proc==='pflug'); if (pf && this.pflugOk()) return pf; } if (this.rareAt==null) this.rareAt=now+(window.RARE_T0!=null?window.RARE_T0:25+Math.random()*50); if (now<this.rareAt) return null; let r=this.pool.filter(p=>p.rare && !p.busy && this.rareOk(p)); if (this.saxV()){ if (!this.saxRareOk()) r=r.filter(p=>this.types[p.ti].proc); else { const mo=r.filter(p=>this.types[p.ti].moto), ot=r.filter(p=>!this.types[p.ti].moto); if (mo.length && ot.length) r=Math.random()<0.25?mo:ot; } } return r.length?r[Math.floor(Math.random()*r.length)]:null; },
   /* 0.165.0 Kutsche: eigener Takt (erst nach 3–10 min, danach alle 8–16 min) und nur, wenn der Fahrer gerade an Häusern ist (Dorf, Weiler) */
   kutOk(){ if ((this.clk||0)<this.kutAt) return false; if (window.KUT_ANY) return true; const H=window.HOUSE_PTS, P=(typeof me!=='undefined' && me.g)?me.g.position:null; if (P && WORLD && WORLD.graph && !window.OLD_LANDZG) return !this.town(P.x,P.z);   /* 0.205.0 Dreiländereck: Kutsche außerhalb der Stadt */ if (!H || !H.length || !P) return false; for (const h of H) if (Math.abs(h[0]-P.x)+Math.abs(h[1]-P.z)<200) return true; return false; },
   /* Schneepflug (Heiko 11.12.2026: extrem selten, höchstens zweimal je Stunde, zufällig, mindestens eine Viertelstunde dazwischen; bei wenig Schnee streut er nur) */
   pflugOk(){ if (window.OLD_PFLUG || typeof RSD==='undefined' || !RSD.on) return false; if (window.PFLUG_NOW) return true; const now=this.clk||0; if (this.pfAt==null || this.pfAt-now>4000) this.pfAt=now+240+Math.random()*1500; if (now<this.pfAt) return false; return RSD.rs>0.04 || RSD.fall>0 || RSD.wet>0.3; },
   rareUsed(p){ if (p && p.rare && this.types[p.ti].proc==='pflug'){ const now=this.clk||0; let nx=now+900+Math.random()*2100; if (this.pfL!=null && now-this.pfL<3600) nx=Math.max(nx, this.pfL+3600); this.pfL=now; this.pfAt=nx; return; }
+    if (p && p.rare && !this.types[p.ti].proc) this.rareCnt0=this.nvCnt||0;
     if (p && p.rare && this.types[p.ti].proc==='kutsche') this.kutAt=(this.clk||0)+(window.KUT_DT!=null?window.KUT_DT:480+Math.random()*480); if (p && p.rare) this.rareAt=(this.clk||0)+(window.RARE_DT!=null?window.RARE_DT:this._useN?45+Math.random()*80:70+Math.random()*130);   /* 0.112.0: mit zwölf seltenen Typen etwas öfter */ },
   /* 0.147.0 (Heiko 08.12.: Rennmaschinen und schnelle Sportwagen dürfen außerorts ab und zu richtig schnell vorbeiziehen): „Raser“ = seltener schneller Typ (vf ≥ 1,2: Sportwagen, Rennmaschine),
      kommt außerorts von hinten auf der Strecke des Fahrers, Ziel 140–200 km/h. Schaut weiter voraus (Kurven, Ortseingang, Ampel, Kreuzung), überholt mit Abstand oder wartet. Innerorts normal. Alt: window.OLD_RASER */
   rasType(T){ return !window.OLD_RASER && !window.OLD_CARS72 && T && T.rare && (T.vf||1)>=1.2; },
-  rasDue(rp){ if (window.OLD_RASER || window.OLD_CARS72 || window.TRAIN_NORAS) return null; const now=this.clk||0; if (this.rasAt==null) this.rasAt=now+(window.RASER_T0!=null?window.RASER_T0:240+Math.random()*360);   /* 0.148.1 (Heiko 08.12.): zufällig alle 4–10 min, gleichverteilt */ if (now<this.rasAt) return null;
+  rasDue(rp){ if (window.OLD_RASER || window.OLD_CARS72 || window.TRAIN_NORAS) return null; const now=this.clk||0; if (this.rasAt==null) this.rasAt=now+(window.RASER_T0!=null?window.RASER_T0:240+Math.random()*360);   /* 0.148.1 (Heiko 08.12.): zufällig alle 4–10 min, gleichverteilt */ if (now<this.rasAt || !this.saxRareOk()) return null;
     if (this.town(rp.x,rp.z) || (typeof ATMO!=='undefined' && (ATMO.snowAmt>0 || (ATMO.sn && ATMO.sn!=='keine')))) return null; const r=this.pool.filter(p=>p.rare && !p.busy && this.rasType(this.types[p.ti]) && this.rareOk(p)); return r.length?r[Math.floor(Math.random()*r.length)]:null; },
   rasUsed(){ this.rasAt=(this.clk||0)+(window.RASER_DT!=null?window.RASER_DT:240+Math.random()*360); this.rasN=(this.rasN||0)+1; },
   rasV(T){ return (140+Math.random()*25)/3.6*Math.min(1.2,(T.vf||1.2)/1.2)*(T.moto?1.06:1); },
@@ -23681,7 +23727,7 @@ const TRAFFIC={ rRight(W0){ return W0<3.4 ? -Math.max(0, Math.min(0.3, W0/2-0.6)
       let s=0; for (let j=1;j<=i;j++) s+=Math.hypot(P[j].x-P[j-1].x,P[j].z-P[j-1].z); if (from!==E.a) s=E.len-s;
       const cpol=!(this.polCd>0) && Math.random()<0.22 && this.city(q.x,q.z), pp=cpol?this.pool.find(p=>p.police && !p.busy):null;
       const pick=pp||free[Math.floor(Math.random()*free.length)]; if (pp) this.polCd=75; const T=this.types[pick.ti]; if (T.slow && (E.kind==='s' || this.town(q.x,q.z))) continue;
-      const c=this.nvMake(k, from, s, pick); if (!c) return false; this.rareUsed(pick); this.nv.cars.push(c); return true; }
+      const c=this.nvMake(k, from, s, pick); if (!c) return false; this.nvCnt=(this.nvCnt||0)+1; this.rareUsed(pick); this.nv.cars.push(c); return true; }
     return false; },
   nvSpawnRas(pick){ const T=this.types[pick.ti]; try{ if (!NET || !NET.cur) return false; const s=S.dir||1;
       for (let t=0;t<5;t++){ const dd=-(330+Math.random()*130), d=L>0?(((S.dist+s*dd)%L)+L)%L:S.dist+s*dd, E=gEdgeAt(d); if (!E || !this.nvDrv(E) || E.kind!=='r' || (E.w||6)<5.4) continue; const q=posAt(d); if (this.town(q.x,q.z)) continue;
@@ -23780,7 +23826,7 @@ const TRAFFIC={ rRight(W0){ return W0<3.4 ? -Math.max(0, Math.min(0.3, W0/2-0.6)
   nvStep(dt, active){ const NV=this.nv, s=S.dir||1, rp=posAt(S.dist), rv=meP.v, hR=headingAt(S.dist)+(s<0?Math.PI:0), rhx=Math.sin(hR), rhz=Math.cos(hR);
     const mp=(typeof me!=='undefined'&&me.g)?me.g.position:rp; const fw=new THREE.Vector3(); try{ camera.getWorldDirection(fw); fw.y=0; fw.normalize(); }catch(e){ fw.set(rhx,0,rhz); }
     const tw=this.town(rp.x,rp.z), ct=tw&&this.city(rp.x,rp.z), k=this.klass(rp.x,rp.z);
-    const K=ct?12:tw?8:(k<=2?4:3), rMin=tw?380:700, rMax=tw?620:1000, rKill=Math.max(rMax+80, NV.rK||0); NV.rK=rKill*0.995+(rMax+80)*0.005; NV.K=K;
+    let K=ct?12:tw?8:(k<=2?4:3); if (this.saxV()) K=Math.max(1,Math.round(K*0.5)); const rMin=tw?380:700, rMax=tw?620:1000, rKill=Math.max(rMax+80, NV.rK||0); NV.rK=rKill*0.995+(rMax+80)*0.005; NV.K=K;
     /* Füllen: beim Start sofort (auch nah, die Welt ist noch nicht zu sehen), danach nur außer Sicht */
     if (!NV.init){ let n=0; for (let t=0;t<K*4 && NV.cars.length<K;t++) if (this.nvSpawn(rp, null, 60, rMax, 0)) n++; if (n) NV.init=true; }   /* Modelle evtl. noch nicht geladen: dann später nochmal */
     else if (active){ if (NV.cars.length<K+1){ const rr=this.rasDue(rp); if (rr) this.nvSpawnRas(rr); } NV.spT-=dt; if (NV.spT<=0 && NV.cars.length<K){ NV.spT=0.4; this.nvSpawn(rp, fw, rMin, rMax, rMax*1.6); } }
@@ -26542,7 +26588,7 @@ function rwCard(box){ if (window.OLD_RWMENU) return; const L=WORLDS.filter(w=>w.
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
   try{ SZN.menu(); }catch(e){}   /* 0.163.0 */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.269.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.270.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();
