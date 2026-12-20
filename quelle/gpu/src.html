@@ -12503,11 +12503,15 @@ const PROP_PLAN = {
   pass:  { houses:'haus_chalet', villages:0.3, extra:[['fels_1',5,9,90],['fels_2',5,9,90],['fels_3',4,9,90],['bank',0.8,6,6],['schild_holz',0.5,6,6]],
            animals:[['kuh',0.6,4],['schaf',0.5,5]], fence:0.8, marmot:1.0, goats:0.35 }
 };
+/* 0.276.0 (Heiko 20.12.2026: Sächsische Schweiz mit Landleben wie Sonneninsel/Dreiländereck). Ohne Eintrag hier brach addProps in sax sofort ab: kein Feldtraktor, keine Reiter,
+   kein Wildwechsel, keine Weidetiere, obwohl die Bausteine für die Welt freigeschaltet waren. Plan wie Zittau mit OSM-Objekten: keine erfundene Deko (extra/fence leer),
+   Weidetiere auf echten Wiesen außerhalb der Orte, Hoftiere an Höfen am Ortsrand, Feldtraktor/Mähdrescher rollend voraus. Alt: window.OLD_SAXLAND */
+PROP_PLAN.sax={ houses:'haus_cottage', villages:0, extra:[], animals:[['kuh',0.5,4],['schaf',0.5,5],['pferd',0.3,3],['hase',1.2,2]], fence:0, tractor:0.15, saxOnly:1 };
 if (!window.OLD_OSTER) Object.values(PROP_PLAN).forEach(pl=>{ if (pl&&pl.extra) pl.extra=pl.extra.filter(e=>e[0]!=='busch_blumen'); });   /* 0.172.2: Blumenbüsche (grüne Kugel mit bunten Kugeln) in keiner Welt mehr verstreuen. Alt: window.OLD_OSTER */
 let critters=[];
 let VILL=null;
 // Weiler vorab planen (vor den Bäumen), damit Hofstellen Gärten mit Obstbäumen bekommen
-function planVillages(def){ VILL=null; if (def.graph && (window.ZGBLD||window.ZGKC)){ window.HOUSE_PTS=[]; return null; }   /* echte Gebäude kommen je Kachel */ const plan=PROP_PLAN[def.id]; if (!plan || !Object.keys(PROP_LIB).length) return null;
+function planVillages(def){ VILL=null; if (def.graph && (window.ZGBLD||window.ZGKC)){ window.HOUSE_PTS=[]; return null; }   /* echte Gebäude kommen je Kachel */ const plan=PROP_PLAN[def.id]; if (!plan || plan.saxOnly || !Object.keys(PROP_LIB).length) return null;
   const km=L/1000, nV=Math.max(1,Math.round(plan.villages*km)), hm=[], mb=[];
   const VD=[]; if (def.graph){ const D=gnData(); D.vill.forEach(v=>{ let bd=1e9, bi=0; for (let i=0;i<N;i+=2){ const dd=Math.hypot(pts[i].x-v.x,pts[i].z-v.z); if (dd<bd){ bd=dd; bi=i; } } if (bd<450) for (let o=-2;o<=2;o++) VD.push([cum[bi]+o*120, 4+Math.floor(rand()*3)]); }); }
   else for (let v=0; v<nV; v++) VD.push([(v+0.3+rand()*0.4)/nV*L, 3+Math.floor(rand()*3)]);
@@ -14103,7 +14107,7 @@ function zgHzUpdate(force){ const Z=HZ.zg; if (!Z || !Z.T.length) return; if (!f
     if (a!==g.imN.count || a){ g.imN.count=a; g.imN.instanceMatrix.needsUpdate=true; if (g.imN.instanceColor) g.imN.instanceColor.needsUpdate=true; } if (b!==g.imF.count || b){ g.imF.count=b; g.imF.instanceMatrix.needsUpdate=true; if (g.imF.instanceColor) g.imF.instanceColor.needsUpdate=true; } } }
 function addProps(def){ window.HOUSE_PTS=[]; FLS.on=false; FLS.v=[]; HZ.on=false; HZ.v=[]; FTR.on=false; FTR.list=[]; FTR.zg=null; try{ ftrAuOff(); }catch(e){} try{ altClear(); }catch(e){} try{ vlbClear(); }catch(e){} VLB.zg=zgIns(def,'LEBEN')?{t:0, k:0, seen:new Map(), st:{geprueft:0, passend:0, hunde:0, menschen:0, aktiv:0}}:null; if (VLB.zg) try{ vlbPlan(); }catch(e){ console.warn('zg-leben',e); VLB.zg=null; }
   critters=[];
-  let plan=PROP_PLAN[def.id]; if (!plan || !Object.keys(PROP_LIB).length) return;
+  let plan=PROP_PLAN[def.id]; if (plan && plan.saxOnly && !saxLand(def)) plan=null; if (!plan || !Object.keys(PROP_LIB).length) return;
   if (def.id==='zittau' && window.ZGOBJ && !window.NO_ZGOBJ && !window.OLD_ZGPROPS) plan={...plan, extra:[], fence:0};   /* 0.27.0: keine zufälligen Bänke, Schilder, Steine, Heuballen, Blumenbüsche und Zäune mehr, echte Objekte aus OSM (zoInit) */
   const g=worldGroup, km=L/1000, cnt=x=>Math.max(1,Math.round(x*km));
   const add=(arr,m)=>{ if(m) arr.push(m); };
@@ -14121,10 +14125,10 @@ function addProps(def){ window.HOUSE_PTS=[]; FLS.on=false; FLS.v=[]; HZ.on=false
   if (felsNeu && FLS.pre){ felsM.push(...FLS.pre); FLS.pre=null; }   /* 0.118.0: auch die frei verstreuten Felsen der Insel */
   if (felsM.length) try{ flsPlace(g, felsM, def); }catch(e){ console.warn('felsen',e); placeInstanced(g,'fels_1',felsM); }   /* 0.104.0 Felsen Sonneninsel prozedural */
   // Steigungsschilder vor Anstiegen > 4 %
-  if (!(def.id==='zittau' && !window.OLD_ZGDEKO)) { const mats=[]; let last=-1e9; for (let d=0; d<L; d+=40){ if (gradeAt(d+60)>0.04 && d-last>600){ const m=roadside(d,1,5.2,1,true); if(m){ mats.push(m); last=d; } } } placeInstanced(g,'schild_steigung',mats); }
+  if (!(def.id==='zittau' && !window.OLD_ZGDEKO) && !saxLand(def)) { const mats=[]; let last=-1e9; for (let d=0; d<L; d+=40){ if (gradeAt(d+60)>0.04 && d-last>600){ const m=roadside(d,1,5.2,1,true); if(m){ mats.push(m); last=d; } } } placeInstanced(g,'schild_steigung',mats); }
   // Zäune entlang der Straße; Weidetiere stehen bevorzugt dahinter
   const pastures=[];
-  { const mats=[], hzS=hzOn(def)?[]:null, nF=cnt(plan.fence); for (let k=0;k<nF;k++){ const start=rand()*L, side=rand()<0.5?1:-1, len=60+rand()*120;
+  { const mats=[], hzS=hzOn(def)?[]:null, nF=plan.saxOnly?0:cnt(plan.fence);   /* 0.276.0: sax keine erfundenen Zäune (cnt rundet 0 auf 1) */ for (let k=0;k<nF;k++){ const start=rand()*L, side=rand()<0.5?1:-1, len=60+rand()*120;
       pastures.push({d:start+len/2, side});
       for (let s=0; s<len; s+=3.05){ const d=start+s, p=posAt(d), hd=headingAt(d); const x=p.x+Math.cos(hd)*7.5*side, z=p.z-Math.sin(hd)*7.5*side;
         if (roadD(x,z)<5 || (VLA.on && (vlaIn(x,z,2) || vlaDrv(x,z,2)))) continue; { const tx=Math.sin(hd)*1.55, tz=Math.cos(hd)*1.55; const PW=window.__PW||(window.__PW={all:0,hit:0}); PW.all++; if (propOnWay(x,z,1.2)||propOnWay(x+tx,z+tz,1.2)||propOnWay(x-tx,z-tz,1.2)||fenceHit(x-tx,z-tz,x+tx,z+tz,2.6)){ PW.hit++; continue; } fenceLog('zaun',x-tx,z-tz,x+tx,z+tz); }   /* 0.19.2: Zaunfeld (3 m) nicht quer über Weg/Treppe */ if (hzS){ hzS.push({d, side, run:k}); continue; } _pq.setFromAxisAngle(UPV, hd+Math.PI/2); _pp.set(x,profileH(d,side,7.5),z); mats.push(new THREE.Matrix4().compose(_pp.clone(),_pq.clone(),new THREE.Vector3(1,1,1))); } }
@@ -14135,14 +14139,15 @@ function addProps(def){ window.HOUSE_PTS=[]; FLS.on=false; FLS.v=[]; HZ.on=false
   plan.animals.forEach(([name,pk,grp])=>{ const nG=cnt(pk);
     for (let k=0;k<nG;k++){
       const graze=name==='kuh'||name==='schaf'||name==='pferd'; const pa=graze&&pastures.length?pastures[(pi++)%pastures.length]:null;
-      const dC=pa?pa.d:rand()*L, side=pa?pa.side:(rand()<0.5?1:-1), offC=graze?16+rand()*10:(name==='hase'?9:12)+rand()*20;
+      let dC=pa?pa.d:rand()*L, side=pa?pa.side:(rand()<0.5?1:-1), offC=graze?16+rand()*10:(name==='hase'?9:12)+rand()*20;
+      if (graze && saxLand(def)){ for (let t=0;t<40;t++){ const d=rand()*L, sd=rand()<0.5?1:-1, of=16+rand()*14, q=posAt(d), hh=headingAt(d); if (zgRural(q.x+Math.cos(hh)*of*sd, q.z-Math.sin(hh)*of*sd)){ dC=d; side=sd; offC=of; break; } } }   /* 0.276.0 sax: Weide gezielt auf einer echten Wiese suchen (an der Strecke ist 55 % Wald) */
       for (let i=0;i<grp && critters.length<110;i++){
         const m=roadside(dC+(rand()-0.5)*(graze?30:14), side, offC+(rand()-0.5)*(graze?10:6), 1, false); if(!m) continue; if (graze && !zgRural(m.elements[12],m.elements[14])) continue;   /* 0.9.7: Weidetiere nur auf Wiese außerhalb der Orte (WorldCover) */
         const o=propObject(name); if(!o) return; m.decompose(o.position,o.quaternion,o.scale); { const ry=new THREE.Euler().setFromQuaternion(o.quaternion,'YXZ').y; o.rotation.order='YXZ'; o.rotation.set(0,ry,0); } g.add(o); if (graze) luClear(o.position.x,o.position.z);
         critters.push({o, kind:name, base:o.position.clone(), yaw:Math.random()*6.28, t:Math.random()*10, phase:Math.random()*6.28}); } } });
   addFarmLife(def, plan, g);
 }
-function zgRural(x,z){ if (!window.LCD) return true; if (gnLC(x,z)!==2 || gnInner(x,z)) return false; for (const [a,b] of [[25,0],[-25,0],[0,25],[0,-25]]) if (gnLC(x+a,z+b)===4) return false; return true; }
+function zgRural(x,z){ if (!window.LCD) return true; if (rtrLC(x,z)!==2 || gnInner(x,z)) return false;   /* 0.276.0: rtrLC = Wiese auch in den Welten im Runden-Format (Klasse 0) */ for (const [a,b] of [[25,0],[-25,0],[0,25],[0,-25]]) if (gnLC(x+a,z+b)===4) return false; return true; }
 /* 0.119.0 (Heiko 08.12.2026: „Traktor auf dem Feld realistischer: unser Traktor-Modell dort fahren lassen, in der Entfernung klein, besseres Geräusch, hinten ein Gerät, das Furchen zieht“).
    Feldtraktor Sonneninsel: Fahrzeugmodell aus dem Verkehr (veh_n_traktor bzw. veh_traktor, drehende und einlenkende Räder über TRAFFIC.make0) zieht eine Scheibenegge (prozedural, ftrEgge)
    in Bahnen von FTR.W m über ein Feld, wendet am Vorgewende (Halbkreis), die Egge hängt gelenkig an der Anhängung und wird beim Wenden ausgehoben. Hinter ihr wächst ein Streifen
@@ -14347,7 +14352,7 @@ function mdrWetter(){ if (window.MDR_FORCE) return true; if (ATMO.night && ATMO.
     return som && !(ATMO.rainAmt>0.05) && !((typeof WET!=='undefined') && WET.tw>0.3) && !/nebel|regen|gewitter|schnee|graupel/i.test(RWX.cat||''); }
   return ATMO.wx==='sonne'; }
 function mdrPlan(def){ MDR.used=new Set(); MDR.F=null; MDR.on=false; MDR.st={}; MDR.zg=null;
-  if (!window.OLD_MDRZG && def && def.id==='zittau' && def.graph){ if (!PROP_LIB.mdrescher){ MDR.st.aus='modell'; return; } MDR.zg={t:window.MDR_T0!=null?window.MDR_T0:60+Math.random()*180, n:0, tries:0, why:{}, drop:0}; MDR.st={zg:MDR.zg}; MDR.on=true; return; }   /* 0.207.0 Zittau: Schlag wird unterwegs voraus gesucht (zgMdrStep) */
+  if (!window.OLD_MDRZG && def && (def.id==='zittau' || saxLand(def)) && def.graph){ if (!PROP_LIB.mdrescher){ MDR.st.aus='modell'; return; } MDR.zg={t:window.MDR_T0!=null?window.MDR_T0:60+Math.random()*180, n:0, tries:0, why:{}, drop:0}; MDR.st={zg:MDR.zg}; MDR.on=true; return; }   /* 0.207.0 Zittau: Schlag wird unterwegs voraus gesucht (zgMdrStep) */
   if (!landOn(def) || !LU || !LU.blk){ MDR.st.aus='welt'; return; } if (!PROP_LIB.mdrescher){ MDR.st.aus='modell'; return; } if (!mdrWetter()){ MDR.st.aus='wetter'; return; } if (!window.MDR_FORCE && Math.random()>0.6){ MDR.st.aus='zufall'; return; }   /* nicht jede Fahrt (Heiko: ab und zu) */
   const R=flsRnd(0x3d41^Math.floor(Math.random()*1e6)), A=[], B2=[], why={};
   LU.B.forEach((B,b)=>{ const n=(B.iu1-B.iu0+1)*(B.iv1-B.iv0+1); if (n<4) return; if (B.t===3) A.push(b); else if (B.t===2 || B.t===4) B2.push(b); });
@@ -14536,12 +14541,14 @@ function landSaddle(horse){ const S=horse.userData.saddle, g=new THREE.Group(), 
    Selten: erste Gruppe nach 1–4 min, danach 4–10 min Pause. Schritt ca. 1,6 m/s, manchmal ein Stück Trab. Höchstens eine Gruppe zugleich. --- */
 const RTR={on:false, G:null, t:0, pool:[], st:{n:0, why:{}}, figs:['wanderer_w','spaziergaengerin','wanderer_m'], sad:null};
 function rtrOn(def){ return landOn(def) || (!window.OLD_RTRZG && !!def && (def.id==='zittau'||(ERZL(def.id)&&!window.OLD_ERZRTR)) && !!def.graph); }   /* 0.207.0 Reiter auch im Zittauer Gebirge/Dreiländereck (Wiese/Acker aus gnLC, Wald gnForest, Häuser aus den Kachelgebäuden). Alt window.OLD_RTRZG */
+/* 0.276.0: In den Welten im Runden-Datenformat (ERZTALER, Sächsische Schweiz) ist Wiese Klasse 0, im Dreiländereck 2. Reiter suchten dort nur Äcker. Alt: window.OLD_ERZWIESE */
+function rtrLC(x,z){ const k=gnLC(x,z); if (k===0 && !window.OLD_ERZWIESE && ((WORLD && ERZL(WORLD.id)) || ERZL(DATA.cur)) && window.LCD){ const R=LCD, gx=Math.floor((x-R.x0)/R.c), gz=Math.floor((z-R.z0)/R.c); if (gx>=0&&gz>=0&&gx<R.w&&gz<R.h) return 2; } return k; }
 function rtrH(x,z){ return WORLD.graph?altGY(x,z):terrainH(x,z); }
 function rtrReset(def){ RTR.on=rtrOn(def) && !!PROP_LIB.pferd && typeof WALK!=='undefined'; if (RTR.G) rtrDrop(); RTR.st={n:0, why:{}}; RTR.t=window.RTR_T0!=null?window.RTR_T0:60+Math.random()*180;
   if (!RTR.on) return; RTR.pool=RTR.pool.filter(W=>W && W.G); if (RTR.pool.length<3) RTR.figs.forEach((f,i)=>setTimeout(()=>{ try{ WALK.make(W=>{ W.G.traverse(m=>{ if (m.isMesh) m.castShadow=true; }); W.fig=f; landHelm(W, [0x1d2026,0x23324f,0x2a2a2a][i]); RTR.pool.push(W); }, {fig:f, idle:true}); }catch(e){} }, 4000+i*1500)); }
 function rtrPathG(dir, no){ const sg=Math.random()<0.5?1:-1, d0=(S.dist||0)+dir*(sg===1?140+Math.random()*150:520+Math.random()*150), side=Math.random()<0.5?1:-1, near=Math.random()<0.6, off0=near?12+Math.random()*5:22+Math.random()*26, wb=near?0.25:1, ph=Math.random()*6.28, P=[], A=[];
   for (let k=0;k<44;k++){ const d=d0+dir*sg*k*9; if (d<0 || d>L){ A.push(null); continue; } const pa=posAt(d), ha=headingAt(d), off=off0+wb*(7*Math.sin(k*0.33+ph)+3*Math.sin(k*0.9+ph*2)), x=pa.x+Math.cos(ha)*off*side, z=pa.z-Math.sin(ha)*off*side;
-    let ok=false, g=false; try{ const lc=gnLC(x,z), gn=gnNear(x,z,40); ok=(lc===2||lc===3) && !gnForest(x,z) && !(gn.k>=0 && gn.d<(gn.w||6)/2+7) && !wwWet(x,z) && !zoBld(x,z,10) && !zgPaved(x,z) && !zgFtrTree(x,z,2.5) && !(FTR.on && ftrIn(x,z,4)) && !mdrIn(x,z,4); g=lc===2||near; }catch(e){ ok=false; }
+    let ok=false, g=false; try{ const lc=rtrLC(x,z), gn=gnNear(x,z,40); ok=(lc===2||lc===3) && !gnForest(x,z) && !(gn.k>=0 && gn.d<(gn.w||6)/2+7) && !wwWet(x,z) && !zoBld(x,z,10) && !zgPaved(x,z) && !zgFtrTree(x,z,2.5) && !(FTR.on && ftrIn(x,z,4)) && !mdrIn(x,z,4); g=lc===2||near; }catch(e){ ok=false; }
     A.push(ok?{x,z,g}:null); }
   let bi=0, bn=0; for (let i=0;i<A.length;){ if (!A[i]){ i++; continue; } let j=i; while (j<A.length && A[j]) j++; if (j-i>bn){ bn=j-i; bi=i; } i=j; }
   if (bn<16){ no('weg'); return null; } P.push(...A.slice(bi,bi+bn));
@@ -14673,7 +14680,10 @@ function landTrailer(T0, c, g, kind){ g.updateMatrixWorld(true); const bb=new TH
   A.position.set(0,0,hz); g.add(A); g.userData.anh={A, wheels, L, hz, kind, axz:kind==='guelle'?3.9:4.5}; return g.userData.anh; }
 /* 0.205.0 Landleben im Dreiländereck (Heiko 10.12.2026: Sonneninsel-Neuerungen ins Dreiländereck): Traktoren mit Güllefass/Strohhänger und die Kutsche fahren auch als Netzautos.
    Anhänger und Vorderachse der Kutsche richten sich nach der Netzstrecke (nvAt) statt nach der Runde. Alt: window.OLD_LANDZG */
-function landTr(def){ return landOn(def) || (!window.OLD_LANDZG && !!def && def.id==='zittau'); }
+/* 0.276.0 (Heiko 20.12.2026: in der Sächsischen Schweiz Landleben wie auf der Sonneninsel/im Dreiländereck: Felder mit Mähdrescher, Traktoren, Reiter).
+   saxLand(def) = Welt sax bekommt die Dreiländereck-Bausteine Mähdrescher (rollend voraus), Netz-Traktoren mit Güllefass/Strohhänger und Kutsche. Alt: window.OLD_SAXLAND */
+function saxLand(def){ const id=(def&&def.id)||def; return id==='sax' && !window.OLD_SAXLAND; }
+function landTr(def){ return landOn(def) || (!window.OLD_LANDZG && !!def && (def.id==='zittau' || saxLand(def))); }
 function landNvHd(TR, c, a){ const B=c.B, eS=B.cl[B.cl.length-1], q=TR.nvAt(B, clamp(c.s+a, B.cl[0], eS)); return Math.atan2(q.tx,q.tz); }
 function landNvStep(TR, c, dt, T){ if (T.anh){ const an=c.o && c.o.userData.anh; if (!an) return; let rel=landNvHd(TR,c,-(Math.abs(an.hz)+an.axz))-c.hd; rel=Math.atan2(Math.sin(rel),Math.cos(rel)); an.A.rotation.y=clamp(rel,-0.9,0.9); an.wheels.forEach(w=>{ w.a+=c.v*dt/w.r; w.pv.rotation.x=w.a; }); }
   else if (T.proc){ if (!c.o || !c.o.userData.proc) return; let rel=landNvHd(TR,c,3.2)-c.hd; rel=Math.atan2(Math.sin(rel),Math.cos(rel)); landProcStepRel(c, dt, rel); } }
@@ -22059,7 +22069,7 @@ function rwCard(box){ if (window.OLD_RWMENU) return; const L=WORLDS.filter(w=>w.
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
   try{ SZN.menu(); }catch(e){}   /* 0.163.0 */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.275.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.276.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();
