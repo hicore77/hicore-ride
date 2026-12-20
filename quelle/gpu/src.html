@@ -364,6 +364,7 @@ body:not(.oldMenu) #tDev .grid{grid-template-columns:repeat(3,1fr)}
         <div class="admOnly"><label>Schnee auf der Straße Sonneninsel (Versuch)</label><select id="rsdSel"><option value="neu" selected>neu (Straße schneit zu, taut, trocknet ab; gilt ab dem nächsten Weltstart)</option><option value="alt">alt (wie bis 0.218)</option></select></div>
         <div class="admOnly"><label>Elbsandstein: Sonneninsel-Paket + Felsriffe (0.268)</label><select id="elbeInsSel"><option value="neu" selected>neu (Wind, Rinde, Grasstreifen, Holzzäune, Felsblöcke, neue Autos, Traktor, Landleben, Alltag, Wildwechsel, Winter, Wellenwasser; gilt ab dem nächsten Weltstart)</option><option value="alt">alt (wie bis 0.265)</option></select></div>
         <div class="admOnly"><label>Baumübergang (gilt nach Neuladen der Seite)</label><select id="tfSel"><option value="alle" selected>neu in allen Welten (ganzer Baum blendet über, 3D bis 140 m, Bildbäume bis 700 m)</option><option value="insel">neu nur Sonneninsel</option><option value="alt">alt (Raster-Kante wandert durch den Baum, 3D bis 80 m)</option></select></div>
+        <div class="admOnly"><label>Shader nur aktive Jahreszeit (gilt nach Neuladen der Seite)</label><select id="szifSel"><option value="neu" selected>neu (nur die gewählte Jahreszeit, Schnee/Nässe nur wenn da, schneller)</option><option value="alt">alt (alle Jahreszeiten werden mitgerechnet, wie bis 0.271)</option></select></div>
         <div class="admOnly"><label>Straßenrand unruhig (gilt nach Neuladen der Seite)</label><select id="rrSel"><option value="alle" selected>neu in allen Welten (Asphaltkante ausgefranst, Grasstreifen wellig)</option><option value="insel">neu nur Sonneninsel</option><option value="alt">alt (gerade Kanten, wie bis 0.244)</option></select></div>
         <div class="admOnly"><label>Fensterlicht nachts (Sonneninsel, Dreiländereck)</label><select id="flSel"><option value="neu" selected>neu (in einzelnen Räumen brennt warmes Licht, ab Dämmerung)</option><option value="alt">alt (ohne Fensterlicht)</option></select></div>
         <div class="admOnly"><label>Texturen komprimiert (gilt nach Neuladen)</label><select id="kzSel"><option value="1">an (weniger Grafikspeicher)</option><option value="0">aus (wie bis 0.38)</option></select></div>
@@ -2647,7 +2648,23 @@ function* szLmRollG(px,pz){ szLmTex(); const N=SZLM.N, H=1024, x0=px-H, z0=pz-H,
   const D=SZLM.tex.image.data; for (let k=0;k<N;k++){ for (let i=k*N,e=i+N;i<e;i++) D[i*4]=Math.round(f[i]*255); if (k%128===127) yield; } for (let i=0;i<N*N;i++) D[i*4+3]=255;
   Object.assign(SZLM,{x0,z0,cs,f}); SZLM.tex.needsUpdate=true; SZLM.rect.value.set(x0,z0,cs*N,cs*N); GURtouch(); }
 function szLmAt(x,z){ if (window.OLD_SZLM) return 1; const f=SZLM.f; if (!f) return 0; const N=SZLM.N, i=Math.floor((x-SZLM.x0)/SZLM.cs), j=Math.floor((z-SZLM.z0)/SZLM.cs); return i<0||j<0||i>=N||j>=N?0:f[j*N+i]; }
-function szLeaf(H, P, rgb, edge, d0){ const T=TSL, {vec2,vec3,float,mix,smoothstep,length,clamp,cameraPosition}=T, camD=length(P.sub(cameraPosition.xz));
+/* 0.272.0 (Heiko 20.12.2026: „wird da wirklich jedes Mal alle Varianten gleich geladen … dass nur das geladen wird“): Geladen wird die Welt nur einmal, die Jahreszeit ist ein Schalter im Shader.
+   Aber die Shader rechneten bisher jede Jahreszeit, Schnee und nasse Straße in jedem Bildpunkt mit und mischten sie mit Gewicht 0 weg (Laub: ca. 5 Rauschwerte je Blattpixel, Schnee 5–10 auf fast jeder Fläche, Straßenschnee ca. 20, nasse Straße ca. 6).
+   Jetzt nur, was gerade aktiv ist: Verzweigung über den Wert in der Render-Gruppe (szU, SNOW.a, WET), alle Bildpunkte nehmen denselben Zweig, kein neues Übersetzen beim Wechsel im Menü. Optik gleich.
+   Admin-Schalter Einstellungen › Grafik „Shader nur aktive Jahreszeit“ (hicoreRide.szif, neu/alt, wirkt nach Neuladen). Alt: window.OLD_SZIF */
+let _szIfM=null; function szIfMode(){ if (_szIfM) return _szIfM; let m='neu'; if (window.OLD_SZIF || !window.GPU_MODE) m='alt'; else { try{ if (localStorage.getItem('hicoreRide.szif')==='alt') m='alt'; }catch(e){} } return (_szIfM=m); }
+function szGate(cond, base, mk){ if (szIfMode()!=='neu') return mk(); const T=TSL; return T.Fn(()=>{ const r=base.toVar(); T.If(cond, ()=>{ r.assign(mk()); }); return r; })(); }
+function szSnowLive(){ const S=SNOW, M=TSL.max; return M(M(S.a,S.rs),M(S.re,S.rv)).greaterThan(0.0); }
+function szWetLive(){ const M=TSL.max; return M(M(WET.w,WET.s),WET.p).greaterThan(0.0); }
+function szLeaf(H, P, rgb, edge, d0){ if (szIfMode()!=='neu') return szLeaf0(H, P, rgb, edge, d0); return szGate(szU().z.mul(szOnU()).greaterThan(0.5), rgb, ()=>szLeaf0(H, P, rgb, edge, d0)); }   /* Herbstlaub am Boden nur im Herbst rechnen */
+function szFx(nm, u, col, impK, H){ const K=impK?'i':u.szK; if (szIfMode()!=='neu' || K==='f') return szFxB(nm, u, col, impK, H, null, null);
+  /* je Jahreszeit ein eigener Zweig mit festen Gewichten (Sommer = unverändert), der Shader nimmt nur den aktiven */
+  const T=TSL, Z=szU(), R=[['x',{fr:1,he:0,wi:0}],['z',{fr:0,he:1,wi:0}],['w',{fr:0,he:0,wi:1}]].map(([c,W])=>{ const o={}; return {c, v:szFxB(nm, u, col, impK, H, W, o), keep:o.keep||null}; });
+  const ch=R.filter(e=>e.v!==col), chain=(set)=>{ let f=null; set.forEach(e=>{ const cn=Z[e.c].greaterThan(0.5), cb=e.cb; f=f?f.ElseIf(cn,cb):T.If(cn,cb); }); };
+  const out=!ch.length?col:T.Fn(()=>{ const r=col.toVar(); chain(ch.map(e=>({c:e.c, cb:()=>{ r.assign(e.v); }}))); return r; })();
+  const kp=R.filter(e=>e.keep); if (kp.length){ const kn=T.Fn(()=>{ const k=T.bool(true).toVar(); chain(kp.map(e=>({c:e.c, cb:()=>{ k.assign(e.keep); }}))); return k; })(); nm.maskNode=nm.maskNode?nm.maskNode.and(kn):kn; }
+  return out; }
+function szLeaf0(H, P, rgb, edge, d0){ const T=TSL, {vec2,vec3,float,mix,smoothstep,length,clamp,cameraPosition}=T, camD=length(P.sub(cameraPosition.xz));
   let A=szU().z.mul(szOnU()); if (!window.OLD_SZLM){ szLmTex(); const R=SZLM.rect, uv=P.sub(vec2(R.x,R.y)).div(vec2(R.z,R.w)), inR=T.step(0.0,T.min(T.min(uv.x,uv.y),T.min(float(1.0).sub(uv.x),float(1.0).sub(uv.y)))); A=A.mul(smoothstep(window.OLD_SZLM2?0.1:0.22,window.OLD_SZLM2?0.65:0.8,T.texture(SZLM.tex, clamp(uv,0.0,1.0)).r).mul(H.vnz(P.mul(0.15)).mul(0.4).add(0.8)).mul(inR)); }
   if (!window.OLD_SZLEAF2){   /* 0.198.0 (Heiko 10.12.: „sieht so gleichmäßig aus … wirklich zufällig bunt verstreut, nicht in Mustern“): zwei gedrehte Raster statt einem, Blätter frei in der Zelle, Größe/Form je Blatt verschieden, Häufchen und Lücken, Farben gleichmäßiger gemischt. Alt: window.OLD_SZLEAF2 */
     const clump=smoothstep(0.35,0.75,H.vnz(P.mul(0.42).add(vec2(9.1,2.7)))), pat=smoothstep(0.18,0.72,H.vnz(P.mul(0.06)).mul(0.6).add(H.vnz(P.mul(0.23)).mul(0.4)));
@@ -2668,11 +2685,13 @@ function szLeaf(H, P, rgb, edge, d0){ const T=TSL, {vec2,vec3,float,mix,smoothst
   const Y=vec3(0.95,0.70,0.10), O=vec3(0.92,0.42,0.06), R=vec3(0.80,0.15,0.05), B=vec3(0.55,0.34,0.13), hc=H.h21(ci.add(vec2(8.9,61.3)));
   const lc=mix(mix(Y,O,smoothstep(0.3,0.45,hc)), mix(R,B,smoothstep(0.8,0.9,hc)), smoothstep(0.55,0.65,hc)).mul(h4.mul(0.35).add(0.5)), far=smoothstep(18.0,55.0,camD);
   return mix(rgb, mix(lc, vec3(0.62,0.36,0.08).mul(0.7), far), mix(lm, dens.mul(0.3), far)); }
-function szFx(nm, u, col, impK, H){ const T=TSL, {vec2,vec3,vec4,float,mix,smoothstep,dot,max,clamp,step,positionWorld}=T, Z=szU(), fr=Z.x, he=Z.z, wi=Z.w, Pw=positionWorld;
+function szFxB(nm, u, col, impK, H, W, o){ const T=TSL, {vec2,vec3,vec4,float,mix,smoothstep,dot,max,clamp,step,positionWorld}=T, Z=szU(), fr=W?W.fr:Z.x, he=W?W.he:Z.z, wi=W?W.wi:Z.w, Pw=positionWorld;
+  /* 0.272.0: W = feste Gewichte (0/1 als Zahl) → nicht gebrauchte Zweige entstehen gar nicht im Shader; W=null = bisher (Gewichte aus szU) */
+  const isN=v=>typeof v==='number', MW=(a,b,w)=>isN(w)?(w===0?a:w===1?b:mix(a,b,w)):mix(a,b,w), MU=(x,w)=>isN(x)&&isN(w)?x*w:isN(x)?(x===0?0:x===1?w:w.mul(x)):isN(w)?(w===0?0:w===1?x:x.mul(w)):x.mul(w), AD=(x,y)=>isN(x)&&isN(y)?x+y:isN(x)?(x===0?y:y.add(x)):isN(y)?(y===0?x:x.add(y)):x.add(y), SL=(c,a,b)=>c===false?b:T.select(c,a,b);
   const K=impK?'i':u.szK, sp=impK?0:(u.szS|0);
   if (K==='f') { const keep=Z.y.add(he).greaterThan(0.5); nm.maskNode=nm.maskNode?nm.maskNode.and(keep):keep; return col; }   /* Früchte nur Sommer/Herbst */
-  if (K==='g'||K==='b'){ let c=col.rgb; const gk=smoothstep(0.0,0.035,c.g.sub(max(c.r,c.b).mul(0.95))), lu=dot(c,vec3(0.3,0.59,0.11)); let cs=mix(c, c.mul(vec3(1.0,1.1,0.84)), fr); cs=mix(cs, mix(c.mul(vec3(1.08,0.9,0.62)),vec3(lu).mul(vec3(1.1,0.95,0.7)),0.25), he); cs=mix(cs, mix(c, vec3(lu).mul(vec3(1.0,0.94,0.8)).mul(1.15), 0.6), wi); c=mix(c, cs, gk);   /* Grasrand/Büschel wie die Wiese */
-    let a=col.a; if (K==='b'){ const n=H.vnz(Pw.xz.mul(0.7).add(vec2(4.1,7.7))); a=T.select(n.lessThan(he.mul(0.72).add(wi.mul(1.1))), float(0.0), a); }   /* Blumen: Herbst nur noch wenige, Winter keine */
+  if (K==='g'||K==='b'){ let c=col.rgb; const gk=smoothstep(0.0,0.035,c.g.sub(max(c.r,c.b).mul(0.95))), lu=dot(c,vec3(0.3,0.59,0.11)); let cs=MW(c, c.mul(vec3(1.0,1.1,0.84)), fr); cs=MW(cs, mix(c.mul(vec3(1.08,0.9,0.62)),vec3(lu).mul(vec3(1.1,0.95,0.7)),0.25), he); cs=MW(cs, mix(c, vec3(lu).mul(vec3(1.0,0.94,0.8)).mul(1.15), 0.6), wi); if (cs!==c) c=mix(c, cs, gk);   /* Grasrand/Büschel wie die Wiese */
+    let a=col.a; if (K==='b'){ const th=AD(MU(he,0.72),MU(wi,1.1)); if (!(isN(th)&&th===0)){ const n=H.vnz(Pw.xz.mul(0.7).add(vec2(4.1,7.7))); a=T.select(n.lessThan(th), float(0.0), a); } }   /* Blumen: Herbst nur noch wenige, Winter keine */
     return vec4(c,a); }
   let rgb=col.rgb, a=col.a; const lum=dot(rgb,vec3(0.3,0.59,0.11));
   const iL=K==='i'?(()=>{ const pg=T.positionGeometry, iS=T.attribute('iS','vec4'), iP=T.attribute('iP','vec4'); return vec2(pg.x.mul(iS.x), pg.y.mul(iS.y)).add(iP.xz.mul(0.37)); })():null;   /* 0.167.0 Bildbaum: Rauschen in Metern auf der Bildfläche (Weltlage gab auf der flachen Fläche Streifen) */
@@ -2687,8 +2706,9 @@ function szFx(nm, u, col, impK, H){ const T=TSL, {vec2,vec3,vec4,float,mix,smoot
   const lumA=clamp(lum.mul(3.1),0.3,1.3);
   if (K==='c'){   /* Kronenkern (Fernstufe) */
     const cA=mix(Y,O,smoothstep(0.35,0.7,t2)).mul(lumA.mul(0.8));
-    rgb=mix(rgb, rgb.mul(vec3(1.06,1.14,0.8)), fr); rgb=mix(rgb, mix(rgb,cA,kT), he);
-    const tw=window.OLD_SZWI?vec3(0.25,0.23,0.22).mul(lum.mul(1.6).add(0.62)):vec3(0.18,0.165,0.155).mul(lum.mul(0.9).add(0.75)); rgb=mix(rgb, tw, wi);
+    rgb=MW(rgb, rgb.mul(vec3(1.06,1.14,0.8)), fr); rgb=MW(rgb, mix(rgb,cA,kT), he);
+    const tw=window.OLD_SZWI?vec3(0.25,0.23,0.22).mul(lum.mul(1.6).add(0.62)):vec3(0.18,0.165,0.155).mul(lum.mul(0.9).add(0.75)); rgb=MW(rgb, tw, wi);
+    if (isN(wi)){ if (wi>0) o.keep=window.OLD_SZWI?H.vnz(vec2(Pw.x.add(Pw.y), Pw.z.sub(Pw.y.mul(0.6))).mul(2.6)).greaterThan(wi*0.62):H.vnz(vec2(Pw.x.add(Pw.y), Pw.z.sub(Pw.y.mul(0.6))).mul(5.0)).greaterThan(wi*0.7); return vec4(rgb,a); }
     const keep=window.OLD_SZWI?H.vnz(vec2(Pw.x.add(Pw.y), Pw.z.sub(Pw.y.mul(0.6))).mul(2.6)).greaterThan(wi.mul(0.62)):H.vnz(vec2(Pw.x.add(Pw.y), Pw.z.sub(Pw.y.mul(0.6))).mul(5.0)).greaterThan(wi.mul(0.7)); nm.maskNode=nm.maskNode?nm.maskNode.and(keep):keep;
     return vec4(rgb,a); }
   /* Frühling: zartes, helleres Grün, Blüten */
@@ -2700,17 +2720,17 @@ function szFx(nm, u, col, impK, H){ const T=TSL, {vec2,vec3,vec4,float,mix,smoot
   const cH=mix(rgb, ac.mul(lumA), kT);
   /* Winter: einzelne welke Blätter */
   const cW=B.mul(lumA.mul(0.85));
-  let rgbS=rgb; rgbS=mix(rgbS,cF,fr); rgbS=mix(rgbS,cH,he); rgbS=mix(rgbS,cW,wi);
-  rgb=mix(rgb, rgbS, lf);
+  let rgbS=rgb; rgbS=MW(rgbS,cF,fr); rgbS=MW(rgbS,cH,he); rgbS=MW(rgbS,cW,wi);
+  if (rgbS!==rgb) rgb=mix(rgb, rgbS, lf);
   /* lichter: Karten nach Rauschen verwerfen (Frühling 18 %, Herbst 25 %, Winter fast alles) */
-  const thr=fr.mul(0.5).add(he.mul(0.34)).add(wi.mul(window.OLD_SZWI?0.88:1.01)), drop=t1.lessThan(thr);   /* 0.170.0 (Heiko 09.12.: Winterbäume „komisch“): Laub im Winter ganz weg, die braunen Reste wirkten wie Dreckflecken in der Luft. Alt: window.OLD_SZWI */
+  const thr=AD(AD(MU(fr,0.5),MU(he,0.34)),MU(wi,window.OLD_SZWI?0.88:1.01)), drop=isN(thr)&&thr===0?false:t1.lessThan(thr);   /* 0.170.0 (Heiko 09.12.: Winterbäume „komisch“): Laub im Winter ganz weg, die braunen Reste wirkten wie Dreckflecken in der Luft. Alt: window.OLD_SZWI */
   if (K==='i'){   /* Bildbaum: Laubstellen im Winter zu lichtem Zweigwerk */
     const OW=!!window.OLD_SZWI, tw=OW?vec3(0.26,0.24,0.23).mul(lum.mul(1.5).add(0.55)):vec3(0.17,0.155,0.145).mul(lum.mul(0.8).add(0.75)), twk=OW?H.vnz(iL.mul(3.1)).greaterThan(0.58):window.OLD_SZTWIG?H.vnz(iL.mul(7.0)).add(H.vnz(iL.mul(2.2)).mul(0.35)).greaterThan(window.OLD_SZHIDE?0.78:0.9)
       :(()=>{ const wb=H.vnz(iL.mul(0.9)).mul(0.8), l1=T.abs(T.fract(iL.x.mul(0.9).add(iL.y.mul(0.55)).add(wb)).sub(0.5)), l2=T.abs(T.fract(iL.y.mul(0.55).sub(iL.x.mul(0.9)).add(wb).add(0.37)).sub(0.5)); return T.min(l1,l2).lessThan(0.05).and(H.vnz(iL.mul(0.55).add(3.3)).greaterThan(0.3)); })();   /* 0.222.0 (Heiko 11.12.2026: ferne Winterbäume „grieselig, als wollten sie mit Blättern erscheinen“): statt Punktwolke in Kronenform schräge Aststriche, der Baum wirkt von Anfang an kahl. Alt: window.OLD_SZTWIG */   /* 0.172.0: Zweigwerk lichter (grau gesprenkelte Wolken) */   /* 0.170.0: Zweigwerk dunkel und fein statt hellgrauer Punkte */   /* 0.167.0: Rauschen im Bild statt in Weltlage (flache Bildbäume zeigten sonst Streifen) */
-    rgb=mix(rgb, T.select(drop, tw, rgb), lf.mul(wi)); a=mix(a, T.select(drop, T.select(twk,a,float(0.0)), a), lf.mul(wi)); a=mix(a, T.select(drop,float(0.0),a), lf.mul(fr.add(he)));
+    rgb=MW(rgb, SL(drop, tw, rgb), MU(lf,wi)); a=MW(a, SL(drop, T.select(twk,a,float(0.0)), a), MU(lf,wi)); a=MW(a, SL(drop,float(0.0),a), MU(lf,AD(fr,he)));
     rgb=mix(col.rgb, rgb, smoothstep(0.02,0.3,col.a)); return vec4(rgb,a); }
   /* 0.167.0: durchsichtige/verworfene Kartenstellen behalten ihre (dunkle) Ausgangsfarbe, sonst leuchteten Kartenränder im Frühling/Herbst als Streifen (vormultipliertes Alpha) */
-  rgb=mix(col.rgb, rgb, smoothstep(0.02,0.3,col.a)); rgb=T.select(drop, col.rgb.mul(0.0), rgb); a=T.select(drop, float(0.0), a); return vec4(rgb,a); }
+  rgb=mix(col.rgb, rgb, smoothstep(0.02,0.3,col.a)); rgb=SL(drop, col.rgb.mul(0.0), rgb); a=SL(drop, float(0.0), a); return vec4(rgb,a); }
 /* 0.249.0 (Heiko 12.12.2026 22:40, Screenshot Dreiländereck: Straßenränder „wie mit dem Lineal“, auch auf Geraden soll etwas Unruhe sein): Asphaltkante im Straßen-Shader
    ausgefranst. Am Rand frisst ein Saum aus Splitt/Erde/etwas Gras unterschiedlich tief in die Decke (Abschnitte von ca. 20 m mal fast sauber, mal stark ausgebrochen,
    dazu Wellen von ca. 2 m und Fransen von ca. 30 cm), davor eine leicht dunklere Bruchkante. Nur Farbe, keine neue Geometrie, kein Loch (darunter läge das Geländeloch).
@@ -2953,7 +2973,7 @@ function gpuFx(nm, m){ const T=TSL, u=m.userData||{}, fx=u.fx||{}; if (u.posNode
         kT=kT.mul(mix(float(0.3),float(1.0),smoothstep(0.06,0.2,T.fract(rr.mul(3.17))))); }
       const mA=ac.mul(lu.div(dot(ac,L3)).mul(F.mut?1.4:1.5)).div(ic), mW=vec3(1.0,0.9,0.86).mul(lu.mul(1.75).mul(t1.mul(0.4).add(0.8))).div(ic);   /* Zweigwerk graubraun, Helligkeit wie das Sommerlaub derselben Stufe */
       let mS=mix(vec3(1.0), vec3(1.06,1.14,0.8), fr); mS=mix(mS, mix(vec3(1.0), mA, kT), he); mS=mix(mS, mW, wi);
-      col=vec4(col.rgb.mul(mix(vec3(1.0), mS, dec)), 1.0); }
+      { const c0=col; col=szGate(Z.y.lessThan(0.5), c0, ()=>vec4(c0.rgb.mul(mix(vec3(1.0), mS, dec)), 1.0)); } }   /* 0.272.0 Sommer: unverändert, nicht rechnen */
     if (F.fd){ const lodP=smoothstep(F.fd.z0,F.fd.z1,dC), lh=H.bay8(screenCoordinate.xy); let kill=F.fd.mode==='in'?lh.lessThan(lodP):lh.greaterThanEqual(lodP);
       if (F.fd.n1 && xI){ const lodN=smoothstep(F.fd.n0,F.fd.n1,dC); kill=kill.or(lh.greaterThanEqual(lodN).and(xI.lessThan(1.5))); }   /* 0.241.0 Gegenmuster zum Bildbaum (dort lh<lout weg) */
       nm.maskNode=nm.maskNode?nm.maskNode.and(kill.not()):kill.not(); } }
@@ -3011,7 +3031,8 @@ function gpuFx(nm, m){ const T=TSL, u=m.userData||{}, fx=u.fx||{}; if (u.posNode
       cov=cov.mul(mix(smoothstep(0.3,0.7,gr).mul(0.5).add(0.4), float(1.0), trod.mul(0.8).add(0.2).mul(mix(float(0.75),float(1.0),S.d)))); }
     if (sk==='g'){ const gk=smoothstep(0.0,0.3,A.sub(float(1.0).sub(pn))).mul(on);   /* Gras: bei viel Schnee verschwindet es darunter, sonst weiße Spitzen */
       const kill=H.vnz(P.mul(0.9)).mul(0.6).add(H.h21(T.floor(P.mul(3.0))).mul(0.4)).lessThan(gk.mul(S.d).mul(1.15));
-      nm.maskNode=nm.maskNode?nm.maskNode.and(kill.not()):kill.not(); cov=gk.mul(0.45); }
+      const kl=szIfMode()==='neu'?szGate(S.a.greaterThan(0.0), T.bool(false), ()=>kill):kill;   /* 0.272.0 ohne Schnee nicht rechnen */
+      nm.maskNode=nm.maskNode?nm.maskNode.and(kl.not()):kl.not(); cov=gk.mul(0.45); }
     /* 0.222.0 (Heiko 11.12.2026, Großschönau: Nebenstraßen und Wege „einfach nur weiß, wo Asphalt sein müsste“, sollen wie die Hauptstraßen sein, auch mal frei, mit Fahrspuren):
        Wege bekamen die volle Geländeschneedecke ohne jede Struktur. Jetzt wie eine Straße: geräumt = Schnee an den Rändern und in Flecken, Fahrspuren frei;
        festgefahren (S.r) bzw. mit Straßenschnee-Verlauf (S.rs) schließt sich die Decke, die Fahrspuren bleiben dunkler. Unbefestigte Wege behalten mehr Schnee. Alt: window.OLD_WAYSNOW */
@@ -3021,6 +3042,7 @@ function gpuFx(nm, m){ const T=TSL, u=m.userData||{}, fx=u.fx||{}; if (u.posNode
       const openW=max(bankW, smoothstep(0.5,0.8,pnW).mul(0.6).mul(float(1.0).sub(trW))), packW=float(1.0).sub(trW.mul(smoothstep(0.3,0.7,pnW).mul(0.35).add(0.4)));
       const hardW=T.select(lyw.lessThan(3.5),float(1.0),float(0.0)), covW=mix(max(mix(openW,packW,kS), float(0.8).sub(trW.mul(0.45))), mix(openW,packW,kS), hardW);
       cov=cov.mul(covW); }
+    if (sk!=='r' && szIfMode()==='neu'){ const cv0=cov, sc0=scol, gS=szGate(S.a.greaterThan(0.0), vec4(1.0,1.0,1.0,0.0), ()=>vec4(sc0, cv0)); scol=gS.xyz; cov=gS.w; }   /* 0.272.0 ohne Schnee: Decke 0, Rauschen nicht rechnen */
     if (sk!=='r'){ col=vec4(mix(col.rgb, scol, clamp(cov,0.0,1.0)), col.a);
       /* 0.223.0 (Heiko 11.12.2026, Berzdorfer See: Schnee am Weg hell, auf der Wiese daneben grau und fleckig, „ein anderes Weiß“): die Feinstruktur des Bodens kippt die Flächenrichtung je Bildpunkt,
          das Licht machte den Wiesenschnee grau gefleckt, der Weg hat keine Feinstruktur. Unter Schnee wird die Feinstruktur jetzt geglättet. Alt: window.OLD_FEINSNOW */
@@ -3046,9 +3068,10 @@ function gpuFx(nm, m){ const T=TSL, u=m.userData||{}, fx=u.fx||{}; if (u.posNode
     const F=float(0.03).add(pow(float(1.0).sub(clamp(dot(V,N),0.0,1.0)),5.0).mul(0.97));
     const sky=mix(WSKY.hor.mul(0.8),WSKY.hor.mul(vec3(0.62,0.7,0.85)),smoothstep(0.0,0.4,max(R.y,0.0)));
     const sd=max(dot(R,SUNU),0.0), gl=pow(sd,300.0).mul(4.0).add(pow(sd,30.0).mul(0.25));
-    col=vec4(col.rgb.mul(mix(float(1.0),float(0.45),wet)).mul(mix(float(1.0),float(0.72),wm)), col.a);
-    let rem=sky.mul(F.mul(wet.mul(0.2).add(wm.mul(0.8)))).add(vec3(1.0,0.95,0.85).mul(gl).mul(wet.mul(0.3).add(wm)));
-    if (snowR){ const S=SNOW, A=clamp(snowR.A,0.0,1.1), ed=T.min(ac,float(1.0).sub(ac)).add(H.vnz(P.mul(0.6)).sub(0.5).mul(0.07)).add(H.gnz(P.mul(3.0)).sub(0.5).mul(0.03));
+    let rem=sky.mul(F.mul(wet.mul(0.2).add(wm.mul(0.8)))).add(vec3(1.0,0.95,0.85).mul(gl).mul(wet.mul(0.3).add(wm))), wmG=wm;
+    if (szIfMode()==='neu'){ const r0=rem, gW=szGate(szWetLive(), vec4(0.0), ()=>vec4(r0, wm)); rem=gW.xyz; wmG=gW.w; }   /* 0.272.0 trocken: Pfützen/Spiegelung nicht rechnen */
+    col=vec4(col.rgb.mul(mix(float(1.0),float(0.45),wet)).mul(mix(float(1.0),float(0.72),wmG)), col.a);
+    if (snowR){ const S=SNOW, rsnow=(col)=>{ const A=clamp(snowR.A,0.0,1.1), ed=T.min(ac,float(1.0).sub(ac)).add(H.vnz(P.mul(0.6)).sub(0.5).mul(0.07)).add(H.gnz(P.mul(3.0)).sub(0.5).mul(0.03));
       const bank=smoothstep(mix(float(0.03),float(0.11),smoothstep(0.3,1.0,A)),float(0.0),ed).mul(smoothstep(0.15,0.55,A)).mul(float(1.0).sub(S.m.mul(0.4)));
       let tr=float(0.0); for (const c of [0.2,0.36,0.64,0.8]){ const w=H.vnz(vec2(along.mul(0.25),c*13.0)).sub(0.5).mul(0.05); tr=max(tr, smoothstep(0.07,0.02,T.abs(ac.sub(c).add(w)))); }
       const pk=S.r.mul(smoothstep(0.35,0.8,A)).mul(float(1.0).sub(S.m)).mul(snowR.on), fn=window.OLD_GNZ?H.vnz(P.mul(4.0)).mul(0.5).add(H.vnz(P.mul(17.0)).mul(0.5)):clamp(H.gnz(P.mul(4.0)).sub(0.5).mul(0.75).add(H.gnz(P.mul(13.0).add(7.3)).sub(0.5).mul(0.6)).add(0.5),0.0,1.0);
@@ -3078,6 +3101,8 @@ function gpuFx(nm, m){ const T=TSL, u=m.userData||{}, fx=u.fx||{}; if (u.posNode
         col=vec4(mix(col.rgb, sc2, al), col.a); rc=max(rc, max(al, plowA.mul(0.4)));
         col=vec4(mix(col.rgb, col.rgb.mul(vec3(0.58,0.64,0.79)), clamp(tvR.mul(1.5),0.0,1.0).mul(smoothstep(0.35,0.85,dep)).mul(al).mul(0.8)), col.a); }   /* tiefe Spur liegt im Schatten */
       col=vec4(mix(col.rgb, mix(mix(snowR.scol, pkc, pk.mul(float(1.0).sub(bank))), col.rgb.mul(0.72).add(snowR.scol.mul(vec3(0.2,0.215,0.25))), cutB.mul(0.9)), clamp(max(bank, pk),0.0,1.0)), col.a);   /* 0.225.0: die eigene Spur war im Randschnee (bank) nicht zu sehen, sie lag erst daneben frei (Heiko: „Spur neben mir“) */
+      return vec4(col.rgb, rc); };   /* 0.272.0: Straßenschnee als Teil, ohne Schnee nicht rechnen */
+      const c0=col, gR=szIfMode()==='neu'?szGate(szSnowLive(), vec4(c0.rgb,0.0), ()=>rsnow(c0)):rsnow(c0), rc=gR.w; col=vec4(gR.xyz, c0.a);
       const V=normalize(cameraPosition.sub(positionWorld)), hs=H.h21(T.floor(P.mul(26.0)).add(T.floor(V.xz.mul(9.0).add(V.y.mul(5.0)))));
       snowE=vec3(1.3,1.35,1.45).mul(T.step(0.994,hs)).mul(rc).mul(S.gl).mul(smoothstep(25.0,3.0,camW));
       rem=rem.mul(float(1.0).sub(rc.mul(0.85))); }
@@ -9325,6 +9350,7 @@ try{ const e=document.getElementById('wxForceSel'); if (e) e.addEventListener('c
 try{ const e=document.getElementById('rsdSel'); if (e){ try{ e.value=localStorage.getItem('hicoreRide.rsd')==='alt'?'alt':'neu'; }catch(_){} e.addEventListener('change',()=>{ try{ localStorage.setItem('hicoreRide.rsd',e.value); }catch(_){} }); } }catch(e){}   /* 0.219.0 Straßenschnee als Verlauf */
 try{ const e=document.getElementById('elbeInsSel'); if (e){ e.value=elbeMode(); e.addEventListener('change',()=>{ try{ localStorage.setItem('hicoreRide.elbeIns',e.value); }catch(_){} }); } }catch(e){}   /* 0.266.0 Elbsandstein: Sonneninsel-Paket */
 try{ const e=document.getElementById('tfSel'); if (e){ e.value=tfMode(); e.addEventListener('change',()=>{ try{ localStorage.setItem('hicoreRide.tf',e.value); }catch(_){} }); } }catch(e){}   /* 0.255.0 Baumübergang Sonneninsel */
+try{ const e=document.getElementById('szifSel'); if (e){ e.value=szIfMode(); e.addEventListener('change',()=>{ try{ localStorage.setItem('hicoreRide.szif',e.value); }catch(_){} }); } }catch(e){}   /* 0.272.0 Shader nur aktive Jahreszeit */
 try{ const e=document.getElementById('rrSel'); if (e){ e.value=rrMode(); e.addEventListener('change',()=>{ try{ localStorage.setItem(window.OLD_RRALLE?'hicoreRide.rr':'hicoreRide.rr2',e.value); }catch(_){} }); } }catch(e){}   /* 0.249.0 Straßenrand unruhig */
 try{ const e=document.getElementById('flSel'); if (e){ try{ e.value=localStorage.getItem('hicoreRide.fl')==='alt'?'alt':'neu'; }catch(_){} e.addEventListener('change',()=>{ try{ localStorage.setItem('hicoreRide.fl',e.value); }catch(_){} try{ FL.t=0; }catch(_){} }); } }catch(e){}   /* 0.212.0 Fensterlicht Sonneninsel */
 try{ const a=document.getElementById('vAll'); if (a){ a.value=(VERS.ktx!=='aus'||VERS.gter)?'neu':'alt'; a.addEventListener('change',()=>{ const n=a.value==='neu'; VERS.ktx=n?'uastc':'aus'; VERS.gter=n?2:0; VERS.save(); }); } }catch(e){} /* 0.37.1: ein Schalter alt/neu; Einzelstufen weiter per URL &ktx=etc1s|uastc&gter=0|1|2 */
@@ -21993,7 +22019,7 @@ function rwCard(box){ if (window.OLD_RWMENU) return; const L=WORLDS.filter(w=>w.
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
   try{ SZN.menu(); }catch(e){}   /* 0.163.0 */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.271.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.272.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();
