@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="de">
-<head><script>window.BUILD_H="47ef91d86f8a";</script>
+<head><script>window.BUILD_H="832f040065c1";</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <title>Hicore Ride</title>
@@ -7192,7 +7192,13 @@ function GURtouch(){ if (window.GPU_MODE) TSL.renderGroup.needsUpdate=true; }
 function GUT(){ if (!window.GPU_MODE) return {value:null}; const d=new THREE.DataTexture(new Uint8Array([255,255,255,255]),1,1); d.needsUpdate=true; const n=TSL.texture(d); const proxy={ get value(){ return n.value===d?null:n.value; }, set value(t){ n.value=t||d; }, node:n }; return proxy; }
 function gpuFixInst(root){ if (!window.GPU_MODE || !root) return; root.traverse(o=>{ if (!o.isInstancedMesh || !o.instanceColor || o._icPow) return; const m=Array.isArray(o.material)?o.material[0]:o.material; const u=(m&&m.userData)||{}, b=(u.pbrOrig&&u.pbrOrig.userData)||{};
     if (!((u.pbrPrep||b.pbrPrep) && !u.lin)) return; const a=o.instanceColor.array; for (let i=0;i<a.length;i++) a[i]=Math.pow(Math.max(0,a[i]),2.2); o.instanceColor.needsUpdate=true; o._icPow=true; }); }
-if (window.GPU_MODE) try{ const sm=THREE.InstancedMesh.prototype.setMatrixAt; THREE.InstancedMesh.prototype.setMatrixAt=function(i,m){ sm.call(this,i,m); const o=this.geometry.attributes.iO; if (o){ o.array[i*2]=m.elements[12]; o.array[i*2+1]=m.elements[14]; o.needsUpdate=true; } }; }catch(e){}   /* 0.21.0: Baummitte für das Wegschneiden im Vertex-Shader */
+if (window.GPU_MODE) try{ const sm=THREE.InstancedMesh.prototype.setMatrixAt; THREE.InstancedMesh.prototype.setMatrixAt=function(i,m){ sm.call(this,i,m); const o=this.geometry.attributes.iO; if (o){ o.array[i*2]=m.elements[12]; o.array[i*2+1]=m.elements[14]; if (window.OLD_IOSYNC) o.needsUpdate=true; else ioLink(this); } }; }catch(e){}
+/* 0.275.0 (Heiko 20.12.2026, Sächsische Schweiz: nahende Bäume „werden kurz weiß oder gehen weg“, schon vor 0.272.0). Ursache: Der Wald wird in Zeitscheiben über mehrere Bilder neu verteilt
+   (gtForestLODG). setMatrixAt lud die Baummitte iO sofort hoch, die Matrizen erst am Ende des Durchlaufs. Dazwischen hatte ein Platz die Mitte des neuen, aber die Form des alten Baums:
+   der Shader blendet nach der Mitte aus (iO weit weg = Baum unsichtbar, Bildbaum dort auch aus) und der Himmel blitzt durch. Jetzt geht iO genau dann mit hoch, wenn die Matrizen hochgehen
+   (gleicher Bereich). Alt: window.OLD_IOSYNC. Messung tests/tiosync.js */
+function ioLink(im){ const A=im.instanceMatrix; if (!A || A._ioL) return; A._ioL=1; Object.defineProperty(A,'needsUpdate',{ configurable:true, set(v){ if (v!==true) return; A.version++; const o=im.geometry.attributes.iO; if (!o) return;
+  o.clearUpdateRanges(); for (const r of A.updateRanges) o.addUpdateRange(Math.floor(r.start/8), Math.ceil(r.count/8)); o.needsUpdate=true; } }); }   /* 0.21.0: Baummitte für das Wegschneiden im Vertex-Shader */
 if (window.GPU_MODE) try{ const sc=THREE.InstancedMesh.prototype.setColorAt; THREE.InstancedMesh.prototype.setColorAt=function(i,c){ sc.call(this,i,c); if (this._icPow){ const a=this.instanceColor.array; for (let k=i*3;k<i*3+3;k++) a[k]=Math.pow(Math.max(0,a[k]),2.2); } }; }catch(e){}
 /* 0.12.0 (Hicore): Schnee. Art je Material: t Gelände, r Straße, g Gras, b Baumlaub, h alles andere (Dächer, Autos, Mauern …); Fahrer und Figuren nie */
 function snowKind(m){ const u=m.userData||{}, fx=u.fx||{}; if (u.isWater||u.noSnow||u.lin&&u.noSnowLin) return ''; if (!(m.isMeshLambertMaterial||m.isMeshStandardMaterial||m.isMeshPhongMaterial)) return '';
@@ -26678,7 +26684,7 @@ function rwCard(box){ if (window.OLD_RWMENU) return; const L=WORLDS.filter(w=>w.
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
   try{ SZN.menu(); }catch(e){}   /* 0.163.0 */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.274.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.275.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();
