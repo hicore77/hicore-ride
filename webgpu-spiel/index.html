@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="de">
-<head><script>window.BUILD_H="0eda604e9a08";</script>
+<head><script>window.BUILD_H="f63b0ed6bbb9";</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <title>Hicore Ride</title>
@@ -13553,6 +13553,10 @@ function zfGeo(o,attrs){ const g=new THREE.BufferGeometry(); g.setAttribute('pos
   { const na=g.attributes.normal; let sy=0; for (let q=0;q<na.count;q+=3) sy+=na.getY(q); if (sy<0){ const ix=o.idx; for (let q=0;q<ix.length;q+=3){ const t=ix[q+1]; ix[q+1]=ix[q+2]; ix[q+2]=t; } g.setIndex(ix); g.computeVertexNormals(); } }
   g.computeBoundingSphere(); if (g.boundingSphere) g.boundingSphere.radius+=6; return g; }
 /* Brücke einer Hauptstraße über einen Fluss: folgt dem Straßenverlauf (Gefälle, Kurve). Platte unter der Fahrbahn, Kappen mit Geländer, Widerlager entlang der Ufer, Flügelwände. */
+/* Weg (Region/Zittau-Wege) kreuzt an (x,z) quer (über 35°) zur Richtung (tx,tz), Rand bis m daneben */
+function zfWayCross(x,z,tx,tz,m){ if (!WAYS_ON) return false; gtSideIdx(); if (RG.side&&rgOn()) rgSideEns(x,z,40); const cx=Math.floor(x/20), cz=Math.floor(z/20);
+  for (let a=-1;a<=1;a++) for (let b=-1;b<=1;b++) for (let src=0;src<2;src++){ const l=src?rgWH((cx+a)+','+(cz+b)):WAYS_H.get((cx+a)+','+(cz+b)); if (!l) continue;
+    for (let i=0;i<l.length;i+=5){ const ax=l[i], az=l[i+1], dx=l[i+2]-ax, dz=l[i+3]-az, ll=dx*dx+dz*dz||1, t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/ll)); if (Math.hypot(x-ax-dx*t,z-az-dz*t)>=l[i+4]+m) continue; if (Math.abs(dx*tz-dz*tx)/Math.sqrt(ll)>0.57) return true; } } return false; }
 function zfBridge(o, s, i0, i1, ic, side){ const R=side?rwSideRoad(s.X[ic],s.Z[ic]):zgRoadAt(s.X[ic],s.Z[ic]); if (!R) return 0;   /* 0.158.0: side = Ortsstraße der Region (rwSideRoad) */ const E=R.E, P=E.P; let c=E._zc; if (!c){ c=E._zc=new Float32Array(P.length); for (let i=1;i<P.length;i++) c[i]=c[i-1]+Math.hypot(P[i].x-P[i-1].x,P[i].z-P[i-1].z); }
   const ia=Math.max(0,ic-1), ib=Math.min(s.n-1,ic+1); let dx=s.X[ib]-s.X[ia], dz=s.Z[ib]-s.Z[ia]; const dl=Math.hypot(dx,dz)||1; dx/=dl; dz/=dl;
   let hb=0, wy=1e9; for (let i=i0;i<=i1;i++){ hb=Math.max(hb,s.HW[i]); wy=Math.min(wy,s.WY[i]); } hb+=0.35;
@@ -13561,7 +13565,10 @@ function zfBridge(o, s, i0, i1, ic, side){ const R=side?rwSideRoad(s.X[ic],s.Z[i
   const tri=(a,b,cc,col)=>{ const ux=b[0]-a[0], uy=b[1]-a[1], uz=b[2]-a[2], vx=cc[0]-a[0], vy=cc[1]-a[1], vz=cc[2]-a[2]; let nx=uy*vz-uz*vy, ny=uz*vx-ux*vz, nz=ux*vy-uy*vx; const l=Math.hypot(nx,ny,nz)||1; nx/=l; ny/=l; nz/=l;
     o.pos.push(a[0],a[1],a[2],b[0],b[1],b[2],cc[0],cc[1],cc[2]); for (let k=0;k<3;k++){ o.nor.push(nx,ny,nz); o.col.push(col[0],col[1],col[2]); } }, quad=(a,b,cc,d,col)=>{ tri(a,b,cc,col); tri(a,cc,d,col); };
   const CON=[0.66,0.65,0.62], CON2=[0.56,0.55,0.52], ABU=[0.60,0.58,0.54], RAIL=[0.19,0.23,0.21];
-  const m=Math.max(2,Math.ceil(2*Lh/3)), Q=[]; for (let k=0;k<=m;k++) Q.push(at(s0-Lh+2*Lh*k/m)); let acc=0;
+  /* 0.285.0 (Heiko 21.12. km 3,52: „mit dem Kopf durch die Wand“): Die Platte reichte 2,4 m über das Ufer hinaus, auch wo dort ein Weg quer unter ihr durchläuft (Radweg am Fluss)
+     und kaum Platz bleibt. Dann endet die Platte vor dem Weg, der Weg kreuzt die Straße ebenerdig. Alt: window.OLD_ZFBRWEG */
+  let e0=Lh, e1=Lh; if (!window.OLD_ZFBRWEG) for (const sd of [-1,1]) for (let dd=half+0.3; dd<=Lh; dd+=0.25){ const p=at(s0+sd*dd); if (p.y-0.85-terrMeshY(p.x,p.z)>=2.4 || !zfWayCross(p.x,p.z,p.tx,p.tz,hw+kw)) continue; const e=Math.max(half+0.3, dd-1.4); if (sd<0) e0=e; else e1=e; ZF.stat.brWeg=(ZF.stat.brWeg||0)+1; break; }
+  const m=Math.max(2,Math.ceil((e0+e1)/3)), Q=[]; for (let k=0;k<=m;k++) Q.push(at(s0-e0+(e0+e1)*k/m)); let acc=0;
   for (let k=0;k<m;k++){ const p=Q[k], q=Q[k+1], l=Math.hypot(q.x-p.x,q.z-p.z)||1, ex=(q.x-p.x)/l, ez=(q.z-p.z)/l, nx=-ez, nz=ex, O=(pt,off,dy)=>[pt.x+nx*off, pt.y+dy, pt.z+nz*off];
     quad(O(p,-(hw+kw),-0.85),O(p,hw+kw,-0.85),O(q,hw+kw,-0.85),O(q,-(hw+kw),-0.85),CON2);   /* Unterseite der Platte */
     for (const sg of [-1,1]){ const a=sg*hw, b=sg*(hw+kw), r=sg*(hw+kw-0.18);
@@ -13863,7 +13870,19 @@ function rwGtDrop(bb){ if (!GT.on || !GT.tiles) return 0; let n=0; const S=GT.S;
 function rwBridge(b, o){ const P=b.P, n=P.length/2; if (n<2) return; const Q=[]; let L=0; for (let i=0;i<n;i++){ if (i) L+=Math.hypot(P[i*2]-P[i*2-2],P[i*2+1]-P[i*2-1]); Q.push([P[i*2],P[i*2+1],L]); }
   const ya=terrMeshY(Q[0][0],Q[0][1])+0.07, yb=terrMeshY(Q[n-1][0],Q[n-1][1])+0.07, hw=b.w/2, foot=b.k===3, kw=foot?0.12:0.45, kh=foot?0.05:0.14;
   const S=[]; for (let i=0;i<n-1;i++){ const a=Q[i], c=Q[i+1], l=c[2]-a[2], m=Math.max(1,Math.ceil(l/3)); for (let t=0;t<m;t++){ const f=t/m; S.push([a[0]+(c[0]-a[0])*f, a[1]+(c[1]-a[1])*f, a[2]+l*f]); } } S.push(Q[n-1]);
-  const arch=foot&&L>20?Math.min(1.2,L*0.03):0, Y=s=>ya+(yb-ya)*(s/L)+arch*4*(s/L)*(1-s/L);
+  const arch=(foot&&L>20&&window.OLD_RWBRBOGEN)?Math.min(1.2,L*0.03):0, Y0=s=>ya+(yb-ya)*(s/L)+arch*4*(s/L)*(1-s/L);
+  /* 0.285.0 (Heiko 21.12.: Radweg am Fluss läuft unter einer Brücke durch, „mit dem Kopf durch die Wand“): Die Platte lag gerade von Ende zu Ende auf Geländehöhe, ein Uferweg darunter
+     hatte 0,5–1,5 m statt Durchfahrtshöhe. Jetzt je querendem Weg: Platte hebt sich auf 2,6 m lichte Höhe (Rampe höchstens 15 % zu den Enden) oder, wo das so nah am Ende
+     nicht geht, liegt sie dort bündig auf dem Weg (ebenerdige Querung). Alt: window.OLD_RWBRWEG
+     Fußbrücken ohne Buckel mehr (bis 1,2 m): Runden fahren darüber, die Fahrlinie kennt den Buckel nicht, der Fahrer versank bis 0,5 m in der Platte. Alt: window.OLD_RWBRBOGEN */
+  const th0=foot?0.45:0.85, YL=[]; let Y=Y0;
+  if (!window.OLD_RWBRWEG && L>3){ const NS=Math.ceil(L/0.5), up=[], fl=[]; let tx=0, tz=0, j=0;
+    for (let k=0;k<=NS;k++){ const sv=L*k/NS; while (j<n-2 && Q[j+1][2]<sv) j++; const a=Q[j], c=Q[j+1], l=(c[2]-a[2])||1, f=Math.max(0,Math.min(1,(sv-a[2])/l)), x=a[0]+(c[0]-a[0])*f, z=a[1]+(c[1]-a[1])*f; tx=(c[0]-a[0])/l; tz=(c[1]-a[1])/l;
+      const gy=terrMeshY(x,z), y0=Y0(sv); if (y0-th0-gy>=2.6 || y0+0.07<=gy+0.1 || !zfWayCross(x,z,tx,tz,hw+0.6)) continue;
+      const need=gy+2.6+th0, SL=0.15; if (ya+SL*sv>=need && yb+SL*(L-sv)>=need) up.push([sv,need]); else fl.push([sv,gy+0.07]); }
+    if (up.length || fl.length){ const NP=Math.ceil(L/1); for (let k=0;k<=NP;k++){ const sv=L*k/NP; let y=Y0(sv); for (const [s1,v] of up) y=Math.max(y, v-0.15*Math.abs(sv-s1)); for (const [s1,v] of fl) y=Math.min(y, v+0.15*Math.abs(sv-s1)); YL.push(y); }
+      Y=s=>{ const t=Math.max(0,Math.min(NP,s/L*NP)), i=Math.min(NP-1,Math.floor(t)); return YL[i]+(YL[i+1]-YL[i])*(t-i); }; RW.st.brWegHoch=(RW.st.brWegHoch||0)+(up.length?1:0); RW.st.brWegFlach=(RW.st.brWegFlach||0)+(fl.length?1:0);
+      S.length=0; for (let i=0;i<n-1;i++){ const a=Q[i], c=Q[i+1], l=c[2]-a[2], m=Math.max(1,Math.ceil(l)); for (let t=0;t<m;t++){ const f=t/m; S.push([a[0]+(c[0]-a[0])*f, a[1]+(c[1]-a[1])*f, a[2]+l*f]); } } S.push(Q[n-1]); } }
   const tri=(A,B,C,col)=>{ const ux=B[0]-A[0], uy=B[1]-A[1], uz=B[2]-A[2], vx=C[0]-A[0], vy=C[1]-A[1], vz=C[2]-A[2]; let nx=uy*vz-uz*vy, ny=uz*vx-ux*vz, nz=ux*vy-uy*vx; const l=Math.hypot(nx,ny,nz)||1; nx/=l; ny/=l; nz/=l; o.pos.push(A[0],A[1],A[2],B[0],B[1],B[2],C[0],C[1],C[2]); for (let k=0;k<3;k++){ o.nor.push(nx,ny,nz); o.col.push(col[0],col[1],col[2]); } }, quad=(A,B,C,D,col)=>{ tri(A,B,C,col); tri(A,C,D,col); };
   const ASP=foot?[0.52,0.47,0.40]:[0.30,0.30,0.31], CON=[0.66,0.65,0.62], CON2=[0.55,0.54,0.51], RAIL=foot?[0.17,0.24,0.20]:[0.19,0.23,0.21], th=foot?0.45:0.85; let acc=0;
   for (let k=0;k<S.length-1;k++){ const p=S[k], q=S[k+1], l=Math.hypot(q[0]-p[0],q[1]-p[1])||1, ex=(q[0]-p[0])/l, ez=(q[1]-p[1])/l, nx=-ez, nz=ex, yp=Y(p[2]), yq=Y(q[2]), O=(pt,y,off,dy)=>[pt[0]+nx*off, y+dy, pt[1]+nz*off];
@@ -26926,7 +26945,7 @@ function rwCard(box){ if (window.OLD_RWMENU) return; const L=WORLDS.filter(w=>w.
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
   try{ SZN.menu(); }catch(e){}   /* 0.163.0 */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.284.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.285.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();
