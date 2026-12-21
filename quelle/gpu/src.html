@@ -2924,7 +2924,7 @@ function gpuFx(nm, m){ const T=TSL, u=m.userData||{}, fx=u.fx||{}; if (u.posNode
       c=c.mul(wv.mul(0.05).mul(float(1.0).sub(k)).add(1.0));
       luW=k; const lcg=pow(max(lc,vec3(0.0)),vec3(1.9)).mul(1.25);
       c=mix(c, lcg.mul(mix(vec3(1.0),tnt,0.5)).mul(fine), luW); }
-    if (!(LU && LT.wz) && WORLD && WORLD.id==='sax' && !window.OLD_SAXFELD){ const SF=saxFeldTex(); if (SF){   /* 0.278.0 SAXFELD: echte Äcker mit Frucht, Reihen, Fahrgassen und Reife je Jahreszeit */
+    if (!(LU && LT.wz) && WORLD && (WORLD.id==='sax' || (WORLD.id==='erz' && !window.OLD_ERZFELD)) && !window.OLD_SAXFELD){ const SF=saxFeldTex(); if (SF){   /* 0.278.0 SAXFELD: echte Äcker mit Frucht, Reihen, Fahrgassen und Reife je Jahreszeit */
       const Fs=vec2(SF.x0,SF.z0), Fw=vec2(SF.c*SF.w, SF.c*SF.h), V=(q,s,o)=>H.vnz(q.mul(s).add(o));
       const jit=vec2(V(P,0.07,vec2(1.3,7.1)), V(P,0.07,vec2(5.9,2.4))).sub(0.5).mul(7.0).add(vec2(V(P,0.33,vec2(0.0)), V(P,0.33,vec2(3.3,1.7))).sub(0.5).mul(1.8));   /* Ränder unregelmäßig statt 10-m-Treppe */
       const Q=P.add(jit), sv=q=>T.floor(texture(SF.tex, q.sub(Fs).div(Fw)).r.mul(255.0).add(0.5)), v0=sv(Q), e=2.0;
@@ -14806,12 +14806,12 @@ function landTrailer(T0, c, g, kind){ g.updateMatrixWorld(true); const bb=new TH
    in Schläge von ca. 4–14 ha geteilt. Je Zelle ein Byte: 0 kein Acker, sonst 1 + Richtung (32 Stufen über 180°) + 32 * Fruchtart (0–2 Getreide, 3 Raps, 4–5 Mais, 6 Kleegras).
    Der Boden-Shader (gpuFx, Block SAXFELD) zeichnet daraus Reihen, Fahrgassen, Reife je Jahreszeit und Wind. Alt: window.OLD_SAXFELD */
 const SXF={tex:null, st:null, key:''};
-function saxFeldTex(){ const R=window.LCD; if (!R || !R.b || !(WORLD && WORLD.id==='sax') || window.OLD_SAXFELD) return null; const key=R.x0+','+R.z0+','+R.w+','+R.h;
+function saxFeldTex(){ const R=window.LCD; if (!R || !R.b || !(WORLD && (WORLD.id==='sax' || (WORLD.id==='erz' && !window.OLD_ERZFELD))) || window.OLD_SAXFELD) return null; const key=WORLD.id+','+R.x0+','+R.z0+','+R.w+','+R.h+','+(window.OLD_FELD4?1:4);   /* 0.279.0: auch ERZTALER (alt OLD_ERZFELD) */
   if (SXF.tex && SXF.key===key) return SXF; if (SXF.tex){ try{ SXF.tex.dispose(); }catch(e){} SXF.tex=null; }
   const t0=performance.now(), W=R.w, Hh=R.h, n=W*Hh, C=R.c, lab=new Int32Array(n), out=new Uint8Array(n); let na=0, nc=0;
   const xOf=i=>R.x0+((i%W)+0.5)*C, zOf=i=>R.z0+(Math.floor(i/W)+0.5)*C;
   for (let i=0;i<n;i++){ if (R.b[i]!==3){ lab[i]=-1; continue; } const x=xOf(i), z=zOf(i); let cut=false;
-    const g=gnNear(x,z,24); if (g.k>=0 && g.d<(g.w||6)/2+4) cut=true; else { try{ if (waysNear(x,z,3.5)) cut=true; }catch(e){} }
+    const g=gnNear(x,z,24); if (g.k>=0 && g.d<(g.w||6)/2+4) cut=true; else if (window.OLD_FELD4){ try{ if (waysNear(x,z,3.5)) cut=true; }catch(e){} }   /* 0.279.0 (Heiko 21.12.: Felder ruhig 4-mal so groß): Feldwege trennen keine Schläge mehr, nur Straßen; alt OLD_FELD4 */
     lab[i]=cut?-1:0; if (!cut) na++; }
   /* zusammenhängende Flächen (4er-Nachbarschaft) */
   const st=new Int32Array(n), comps=[]; for (let i=0;i<n;i++){ if (lab[i]!==0) continue; nc++; const id=nc; let sp=0; st[sp++]=i; lab[i]=id; const cells=[];
@@ -14824,14 +14824,14 @@ function saxFeldTex(){ const R=window.LCD; if (!R || !R.b || !(WORLD && WORLD.id
     for (const j of cells){ const dx=j%W-mx, dz=Math.floor(j/W)-mz; sxx+=dx*dx; szz+=dz*dz; sxz+=dx*dz; }
     const th=0.5*Math.atan2(2*sxz, sxx-szz), ca=Math.cos(th), sa=Math.sin(th);   /* Hauptachse der Fläche = Bearbeitungsrichtung */
     let u0=1e9, v0=1e9; for (const j of cells){ const dx=(j%W-mx)*C, dz=(Math.floor(j/W)-mz)*C, u=dx*ca+dz*sa, v=-dx*sa+dz*ca; if (u<u0) u0=u; if (v<v0) v0=v; }
-    const big=cells.length>1300, Lu=big?300+hs(ci,1)*200:1e9, Lv=big?170+hs(ci,2)*110:1e9, par=new Map();
+    const F4=window.OLD_FELD4?1:2.3, big=cells.length>1300*F4*F4, Lu=big?(300+hs(ci,1)*200)*F4:1e9, Lv=big?(170+hs(ci,2)*110)*F4:1e9, par=new Map();
     for (const j of cells){ const dx=(j%W-mx)*C, dz=(Math.floor(j/W)-mz)*C, u=dx*ca+dz*sa-u0, v=-dx*sa+dz*ca-v0, pv=Math.floor(v/Lv), pu=Math.floor((u+hs(ci,pv+7)*Lu*0.6)/Lu), key=pu*997+pv;
       let P=par.get(key); if (!P){ const hh=hs(ci*31+pu, pv*17+5), rot=hh<0.18?Math.PI/2:0; let a=th+rot; a=((a%Math.PI)+Math.PI)%Math.PI; P={b:1+(Math.round(a/Math.PI*32)%32)+32*CROP[Math.floor(hs(ci*7+pv, pu*13+3)*CROP.length)], n:0}; par.set(key,P); }
       out[j]=P.b; P.n++; }
     for (const P of par.values()){ stat.schlaege++; stat.ha.push(P.n*C*C/1e4); } }
   for (let it=0; it<3; it++){ const add=[]; for (let i=0;i<n;i++){ if (out[i] || R.b[i]!==3) continue; const x=i%W; const v=(x>0&&out[i-1])||(x<W-1&&out[i+1])||(i>=W&&out[i-W])||(i<n-W&&out[i+W]); if (v) add.push(i,v); } for (let k=0;k<add.length;k+=2) out[add[k]]=add[k+1]; }   /* Ackerzellen an Weg/Straße zum Nachbarschlag (der Weg liegt darüber), sonst grauer Streifen */
   const tx=new THREE.DataTexture(out, W, Hh, THREE.RedFormat, THREE.UnsignedByteType); tx.magFilter=tx.minFilter=THREE.NearestFilter; tx.generateMipmaps=false; tx.wrapS=tx.wrapT=THREE.ClampToEdgeWrapping; tx.needsUpdate=true;
-  const ha=stat.ha.sort((a,b)=>a-b); stat.ms=Math.round(performance.now()-t0); stat.median=ha.length?+ha[ha.length>>1].toFixed(1):0; stat.ge4=ha.filter(v=>v>=4).length; stat.max=ha.length?+ha[ha.length-1].toFixed(1):0; delete stat.ha;
+  const ha=stat.ha.sort((a,b)=>a-b); stat.ms=Math.round(performance.now()-t0); stat.median=ha.length?+ha[ha.length>>1].toFixed(1):0; stat.ge4=ha.filter(v=>v>=4).length; stat.max=ha.length?+ha[ha.length-1].toFixed(1):0; { const tot=ha.reduce((t,v)=>t+v,0); let acc=0; for (const v of ha){ acc+=v; if (acc>=tot/2){ stat.wmed=+v.toFixed(1); break; } } } delete stat.ha;   /* wmed: halbe Ackerfläche liegt in Schlägen ab dieser Größe */
   Object.assign(SXF,{tex:tx, st:stat, key, x0:R.x0, z0:R.z0, c:C, w:W, h:Hh, b:out}); return SXF; }
 function saxLand(def){ const id=(def&&def.id)||def; return (id==='sax' && !window.OLD_SAXLAND) || (id==='erz' && !window.OLD_ERZLAND); }   /* 0.278.0: ERZTALER hatte denselben Abbruch in addProps (kein PROP_PLAN.erz), alt OLD_ERZLAND */
 function landTr(def){ return landOn(def) || (!window.OLD_LANDZG && !!def && (def.id==='zittau' || saxLand(def))); }
@@ -22247,7 +22247,7 @@ function rwCard(box){ if (window.OLD_RWMENU) return; const L=WORLDS.filter(w=>w.
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
   try{ SZN.menu(); }catch(e){}   /* 0.163.0 */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.278.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.279.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();
