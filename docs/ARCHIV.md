@@ -54,6 +54,12 @@ Hinweis 0.122.0: FPS-Vergleiche „gegen Schalter alt“ gehen für die Sonnenin
 0. **0.146.1 am iPad (Zittau, Fernwald, jetzt Standard):** Übergang fern → nah weich genug (kein plötzliches Auftauchen mehr)? FPS Mittel. Zone per `fwFade` verschiebbar. Gesehen, nicht angefasst: von oben (Berg) ist der Wald ab 280 m lückig (Minikronen nur an Detailbaum-Stellen, Boden scheint durch). 0.149.0: Dolomiten ebenso (Lärche/Zirbe bleibt), dort iPad-FPS Mittel offen.
 0. **0.192.0 am iPad (Bluefy und Chrome, Dolomiten oder Dreiländereck):** Ladeprotokoll beim ersten Start nach dem Update und nach Neuladen beim zweiten Start fotografieren. Zeile „Dauer-Cache“: steht „aktiv“ (Service Worker) oder „nicht verfügbar · Cache über die Seite“ (App erlaubt keinen)? „Dauer-Cache Start“ beim 2. Start fast nur Treffer? „Warten auf Dateien“ vorher 6,4 s. Bluetooth (Trainer, Puls) unverändert? Nächster Hebel danach: weitere Teile des Weltaufbaus vorberechnen/merken (wie Geländehülle HULLC, netpre.bin), Welt bauen Dolomiten 13,3 s.
 
+## Versionsnotiz 0.282.0 (aus UEBERGABE.md verschoben am 21.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.282.0** | **Fahrer fehlt in Dolomiten/Dreiländereck behoben** (Heiko 21.12. 17:04, Mac-Chrome WebGPU: nur das Rad fuhr, Mikroruckler 162–450/min). Ursache: `gspTexSweep` (0.243.0, läuft nur bei `GT.on`, also nicht Sonneninsel) gab nach 30 s alle Bilder frei, die keine Material-Eigenschaft der Szene nennt. Bilder nur in eigenen TSL-Knoten (Kleidmaske `KLEID.tex` des Fahrers, Winzbilder wie `DFG_LUT`, auch 3 große 1024–2200 px) wurden so ab ~10 s Fahrt zerstört; WebGL lädt sie still neu, WebGPU behält die Bindung auf das zerstörte Bild → Fahrer weg. Fix: `window.TSL.texture/textureLoad/cubeTexture/texture3D` pinnen ihr Bild (`t._gspPin`), dazu `KLEID.tex`, AO-Bild, Bilder ≤ 64×64 (`gspTexTiny`) nie auslagern; alt `OLD_GSPPIN`. Cloud Dolomiten 40 s: alt 31 freigegeben/13 wieder gebraucht, neu 0/0. Test `tests/tfahrer.js` (IPAD=1 W=dolo WAIT=40000). Nebenbei `HR_VER` stand seit 0.265.0 still, jetzt 0.282.0. |
+
 ## Versionsnotiz 0.281.0 (aus UEBERGABE.md verschoben am 21.12.2026)
 
 | Version | Inhalt |
