@@ -2075,21 +2075,22 @@ function buildRiver(def){ riverD=null; RIVER=null; if (def.terrain!=='sandstone'
 /* 0.266.0 Elbe mit dem Wellenwasser der Sonneninsel (seeWaterMat: Windsee nach Streichlänge, Uferschaum, Himmelsspiegelung, Regenringe, Licht nach Tageszeit).
    Streifen ±80 m um die Flussmitte (Wasser reicht bis ca. 52 m), Raster 4 m längs × 3 m quer, nur Felder, die nass sein können, in Blöcken je ca. 400 m (nur Sichtbares zeichnen).
    Gebaut wird der Abschnitt entlang der Runde plus 800 m je Ende; dahinter bleibt die große Wasserfläche, die dafür 0,3 m tiefer liegt (kein Flimmern an der Nahtstelle).
-   Streichlänge 1200 m (Wind längs des langen Elbtals, Test window.ELBE_FETCH): Wellen kürzer als das Raster wirken nur über das Licht, wie an den kleineren Seen im Dreiländereck. Alt: window.OLD_ELBI_WASSER */
-function elbeRiverFine(grp, plane){ if (!RIVER || RIVER.length<400 || !window.GPU_MODE || typeof TSL==='undefined') return false; const t0=performance.now(), wy=WORLD._rY, R=RIVER, n0=Math.max(0,180-40), n1=Math.min(R.length-1,R.length-181+40);
+   Streichlänge 1200 m (Wind längs des langen Elbtals, Test window.ELBE_FETCH): Wellen kürzer als das Raster wirken nur über das Licht, wie an den kleineren Seen im Dreiländereck. Alt: window.OLD_ELBI_WASSER
+   0.280.0 (Heiko 21.12.: das Neiße-Wasser auch auf die Elbe im Sandsteingebirge): Fließwasser zfWaterMat2 statt Wellensee, über den ganzen Lauf. Alt: window.OLD_ELBEFL */
+function elbeRiverFine(grp, plane){ if (!RIVER || RIVER.length<400 || !window.GPU_MODE || typeof TSL==='undefined') return false; const t0=performance.now(), wy=WORLD._rY, R=RIVER, FLW=!window.OLD_ELBEFL, n0=FLW?0:Math.max(0,180-40), n1=FLW?R.length-1:Math.min(R.length-1,R.length-181+40);   /* 0.280.0 Fließwasser: ganzer Lauf, sonst Naht zur Fläche */
   const C=[]; let acc=0; for (let i=n0;i<=n1;i++){ if (i>n0) acc+=Math.hypot(R[i][0]-R[i-1][0],R[i][1]-R[i-1][1]); C.push(acc); }
   const at=s=>{ let lo=0, hi=C.length-1; while (hi-lo>1){ const m=(lo+hi)>>1; if (C[m]<=s) lo=m; else hi=m; } const f=(s-C[lo])/Math.max(1e-6,C[hi]-C[lo]), a=R[n0+lo], b=R[n0+hi]; return [a[0]+(b[0]-a[0])*f, a[1]+(b[1]-a[1])*f]; };
-  const DS=4, DV=3, HW=80, NV=Math.round(2*HW/DV)+1, tot=C[C.length-1], NS=Math.floor(tot/DS)+1, BL=100, FE=window.ELBE_FETCH||1200, mat=seeWaterMat(true); let tri=0, nb=0, nwet=0;
-  for (let b0=0; b0<NS-1; b0+=BL){ const b1=Math.min(NS-1,b0+BL), p=[], d=[], w=[], f=[], sp=[], wet=[], idx=[];
+  const DS=4, DV=3, HW=80, NV=Math.round(2*HW/DV)+1, tot=C[C.length-1], NS=Math.floor(tot/DS)+1, BL=100, FE=window.ELBE_FETCH||1200, mat=seeWaterMat(true); let tri=0, nb=0, nwet=0; let fmat=null; if (FLW) try{ fmat=zfWaterMat2(null, zfDet()||1, false, 0.5); }catch(e){ console.warn('elbe-fluss',e); fmat=null; }
+  for (let b0=0; b0<NS-1; b0+=BL){ const b1=Math.min(NS-1,b0+BL), p=[], d=[], w=[], f=[], sp=[], wet=[], idx=[], u=[], fl=[], ed=[];
     for (let i=b0;i<=b1;i++){ const sA=i*DS, c=at(sA), q=at(Math.min(tot,sA+3)), o=at(Math.max(0,sA-3)), hx=q[0]-o[0], hz=q[1]-o[1], l=Math.hypot(hx,hz)||1, nx=-hz/l, nz=hx/l;
-      for (let j=0;j<NV;j++){ const v=-HW+j*DV, x=c[0]+nx*v, z=c[1]+nz*v, h=terrainH(x,z); p.push(x,wy+0.02,z); d.push(Math.max(0,Math.min(4,wy-h))); w.push(1); f.push(FE); sp.push(DS); wet.push(h<wy+0.5?1:0); } }
+      for (let j=0;j<NV;j++){ const v=-HW+j*DV, x=c[0]+nx*v, z=c[1]+nz*v, h=terrainH(x,z); p.push(x,wy+0.02,z); d.push(Math.max(0,Math.min(4,wy-h))); w.push(1); f.push(FE); sp.push(DS); wet.push(h<wy+0.5?1:0); if (fmat){ const dp=Math.max(0,Math.min(4,wy-h)), e=Math.min(1,Math.max(0,1-dp/2.2)); u.push(v, sA); fl.push(0, 0.9, 0.12*e, 0); ed.push(e); } } }
     for (let i=0;i<b1-b0;i++) for (let j=0;j<NV-1;j++){ const a=i*NV+j, b=a+1, c2=a+NV, e=c2+1; if (!(wet[a]|wet[b]|wet[c2]|wet[e])) continue; idx.push(a,b,c2, b,e,c2); }
-    if (!idx.length) continue; const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(p,3)); g.setAttribute('dep',new THREE.Float32BufferAttribute(d,1)); g.setAttribute('wk',new THREE.Float32BufferAttribute(w,1)); g.setAttribute('fe',new THREE.Float32BufferAttribute(f,1)); g.setAttribute('sp',new THREE.Float32BufferAttribute(sp,1));
+    if (!idx.length) continue; const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(p,3)); g.setAttribute('dep',new THREE.Float32BufferAttribute(d,1)); g.setAttribute('wk',new THREE.Float32BufferAttribute(w,1)); g.setAttribute('fe',new THREE.Float32BufferAttribute(f,1)); g.setAttribute('sp',new THREE.Float32BufferAttribute(sp,1)); if (fmat){ g.setAttribute('uv',new THREE.Float32BufferAttribute(u,2)); g.setAttribute('fl4',new THREE.Float32BufferAttribute(fl,4)); g.setAttribute('ed',new THREE.Float32BufferAttribute(ed,1)); }
     const nr=new Float32Array(p.length); for (let k=1;k<nr.length;k+=3) nr[k]=1; g.setAttribute('normal',new THREE.BufferAttribute(nr,3)); g.setIndex(idx);
     /* Umlaufsinn: Fläche muss nach oben zeigen */ { const P=g.attributes.position.array, I=idx, ax=P[I[1]*3]-P[I[0]*3], az=P[I[1]*3+2]-P[I[0]*3+2], bx=P[I[2]*3]-P[I[0]*3], bz=P[I[2]*3+2]-P[I[0]*3+2]; if (az*bx-ax*bz<0) for (let k=0;k<I.length;k+=3){ const t=I[k+1]; I[k+1]=I[k+2]; I[k+2]=t; } g.setIndex(I); }
     g.computeBoundingBox(); g.boundingBox.min.y-=1; g.boundingBox.max.y+=1; g.computeBoundingSphere(); g.boundingSphere.radius+=1;
-    const m=new THREE.Mesh(g,mat); m.name='elbeWellen'; m.receiveShadow=true; m.frustumCulled=true; grp.add(m); tri+=idx.length/3; nb++; nwet+=wet.reduce((x,y)=>x+y,0); }
-  if (!nb) return false; if (plane) plane.position.y=wy-0.3; SEEW.on=true; SEEW.st={elbe:1, km:+(tot/1000).toFixed(2), bloecke:nb, tri, nass:nwet, fetch:FE, ms:Math.round(performance.now()-t0)}; return true; }
+    const m=new THREE.Mesh(g,fmat||mat); m.name='elbeWellen'; if (fmat) m.renderOrder=2; m.receiveShadow=true; m.frustumCulled=true; grp.add(m); tri+=idx.length/3; nb++; nwet+=wet.reduce((x,y)=>x+y,0); }
+  if (!nb) return false; if (plane) plane.position.y=wy-0.3; SEEW.on=true; SEEW.st={elbe:1, fluss:!!fmat, km:+(tot/1000).toFixed(2), bloecke:nb, tri, nass:nwet, fetch:FE, ms:Math.round(performance.now()-t0)}; return true; }
 /* 0.269.0 Sächsische Schweiz (Heiko 20.12.2026: „sehr viel Mühe bei den Sandstein-Formationen … echt aussieht und an der richtigen Stelle“; 12:32: unterschiedlich hoch und breit, eher rundlich, nicht gleichmäßig):
    Felskörper an den echten Felskanten aus OSM (natural=cliff), ausgewählt in werkzeuge/sax_felsen.py nach Höhensprung im Gelände und Sicht von den Straßen (ZGNET.sand: x, z, r, oben, Art 0 Wand/1 Turm/2 Barbarine, Streckung, Richtung, Zufall).
    Gebaut mit buildSandstone (Bänke, Klüfte, Wabenverwitterung), schlank (opt.lite) und in 500-m-Zellen mit Sichtweite, damit das iPad nur die nahen Felsen zeichnet. Bäume: kein Waldbaum im Fels, oben kleine Krüppelkiefern, selten eine größere.
@@ -9078,6 +9079,12 @@ function zfDecoMeshes(dc, MT, out){ const mk=(o,mat,nm)=>{ if (!o.pos.length || 
   mk(dc.rk, MT.rm, 'flussstein'); mk(dc.bu, MT.bum||MT.rm, 'flussbusch');
   if (dc.wk.idx.length && MT.km){ const me=new THREE.Mesh(zfGeo(dc.wk,[['uv',2],['wk',4],['yd',1]]),MT.km); me.renderOrder=3; me.name='flussschaum'; me.userData.deco=1; out.push(me); }
   if (dc.ms.idx.length && MT.mm){ const me=new THREE.Mesh(zfGeo(dc.ms,[['uv',2],['ms',1],['yd',1]]),MT.mm); me.renderOrder=4; me.name='flussgischt'; me.userData.deco=2; out.push(me); } }
+/* 0.280.0 (Heiko 21.12. Neißetal: „in der Ferne sieht es aus, als ob es bergauf fließt“): Ab ca. 170 m (ohne Geländemaske) lag das Wasser auf dem 10-m-Gelände, je Uferpunkt einzeln:
+   die Neiße stieg dort bis 2,9 m (Ufer bis 6,5 m) flussab an. Jetzt eine Höhe quer über den Lauf, flussab nie steigend: höchstens die kleinste darüberliegende Kette (nie schwebend über
+   0,8 m) und mindestens der Spiegel. Wo das Gelände höher bleibt, verdeckt es das ferne Wasser wie ein Ufer. Alt: window.OLD_ZFFERN */
+function zfFarLvl(s){ const n=s.n, A=new Float32Array(n); for (let i=0;i<n;i++) A[i]=Math.max(s.WY[i], terrMeshY(s.X[i],s.Z[i])+0.16);
+  const M=A.slice(); for (let i=n-2;i>=0;i--) M[i]=Math.max(M[i],M[i+1]); const m=A.slice(); for (let i=1;i<n;i++) m[i]=Math.min(m[i],m[i-1]);
+  for (let i=0;i<n;i++) M[i]=Math.max(s.WY[i], Math.min(M[i], m[i]+0.8)); return M; }
 /* Eine 250-m-Zelle bauen: Sohle+Ufer, Wasser, Bauwerke (Brücken, Durchlässe) und die Vierecke für die Geländemaske */
 function zfCell(lay, key){ const L=ZF.lay[lay].get(key)||[], HO=ZF.ho, MT=zfMats(), c=new THREE.Color();
   const bed={v:[],yd:[],uv:[],col:[],idx:[]}, pav={v:[],uv:[],idx:[]}, wat={v:[],yd:[],uv:[],sl:[],fl4:[],ed:[],idx:[]}, sto={pos:[],nor:[],col:[]}, HS=[], CV=[], NEW=!window.OLD_ZF84, det=zfDet(), dc={rk:{pos:[],nor:[],col:[],yd:[],uv:[]}, bu:{pos:[],nor:[],col:[],yd:[],uv:[]}, wk:{v:[],uv:[],wk:[],yd:[],idx:[]}, ms:{v:[],uv:[],ms:[],yd:[],idx:[]}, st:sto};
@@ -9098,7 +9105,7 @@ function zfCell(lay, key){ const L=ZF.lay[lay].get(key)||[], HO=ZF.ho, MT=zfMats
         if (k===0||k===8) yy=tm+0.03; else if (k===1||k===7) yy=Math.max(tm,Wy+0.12); else if (k===2||k===6) yy=Wy+0.03; else if (k===4) yy=Wb-dep*fl; else yy=Wb-dep*0.75*fl;
         if (!HO) yy=d; bed.v.push(px,yy,pz); bed.yd.push(d); bed.uv.push(px*0.22,pz*0.22);
         const sh=0.88+0.24*dlVN(px/3,pz/3), hd=s.HD&&!brz?(k<=1?(s.HD[i]&1):k>=7?(s.HD[i]&2):0):0; if (hd){ const s2=0.8+0.4*dlVN(px/1.3,pz/1.3); if (k===0||k===8) c.setRGB(0.80*sh,0.78*sh,0.74*sh); else c.setRGB(0.63*s2,0.60*s2,0.55*s2); } else if (brz && (k<=1||k>=7)) c.setRGB(0.80*sh,0.79*sh,0.76*sh); else if (k<=1||k>=7) c.setRGB(0.56*sh,0.86*sh,0.46*sh); else if (k===2||k===6) c.setRGB(0.62*sh,0.58*sh,0.46*sh); else c.setRGB(0.52*sh,0.50*sh,0.43*sh); bed.col.push(c.r,c.g,c.b); }
-      const WO=[-(hL+0.08),-0.5*hL,0,0.5*hR,hR+0.08]; for (let k=0;k<5;k++){ const px=x+nx*WO[k], pz=z+nz*WO[k], d=Math.max(Wy,terrMeshY(px,pz)+0.16); wat.v.push(px,HO?Wy:d,pz); wat.yd.push(d); if (NEW){ wat.uv.push(WO[k], s.SS[i]); wat.fl4.push(sl, s.FS[i], s.SH[i], s.FO[i]); } else { wat.uv.push(k/2-1, s.dir*s.SS[i]/3.2); wat.fl4.push(sl,0,0,0); } wat.ed.push(k/2-1); wat.sl.push(sl); }
+      const WO=[-(hL+0.08),-0.5*hL,0,0.5*hR,hR+0.08], YF=(HO && s.rg && !window.OLD_ZFFERN)?(s.YF||(s.YF=zfFarLvl(s))):null; for (let k=0;k<5;k++){ const px=x+nx*WO[k], pz=z+nz*WO[k], d=Math.max(Wy,terrMeshY(px,pz)+0.16); wat.v.push(px,HO?Wy:d,pz); wat.yd.push(YF?YF[i]:d); if (NEW){ wat.uv.push(WO[k], s.SS[i]); wat.fl4.push(sl, s.FS[i], s.SH[i], s.FO[i]); } else { wat.uv.push(k/2-1, s.dir*s.SS[i]/3.2); wat.fl4.push(sl,0,0,0); } wat.ed.push(k/2-1); wat.sl.push(sl); }
       if (pb>=0){ for (let k=0;k<8;k++) bed.idx.push(pb+k,pb+k+1,b0+k, pb+k+1,b0+k+1,b0+k); for (let k=0;k<4;k++) wat.idx.push(pw+k,pw+k+1,w0+k, pw+k+1,w0+k+1,w0+k);
         if (HO){ const p=pq, hq=s.HD?s.HD[i-1]:0, hi=s.HD?s.HD[i]:0, eL0=BL[p]+((hq&1)?0.45:-0.15), eR0=BR[p]+((hq&2)?0.45:-0.15), eL=bL+((hi&1)?0.45:-0.15), eR=bR+((hi&2)?0.45:-0.15), qx=X[i-1], qz=Z[i-1]; HS.push(qx-NX[p]*(HL[p]+eL0),qz-NZ[p]*(HL[p]+eL0), x-nx*(hL+eL),z-nz*(hL+eL), x+nx*(hR+eR),z+nz*(hR+eR), qx+NX[p]*(HR[p]+eR0),qz+NZ[p]*(HR[p]+eR0)); } }
       /* 0.76.0: befestigter Streifen (Pflaster/Splitt) von der Ufermauer bis an die Straße, 5 Reihen quer */
@@ -9816,7 +9823,7 @@ function rrHalmE(d,side){ return HALME_E+0.42*Math.sin(d*0.19+side*1.7)+0.28*Mat
 function zgStripPt(d){ const H=HSTRIP, RRH=H.rr, E=HALME_E, Wd2=HALME_W-HALME_E, b=H.b, Ns=H.Ns, i=Math.round((d-H.jb)/H.st); if (i<0 || i>=Ns) return;
   const pp=posAt(d), hd=headingAt(d), c=Math.cos(hd), sn=Math.sin(hd), Wr=roadWAt(d), cityC=zgPaved(pp.x+c*(Wr/2+2), pp.z-sn*(Wr/2+2)) && zgPaved(pp.x-c*(Wr/2+2), pp.z+sn*(Wr/2+2));
   for (let side=0; side<2; side++){ const sg=side?-1:1, Ei=RRH?rrHalmE(d,side):E, Wi2=HALME_W-Ei; for (let k=0;k<4;k++){ const off=Wr/2+Ei+Wi2*k/3, x=pp.x+c*off*sg, z=pp.z-sn*off*sg; let y=0, ok=d>=0 && d<=L && !cityC;
-      if (ok){ try{ y=profileH(d,sg,off); }catch(e){ ok=false; } }
+      if (ok){ try{ y=(GT.on && !window.OLD_GRASHANG)?terrMeshY(x,z):profileH(d,sg,off); }catch(e){ ok=false; } }   /* 0.280.0 (Heiko 21.12. Neißetal: Gras am Wegrand hängt in der Luft): Büschel auf das sichtbare Kachelgelände statt auf das waagerechte Bankett-Profil (talseits bis 0,8 m darüber, bergseits im Hang). Alt window.OLD_GRASHANG */
       if (ok){ const g=gnNear(x,z,14); if (g.k>=0 && g.d<g.w/2+0.8) ok=false; }   /* andere Straße / Kreuzung in der Nähe */
       if (ok && (waysNear(x,z,0.9) || inPond(x,z,1.0) || zgPaved(x,z) || zoInPark(x,z))) ok=false;
       if (ok && UF.on && ufFloor(x,z,undefined,1.0)!==null) ok=false; if (ok && gnRBAt(x,z,3)) ok=false;
@@ -20654,7 +20661,7 @@ function rbNearP(x,z,R){ const q=RBN.q; q.d=1e9; q.c=-1; if (!RBN.blk || !RBN.bl
     if (d<best){ best=d; const l=Math.sqrt(ll); q.d=d; q.y=c.Y[j]+(c.Y[j+1]-c.Y[j])*t; q.f=t<0.5?c.F[j]:c.F[j+1]; q.c=bc; q.i=t<0.5?j:j+1; q.tw=c.TW[q.i]; q.tx=dx/l; q.tz=dz/l; q.lat=(-(x-ax)*dz+(z-az)*dx)/l; } }
   if (best>1e8){ q.d=Math.sqrt(bd); q.y=c.Y[bi]; q.f=c.F[bi]; q.c=bc; q.i=bi; q.tw=c.TW[bi]; } return q; }
 /* Gelände: Einschnitt (Sohle 0,62 m unter Schienenoberkante bis 7 m, Böschung 1:1,25) und Damm (Krone bis 3,6 m, Böschung 1:1,6). Nicht auf Brücken/in Tunneln, kein Damm über Straßen */
-function rbH(x,z,h){ const q=rbNearP(x,z,30); if (q.c>=0 && (q.f&8) && !window.OLD_RBWEGBR) return Math.min(h, q.y-4.7+Math.max(0,q.d-6)*0.5);   /* 0.277.0 Weg unter der Bahnbrücke: Durchfahrt 3,2 m frei */
+function rbH(x,z,h){ const q=rbNearP(x,z,30); if (q.c>=0 && (q.f&8) && !window.OLD_RBWEGBR){ if (window.OLD_RBWEGBR2) return Math.min(h, q.y-4.7+Math.max(0,q.d-6)*0.5); let lo=q.y-4.7; const w=(typeof RW!=='undefined' && RW.bed)?rwBedQ(x,z):null; if (w && w.e<18) lo=Math.max(lo, w.t+1.0); return Math.min(h, lo+Math.max(0,q.d-10)*0.14); }   /* 0.280.0 (Heiko 21.12.: „stehe mitten in der Bahnbrücke“): Rampe 14 % statt 50 % (Radweg fährt sanft hinab), nie tiefer als 1 m über der Flusssohle daneben (Wasser liegt ca. 0,5 m darüber), Brückenplatte reicht 1,5 m unter die Schiene. Alt window.OLD_RBWEGBR2 */   /* 0.277.0 Weg unter der Bahnbrücke: Durchfahrt 3,2 m frei */
   if (q.c<0 || (q.f&3)) return h; const c=RBN.C[q.c]; const ty=q.y, d=q.d, w0=c.ns?2.4:3.0;
   const cut=ty-0.62+Math.max(0,d-(w0+4.0))*0.8; if (h>cut) return cut;
   const emb=ty-0.62-Math.max(0,d-(w0+0.6))*0.62; if (h<emb){ try{ const n=gnNear(x,z,30); if (n.k>=0 && n.d<n.w/2+1.2 && !(q.f&4)) return h; }catch(e){} return emb; }
@@ -20720,8 +20727,9 @@ RBN.mkBridge=function(A,sp){ const c=RBN.C[sp.c], i0=sp.i0, i1=sp.i1, L=c.S[i1]-
     const inner=tw?Math.sign(tw):0, at=(i,o,dy)=>{ const a=Math.max(0,i-1), b=Math.min(c.n-1,i+1), tx=c.X[b]-c.X[a], tz=c.Z[b]-c.Z[a], l=Math.hypot(tx,tz)||1; return [c.X[i]-tz/l*o, c.Y[i]+dy, c.Z[i]+tx/l*o]; };
     const wl=o=>(inner && Math.sign(o)===inner)?Math.abs(tw)/2+0.05:w;
     const nh=(i,sd)=>{ const a=Math.max(0,i-1), b=Math.min(c.n-1,i+1), tx=c.X[b]-c.X[a], tz=c.Z[b]-c.Z[a], l=Math.hypot(tx,tz)||1; return [-tz/l*sd,0,tx/l*sd]; };
-    for (let i=i0;i<i1;i++){ const L0=-wl(-1), R0=wl(1); rbQuad(A,'deck',at(i,L0,-0.62),at(i+1,L0,-0.62),at(i+1,R0,-0.62),at(i,R0,-0.62)); rbQuad(A,'deck',at(i,R0,-1.5),at(i+1,R0,-1.5),at(i+1,L0,-1.5),at(i,L0,-1.5),RB_DN);
-      for (const sd of [-1,1]){ const o=sd*wl(sd), H=nh(i,sd), Hi=nh(i,-sd); rbQuad(A,'deck',at(i,o,-0.62),at(i+1,o,-0.62),at(i+1,o,-1.5),at(i,o,-1.5),H);
+    const DB=k=>((c.F[k]&8) && !window.OLD_RBWEGBR2)?-1.0:-1.5;   /* 0.280.0: über einem Weg flachere Platte (Stahlträger), 0,5 m mehr Durchfahrt */
+    for (let i=i0;i<i1;i++){ const L0=-wl(-1), R0=wl(1); rbQuad(A,'deck',at(i,L0,-0.62),at(i+1,L0,-0.62),at(i+1,R0,-0.62),at(i,R0,-0.62)); rbQuad(A,'deck',at(i,R0,DB(i)),at(i+1,R0,DB(i+1)),at(i+1,L0,DB(i+1)),at(i,L0,DB(i)),RB_DN);
+      for (const sd of [-1,1]){ const o=sd*wl(sd), H=nh(i,sd), Hi=nh(i,-sd); rbQuad(A,'deck',at(i,o,-0.62),at(i+1,o,-0.62),at(i+1,o,DB(i+1)),at(i,o,DB(i)),H);
         if (inner && sd===inner) continue; const oi=o-sd*0.25; rbQuad(A,'par',at(i,oi,-0.62),at(i+1,oi,-0.62),at(i+1,oi,0.35),at(i,oi,0.35),Hi); rbQuad(A,'par',at(i+1,o,-0.62),at(i,o,-0.62),at(i,o,0.35),at(i+1,o,0.35),H); rbQuad(A,'par',at(i,oi,0.35),at(i+1,oi,0.35),at(i+1,o,0.35),at(i,o,0.35));
         rbQuad(A,'stl',at(i,o-sd*0.12,1.05),at(i+1,o-sd*0.12,1.05),at(i+1,o-sd*0.12,0.97),at(i,o-sd*0.12,0.97),H); rbQuad(A,'stl',at(i,o-sd*0.12,1.05),at(i+1,o-sd*0.12,1.05),at(i+1,o-sd*0.12,0.97),at(i,o-sd*0.12,0.97),Hi); if ((i-i0)%2===0){ const p=at(i,o-sd*0.12,0); rbBox(A,'stl',p[0],p[1]+0.7,p[2],0.06,0.7,0.06,0); } } }
     /* Widerlager */
@@ -20816,9 +20824,9 @@ RBN.wayUnder=function(){ const d=GN&&GN.d; if (!d || !d.edges || !this.C || this
           const t=((a.x-px)*sz-(a.z-pz)*sx)/den, u=((a.x-px)*rz-(a.z-pz)*rx)/den; if (t<0 || t>1 || u<0 || u>1) continue;
           if ((c.F[i]|c.F[i+1])&6) continue; const ry=c.Y[i]+(c.Y[i+1]-c.Y[i])*t, wy=flat?rbGY(a.x+(b.x-a.x)*u,a.z+(b.z-a.z)*u):a.y+(b.y-a.y)*u; if (ry-wy>25) continue;
           if (ry-wy<(flat?2.5:3.0)){ if (!flat || ry-wy<-0.5) continue; let nb=false, lc=false; for (let q=Math.max(0,i-12);q<=Math.min(c.n-1,i+13);q++){ const ds=Math.abs(c.S[q]-c.S[i]); if ((c.F[q]&1) && ds<40) nb=true; if ((c.F[q]&4) && ds<15) lc=true; } if (!nb || lc) continue; }   /* Weg neben einer Bahnbrücke: SRTM hat den Damm im Gelände, der Weg geht in Wahrheit unter der Brücke durch */
-          const rl=Math.hypot(rx,rz)||1, sl=Math.hypot(sx,sz)||1, sa=Math.max(0.35,Math.abs(den)/(rl*sl)), s0=c.S[i]+(c.S[i+1]-c.S[i])*t, half=(hw+3)/sa;
+          const rl=Math.hypot(rx,rz)||1, sl=Math.hypot(sx,sz)||1, sa=Math.max(0.35,Math.abs(den)/(rl*sl)), s0=c.S[i]+(c.S[i+1]-c.S[i])*t, half=(hw+(window.OLD_RBWEGBR2?3:7))/sa;   /* 0.280.0: breiter, sonst erfasst das 10-m-Gelände die Senke kaum */
           let L=mark.get(c.k); if (!L) mark.set(c.k,L=[]); L.push([s0-half,s0+half]); st.kreuz++; if (RE) reE.add(RE); const cx=px+rx*t, cz=pz+rz*t; bb[0]=Math.min(bb[0],cx); bb[1]=Math.min(bb[1],cz); bb[2]=Math.max(bb[2],cx); bb[3]=Math.max(bb[3],cz); } } } }
-  for (const [k,L] of mark){ const c=C[k]; for (const [lo,hi] of L) for (let i=0;i<c.n;i++) if (c.S[i]>=lo-2 && c.S[i]<=hi+2 && !(c.F[i]&9)){ c.F[i]|=9; st.pkt++; }
+  for (const [k,L] of mark){ const c=C[k]; for (const [lo,hi] of L) for (let i=0;i<c.n;i++) if (c.S[i]>=lo-2 && c.S[i]<=hi+2 && !(c.F[i]&(window.OLD_RBWEGBR2?9:8))){ c.F[i]|=9; st.pkt++; }   /* 0.280.0: auch Punkte, die schon Brücke sind (vorher fehlte Bit 8 dort, Neißetal km 2,32: Radweg 0,8 m unter den Schienen) */
     /* Lücken bis 30 m zwischen Brückenstücken schließen (Damm dazwischen wäre nur eine schwebende Insel) */
     let last=-1; for (let i=0;i<c.n;i++){ if (!(c.F[i]&1)) continue; if (last>=0 && i-last>1 && c.S[i]-c.S[last]<=30){ let ok=true; for (let q=last+1;q<i;q++) if (c.F[q]&6) ok=false; if (ok){ for (let q=last+1;q<i;q++) c.F[q]|=9; st.luecke++; } } last=i; } }
   /* Gelände unter den neuen Brücken ist jetzt tiefer (rbH, Bit 8): schon gebaute Kacheln/Höhen und Wegpunkte dort neu */
@@ -22258,7 +22266,7 @@ function rwCard(box){ if (window.OLD_RWMENU) return; const L=WORLDS.filter(w=>w.
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
   try{ SZN.menu(); }catch(e){}   /* 0.163.0 */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.282.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.283.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();
