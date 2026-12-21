@@ -420,6 +420,12 @@ body:not(.oldMenu) #tDev .grid{grid-template-columns:repeat(3,1fr)}
   for (const n of ['DirectionalLight','HemisphereLight','SpotLight','AmbientLight','PointLight']){ const B=T[n]; T[n]=class extends B{ get intensity(){ return this._li*Math.PI; } set intensity(v){ this._li=v; } }; }
   if (T.ShaderChunk && !window.GPU_MODE) T.ShaderChunk.common='#ifndef mapTexelToLinear\n#define mapTexelToLinear(t) (t)\n#endif\n#if defined(USE_MAP) && !defined(vUv)\n#define vUv vMapUv\n#endif\n'+T.ShaderChunk.common;
   window.R187=true; })();
+/* 0.282.0 (Heiko 21.12. Mac-Chrome: Fahrer fehlt in Dolomiten/Dreiländereck, nur Rad zu sehen): Die Grafikspeicher-Pflege (gspTexSweep, nur Kachelwelten) gibt Bilder frei,
+   die keine Material-Eigenschaft der Szene mehr nennt. Bilder, die nur in eigenen TSL-Knoten stecken (z. B. Kleidmaske des Fahrers, KLEID.tex), sah sie nicht und gab sie frei,
+   obwohl sie jedes Bild gezeichnet werden. WebGL lädt sie beim nächsten Zeichnen still neu, WebGPU behält die zwischengespeicherte Bindung auf das zerstörte Bild → Fahrer weg.
+   Jetzt: jedes Bild, das unser Code über TSL.texture/textureLoad/cubeTexture/texture3D bindet, ist angepinnt (t._gspPin) und wird nie ausgelagert. Alt: window.OLD_GSPPIN */
+(function(){ const T=window.TSL; if (!T || window.OLD_GSPPIN) return; for (const k of ['texture','textureLoad','cubeTexture','texture3D','textureBase']){ const f=T[k]; if (typeof f!=='function') continue;
+  T[k]=function(t,...a){ try{ if (t && t.isTexture) t._gspPin=1; }catch(e){} return f.call(this,t,...a); }; } })();
 </script>
 <script>/*PROPS*/</script>
 <script>/*RIDER*/</script>
@@ -756,7 +762,7 @@ function gqInstall(r){ if (!r || r._gq) return; const go=()=>{ try{ if (r._gq ||
   }catch(e){ console.warn('gq',e); } };
   const i0=r.init; r.init=function(){ const p=i0.apply(r,arguments); try{ Promise.resolve(p).then(go,()=>{}); }catch(_){} return p; }; }
 function gqInfo(){ if (window.OLD_GQ) return 'aus (alt)'; const S=gqS(); return S.n+' Puffer kompakt, '+Math.round(S.saved/1048576)+' MB gespart'+(S.fail?' · Float-Rückfall nach Fehler: '+S.fail:'')+(S.clamp?' · nachträglich abgeschnitten: '+Object.entries(S.clamp).map(([k,v])=>v+' '+k).join(', '):'')+(Object.keys(S.skip).length?' (nicht umgestellt: '+Object.entries(S.skip).map(([k,v])=>v+' '+k).join(', ')+')':''); }
-const HR_VER='0.265.0';   /* 0.137.0: stand seit 0.67.0 still (Ladeprotokoll und Schlüssel der Geländehülle). Bei jeder Version mit „Version 0.x.y Beta“ zusammen ändern */ try{ if (!(Error.stackTraceLimit>=60)) Error.stackTraceLimit=60; }catch(e){}   /* Chrome merkt sonst nur 10 Zeilen */
+const HR_VER='0.282.0';   /* 0.137.0: stand seit 0.67.0 still (Ladeprotokoll und Schlüssel der Geländehülle). Bei jeder Version mit „Version 0.x.y Beta“ zusammen ändern */ try{ if (!(Error.stackTraceLimit>=60)) Error.stackTraceLimit=60; }catch(e){}   /* Chrome merkt sonst nur 10 Zeilen */
 function gfxStackTxt(e){ const L=String(e&&e.stack||'').split('\n').map(l=>l.trim()).filter(l=>l && /:\d+:\d+\)?$|\[native code\]/.test(l)).map(l=>{ const m=l.match(/([^\/\s()@]*):(\d+):(\d+)\)?$/);
     const nm=(/^at /.test(l)?((l.match(/^at (?:async )?(?:new )?(.*?) \(/)||[])[1]||''):(l.indexOf('@')>=0?l.split('@')[0]:'')).slice(0,22); if (!m) return (nm||'?')+'@nativ';
     const f=m[1].split('?')[0]; return (nm||'?')+'@'+(/^index\.html$|^$/.test(f)?'':f.slice(0,10)+':')+m[2]+':'+m[3]; });
@@ -905,7 +911,7 @@ function pbrWorldAO(def){ try{
       D.b.forEach(bd=>{ if (bd.p.length<3) return; g.beginPath(); bd.p.forEach(([x,z],i)=>i?g.lineTo(X(x),X(z)):g.moveTo(X(x),X(z))); g.closePath(); g.stroke(); g.fill(); }); } }
   const c2=document.createElement('canvas'); c2.width=S; c2.height=S; const g2=c2.getContext('2d'); g2.fillStyle='#fff'; g2.fillRect(0,0,S,S); g2.filter='blur('+Math.max(1,px(2.5)).toFixed(1)+'px)'; g2.drawImage(c,0,0); c.width=1; c.height=1;
   const t=freeCv(new THREE.CanvasTexture(c2)); t.flipY=false; t.minFilter=THREE.LinearFilter; t.generateMipmaps=false;
-  if (PBR.aoU.value) PBR.aoU.value.dispose(); PBR.aoU.value=t; PBR.aoOE.value.set(OFF,EXT); PBR.aoOn.value=1; }catch(e){ console.warn('ao',e); PBR.aoOn.value=0; } }
+  if (PBR.aoU.value) PBR.aoU.value.dispose(); t._gspPin=1; PBR.aoU.value=t; PBR.aoOE.value.set(OFF,EXT); PBR.aoOn.value=1; }catch(e){ console.warn('ao',e); PBR.aoOn.value=0; } }
 setInterval(()=>{ try{ pbrApply(scene); }catch(e){} }, 2500);
 
 
@@ -11394,7 +11400,7 @@ const KLEID={ tex:null, dum:null, mk:[], rs:[], L:0,
     try{ if ((ATMO.sn && ATMO.sn!=='keine') || ATMO.wx==='schnee' || ATMO.wx==='graupel') return 2; }catch(e){}
     return 0; },
   maskNode(uv){ const T=TSL; if (!this.dum){ const d=new THREE.DataTexture(new Uint8Array([0,0,0,255]),1,1); d.needsUpdate=true; this.dum=d; }
-    if (!this.tex && !this._ld && window.RIDER_KLEID){ this._ld=1; new THREE.TextureLoader().load(RIDER_KLEID, t=>{ t.flipY=false; t.colorSpace=THREE.NoColorSpace; t.anisotropy=4; t.needsUpdate=true; this.tex=t; this.mk.forEach(n=>n.value=t); }, undefined, e=>console.warn('Kleidmaske', e)); }
+    if (!this.tex && !this._ld && window.RIDER_KLEID){ this._ld=1; new THREE.TextureLoader().load(RIDER_KLEID, t=>{ t.flipY=false; t.colorSpace=THREE.NoColorSpace; t.anisotropy=4; t.needsUpdate=true; this.tex=t; t._gspPin=1; this.dum._gspPin=1; this.mk.forEach(n=>n.value=t); }, undefined, e=>console.warn('Kleidmaske', e)); }
     const n=T.texture(this.tex||this.dum, uv); this.mk.push(n); return n; },
   /* GLB-Figur vorbereiten (vor dem ersten Zeichnen aufrufen) */
   setup(R, r){ if (!this.on() || !R || !R.holder) return; R.holder.traverse(o=>{ if (!o.isSkinnedMesh || !o.material || !o.material.map || o.material.userData.kl) return; const m=o.material;
@@ -22252,7 +22258,7 @@ function rwCard(box){ if (window.OLD_RWMENU) return; const L=WORLDS.filter(w=>w.
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
   try{ SZN.menu(); }catch(e){}   /* 0.163.0 */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.281.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.282.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();
@@ -23346,8 +23352,10 @@ function gspFxTex(o, S, d){ if (!o || d>4 || typeof o!=='object') return; if (o.
 function gspTexSweep(now, force){ if (window.OLD_GSPTEX || !GSP.live || GSP.noTex) return; const U=new Set();
   scene.traverse(o=>{ const mm=o.material; if (!mm) return; for (const m of (Array.isArray(mm)?mm:[mm])){ for (const k in m){ const t=m[k]; if (t && t.isTexture) U.add(t); } if (m.userData && m.userData.fx) gspFxTex(m.userData.fx, U, 0); if (m.uniforms) gspFxTex(m.uniforms, U, 0); } });
   if (scene.background && scene.background.isTexture) U.add(scene.background); if (scene.environment && scene.environment.isTexture) U.add(scene.environment);
-  let n=0; for (const [t,seen] of GSP.live){ if (U.has(t)){ GSP.live.set(t, now); continue; } if (t._gspKeep || now-seen<(force?0:GSP.lvl?8000:30000) || !gspTexOk(t)) continue;
+  let n=0; for (const [t,seen] of GSP.live){ if (U.has(t)){ GSP.live.set(t, now); continue; } if (t._gspKeep || (!window.OLD_GSPPIN && (t._gspPin || gspTexTiny(t))) || now-seen<(force?0:GSP.lvl?8000:30000) || !gspTexOk(t)) continue;
     GSP.gone.set(t, now); t.dispose(); t.needsUpdate=true; GSP.nTU++; if (++n>=(force?400:40)) break; } }
+/* 0.282.0: Winzbilder (bis 64×64, z. B. three-interne DFG_LUT, Rauschtafeln) nie auslagern: sparen nichts, stecken aber oft nur in Shader-Knoten (WebGPU-Bindung) */
+function gspTexTiny(t){ if (t.name==='DFG_LUT') return true; const im=t.image||(t.mipmaps&&t.mipmaps[0])||{}, w=im.width||0, h=im.height||0; return w>0 && h>0 && w*h<=4096; }
 function gspTexB(t){ if (t.isCompressedTexture && t.mipmaps) return t.mipmaps.reduce((a,m)=>a+(m.data?m.data.byteLength:0),0); const im=t.image||{}, w=im.width||0, h=im.height||0; return w*h*4*(t.generateMipmaps===false?1:1.33); }
 function gspEst(){ const mi=renderer.info&&renderer.info.memory;   /* three r187 zählt selbst, was auf dem Grafikchip liegt (Bytes) */
   if (mi && mi.total>0 && !window.GSP_WALK){ const M=1048576, geo=(mi.attributesSize||0)+(mi.indexAttributesSize||0)+(mi.storageAttributesSize||0)+(mi.indirectStorageAttributesSize||0); GSP.est={geo:geo/M, tex:(mi.texturesSize||0)/M, rt:((mi.uniformBuffersSize||0)+(mi.readbackBuffersSize||0))/M, sum:mi.total/M, src:'three'}; GSP.max=Math.max(GSP.max||0, GSP.est.sum); return GSP.est; }
