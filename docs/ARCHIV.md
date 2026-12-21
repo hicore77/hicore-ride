@@ -54,6 +54,12 @@ Hinweis 0.122.0: FPS-Vergleiche „gegen Schalter alt“ gehen für die Sonnenin
 0. **0.146.1 am iPad (Zittau, Fernwald, jetzt Standard):** Übergang fern → nah weich genug (kein plötzliches Auftauchen mehr)? FPS Mittel. Zone per `fwFade` verschiebbar. Gesehen, nicht angefasst: von oben (Berg) ist der Wald ab 280 m lückig (Minikronen nur an Detailbaum-Stellen, Boden scheint durch). 0.149.0: Dolomiten ebenso (Lärche/Zirbe bleibt), dort iPad-FPS Mittel offen.
 0. **0.192.0 am iPad (Bluefy und Chrome, Dolomiten oder Dreiländereck):** Ladeprotokoll beim ersten Start nach dem Update und nach Neuladen beim zweiten Start fotografieren. Zeile „Dauer-Cache“: steht „aktiv“ (Service Worker) oder „nicht verfügbar · Cache über die Seite“ (App erlaubt keinen)? „Dauer-Cache Start“ beim 2. Start fast nur Treffer? „Warten auf Dateien“ vorher 6,4 s. Bluetooth (Trainer, Puls) unverändert? Nächster Hebel danach: weitere Teile des Weltaufbaus vorberechnen/merken (wie Geländehülle HULLC, netpre.bin), Welt bauen Dolomiten 13,3 s.
 
+## Versionsnotiz 0.281.0 (aus UEBERGABE.md verschoben am 21.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.281.0** | **Radler auf schmalen Wegen** (Heiko 21.12. 16:54: entgegenkommende Radler auf schmalen Wegen, nicht nur im Neißetal, fahren im Gras/Feld statt auf dem Radweg; „auch die, die ich überhole“). Ursache: `spzPath` nahm in Graph-Welten die Breite aus `gnNear` (nur Straßennetz): auf Rad-/Feldwegen nächste Straße bis 20 m daneben oder keine (dann 6,5 m) → Radler 2,6–3 m neben der Wegmitte. Jetzt für Radler (`off<0`) die Breite der eigenen Strecke `roadWAt(d)` (ROADW, wie die Fahrlinie), mindestens 0,3 m bzw. 40 % der halben Breite rechts der Mitte; Fußgänger (Gehweg, `off>0`) unverändert. Alt `OLD_CYRWEG`. Cloud (Dreiländereck Neiße, 61 km Strecke, je 10 m beide Seiten): auf ≤ 4,2 m breiten Wegen außerhalb der Fahrbahn 1.473 von 1.553 → 0, 2,5-m-Wege 2,6 → 0,6 m neben der Mitte. Test `tests/tcyweg.js` (oder Schnipsel in `sitzung.js` mit `AT='[11331,-12492]'`). |
+
 ## Versionsnotiz 0.278.0 (aus UEBERGABE.md verschoben am 21.12.2026)
 
 | Version | Inhalt |
