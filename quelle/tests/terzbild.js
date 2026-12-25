@@ -1,5 +1,5 @@
 // 0.260.0 Runden-Welt Osterzgebirge (ERZTALER 100 km): Fahrerblick an mehreren Stellen der Runde + Menükarte „Runden“.
-// Aufruf: OUT=/ordner KM='[0,20,45,60,80,94]' node terzbild.js
+// Aufruf: OUT=/ordner KM='[0,20,45,60,80,94]' node terzbild.js   (0.286.0: andere Runde mit PRE='window.__TW="erz40"')
 const {chromium}=require('playwright'); const serve=require('./serve');
 (async()=>{ const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']});
  const ctx=await b.newContext(Object.assign(process.env.IPAD?{userAgent:'Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1', hasTouch:true}:{},{viewport:{width:+(process.env.VW||960),height:+(process.env.VH||540)}})); await serve(ctx); const p=await ctx.newPage(); const errs=[];
@@ -9,7 +9,7 @@ const {chromium}=require('playwright'); const serve=require('./serve');
  await p.goto('http://127.0.0.1:8765/index.html?gl=1'); await p.waitForFunction(()=>window.glbRiderReady,null,{timeout:800000});
  await p.evaluate(()=>{ try{ const t=[...document.querySelectorAll('button,div')].find(e=>/^Welt$/.test((e.textContent||'').trim())); if (t) t.click(); }catch(e){} }); await p.waitForTimeout(800);
  const card=await p.$('#rwCard'); if (card){ await card.scrollIntoViewIfNeeded(); await p.waitForTimeout(400); await card.screenshot({path:out+'/menue_runden.png'}); console.log('BILD menue'); }
- await p.evaluate(()=>{ selWorld='erz'; $('bots').value='0'; ATMO.wx='sonne'; ATMO.tod='mittag'; try{ ATMO.apply(); }catch(e){} $('bSim').click(); }); await p.waitForFunction(()=>S.running,null,{timeout:1500000,polling:500});
+ await p.evaluate(()=>{ selWorld=window.__TW||'erz'; $('bots').value='0'; ATMO.wx='sonne'; ATMO.tod='mittag'; try{ ATMO.apply(); }catch(e){} $('bSim').click(); }); await p.waitForFunction(()=>S.running,null,{timeout:1500000,polling:500});
  await p.evaluate(()=>{ document.querySelectorAll('body>div').forEach(e=>{if(!e.querySelector('canvas'))e.style.visibility='hidden'}); TRAFFIC.nextT=1e9; $('simW').value=0; });
  if (process.env.ATLAS){ const d=await p.evaluate(()=>facadeTextures().atlasFn().image.toDataURL('image/png')); require('fs').writeFileSync(out+'/atlas.png',Buffer.from(d.split(',')[1],'base64')); console.log('BILD atlas'); }
  const KM=JSON.parse(process.env.KM||'[0,20,45,60,80,94]');

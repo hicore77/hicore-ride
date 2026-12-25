@@ -194,10 +194,18 @@ if os.path.exists(D+'dolo/net.json'):
         _hb=open(D+'dolo/huelle.bin','rb').read(); open(D+'gpu/data/huelle_dolo.bin','wb').write(_hb); dlj+='<script>window.HULL_FILE="data/huelle_dolo.bin?h='+hashlib.md5(_hb).hexdigest()[:8]+'";</script>'
     elif os.path.exists(D+'gpu/data/huelle_dolo.bin'): os.remove(D+'gpu/data/huelle_dolo.bin')
 # 0.259.0: Runden-Welt Osterzgebirge (ERZTALER RTF 100 km, werkzeuge/erz_overture.py + erz_bau.py erzeugen quelle/erz/), eigene Datei, erst bei Wahl geladen
-if os.path.exists(D+'erz/net.json'):
-    em=json.load(open(D+'erz/meta.json'))
-    ed='window.ERDATA={ZGNET:'+open(D+'erz/net.json').read()+',ZGRES:'+open(D+'erz/res.json').read()+',ZGSIDE:"'+base64.b64encode(open(D+'erz/side.bin','rb').read()).decode()+'",ZGBLD:"'+open(D+'erz/bld.b64').read().strip()+'",ZGLC:"'+base64.b64encode(open(D+'erz/lc.png','rb').read()).decode()+'",ZGLCO:['+str(em['lc'][0])+','+str(em['lc'][1])+'],meta:'+json.dumps(em,ensure_ascii=False)+',satN:'+json.dumps(imgf(D+'erz/sat_near.jpg','erz_sat_near.jpg'))+',satF:'+json.dumps(imgf(D+'erz/sat_far.jpg','erz_sat_far.jpg'))+'};'
-    dlj+='<script>window.ER_FILE="data/'+wfile('erzgebirge.js', ed)+'";</script>'
+# 0.286.0: dazu die Runden 40/60/80 km (RUNDE=40 erz_bau.py -> quelle/erz40/ usw.), je Runde eigene Datei; gleiche Satellitenbilder teilen sich eine Datei
+_erzimg={}
+for _rk in ('', '40', '60', '80'):
+    _ed=D+'erz'+_rk+'/'
+    if not os.path.exists(_ed+'net.json'): continue
+    def _eimg(f):
+        b=open(_ed+f,'rb').read(); h=hashlib.md5(b).hexdigest()
+        if h not in _erzimg: _erzimg[h]=imgf(_ed+f, 'erz'+_rk+'_'+f)
+        return _erzimg[h]
+    em=json.load(open(_ed+'meta.json'))
+    ed='window.ERDATA'+_rk+'={ZGNET:'+open(_ed+'net.json').read()+',ZGRES:'+open(_ed+'res.json').read()+',ZGSIDE:"'+base64.b64encode(open(_ed+'side.bin','rb').read()).decode()+'",ZGBLD:"'+open(_ed+'bld.b64').read().strip()+'",ZGLC:"'+base64.b64encode(open(_ed+'lc.png','rb').read()).decode()+'",ZGLCO:['+str(em['lc'][0])+','+str(em['lc'][1])+'],meta:'+json.dumps(em,ensure_ascii=False)+',satN:'+json.dumps(_eimg('sat_near.jpg'))+',satF:'+json.dumps(_eimg('sat_far.jpg'))+'};'
+    dlj+='<script>window.ER'+_rk+'_FILE="data/'+wfile('erzgebirge'+_rk+'.js', ed)+'";</script>'
 # 0.268.0: Welt Sächsische Schweiz (Elbsandstein echt, werkzeuge/sax_overture.py + sax_bau.py erzeugen quelle/sax/), gleiches Format wie erz, erst bei Wahl geladen
 if os.path.exists(D+'sax/net.json'):
     sm=json.load(open(D+'sax/meta.json'))
