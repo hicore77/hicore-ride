@@ -1,4 +1,4 @@
-// 0.294.0 Bestenliste + Gegenrichtung + Trikot (Schnipsel für W=insel node sitzung.js; cp tsegrk_snip.js /tmp/sess/in/k.js, erst nach BEREIT).
+// 0.296.0 Bestenliste + Gegenrichtung + Trikot (Schnipsel für W=insel node sitzung.js; cp tsegrk_snip.js /tmp/sess/in/k.js, erst nach BEREIT).
 // Fährt jede Wertung (auch _r) ganz durch: einmal gültig (real), einmal Test. Prüft: Panel sichtbar, Inhalt, eigene Liste wächst nur bei gültig, Trikot frisch nur nach gültig.
 // Ohne Server (Cloud): Gesamtliste = Raum, Führung = eigene Bestzeit. Mit window.__RKSHOT='sprint_r' bleibt das Panel für ein Bildschirmfoto stehen.
 (()=>{ const out={segs:SEG.segs().map(sg=>({id:sg.id, rev:!!sg.rev, len:Math.round(sg.cu[sg.cu.length-1]), p0:[Math.round(sg.P[0].x),Math.round(sg.P[0].z)], p1:[Math.round(sg.P[sg.P.length-1].x),Math.round(sg.P[sg.P.length-1].z)], dy:+(sg.P[sg.P.length-1].y-sg.P[0].y).toFixed(1)})), fall:[]};

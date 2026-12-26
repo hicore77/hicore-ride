@@ -1,4 +1,4 @@
--- Hicore Ride 0.294.0: Bestenliste für Sprints und Bergwertungen über alle Konten
+-- Hicore Ride 0.296.0: Bestenliste für Sprints und Bergwertungen über alle Konten
 -- Einmal im Supabase-Dashboard ausführen: SQL Editor › New query › alles einfügen › Run.
 -- Darf mehrfach ausgeführt werden. Setzt konto.sql, welten.sql und freigabe.sql voraus (segment_bests, profiles, is_admin, is_approved, app_users).
 --
