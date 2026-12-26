@@ -82,6 +82,12 @@ Hinweis 0.122.0: FPS-Vergleiche „gegen Schalter alt“ gehen für die Sonnenin
 0. **0.249.0/0.253.0 am iPad (Dreiländereck):** Kurven runder? Unruhiger Straßenrand jetzt Standard: zu stark/zu schwach (Stellschrauben `rrEdge` `dw` je Material, Farbe `earth`)?
 0. **0.248.0/0.250.0/0.251.0 am iPad (Spitzkunnersdorf, Oybin, Bauden, Hochwald, Hotel, Kreuzhaus, Johannisquelle, Gruft):** Nachbauten wiedererkennbar? Farben und Größen passend? Hubertusbaude steht am Hang auf bis 5,5 m Sockel. Einzelne zurück aufs Foto-Modell: `OLD_LMPROC='name'`. Alle Foto-Häuser sind damit ersetzt; Felsen/Burg Oybin und Kelchsteine bleiben bewusst GLB.
 
+## Versionsnotiz 0.305.0 (aus UEBERGABE.md verschoben am 26.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.305.0** | **Einmündungen, Abbiegen, weniger Pflanzen (Querstraßen Sonneninsel)** (Heiko 26.12. 18:45). (1) Bewuchs aus 0.295.0 raus („darum ging es mir nicht“): nur noch etwa alle 12 m ein kleines Grasbüschel (`xrVergeAdd`), Schalter `xrRandSel` entfernt; dafür Asphaltkante stärker ausgefranst (`rEdge` mit `mn`) und Außenkante des Grünstreifens wellig (`xrWelle`). (2) **Abbiegen:** Fahrlinie knickte an der Einmündung (engster Radius rechts 0,5 m), jetzt Bogen in `buildRoute` (`XJ_T`=13,5 m; rechts mind. 5 m, links mind. 10 m Radius, Reifen mind. 38 cm vom Rand); Streckenwechsel in `rdNetStep` deshalb schon 21,5 m vorher. Der 50-cm-Abstand aus 0.302.0 war nicht schuld. (3) **Asphalt durchgehend:** `xjMesh` legt an allen 4 Einmündungen eine Fläche mit runden Ecken (`XJ_R`=10 m) über Bankett und Randlinie, gleiches Netz wie die Querstraße (kein Zeichenaufruf mehr), Randlinie dort gestrichelt; `xjH`/`xjY` = Oberflächenhöhe, der Fahrer folgt ihr. Alt: `window.OLD_XJ`. Test: `sitzung.js` (W=insel) + `teinm_snip.js`. |
+
 ## Versionsnotiz 0.304.0 (aus UEBERGABE.md verschoben am 26.12.2026)
 
 | Version | Inhalt |
