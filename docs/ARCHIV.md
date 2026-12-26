@@ -54,6 +54,27 @@ Hinweis 0.122.0: FPS-Vergleiche „gegen Schalter alt“ gehen für die Sonnenin
 0. **0.146.1 am iPad (Zittau, Fernwald, jetzt Standard):** Übergang fern → nah weich genug (kein plötzliches Auftauchen mehr)? FPS Mittel. Zone per `fwFade` verschiebbar. Gesehen, nicht angefasst: von oben (Berg) ist der Wald ab 280 m lückig (Minikronen nur an Detailbaum-Stellen, Boden scheint durch). 0.149.0: Dolomiten ebenso (Lärche/Zirbe bleibt), dort iPad-FPS Mittel offen.
 0. **0.192.0 am iPad (Bluefy und Chrome, Dolomiten oder Dreiländereck):** Ladeprotokoll beim ersten Start nach dem Update und nach Neuladen beim zweiten Start fotografieren. Zeile „Dauer-Cache“: steht „aktiv“ (Service Worker) oder „nicht verfügbar · Cache über die Seite“ (App erlaubt keinen)? „Dauer-Cache Start“ beim 2. Start fast nur Treffer? „Warten auf Dateien“ vorher 6,4 s. Bluetooth (Trainer, Puls) unverändert? Nächster Hebel danach: weitere Teile des Weltaufbaus vorberechnen/merken (wie Geländehülle HULLC, netpre.bin), Welt bauen Dolomiten 13,3 s.
 
+## Offene iPad-Prüfpunkte 0.240–0.247 (aus UEBERGABE.md Abschnitt 6 verschoben am 25.12.2026)
+
+0. **0.247.0 am iPad (Dreiländereck/Zittau-Dörfer):** Gärtnern Leute jetzt nur noch dort, wo vor dem Haus wirklich Garten ist? Falls zu selten: Stellschraube `VG_SB` (6 m) bzw. `VG_SBSTADT` (10 m). Idee offen (Heikos Entscheidung, Optik-Regel Sonneninsel zuerst): sichtbares Beet an der Gartenstelle.
+0. **0.246.0 am iPad (Dreiländereck, Zittau Hinterhöfe/Dörfer, Görlitz-Siedlungen):** Wirken Flachbauten jetzt wie Garagen/Anbauten mit Dachkante statt wie Häuser ohne Dach? Zu viele Garagen/Schuppen? Hangdächer (Jonsdorf/Oybin) jetzt steil genug? Weitere komische Häuser mit Ort melden. Nächste Versionen im selben Thread: Foto-Modelle (Higgsfield/Tripo) prozedural nachbauen.
+0. **0.245.0 am iPad (Dreiländereck, Grafik Mittel statt 1):** neuer Weltstart (Grenze 314 gelernt → Sparmodus), 20+ min fahren, oberste Zeile im Leistungstest fotografieren: belegt/höchstens unter der Grenze? „Bloom wegen Speicher aus“ erschienen? Wirkt die Ferne mit 1300 m Kachelweite zu leer? Grafikgerät-Verlust 22:17 und Zeichenfehler 22:28 (0.244) kamen evtl. vom Anhalten/Browser schließen.
+0. **0.244.0 am iPad (Dreiländereck):** 2. Start, 3–5 min fahren, dann FPS-Anzeige antippen (Leistungstest) und Ruckler-Liste fotografieren: Ruckler/min gegenüber 0.242 (vorher 74 nach dem Vorwärmen, „Kacheln“ 14–37 ms)? Fehlen in der Ferne Straßen/Wald länger als vorher (Nachbauen ist reihum langsamer)? Shader-Zeile wie 0.242 („Shader übersetzen“ vorher 5,5 s).
+0. **0.241.0 am iPad (Dreiländereck Herbst, Mittel):** Wald in 300–700 m jetzt wie die Nahbäume? Übergang bei ca. 600–700 m sichtbar (Ring, Flimmern)? Fernkronen dahinter noch zu bunt/zu rund? FPS und Ruckler gegen Admin-Schalter „Bildbäume weiter in die Ferne: alt“ (neuer Weltstart nötig). Stellschrauben `fwImpR` (Weite), `FWIMP_B` (Band), Entsättigung 0,45 im `F.mut`-Block.
+0. **0.240.0 am iPad:** Bloom aus (Einstellungen › Grafik), Runde 10+ min fahren. Kommt „Grafikspeicher voll“ trotzdem, Grafik-Protokoll fotografieren. Nächster Hebel dann: Grafikspeicher Dreiländereck senken (Häuser/Wald/osmobj um den Fahrer, unkomprimierte 1024er-GLB-Bilder `Image_0`).
+
+## Versionsnotiz 0.284.0 (aus UEBERGABE.md verschoben am 26.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.284.0** | **Herbstlaub durcheinander statt Muster** (Heiko 21.12. 18:31, Mac-Chrome Dreiländereck: Laub „sehr musterhaft wiederholt … mehr Chaos“, auch andere Welten). Ursache: `szLeaf0` (0.198) nahm den Zufall je Zelle aus `h21` ohne Falten; fern vom Ursprung rechnen Apple-Grafikchips den Sinus nur grob (wie Schnee 0.222) → gleichmäßiges Raster; dazu nur zwei gleichförmige Lagen. Neu `szLeaf3`: gefaltetes `h21f`, drei Lagen (Zellen 16/26/42 cm, Blätter ca. 4–16 cm), freier Versatz, Wehen/Häufchen aus verbogenem Rauschen, spitz-ovale Blätter mit Mittelrippe, teils eingerollt, Farbe je Gegend, alte braune Blätter. 9 statt 12 Zufallswerte je Bildpunkt, nur im Herbst gerechnet. Alle Welten (Straße, Wege, Wiese). Admin-Schalter Einstellungen › Grafik „Laub am Boden im Herbst“ (`hicoreRide.laub3`, nach Neuladen), alt `window.OLD_SZLEAF3`. Test `tests/tlaub3.js` (PRE per addInitScript; `window.OLD_SZLM=1` = Laub überall). Bild vorschau 809. |
+
+## Versionsnotiz 0.283.1 (aus UEBERGABE.md verschoben am 25.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.283.1** | **Überholen auf schmalen Wegen** (Heiko 21.12. 18:31 nach 0.281.0, Screenshot Mac: „Ich sollte sie doch richtig überholen“, fuhr durch die Radlerin). Ursache: `altRiderPlan` ließ den Fahrer nie über die eigene Fahrbahnhälfte (0.184.0, Grenze −0,45 m); auf 2,5-m-Wegen reichte das nicht → `hold` bremste nur bis 1,2 m davor, dann durch. Jetzt bei Breite < 3,4 m Grenze = linker Rand − 0,35 m; kommt auf der linken Hälfte jemand entgegen (`altWegOnc`: Radler/Fußgänger) → dahinter bleiben. Alt `OLD_WEGPASS`. 0.281.0 davor: Alltagsradler nehmen in Graph-Welten die Breite der eigenen Strecke (`roadWAt`) statt `gnNear` (nur Straßen → 2,6 m neben 2,5-m-Wegen im Gras), alt `OLD_CYRWEG`, Test `tests/tcyweg.js`. Cloud 2,5-m-Weg Neiße: alt 23 Bilder durch die Radlerin (0,27 m), neu 1,2 m Mitte zu Mitte, mit Gegenradler kurz dahinter, dann vorbei (Gegenradler 0,88 m). Test `tests/tcyueber_snip.js` in `sitzung.js`. |
+
 ## Versionsnotiz 0.282.0 (aus UEBERGABE.md verschoben am 21.12.2026)
 
 | Version | Inhalt |
