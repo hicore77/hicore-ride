@@ -6,13 +6,13 @@ const {chromium}=require('playwright'); const serve=require('./serve'); const fs
  const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist','--js-flags=--expose-gc','--enable-precise-memory-info']});
  const ctx=await b.newContext({viewport:{width:+(process.env.VW||1180),height:+(process.env.VH||682)},userAgent:'Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1',hasTouch:true}); await serve(ctx); const p=await ctx.newPage();
  p.on('pageerror',e=>log('PE '+(e.stack||e.message).slice(0,600))); p.on('console',m=>{ const t=m.text(); if (/404|ERR_TUNNEL|supabase|GL Driver Message/.test(t)) return; if (m.type()==='error'||m.type()==='warning'||/^##/.test(t)) log(m.type()+' '+t.slice(0,300)); });
- await p.addInitScript(([jz,seed,gfx])=>{ try{ const L=localStorage; L.setItem('hicoreRide.gfx',JSON.stringify(gfx)); L.setItem('hicoreRide.gfxUser','1'); L.setItem('hicoreRide.jz',JSON.stringify(jz)); L.setItem('hicoreRide.vers',JSON.stringify({ktx:'uastc',gter:2})); L.setItem('hicoreRide.bloom','0'); }catch(e){}
-   window.SHOW_ADMIN=1; window.BV_NEU=1; window.SP_NEU=1; window.NO_LDP=1;
+ await p.addInitScript(([jz,seed,gfx])=>{ try{ const L=localStorage; L.setItem('hicoreRide.gfx',JSON.stringify(gfx)); L.setItem('hicoreRide.gfxUser','1'); L.setItem('hicoreRide.jz',JSON.stringify(jz)); L.setItem('hicoreRide.bloom','0'); }catch(e){}
+   window.SHOW_ADMIN=1; window.SBK_NEU=1; window.NO_LDP=1;
    let a=+seed>>>0; Math.random=function(){ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; };
    const R=window.requestAnimationFrame.bind(window); let Q=[]; window.__HALT=false; window.requestAnimationFrame=cb=>window.__HALT?(Q.push(cb),0):R(cb);
    window.__CLK=0; window.__STEP=(n,ms)=>{ if (!window.__CLK) window.__CLK=performance.now(); for (let i=0;i<(n||1);i++){ window.__CLK+=ms||16.667; const q=Q; Q=[]; for (const c of q) c(window.__CLK); } };
    Object.defineProperty(document,'hidden',{configurable:true,get:()=>!!window.__HALT}); Object.defineProperty(document,'visibilityState',{configurable:true,get:()=>'visible'}); },[JZ,process.env.SEED||'7',process.env.GFX||'0.7']);
- if (process.env.MITGLIED) await p.addInitScript(()=>{ window.SHOW_ADMIN=window.BV_NEU=window.SP_NEU=0; const t=setInterval(()=>{ try{ if (S.running){ clearInterval(t); return; } if (WA.admin || !WA.setup){ WA.admin=false; WA.setup=true; ADMUI.apply(); } }catch(e){} },40); });   /* 0.324.0 Sicht eines Mitglieds */
+ if (process.env.MITGLIED) await p.addInitScript(()=>{ window.SHOW_ADMIN=window.SBK_NEU=0; const t=setInterval(()=>{ try{ if (S.running){ clearInterval(t); return; } if (WA.admin || !WA.setup){ WA.admin=false; WA.setup=true; ADMUI.apply(); } }catch(e){} },40); });   /* 0.324.0 Sicht eines Mitglieds */
  if (process.env.PRE) await p.addInitScript(process.env.PRE);
  await p.goto('http://127.0.0.1:8765/index.html?gl=1'+(process.env.QS||'')); await p.waitForFunction(()=>window.glbRiderReady,null,{timeout:800000}); log('Menü fertig');
  await p.evaluate(jz=>{ SZN.sel=jz; selWorld='insel'; $('bots').value=window.__BOTS||'0'; BIKE=window.__BIKE||'road'; $('bSim').click(); },JZ); await p.waitForFunction(()=>S.running,null,{timeout:1500000,polling:300});
