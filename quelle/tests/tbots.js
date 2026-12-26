@@ -1,4 +1,4 @@
-// 0.316.0 Bots wie der eigene Fahrer: Schnellvorschau und Messung ohne Weltstart (ca. 20 s), Szene aus tradlicht.js.
+// 0.317.0 Bots wie der eigene Fahrer: Schnellvorschau und Messung ohne Weltstart (ca. 20 s), Szene aus tradlicht.js.
 // Aufruf: OUT=/tmp/bots/ [N=6 Bots] [B=road|gravel|mtb eigenes Rad] [LV=0|1|2 feste Stufe] [KL=0|1|2 Linge/Winterjacke] [RAIN=1 Regenjacke] [TOD=nachm|nacht] [ALT=1 alte Grundformen-Bots] [CAM="…"] [WG=1 WebGPU mit WGSL-Prüfung] node tbots.js
 // Ausgabe: Bilder OUT/b0.jpg …, je Stufe Dreiecke, Zeichenaufrufe (Bild + Schatten), Bauzeit, Zeit je Haltung.
 const {spawnSync}=require('child_process'), E=process.env; const o={N:+(E.N||6), LV:E.LV==null?null:+E.LV, KL:+(E.KL||0), RAIN:+(E.RAIN||0), ALT:!!E.ALT, B:E.B||'road', DX:+(E.DX||1.15)};
