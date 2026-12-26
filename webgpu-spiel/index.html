@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="de">
-<head><script>window.BUILD_H="e56852b1c95d";</script>
+<head><script>window.BUILD_H="39a116cbd6c9";</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <title>Hicore Ride</title>
@@ -16983,20 +16983,26 @@ const SEG={ list:[], act:[], prev:null, show:null, showT:0,
   fmt(t){ const m=Math.floor(t/60), x=t-m*60; return m+':'+(x<10?'0':'')+x.toFixed(1).replace('.',','); },
   key(){ return 'seg_'+(WORLD&&WORLD.id||''); }, bests(){ return store.get(this.key(),{}); },
   real(){ return !S.sim && !!trainer.type && performance.now()-lastData<3000 && (!!window.OLD_SEGHR || (performance.now()-hrLastT<5000 && S.hr>30)); },   /* echter Trainer mit laufenden Messwerten; 0.297.0 (Heiko 26.12.: „wirklich mit einem Rollentrainer und wirklich nur mit Herzfrequenz“) dazu laufender Puls (Gurt oder Trainer), alt window.OLD_SEGHR */
+  /* größter Anstieg einer Rundstrecke in Fahrtrichtung dir: {d Start, len, hm, up Anteil bergauf} */
+  climb(dir){ const st=5, n=Math.floor(L/st), Y=[]; for (let i=0;i<n;i++) Y.push(posAt(dir>0?i*st:L-i*st).y); let b=null; const mk=Math.min(Math.floor(n*0.6),500);
+    for (let a=0;a<n;a++){ let up=0, mx=Y[a]; for (let k=1;k<=mk;k++){ const v=Y[(a+k)%n]; if (v<Y[a]) break; if (v>Y[(a+k-1)%n]+0.001) up++; if (v<mx) continue; mx=v; const hm=v-Y[a]; if (k*st>=250 && up/k>=0.9 && hm>6 && (!b || hm>b.hm+0.01)) b={a, len:k*st, hm, up:up/k}; } }
+    if (b) b.d=dir>0?b.a*st:L-b.a*st; return b; },
   build(def){ this.list=[]; this.act=[]; this.prev=null; try{ LEAD.fresh={}; SEGRK.d=null; SEGRK.T=0; SEGRK.render(); }catch(e){} if (!(L>0)) return; const step=20, y=d=>posAt(d).y;
     const lc=clamp(L*0.12,500,2500); let best=-1e9, bd=0; for (let d=0; d<L; d+=step){ const g=y(d+lc)-y(d); if (g>best){ best=g; bd=d; } }
     if (best>6 && !def.graph) this.list.push({id:'berg', name:'Bergwertung', ico:'⛰️', s:bd, len:lc, col:'#d9480f', info:'+'+Math.round(best)+' Hm'});
     const ls=300; let fl=1e9, sd=-1; for (let d=0; d<L; d+=step){ if (this.list.length){ const sep=Math.abs((((d-bd)%L)+L*1.5)%L-L/2); if (sep<Math.min(L*0.3,lc+300)) continue; } const g=Math.abs(y(d+ls)-y(d))+Math.abs(y(d+ls/2)-y(d))*0.5; if (g<fl){ if (def.graph && !window.OLD_KRZFREI){ const a=posAt(d), b=posAt(d+ls); if (krzNear(a.x,a.z,20) || krzNear(b.x,b.z,20)) continue; } fl=g; sd=d; } }
     if (sd>=0) this.list.push({id:'sprint', name:'Sprint', ico:'⚡', s:sd, len:ls, col:'#2b8a3e', info:'300 m'});
-    /* 0.297.0 (Heiko 26.12.: „wenn ich … die Richtung wechsle, sind die Sprints und die Bergwertung weg … den Sprint auch von der anderen Seite, dieselbe Distanz“): Gegenrichtung als eigene Wertungen.
-       Sprint: dieselbe 300-m-Strecke rückwärts, 12 m versetzt (sonst stehen Zielbogen und Startschild aufeinander). Berg: steilster Anstieg in Gegenrichtung (rückwärts bergauf, nicht die Abfahrt).
-       Start/Ziel-Tore nie näher als 20 m an einem vorhandenen Tor (sonst Ende um 15 m kürzen). Erst Sonneninsel (window.SEGR_ALLE = alle Welten ohne Netz), alt window.OLD_SEGR */
-    if (!def.graph && !window.OLD_SEGR && (def.id==='insel' || window.SEGR_ALLE)){ const G=[]; this.list.forEach(x=>{ G.push(posAt(x.s), posAt(x.s+x.len)); }); const nearG=d=>{ const q=posAt(d); return G.some(g=>Math.hypot(g.x-q.x,g.z-q.z)<20); };
-      const sp=this.list.find(x=>x.id==='sprint'); if (sp){ const s0=sp.s+12; this.list.push({id:'sprint_r', name:'Sprint Gegenrichtung', ico:'⚡', s:s0, len:sp.len, col:'#2b8a3e', info:'300 m', rev:true}); G.push(posAt(s0), posAt(s0+sp.len)); }
-      let rb=-1e9, rd=0; for (const frei of [false,true]){ if (rb>6) break; for (let d=0; d<L; d+=step){ if (sp && !frei){ const sep=Math.abs((((d+lc/2-(sp.s+sp.len/2))%L)+L*1.5)%L-L/2); if (sep<lc/2+sp.len/2+60) continue; } const g=y(d)-y(d+lc); if (g>rb){ rb=g; rd=d; } } }   /* lieber ohne Überschneidung mit dem Sprint; gibt es dann keinen Anstieg > 6 Hm, darf er sich mit dem Sprint überschneiden (Sonneninsel: einziger Anstieg in Gegenrichtung liegt am Sprint) */
-      if (rb>6){ let s0=rd, ln=lc; if (nearG(s0)){ s0+=15; ln-=15; } if (nearG(s0+ln)) ln-=15; this.list.push({id:'berg_r', name:'Bergwertung Gegenrichtung', ico:'⛰️', s:s0, len:ln, col:'#d9480f', info:'+'+Math.round(y(s0)-y(s0+ln))+' Hm', rev:true}); } }
+    /* 0.299.0 Bergregel (Heiko 26.12. 15:01: „Bergwertung geht immer nur berghoch bis zum höchsten Punkt, vom niedrigsten Punkt gesehen … mindestens 90% bergauf“): climb() sucht je Richtung den größten Anstieg,
+       der am tiefsten Punkt des Abschnitts beginnt, am höchsten endet und auf >= 90 % der 5-m-Schritte steigt. Kennungen neu (berg_h, berg_hg), weil sich die Strecken geändert haben. Erst Sonneninsel (window.BERG_ALLE), alt window.OLD_BERGREGEL.
+       Gegenrichtung (Heiko 14:59: „der Zielbogen soll immer von beiden Seiten gesehen derselbe Zielbogen sein. Nur der Start halt verschoben“): Sprint = gleicher Bogen, Start gleich weit auf der anderen Seite (sprint_g);
+       Berg = eigener Anstieg in Gegenrichtung, liegt der Gipfel am selben Bogen, gilt auch dort derselbe Bogen (share). Erst Sonneninsel (window.SEGR_ALLE = alle Welten ohne Netz), alt window.OLD_SEGR */
+    const rev=!def.graph && !window.OLD_SEGR && (def.id==='insel' || window.SEGR_ALLE), info=h=>'+'+Math.round(h)+' Hm';
+    if (rev) for (const sg of this.list.filter(x=>x.id==='sprint')) this.list.push({...sg, id:'sprint_g', name:'Sprint Gegenrichtung', s:sg.s+sg.len, rev:true, share:true});
+    if (!def.graph && !window.OLD_BERGREGEL && (def.id==='insel' || window.BERG_ALLE)){ this.list=this.list.filter(x=>x.id!=='berg'); const f=this.climb(1), g=rev?this.climb(-1):null;
+      if (f) this.list.unshift({id:'berg_h', name:'Bergwertung', ico:'⛰️', s:f.d, len:f.len, col:'#d9480f', info:info(f.hm)});
+      if (g){ const e=((g.d-g.len)%L+L)%L, dz=f?((e-f.d-f.len)%L+L*1.5)%L-L/2:1e9, sh=Math.abs(dz)<30; this.list.push({id:'berg_hg', name:'Bergwertung Gegenrichtung', ico:'⛰️', s:sh?f.d+f.len:e, len:sh?g.len+dz:g.len, col:'#d9480f', info:info(g.hm), rev:true, share:sh}); } }
     this.list.push({id:'runde', name:'Runde', ico:'🏁', s:0, len:L, col:'#1c7ed6', info:(L/1000).toFixed(1).replace('.',',')+' km', nogate:true});
-    this.list.forEach(sg=>{ if (sg.nogate) return; if (sg.rev){ const hw=(ROADW?ROADW[idxAt(sg.s)[0]]:(def.roadW||7))/2+0.7, e=sg.s+sg.len; this.gate(def, sg, e, false, {a:posAt(e), b:posAt(e-2), hw}); this.gate(def, sg, sg.s, true, {a:posAt(sg.s), b:posAt(sg.s-2), hw}); return; } this.gate(def, sg, sg.s, false); this.gate(def, sg, sg.s+sg.len, true); });
+    this.list.forEach(sg=>{ if (sg.nogate) return; if (sg.rev){ const hw=(ROADW?ROADW[idxAt(sg.s)[0]]:(def.roadW||7))/2+0.7, e=sg.s+sg.len; this.gate(def, sg, e, false, {a:posAt(e), b:posAt(e-2), hw}); if (!sg.share) this.gate(def, sg, sg.s, true, {a:posAt(sg.s), b:posAt(sg.s-2), hw}); return; } this.gate(def, sg, sg.s, false); this.gate(def, sg, sg.s+sg.len, true); });
     /* 0.139.0: Sprint/Berg als Linie im Raum (Strecke zwischen Start- und Ziellinie), damit sie unabhängig von der gerade gefahrenen Route (Runden, Querwege, Wenden) gemessen werden */
     this.list.forEach(sg=>{ if (sg.nogate) return; const n=Math.max(2,Math.ceil(sg.len/5)), P=[], cu=[0]; for (let i=0;i<=n;i++){ P.push(posAt(sg.rev?sg.s+sg.len-sg.len*i/n:sg.s+sg.len*i/n)); if (i) cu.push(cu[i-1]+Math.hypot(P[i].x-P[i-1].x,P[i].z-P[i-1].z)); } sg.P=P; sg.cu=cu; sg.hw=(ROADW?ROADW[idxAt(sg.s)[0]]:(def.roadW||7))/2+0.7; });
     this.geo=[]; const CL=def.graph&&window.ZGRES&&window.ZGRES.climbs; if (CL) CL.forEach((c,k)=>{ const P=c.p.map(([x,z,y])=>new THREE.Vector3(x,y,z)), cu=[0]; for (let i=1;i<P.length;i++) cu.push(cu[i-1]+Math.hypot(P[i].x-P[i-1].x,P[i].z-P[i-1].z));
@@ -27123,8 +27129,9 @@ const SEGRK={ T:0, d:null,
    nur dann steht das Trikot im Menü zur Wahl. Andere Fahrer zeigen das Trikot, das ihr Gerät sendet. Alt window.OLD_LEAD (Trikot für die schnellste Zeit im Raum). */
 const LEAD={ cur:{}, t:0, first:true, fresh:{}, hold:{}, hT:0,
   kind(sid){ return /^sprint/.test(sid)?'sprint':(/^(berg|kom)/.test(sid)?'berg':null); },
-  has(k){ return Object.keys(this.hold).some(x=>this.hold[x] && this.kind(x.split('|')[1])===k); },
-  async refresh(){ if (window.OLD_LEAD || !SEGRK.srv()) return; try{ const {data,error}=await ACC.sb.rpc('seg_my_leads'); if (error) throw error; const H={}; (data||[]).forEach(r=>{ H[r.world+'|'+r.seg]=true; }); const w=WORLD&&WORLD.id;
+  dead(w,sid){ return /_r$/.test(sid) || (w==='insel' && sid==='berg' && !window.OLD_BERGREGEL); },   /* abgelöste Wertungen (0.297.0/0.299.0) geben kein Trikot */
+  has(k){ return Object.keys(this.hold).some(x=>this.hold[x] && !this.dead(...x.split('|')) && this.kind(x.split('|')[1])===k); },
+  async refresh(){ if (window.OLD_LEAD || !SEGRK.srv()) return; try{ const {data,error}=await ACC.sb.rpc('seg_my_leads'); if (error) throw error; const H={}; (data||[]).forEach(r=>{ if (!this.dead(r.world,r.seg)) H[r.world+'|'+r.seg]=true; }); const w=WORLD&&WORLD.id;
       for (const k of ['sprint','berg']) if (this.fresh[k] && this.fresh[k]===w && !Object.keys(H).some(x=>x.split('|')[0]===w && this.kind(x.split('|')[1])===k)){ this.fresh[k]=null; toast((k==='sprint'?'🟢 Sprinttrikot':'🔴 Bergtrikot')+' verloren: jemand war schneller.'); }
       this.hold=H; this.opts(); this.t=0; }catch(e){ console.warn('Trikot-Führung',e); } },
   opts(){ if (window.OLD_LEAD) return; const sel=$('jersey'); if (!sel) return; const want=store.get('jersey',''); let ch=false;
@@ -27253,7 +27260,7 @@ function rwCard(box){ if (window.OLD_RWMENU) return; const L=WORLDS.filter(w=>w.
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
   try{ SZN.menu(); }catch(e){}   /* 0.163.0 */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.298.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.299.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();
