@@ -82,6 +82,12 @@ Hinweis 0.122.0: FPS-Vergleiche „gegen Schalter alt“ gehen für die Sonnenin
 0. **0.249.0/0.253.0 am iPad (Dreiländereck):** Kurven runder? Unruhiger Straßenrand jetzt Standard: zu stark/zu schwach (Stellschrauben `rrEdge` `dw` je Material, Farbe `earth`)?
 0. **0.248.0/0.250.0/0.251.0 am iPad (Spitzkunnersdorf, Oybin, Bauden, Hochwald, Hotel, Kreuzhaus, Johannisquelle, Gruft):** Nachbauten wiedererkennbar? Farben und Größen passend? Hubertusbaude steht am Hang auf bis 5,5 m Sockel. Einzelne zurück aufs Foto-Modell: `OLD_LMPROC='name'`. Alle Foto-Häuser sind damit ersetzt; Felsen/Burg Oybin und Kelchsteine bleiben bewusst GLB.
 
+## Versionsnotiz 0.312.0/0.312.1 (aus UEBERGABE.md verschoben am 26.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.312.0/0.312.1** | **Vorder- und Rücklicht am Rad** (Heiko 26.12. 20:19: nachts Lichtkegel auf der Straße, aber keine Lampe am Rad; Rücklicht „bitte nicht zu sehr blenden“, vorn „eine Lampe, die von sich aus leuchtet und dann einen leichten Lichtkegel nach unten auf die Straße gibt“). Modul `BKL` vor `buildBike`: Akkulampe am Lenker, Rücklicht an der Sattelstütze, an Rennrad, Gravel, MTB, bei Fahrer, Bots und Mitfahrern, in allen Welten für alle. An nach derselben Regel wie die Autos (`ATMO.dark()`: Nacht, Morgen, Abend, Regen, Nebel), tagsüber aus. Gläser über `emissive`, Lichthof nur in Leuchtrichtung, schwacher Kegel in der Luft (bei Nebel stärker), Hauch Rot auf dem Asphalt; Straßenfleck = vorhandenes Spotlicht `ATMO.lamp`, jetzt unsichtbar 2,3 m hoch vor dem Lenker (aus Lampenhöhe war der Fleck kaum zu sehen), andere Räder eine Lichtfläche; kein zusätzliches Licht in der Szene. Eigenes Rad +6 Zeichenaufrufe, 3.650 Dreiecke. **Dabei behoben:** Speichen leuchteten nachts weiß (`BKL.spoke`), helle Räder spiegelten nachts einen Taghimmel (`BKL.env`), **Start mit Bots brach ab** („offset is out of bounds“), sobald das Rahmenmodell geladen war: `mergeGeo` kopierte verschachtelte Meshopt-Attribute roh (seit 0.228.0), jetzt `geoFlat`. **0.312.1** (Heiko 26.12. 21:19: „sieht schon echt gut aus“, aber Rücklicht und Lichtfleck etwas heller, Kegel in der Luft zu schmal gegenüber dem Fleck, soll fast bis auf die Straße auslaufen): Rücklicht 1,25 → 2,0, Spotlicht 4,6 → 6,2 mit weicherem, etwas größerem Rand, Kegel 7,8 m lang und so breit wie der Fleck, blendet 0,55 m über der Fahrbahn weich aus (Eckpunktfarben je Rad). Alt `window.OLD_RADLICHT`. Test `tradlicht.js`. Vorschau 840. |
+
 ## Versionsnotiz 0.311.0 (aus UEBERGABE.md verschoben am 26.12.2026)
 
 | Version | Inhalt |
