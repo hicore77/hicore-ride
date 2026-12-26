@@ -1,5 +1,5 @@
 // 0.304.0 Sonneninsel mit angehaltener Bildschleife: jedes Bild wird einzeln ausgelöst (__STEP(n)), dadurch vergleichbare Bilder/Zahlen und schnelle Schnipsel (ein Weltstart, viele Messungen).
-// Schnipsel DIR/in/*.js → DIR/out/<name>.json, {imgs:{name:dataURL}} → DIR/img/<name>.jpg, Ende: DIR/in/ENDE anlegen. Aufruf: DIR=/tmp/h1 [W=insel|sax|elbe|zittau] [JZ=sommer] [PRE=…] [GFX=0.7] node thalt.js, danach zuerst thalt_lib_snip.js laden
+// Schnipsel DIR/in/*.js → DIR/out/<name>.json, {imgs:{name:dataURL}} → DIR/img/<name>.jpg, Ende: DIR/in/ENDE anlegen. Aufruf: DIR=/tmp/h1 [W=insel|sax|elbe|zittau] [JZ=sommer] [PRE=…] [GFX=0.7] [MITGLIED=1] node thalt.js, danach zuerst thalt_lib_snip.js laden
 const {chromium}=require('playwright'); const serve=require('./serve'); const fs=require('fs');
 (async()=>{ const DIR=process.env.DIR||'/tmp/halt', JZ=process.env.JZ||'sommer', T0=Date.now(); for (const d of ['in','out','img']) fs.mkdirSync(DIR+'/'+d,{recursive:true}); fs.readdirSync(DIR+'/in').forEach(f=>fs.unlinkSync(DIR+'/in/'+f)); fs.writeFileSync(DIR+'/log.txt','');
  const log=t=>fs.appendFileSync(DIR+'/log.txt',((Date.now()-T0)/1000).toFixed(1)+' '+t+'\n');
@@ -12,6 +12,7 @@ const {chromium}=require('playwright'); const serve=require('./serve'); const fs
    const R=window.requestAnimationFrame.bind(window); let Q=[]; window.__HALT=false; window.requestAnimationFrame=cb=>window.__HALT?(Q.push(cb),0):R(cb);
    window.__CLK=0; window.__STEP=(n,ms)=>{ if (!window.__CLK) window.__CLK=performance.now(); for (let i=0;i<(n||1);i++){ window.__CLK+=ms||16.667; const q=Q; Q=[]; for (const c of q) c(window.__CLK); } };
    Object.defineProperty(document,'hidden',{configurable:true,get:()=>!!window.__HALT}); Object.defineProperty(document,'visibilityState',{configurable:true,get:()=>'visible'}); },[JZ,process.env.SEED||'7',process.env.GFX||'0.7']);
+ if (process.env.MITGLIED) await p.addInitScript(()=>{ window.SHOW_ADMIN=window.BV_NEU=window.SP_NEU=0; const t=setInterval(()=>{ try{ if (S.running){ clearInterval(t); return; } if (WA.admin || !WA.setup){ WA.admin=false; WA.setup=true; ADMUI.apply(); } }catch(e){} },40); });   /* 0.324.0 Sicht eines Mitglieds */
  if (process.env.PRE) await p.addInitScript(process.env.PRE);
  await p.goto('http://127.0.0.1:8765/index.html?gl=1'+(process.env.QS||'')); await p.waitForFunction(()=>window.glbRiderReady,null,{timeout:800000}); log('Menü fertig');
  await p.evaluate(([jz,w])=>{ SZN.sel=jz; selWorld=w; $('bots').value=window.__BOTS||'0'; BIKE=window.__BIKE||'road'; $('bSim').click(); },[JZ,process.env.W||'insel']); await p.waitForFunction(()=>S.running,null,{timeout:1500000,polling:300});
