@@ -24,6 +24,8 @@ const SIM=()=>{ window.__SIM=(sec,opt)=>{ opt=opt||{}; let now=window.__CLK||per
  const sek=+(process.env.SEK||120), Ds=(process.env.D0||'').split(',').filter(Boolean).map(Number), LL=await p.evaluate(()=>withMain(()=>L)), dd=Ds.length?Ds:[0.1,0.4,0.7].map(k=>Math.round(k*LL));
  const run=async(nm,f)=>{ const r=await p.evaluate(f[0],f[1]); const {ev,spur,...x}=r; console.log('\n'+nm+': '+JSON.stringify(x)); console.log('  '+spur.join(' | ')); ev.forEach(e=>console.log('   ! '+e)); };
  for (const D of dd){ await run('Start '+D+' m, Bots überholen mich',[([D,s])=>{ S.dir=1; __put(D,i=>-15-i*14); return __SIM(s,{w:95}); },[D,sek]]); await run('Start '+D+' m, ich überhole Bots',[([D,s])=>{ S.dir=1; __put(D,i=>12+i*12); return __SIM(s,{w:380}); },[D,sek]]); }
- await run('Pause und weiter',[s=>{ S.dir=1; __put(S.dist,i=>10+i*8); __SIM(5,{w:200}); S.paused=true; const a=__SIM(30,{}); S.paused=false; const r=__SIM(s/2,{w:200}); r.inPause={autoBot:a.autoBot, botBot:a.botBot, botIch:a.botIch, ueberholt:a.ueb.autoBot}; return r; },sek]);
+ // 0.323.1: in der Pause fahren die Bots weiter (3 vor, 3 hinter dem Fahrer: die hinteren müssen links an ihm vorbei)
+ await run('Pause, Bots fahren weiter',[s=>{ S.dir=1; __put(S.dist,i=>i<3?10+i*8:-60-i*20); __SIM(5,{w:200}); S.paused=true; __SIM(4,{}); const d0=S.dist, b0=bots.map(b=>b.d), r=__SIM(s,{}); r.meter=bots.map((b,i)=>Math.round(b.d-b0[i])); r.ichMeter=+(S.dist-d0).toFixed(1); S.paused=false; return r; },sek]);
+ await run('Weiter nach der Pause',[s=>__SIM(s/2,{w:200}),sek]);
  await run('Gegenrichtung',[([D,s])=>{ if (NET&&NET.graph){ try{ gReverse(); }catch(e){} } S.dir=-1; __put(D,i=>-400+i*20); return __SIM(s,{w:200}); },[dd[dd.length-1],sek]]);
  console.log('\nFehler:',errs.length?[...new Set(errs)].slice(0,8):'keine'); await b.close(); })().catch(e=>{ console.error(e); process.exit(1); });
