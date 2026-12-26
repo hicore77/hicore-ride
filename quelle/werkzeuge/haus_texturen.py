@@ -2,12 +2,12 @@
 """0.304.0 Oberflächenbilder der Villen (Sonneninsel): Putz, Biberschwanz, Schiefer, Naturstein, Klinker.
 Alles selbst gerechnet (numpy, keine Fremdbilder), nahtlos kachelnd, je 512x512 RGBA:
   R,G = Neigung der Oberfläche (Normalenkarte x,y; y nach oben), B = Helligkeit (0,5 = unverändert), A = Höhe/Fugen (0 = tief).
-Aufruf: python3 haus_texturen.py [Zielordner]   -> hx_s0.png … hx_s4.png (danach werkzeuge/ktx/ktx_haus.mjs für die komprimierte Fassung)
+Aufruf: python3 haus_texturen.py [Zielordner]   -> hx_s0.png … hx_s4.png (danach werkzeuge/ktx/ktx_haus.mjs für die komprimierte Fassung) und quelle/haustex/hx_flaechen.webp
 Kachelgrößen in m stehen in src.html (HXSZ) und müssen dazu passen."""
 import numpy as np, sys, os
 from PIL import Image
 N=512
-OUT=sys.argv[1] if len(sys.argv)>1 else os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','haustex')
+OUT=sys.argv[1] if len(sys.argv)>1 else "/tmp/haustex"
 os.makedirs(OUT,exist_ok=True)
 fx=np.fft.fftfreq(N)*N; FX,FY=np.meshgrid(fx,fx); FR=np.hypot(FX,FY)
 def band(seed,lo,hi,ax=1.0,ay=1.0):
@@ -30,7 +30,7 @@ h=korn*0.0021+zug*0.0010+un*0.0046+g3*0.0010
 riss=np.abs(blur(band(6,2,9),1.2)); rm=np.exp(-(riss/0.020)**2)*sst(0.75,1.5,band(7,1.2,4))
 aus=sst(1.95,2.25,band(8,3,10)+0.25*band(9,14,40))                                   # einzelne abgeplatzte Stellen
 h=h-rm*0.0035-aus*0.005
-alb=0.5+0.045*un*0.6-0.055*np.exp(-np.maximum(0,korn)*2.2)+0.030*g3*0.6+0.028*band(10,2,14)-0.16*rm-0.07*aus
+alb=0.53+0.006*un-0.105*np.exp(-np.maximum(0,korn)*2.2)+0.022*g3+0.020*g2+0.008*band(10,2,14)-0.15*rm-0.06*aus   # kaum großflächige Flecken: aus der Ferne sähe das gemalt aus
 kn=sst(-0.6,1.6,korn)
 save(0,h,(2.4,2.4),alb,0.25+0.75*kn-0.5*rm-0.3*aus,1.0)
 
@@ -94,3 +94,9 @@ W,H=1.0,0.924; X=(xx+.5)/N*W+band(71,8,30)*0.0007; Y=(yy+.5)/N*H+band(72,8,30)*0
 a=(0.5-np.abs(cu-co-.5))*0.25; b=(0.5-np.abs(Y/0.077-ro-.5))*0.077; d=np.minimum(a,b); idx=(np.mod(ro,12)*4+np.mod(co,4)).astype(int); st=sst(0.0035,0.0075,d)
 ton=r_j(81,idx)-.5; h=st*0.005+0.0006*band(82,40,160); alb=np.where(st>0.5,0.5+ton*0.30-(r_j(83,idx)>0.85)*0.12+0.03*band(84,30,120),0.66+0.03*band(85,20,90))
 save(4,h,(W,H),alb*st+(1-st)*0.68-0.05*np.exp(-((d-0.004)/0.003)**2),0.1+0.9*st,0.9)
+
+# Rückfall ohne KTX2: alle fünf Flächen untereinander in ein WebP, links Farbe (Normale xy, Helligkeit), rechts Höhe als Grau -> quelle/haustex/hx_flaechen.webp
+F=Image.new('RGB',(1024,2560))
+for i in range(5):
+    p=Image.open(os.path.join(OUT,f'hx_s{i}.png')); r,g,b,a=p.split(); F.paste(Image.merge('RGB',(r,g,b)),(0,512*i)); F.paste(Image.merge('RGB',(a,a,a)),(512,512*i))
+Z=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','haustex'); os.makedirs(Z,exist_ok=True); F.save(os.path.join(Z,'hx_flaechen.webp'),quality=86,method=6)

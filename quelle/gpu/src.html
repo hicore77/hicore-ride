@@ -791,7 +791,7 @@ function gqInstall(r){ if (!r || r._gq) return; const go=()=>{ try{ if (r._gq ||
   }catch(e){ console.warn('gq',e); } };
   const i0=r.init; r.init=function(){ const p=i0.apply(r,arguments); try{ Promise.resolve(p).then(go,()=>{}); }catch(_){} return p; }; }
 function gqInfo(){ if (window.OLD_GQ) return 'aus (alt)'; const S=gqS(); return S.n+' Puffer kompakt, '+Math.round(S.saved/1048576)+' MB gespart'+(S.fail?' · Float-Rückfall nach Fehler: '+S.fail:'')+(S.clamp?' · nachträglich abgeschnitten: '+Object.entries(S.clamp).map(([k,v])=>v+' '+k).join(', '):'')+(Object.keys(S.skip).length?' (nicht umgestellt: '+Object.entries(S.skip).map(([k,v])=>v+' '+k).join(', ')+')':''); }
-const HR_VER='0.304.0';   /* 0.137.0: stand seit 0.67.0 still (Ladeprotokoll und Schlüssel der Geländehülle). Bei jeder Version mit „Version 0.x.y Beta“ zusammen ändern */ try{ if (!(Error.stackTraceLimit>=60)) Error.stackTraceLimit=60; }catch(e){}   /* Chrome merkt sonst nur 10 Zeilen */
+const HR_VER='0.305.0';   /* 0.137.0: stand seit 0.67.0 still (Ladeprotokoll und Schlüssel der Geländehülle). Bei jeder Version mit „Version 0.x.y Beta“ zusammen ändern */ try{ if (!(Error.stackTraceLimit>=60)) Error.stackTraceLimit=60; }catch(e){}   /* Chrome merkt sonst nur 10 Zeilen */
 function gfxStackTxt(e){ const L=String(e&&e.stack||'').split('\n').map(l=>l.trim()).filter(l=>l && /:\d+:\d+\)?$|\[native code\]/.test(l)).map(l=>{ const m=l.match(/([^\/\s()@]*):(\d+):(\d+)\)?$/);
     const nm=(/^at /.test(l)?((l.match(/^at (?:async )?(?:new )?(.*?) \(/)||[])[1]||''):(l.indexOf('@')>=0?l.split('@')[0]:'')).slice(0,22); if (!m) return (nm||'?')+'@nativ';
     const f=m[1].split('?')[0]; return (nm||'?')+'@'+(/^index\.html$|^$/.test(f)?'':f.slice(0,10)+':')+m[2]+':'+m[3]; });
@@ -16621,14 +16621,18 @@ const HX_LAY=5;
 function hxMode(){ if (window.OLD_HXHAUS) return 'alt'; let v=null; try{ v=localStorage.getItem('hicoreRide.hx'); }catch(e){} if (v==='alt' || v==='neu') return v; if (window.HX_NEU || window.BV_NEU) return 'neu'; try{ return (typeof ADMUI!=='undefined' && ADMUI.on())?'neu':'alt'; }catch(e){ return 'alt'; } }
 function hxOn(def){ return !!def && def.id==='insel' && !!window.GPU_MODE && !!HX.tx && hxMode()==='neu'; }
 function hxU(){ return HX.U||(HX.U={fl:GUR(0), sun:GUR(1), day:GUR(1), fc:GUR(1), sm:GUR(new THREE.Vector2(1,0))}); }
+/* Mip-Stufen der fünf Flächen je Stufe hintereinander (Array-Textur); hxRecode: nach einem Grafik-Neustart mit anderem Format neu umwandeln */
+function hxStapel(L){ return L[0].mips.map((m,i)=>{ const n=m.data.byteLength, d=new Uint8Array(n*HX_LAY); for (let k=0;k<HX_LAY;k++) d.set(new Uint8Array(L[k].mips[i].data.buffer,L[k].mips[i].data.byteOffset,n),n*k); return {data:d, width:m.width, height:m.height}; }); }
+async function hxRecode(t){ await ktxModule(); const fk=KTXV.fmt, B=await Promise.all(t.userData.ktxArr.map(async u=>new Uint8Array(await (await fetch(u)).arrayBuffer()))); let L=null; try{ L=B.map(b=>ktxTranscode(b)); }catch(e){ L=null; } if (!L || !gfxFmtOk(L[0].fmt)) L=B.map(b=>ktxTranscode(b,true)); KTXV.fmt=fk;
+  t.mipmaps=hxStapel(L); t.format=L[0].fmt; t.image={width:t.mipmaps[0].width, height:t.mipmaps[0].height, depth:HX_LAY}; t.needsUpdate=true; t.userData.recoded=1; return true; }
 /* Bilder laden: komprimiert (ASTC/BC, ca. 2,7 MB Grafikspeicher) oder als Rückfall WebP */
 function hxLoad(def){ if (!def || def.id!=='insel' || !window.GPU_MODE || !vlaOn(def) || hxMode()!=='neu' || HX.tx) return Promise.resolve(); if (HX.ld) return HX.ld;
   return HX.ld=(async()=>{ const F=window.HX_FILES||{}, t0=performance.now(); let arr=null, raum=null, deko=null;
     const fin=(t,rep)=>{ t.wrapS=t.wrapT=rep?THREE.RepeatWrapping:THREE.ClampToEdgeWrapping; t.minFilter=THREE.LinearMipmapLinearFilter; t.magFilter=THREE.LinearFilter; t.colorSpace=THREE.NoColorSpace; t.flipY=false; try{ t.anisotropy=rep?Math.min(4,renderer.capabilities.getMaxAnisotropy()):1; }catch(e){} t.needsUpdate=true; return t; };
     if (KZ.want){ const L=await Promise.all(['f_hx_s0','f_hx_s1','f_hx_s2','f_hx_s3','f_hx_s4','f_hx_raum','f_hx_deko'].map(k=>kzGet(k)));
       if (L.every(Boolean) && L.slice(1,HX_LAY).every(x=>x.fmt===L[0].fmt && x.mips.length===L[0].mips.length)){
-        const mm=L[0].mips.map((m,i)=>{ const n=m.data.byteLength, d=new Uint8Array(n*HX_LAY); for (let k=0;k<HX_LAY;k++) d.set(new Uint8Array(L[k].mips[i].data.buffer,L[k].mips[i].data.byteOffset,n),n*k); return {data:d, width:m.width, height:m.height}; });
-        arr=new THREE.CompressedArrayTexture(mm, mm[0].width, mm[0].height, HX_LAY, L[0].fmt, THREE.UnsignedByteType); arr.generateMipmaps=false; fin(arr,true); raum=fin(kzMake(L[5]),false); deko=fin(kzMake(L[6]),false); HX.st.tex='ktx'; } }
+        const mm=hxStapel(L);
+        arr=new THREE.CompressedArrayTexture(mm, mm[0].width, mm[0].height, HX_LAY, L[0].fmt, THREE.UnsignedByteType); arr.generateMipmaps=false; arr.userData.ktxArr=L.slice(0,HX_LAY).map(x=>x.src); fin(arr,true); raum=fin(kzMake(L[5]),false); deko=fin(kzMake(L[6]),false); HX.st.tex='ktx'; } }
     if (!arr){ const bm=async(k)=>createImageBitmap(await (await fetch(F[k])).blob(),{premultiplyAlpha:'none', colorSpaceConversion:'none'}), [a,b,c]=await Promise.all(['hx_flaechen','hx_raum','hx_deko'].map(bm)), S=a.width/2, D=new Uint8Array(S*S*4*HX_LAY);
       const cv=document.createElement('canvas'); cv.width=a.width; cv.height=S; const g=cv.getContext('2d',{willReadFrequently:true});   /* links Farbe, rechts Höhe (Alpha), eine Zeile je Fläche */
       for (let k=0;k<HX_LAY;k++){ g.drawImage(a,0,-k*S); const p=g.getImageData(0,0,2*S,S).data; for (let y=0;y<S;y++) for (let x=0;x<S;x++){ const i=(y*2*S+x)*4, o=((k*S+y)*S+x)*4; D[o]=p[i]; D[o+1]=p[i+1]; D[o+2]=p[i+2]; D[o+3]=p[i+S*4]; } }
@@ -16779,7 +16783,7 @@ function hxLaeden(H){ const X=H.X; for (const l of H.lad){ const L=l.L, {yb,w,h}
     for (const o of H.op){ if (_hxd(o.f.n,L.n)<0.999) continue; const d=_hxs(o.f.c,L.c), s=_hxd(d,L.t); if (Math.abs(_hxd(d,L.n))>0.06 || Math.abs(s)<0.05 || o.yb>=yb+h || o.yt<=yb) continue; const gap=Math.abs(s)-w/2-o.w/2, i=s<0?0:1, nl=H.lad.some(q=>Math.hypot(q.L.c[0]-o.f.c[0],q.L.c[2]-o.f.c[2])<0.05 && Math.abs(q.yb-o.yb)<0.6); const v=nl?gap/2-0.215:gap-0.44; if (o.kind==='d' && v<0.26) dr=1; B[i]=Math.min(B[i],v); }
     const ok=B.map(v=>v>=0.26); if (dr || !ok[0]&&!ok[1]) continue; const lw=ok[0]&&ok[1]?Math.min(B[0],B[1]):ok[0]?B[0]:B[1];
     for (const s of [-1,1]){ if (!ok[s<0?0:1]) continue; const m=s*(w/2+0.2+lw/2), a0=m-lw/2, a1=m+lw/2, o1=0.085, o0=0.02; hxBox(X,L,a0,a0+k,yb,yb+h,o0,o1,c,'vlr'); hxBox(X,L,a1-k,a1,yb,yb+h,o0,o1,c,'vlr'); for (const [p,q] of [[0,0.075],[h*0.48,h*0.48+0.06],[h-0.075,h]]) hxBox(X,L,a0+k,a1-k,yb+p,yb+q,o0,o1-0.004,c,'vou');
-      const n=Math.max(6,Math.round(h/0.085)), nn=_hxn([L.n[0],0.75,L.n[2]]); for (let i=0;i<n;i++){ const y0=yb+0.07+(h-0.14)*i/n, y1=y0+(h-0.14)/n*0.98; hxPoly(X,[L.Q(a0+k,y0,0.072),L.Q(a1-k,y0,0.072),L.Q(a1-k,y1,0.034),L.Q(a0+k,y1,0.034)],nn,c,7,0,[1.05,1.05,0.5,0.5]); }
+      const n=Math.max(6,Math.round(h/0.085)), nn=_hxn([L.n[0],0.3,L.n[2]]); for (let i=0;i<n;i++){ const y0=yb+0.07+(h-0.14)*i/n, y1=y0+(h-0.14)/n*0.98; hxPoly(X,[L.Q(a0+k,y0,0.072),L.Q(a1-k,y0,0.072),L.Q(a1-k,y1,0.034),L.Q(a0+k,y1,0.034)],nn,c,7,0,[1.05,1.05,0.5,0.5]); }
       for (const p of [0.2,0.8]) hxBox(X,L,s>0?a0-0.07:a1,s>0?a0:a1+0.07,yb+h*p-0.02,yb+h*p+0.02,o0,o1-0.02,hxAs(hxLin(0x2a2c2e),8),'vou'); } }
 }
 
@@ -16811,14 +16815,14 @@ function hxFx(nm,u,col,H){ const T=TSL, {vec2,vec3,vec4,float,mix,smoothstep,cla
   const ca=T.vertexColor().a.mul(255.0).add(0.5), kd=T.floor(ca.div(16.0)), sel=j=>{ let r=vec4(...HX_TAB[0].slice(j,j+4)); for (let k=1;k<HX_TAB.length;k++) r=T.select(kd.greaterThan(k-0.5),vec4(...HX_TAB[k].slice(j,j+4)),r); return r; };
   const p0=V(sel(0)), p1=V(sel(4)), dirt=V(clamp(T.floor(ca).sub(kd.mul(16.0)).sub(1.0).div(13.0),0.0,1.0));
   const n=normalize(T.normalWorldGeometry), P=positionWorld, fl=T.abs(n.y).greaterThan(0.97), Tn=normalize(T.select(fl,vec3(1.0,0.0,0.0),vec3(n.z,0.0,n.x.negate()))), Bn=normalize(cross(n,Tn)), q=vec2(dot(P,Tn),dot(P,Bn)).toVar();
-  const tx=T.texture(HX.tx.arr, q.mul(p0.yz)).depth(T.int(p0.x.add(0.5))).toVar(), mac=T.texture(HX.tx.arr, q.mul(vec2(0.083,0.067)).add(vec2(0.31,0.17))).depth(T.int(0)).toVar();
+  const tx=T.texture(HX.tx.arr, q.mul(p0.yz)).depth(T.int(p0.x.add(0.5))).toVar(), mac=H.vnz(q.mul(vec2(0.31,0.24)).add(vec2(3.1,1.7))).toVar();
   /* Bildhelligkeit, großflächige Wolken (Alterung), Fugen in Mörtelgrau, dunkle Vertiefungen */
   let c=col.rgb; const dust=vec3(0.36,0.34,0.30); const jt=smoothstep(0.42,0.2,tx.a).mul(p1.z); c=mix(c, dust.mul(tx.b.mul(0.5).add(0.72)), jt);
-  c=c.mul(mix(float(1.0), tx.b.mul(2.0), p1.x.mul(0.85))).mul(mix(float(1.0), mac.b.mul(0.7).add(0.65), p1.x.mul(0.3).min(0.4)));
+  c=c.mul(mix(float(1.0), tx.b.mul(2.0), p1.x)).mul(mac.mul(0.07).add(0.965));
   c=c.mul(mix(float(1.0), smoothstep(-0.25,0.55,tx.a), p1.x.mul(0.35)));
   const gr=H.vnz(vec2(q.x.mul(46.0),q.y.mul(2.6))).mul(0.65).add(H.vnz(vec2(q.x.mul(17.0),q.y.mul(1.1))).mul(0.35)); c=c.mul(mix(float(1.0), gr.mul(0.42).add(0.79), p1.w));   /* Holzmaserung unter der Lasur */
   /* Schmutz: Spritzwasser am Sockel, Läufer unter Sohlbänken, leicht grünlich */
-  const st=H.vnz(vec2(q.x.mul(5.5),q.y.mul(0.45))).mul(0.6).add(mac.a.mul(0.5)), dk=clamp(dirt.mul(st.mul(1.5).add(0.12)),0.0,1.0); c=mix(c, c.mul(vec3(0.5,0.49,0.42)), dk.mul(0.85));
+  const st=H.vnz(vec2(q.x.mul(5.5),q.y.mul(0.45))).mul(0.6).add(mac.mul(0.3)).add(tx.a.mul(0.25)), dk=clamp(dirt.mul(st.mul(1.5).add(0.12)),0.0,1.0); c=mix(c, c.mul(vec3(0.5,0.49,0.42)), dk.mul(0.85));
   c=c.mul(mix(float(1.0),float(0.8),WET.w));
   const nx=tx.rg.mul(2.0).sub(1.0).mul(p0.w), nW=normalize(n.add(Tn.mul(nx.x)).add(Bn.mul(nx.y))); nm.normalNode=normalize(T.cameraViewMatrix.mul(vec4(nW,0.0)).xyz);
   nm.roughnessNode=mix(clamp(p1.y.add(tx.b.sub(0.5).mul(-0.25)),0.2,1.0), float(0.42), WET.w.mul(0.45)); return vec4(c,col.a); }
@@ -16868,7 +16872,7 @@ function hxLots(grp, TH, lots){ const t0=performance.now(), C=hxNew(TH,lots); le
   st.ms=Math.round(performance.now()-t0); Object.assign(HX.st,st,{kamine:HX.chim.length, kaesten:HX.box?HX.box.L.length:0, zaunfelder:C.fen.length}); HX.on=true; HX.k=0; hxStep(0,true); return st; }
 /* Zimmerlicht eines Fensters (aus flStep) */
 function hxLight(i,c,e){ const o=HX.ofs[i]; if (!o || !HX.wlA) return; const a=HX.wlA.array; for (let j=0;j<o[1];j++){ const k=(o[0]+j)*3; a[k]=c[0]*e*1.2; a[k+1]=c[1]*e*1.08; a[k+2]=c[2]*e*0.9; } }
-function hxClear(){ HX.on=false; HX.wlA=null; HX.ofs=[]; HX.chim=[]; HX.box=null; HX.smk=null; HX.fen=null; HX.glas=null; HX.st={tex:HX.st.tex, ladeMs:HX.st.ladeMs}; }
+function hxClear(){ HX.on=false; HX.wlA=null; HX.ofs=[]; HX.chim=[]; HX.box=null; HX.smk=null; HX.fen=null; HX.glas=null; HX.lp=null; HX.st={tex:HX.st.tex, ladeMs:HX.st.ladeMs}; }
 
 /* ===== Blumenkästen: Kasten fest im Hausnetz, Pflanzen als gekreuzte Bildkarten (Instanzen, bis 95 m) ===== */
 function hxBoxen(C){ C.box=[]; const col=[0x6b4a34,0xa4583c,0xe9e4d8,0x3f5a48]; C.F.forEach(F=>{ const m=/^vi(\d+)$/.exec(F.name); if (!m) return; const g=+m[1], l=C.lots[g], hr=flsRnd((l.seed||g*77)+333); hr(); const big=hr()<0.68, bc=hxLin(col[Math.floor(hr()*4)],7), cn=[l.nx||0,0,l.nz||0], pv=Math.floor(hr()*3); if (l.nx==null){ cn[0]=-Math.sin(l.ang); cn[2]=Math.cos(l.ang); }
@@ -16926,7 +16930,7 @@ function hxZaun(grp,C){ HX.fen=null; const S={}; C.fen.forEach(b=>{ (S[b.st]=S[b
 function hxLod(cp){ const n2=36*36; if (HX.fen) for (const g of HX.fen){ let a=0,b=0; for (const q of g.L){ const dx=q.x-cp.x, dz=q.z-cp.z, d=dx*dx+dz*dz; if (d>420*420) continue; if (d<n2){ g.N.setMatrixAt(a,q.M); if (g.st) g.N.setColorAt(a,q.C); a++; } else { g.F.setMatrixAt(b,q.M); if (g.st) g.F.setColorAt(b,q.C); b++; } }
       for (const [im,c] of [[g.N,a],[g.F,b]]){ if (im.count||c){ im.count=c; im.visible=c>0; im.instanceMatrix.needsUpdate=true; if (im.instanceColor) im.instanceColor.needsUpdate=true; } } }
   const B=HX.box; if (B){ let k=0; for (const q of B.L){ const dx=q.x-cp.x, dz=q.z-cp.z; if (dx*dx+dz*dz>95*95) continue; B.im.setMatrixAt(k,q.M); B.at.array.set(q.c,k*4); k++; } if (k||B.im.count){ B.im.count=k; B.im.visible=k>0; B.im.instanceMatrix.needsUpdate=true; B.at.needsUpdate=true; } } }
-function hxStep(dt,force){ if (!HX.on) return; const cp=window._camFix?{x:window._camFix[0],z:window._camFix[2]}:camera.position, U=hxU(); if (force || !(HX.k++%20)){ hxLod(cp); try{ const z=SZN.act?szU().value:null, fc=!z?((SNOW.t&&SNOW.t.a>0.25)?3:1):z.w>0.5?3:z.z>0.5?2:z.x>0.5?0:1; U.fc.value=fc; }catch(e){} }
+function hxStep(dt,force){ if (!HX.on) return; const cp=window._camFix?{x:window._camFix[0],z:window._camFix[2]}:camera.position, U=hxU(); const q=HX.lp, mv=q?(cp.x-q.x)**2+(cp.z-q.z)**2:1e9, z0=!(HX.k++%20); if (force || mv>400 || z0 && mv>6){ HX.lp={x:cp.x,z:cp.z}; hxLod(cp); } if (force || z0){ try{ const z=SZN.act?szU().value:null, fc=!z?((SNOW.t&&SNOW.t.a>0.25)?3:1):z.w>0.5?3:z.z>0.5?2:z.x>0.5?0:1; U.fc.value=fc; }catch(e){} }
   U.sun.value=Math.min(1.4,typeof sun!=='undefined'&&sun?sun.intensity*0.6:1); hxSmoke(dt,cp); GURtouch(); }
 /*HX-END*/
 /*RB-BEGIN*/
@@ -23398,7 +23402,7 @@ function rwCard(box){ if (window.OLD_RWMENU) return; const L=WORLDS.filter(w=>w.
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
   try{ SZN.menu(); }catch(e){}   /* 0.163.0 */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.304.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.305.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();
@@ -24787,7 +24791,7 @@ function gfxFmtOk(f){ const T=THREE, h=n=>{ try{ return !!renderer.hasFeature(n)
   if (f===T.RGB_S3TC_DXT1_Format || f===T.RGBA_S3TC_DXT1_Format || f===T.RGBA_S3TC_DXT3_Format || f===T.RGBA_S3TC_DXT5_Format) return h('texture-compression-bc') || h('texture-compression-s3tc');
   if (f===T.RGB_ETC2_Format || f===T.RGBA_ETC2_EAC_Format || f===T.RGB_ETC1_Format) return h('texture-compression-etc2');
   return true; }
-async function gfxRecode(t){ const u=t.userData && t.userData.ktxSrc; if (!u) return false; await ktxModule(); const b=await (await fetch(u)).arrayBuffer(); const fk=KTXV.fmt;
+async function gfxRecode(t){ if (t.userData && t.userData.ktxArr) return hxRecode(t);   /* 0.305.0 Flächen der Villen */ const u=t.userData && t.userData.ktxSrc; if (!u) return false; await ktxModule(); const b=await (await fetch(u)).arrayBuffer(); const fk=KTXV.fmt;
   let x=null; try{ x=ktxTranscode(new Uint8Array(b)); }catch(e){ x=null; } if (!x || !gfxFmtOk(x.fmt)) x=ktxTranscode(new Uint8Array(b), true); KTXV.fmt=fk;
   const top=t.mipmaps&&t.mipmaps[0]?Math.max(t.mipmaps[0].width,t.mipmaps[0].height):1e9; let mm=x.mips; while (mm.length>1 && Math.max(mm[0].width,mm[0].height)>top) mm=mm.slice(1);
   t.mipmaps=mm; t.format=x.fmt; t.image={width:mm[0].width, height:mm[0].height}; t.needsUpdate=true; t.userData.recoded=1; return true; }
