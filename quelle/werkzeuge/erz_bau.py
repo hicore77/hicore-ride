@@ -97,7 +97,7 @@ def demxz(x, z):
 
 # ---------------- OSM ----------------
 print('OSM laden')
-O = json.loads(gzip.open(os.path.join(SRC, 'osmc.json.gz')).read())
+O = json.loads(gzip.open(os.path.join(SRC, os.environ.get('ERZ_OSMC', 'osmc.json.gz'))).read())   # 0.289.0: 150er mit eigenem, nach Osten erweitertem Auszug
 W = {o[1]: o for o in O if o[0] == 'w'}
 NODES = [o for o in O if o[0] == 'n']
 HW = [o for o in W.values() if 'highway' in o[2]]
@@ -542,7 +542,7 @@ print('Ortstafeln', len(cl), sorted(set(c[2] for c in cl)))
 # ---------------- Landbedeckung 10 m (Spielklassen) ----------------
 # 0 Wiese, 1 Wald, 3 Acker, 4 bebaut, 5 Wasser, 6 Fels, 7 Gebüsch, 8 Schnee, 9 Geröll, 10 Bergwiese (hoch)
 LC0x, LC0z, LCc = -10500, -17300, 10
-LCw, LCh = 2080, 3580
+LCw, LCh = (2480 if RUNDE == '150' else 2080), 3580   # 0.289.0: 150er reicht im Osten bis x 12,7 km -> Nah-Satellit/Landbedeckung 4 km breiter (eigene Bilder)
 lxs = LC0x + (np.arange(LCw) + 0.5) * LCc; lzs = LC0z + (np.arange(LCh) + 0.5) * LCc
 LX, LZ = np.meshgrid(lxs, lzs); la3, lo3 = ll(LX, LZ)
 wc = wc_at(la3, lo3)

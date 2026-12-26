@@ -9,7 +9,7 @@ from shapely import wkb
 from scipy import ndimage
 REL = 'release/2026-11-18.0'
 B = 'https://overturemaps-us-west-2.s3.amazonaws.com/'
-X0, X1, Y0, Y1 = 13.46, 13.81, 50.665, 51.015
+X0, X1, Y0, Y1 = 13.46, float(__import__('os').environ.get('ERZ_X1', 13.81)), 50.665, 51.015   # 0.289.0: 150er reicht bis 13,82 °O -> ERZ_X1=13.85 ERZ_OSMC=osmc150.json.gz
 SRC = sys.argv[1] if len(sys.argv) > 1 else '/home/user/erz'
 LAT0, LON0 = 50.845, 13.635; KX = 111320 * math.cos(math.radians(LAT0)); KY = 111320
 def xy(la, lo): return ((lo - LON0) * KX, -(la - LAT0) * KY)
@@ -179,4 +179,4 @@ for r in fetch('theme=divisions/type=division', ['id', 'names', 'subtype', 'clas
     OUT.append(['n', wid(), round(g.y, 6), round(g.x, 6), t])
 print('gesamt', len(OUT), {k: sum(1 for o in OUT if o[0] == k) for k in 'nwr'})
 b = json.dumps(OUT, separators=(',', ':')).encode()
-open(SRC + '/osmc.json.gz', 'wb').write(gzip.compress(b, 6)); print('MB', len(b) // 1e6)
+open(SRC + '/' + __import__('os').environ.get('ERZ_OSMC', 'osmc.json.gz'), 'wb').write(gzip.compress(b, 6)); print('MB', len(b) // 1e6)
