@@ -16,13 +16,14 @@ from scipy import ndimage
 from scipy.spatial import cKDTree
 
 SRC = sys.argv[1] if len(sys.argv) > 1 else '/home/user/erz'
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'erz')
+RUNDE = os.environ.get('RUNDE', '100')
+# 0.286.0: je Runde eigener Ordner (100 = quelle/erz wie bisher, sonst quelle/erz40, erz60, erz80 …); ERZ_OUT überschreibt (Vergleichslauf)
+OUT = os.environ.get('ERZ_OUT') or os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'erz' if RUNDE == '100' else 'erz' + RUNDE)
 os.makedirs(OUT, exist_ok=True)
 LAT0, LON0, Y0 = 50.845, 13.635, 300.0          # eigener Weltursprung (Zittern fern vom Ursprung, 0.234.0); y = Höhe über NN - 300 wie Zittau
 KX = 111320 * math.cos(math.radians(LAT0)); KY = 111320
 def xy(la, lo): return ((lo - LON0) * KX, -(la - LAT0) * KY)
 def ll(x, z): return (LAT0 - z / KY, LON0 + x / KX)
-RUNDE = os.environ.get('RUNDE', '100')
 
 # ---------------- Strecke (GPX nur als Vorgabe) ----------------
 def gpx_pts(f):
@@ -152,7 +153,14 @@ def cut_spurs(R):
                 if L < 900: R = R[:j] + R[i:]; changed = True; break
             seen[k] = i
     return R
+# 0.286.0: GPX der 40er endet 134 m vor dem Start -> Runde über das Straßennetz schließen (vorher sprang die Strecke gerade quer übers Feld zum Start)
+if ROUTE[0] != ROUTE[-1]:
+    _gap = math.dist(xy(*ROUTE[0]), xy(*ROUTE[-1])); _cl = dj(ROUTE[-1], ROUTE[0]); ROUTE += _cl[1:]
+    print('Runde geschlossen: Lücke', round(_gap), 'm, über', len(_cl) - 1, 'Straßenstücke', round(sum(math.dist(xy(*_cl[q]), xy(*_cl[q + 1])) for q in range(len(_cl) - 1))), 'm')
 ROUTE = cut_spurs(ROUTE)
+from collections import Counter as _Ctr
+_dup = [k for k, v in _Ctr(tuple(sorted(q)) for q in zip(ROUTE, ROUTE[1:])).items() if v > 1]
+print('Straßenstücke doppelt (Hin und zurück wie im GPX, z. B. Zubringer am Start, Stiche zu Kontrollen):', len(_dup))
 RP = [xy(*k) for k in ROUTE]
 RL = sum(math.dist(a, b) for a, b in zip(RP, RP[1:]))
 dmax = max(GTREE.query(p)[0] for p in RP)

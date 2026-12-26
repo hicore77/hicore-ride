@@ -8,7 +8,7 @@ Verfahren und Zweigfotos aus **EZ-Tree** von Daniel Greenheck, MIT-Lizenz (`LICE
 - Code: `ezGrow` in `quelle/gpu/src.html` (Astgerüst wie EZ-Tree `tree.js`), Voreinstellungen `EZ_P` aus `src/lib/presets/*.json`.
 - `ez_rinde`, `ez_rinde_n` (ab 0.113.0): `src/lib/assets/bark/oak_color_1k.jpg` bzw. `oak_normal_1k.jpg` aus dem EZ-Tree-Paket, Ursprung Poly Haven „bark_brown_02“ (CC0), auf 512 px verkleinert.
 
-# Baumvarianten Sonneninsel (0.286.0)
+# Baumvarianten Sonneninsel (0.287.0)
 
 Aus demselben EZ-Tree-Paket 1.1.0 (MIT), nur geladen wenn „Baumvarianten Sonneninsel“ neu ist:
 

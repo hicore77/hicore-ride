@@ -1,4 +1,4 @@
-// 0.286.0 Baumvarianten Sonneninsel: Zahlen je Art (Instanzen, Dreiecke nah/fern, Bildbaum, Jahreszeiten-Teile), Grafikspeicher, Bilder je Art.
+// 0.287.0 Baumvarianten Sonneninsel: Zahlen je Art (Instanzen, Dreiecke nah/fern, Bildbaum, Jahreszeiten-Teile), Grafikspeicher, Bilder je Art.
 // Aufruf: OUT=/pfad [TAG=neu] [JZ=sommer|fruehling|herbst|winter] [KEYS=oak3,pine2,...] [NAH=1] [PRE='window.OLD_BAUMV=1'] [SHOTS=0] node tbv.js
 const {chromium}=require('playwright'); const serve=require('./serve');
 (async()=>{ const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']});
