@@ -1,4 +1,4 @@
-"""0.315.0 Bots mit der Figur des Fahrers: Kleidungsmaske und Fernstufen aus rider.glb.
+"""0.316.0 Bots mit der Figur des Fahrers: Kleidungsmaske und Fernstufen aus rider.glb.
 rtex/bot.png (512²): R = Trikot (0 = keins, sonst Faltenhelligkeit 0,45..1), G = Helm (weiße Schale, Helligkeit), B = Socken/Schuhe (Helligkeit).
 rtex/bot_lod.bin: Stufe 1 = kürzere Dreiecksliste auf denselben Eckpunkten (Texturen bleiben), Stufe 2 = eigene kleine Eckpunktliste (Verweis auf Eckpunkt im Original,
 Farbe und Maske je Eckpunkt, keine Texturen). Aufbau: 'BL01', u32 n1, nV, n2, dann u16 idx1[n1], u16 src[nV], u16 idx2[n2] (je auf 4 Byte aufgefüllt), u8 farbe[nV*4], u8 maske[nV*4].

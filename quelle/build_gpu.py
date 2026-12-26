@@ -62,7 +62,7 @@ for k in ('eyb','petz','navy','sand','patch','sprint','berg','lausche'):
 rj=rj+'window.RIDER_SKIN='+json.dumps({'base':base64.b64encode(open(D+'rtex/base2.jpg','rb').read()).decode(),'normal':base64.b64encode(open(D+'rtex/normal2.jpg','rb').read()).decode()})+';'
 rj=rj+'window.JERSEY_JPG='+json.dumps(jj)+';'
 if os.path.exists(D+'rtex/kleid.png'): rj=rj+'window.RIDER_KLEID='+json.dumps(imgf(D+'rtex/kleid.png','rider_kleid.png'))+';'   # 0.169.0 Fahrerkleidung
-if os.path.exists(D+'rtex/bot.png') and os.path.exists(D+'rtex/bot_lod.bin'): rj=rj+'window.RIDER_BOT='+json.dumps(imgf(D+'rtex/bot.png','rider_bot.png'))+';window.RIDER_BOTLOD='+json.dumps(glbf(D+'rtex/bot_lod.bin','bot_lod.bin'))+';'   # 0.315.0 Bots wie der eigene Fahrer (werkzeuge/bot_fahrer.py)
+if os.path.exists(D+'rtex/bot.png') and os.path.exists(D+'rtex/bot_lod.bin'): rj=rj+'window.RIDER_BOT='+json.dumps(imgf(D+'rtex/bot.png','rider_bot.png'))+';window.RIDER_BOTLOD='+json.dumps(glbf(D+'rtex/bot_lod.bin','bot_lod.bin'))+';'   # 0.316.0 Bots wie der eigene Fahrer (werkzeuge/bot_fahrer.py)
 if os.path.exists(D+'rtex/jacke.bin'): rj=rj+'window.JACKE_BIN='+json.dumps(glbf(D+'rtex/jacke.bin','jacke.bin'))+';'   # 0.188.0 Regenjacke Stoffsimulation (werkzeuge/jacke_sim.py)
 rj=rj+'window.TEX_JPG='+json.dumps(tj)+';'
 # 0.192.0 Figuren (liegen nur in webgpu-spiel/figuren) mit Inhalts-Hash laden, damit der Service Worker sie dauerhaft zwischenspeichern darf
