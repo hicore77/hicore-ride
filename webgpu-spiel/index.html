@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="de">
-<head><script>window.BUILD_H="7982c7e8ea27";</script>
+<head><script>window.BUILD_H="f61c983b540f";</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <title>Hicore Ride</title>
@@ -5415,7 +5415,7 @@ function gqInstall(r){ if (!r || r._gq) return; const go=()=>{ try{ if (r._gq ||
   }catch(e){ console.warn('gq',e); } };
   const i0=r.init; r.init=function(){ const p=i0.apply(r,arguments); try{ Promise.resolve(p).then(go,()=>{}); }catch(_){} return p; }; }
 function gqInfo(){ if (window.OLD_GQ) return 'aus (alt)'; const S=gqS(); return S.n+' Puffer kompakt, '+Math.round(S.saved/1048576)+' MB gespart'+(S.fail?' · Float-Rückfall nach Fehler: '+S.fail:'')+(S.clamp?' · nachträglich abgeschnitten: '+Object.entries(S.clamp).map(([k,v])=>v+' '+k).join(', '):'')+(Object.keys(S.skip).length?' (nicht umgestellt: '+Object.entries(S.skip).map(([k,v])=>v+' '+k).join(', ')+')':''); }
-const HR_VER='0.308.0';   /* 0.137.0: stand seit 0.67.0 still (Ladeprotokoll und Schlüssel der Geländehülle). Bei jeder Version mit „Version 0.x.y Beta“ zusammen ändern */ try{ if (!(Error.stackTraceLimit>=60)) Error.stackTraceLimit=60; }catch(e){}   /* Chrome merkt sonst nur 10 Zeilen */
+const HR_VER='0.311.0';   /* 0.137.0: stand seit 0.67.0 still (Ladeprotokoll und Schlüssel der Geländehülle). Bei jeder Version mit „Version 0.x.y Beta“ zusammen ändern */ try{ if (!(Error.stackTraceLimit>=60)) Error.stackTraceLimit=60; }catch(e){}   /* Chrome merkt sonst nur 10 Zeilen */
 function gfxStackTxt(e){ const L=String(e&&e.stack||'').split('\n').map(l=>l.trim()).filter(l=>l && /:\d+:\d+\)?$|\[native code\]/.test(l)).map(l=>{ const m=l.match(/([^\/\s()@]*):(\d+):(\d+)\)?$/);
     const nm=(/^at /.test(l)?((l.match(/^at (?:async )?(?:new )?(.*?) \(/)||[])[1]||''):(l.indexOf('@')>=0?l.split('@')[0]:'')).slice(0,22); if (!m) return (nm||'?')+'@nativ';
     const f=m[1].split('?')[0]; return (nm||'?')+'@'+(/^index\.html$|^$/.test(f)?'':f.slice(0,10)+':')+m[2]+':'+m[3]; });
@@ -6864,8 +6864,11 @@ function buildSandstone(def, grp, opt){ if (!SANDR.length) return; opt=opt||{}; 
 let BASTEI=null;
 function basteiHit(x,z,m){ const B=BASTEI; if (!B) return false; const dx=x-B.x, dz=z-B.z, along=dx*Math.sin(B.hd)+dz*Math.cos(B.hd), lat=dx*Math.cos(B.hd)-dz*Math.sin(B.hd); return Math.abs(along)<4+(m||0) && Math.abs(lat)<52+(m||0); }
 function geoBoxUV(w,h,d,sc){ const g=new THREE.BoxGeometry(w,h,d), uv=g.attributes.uv, dims=[[d,h],[d,h],[w,d],[w,d],[w,h],[w,h]]; for (let f=0;f<6;f++) for (let v=0;v<4;v++){ const i=f*4+v; uv.setXY(i, uv.getX(i)*dims[f][0]/sc, uv.getY(i)*dims[f][1]/sc); } return g; }
+/* 0.311.0: Modelle aus Meshopt-Dateien (0.228.0) haben verschachtelte Attribute (Lage und Normale in einem Feld); .array ist dort länger als erwartet. Der Rennradrahmen ließ dadurch
+   jedes weitere Rad nach dem Laden abbrechen („offset is out of bounds“): Start mit Bots, Mitfahrer in der Gruppe, Wechsel zurück aufs Rennrad. */
+function geoFlat(a,n){ if (!a || !(a.isInterleavedBufferAttribute || a.normalized)) return a?a.array:null; const o=new Float32Array(a.count*n); for (let i=0;i<a.count;i++){ o[i*n]=a.getX(i); o[i*n+1]=a.getY(i); if (n>2) o[i*n+2]=a.getZ(i); } return o; }
 function mergeGeo(list){ let nv=0; list.forEach(([g])=>{ nv+=g.attributes.position.count; }); const P=new Float32Array(nv*3), N=new Float32Array(nv*3), U=new Float32Array(nv*2), I=[]; let o=0; const nm=new THREE.Matrix3();
-  for (const [g0,m] of list){ const g=g0.clone(); if (m) g.applyMatrix4(m); const p=g.attributes.position, n=g.attributes.normal, u=g.attributes.uv; P.set(p.array,o*3); N.set(n.array,o*3); if (u) U.set(u.array,o*2);
+  for (const [g0,m] of list){ const g=g0.clone(); if (m) g.applyMatrix4(m); const p=g.attributes.position, n=g.attributes.normal, u=g.attributes.uv; P.set(geoFlat(p,3),o*3); N.set(geoFlat(n,3),o*3); if (u) U.set(geoFlat(u,2),o*2);
     if (g.index) for (let i=0;i<g.index.count;i++) I.push(g.index.getX(i)+o); else for (let i=0;i<p.count;i++) I.push(i+o); o+=p.count; g.dispose(); }
   const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(P,3)); g.setAttribute('normal',new THREE.BufferAttribute(N,3)); g.setAttribute('uv',new THREE.BufferAttribute(U,2)); g.setIndex(I); return g; }
 let BASTEI_TEX=null, _stM=null;
@@ -15539,16 +15542,81 @@ function mergeBikeStatic(bike, keep){ if (window.NO_BIKEMERGE) return; const by=
   bike.children.slice().forEach(o=>{ if (!o.isMesh || o.isInstancedMesh || keep.has(o) || Array.isArray(o.material) || !o.geometry.attributes.normal) return; const k=o.material; if (!by.has(k)) by.set(k,[]); by.get(k).push(o); });
   by.forEach((list,mat)=>{ if (list.length<2) return; const parts=list.map(o=>{ o.updateMatrix(); return [o.geometry, o.matrix.clone()]; }); const m=new THREE.Mesh(mergeGeo(parts), mat); m.castShadow=true; m.receiveShadow=true; m.userData.merged=true;
     list.forEach(o=>bike.remove(o)); bike.add(m); }); }
+/* 0.311.0 Vorder- und Rücklicht am Rad (Heiko 26.12.2026: nachts lag ein Lichtkegel auf der Straße, am Rad war aber keine Lampe; „Rücklicht bitte nicht zu sehr blenden“, „eine Lampe, die von sich aus
+   leuchtet und dann einen leichten Lichtkegel nach unten auf die Straße gibt“). Jedes Rad (Rennrad, Gravel, MTB; Fahrer, Bots, Mitfahrer) trägt vorn am Lenker eine Akkulampe und hinten an der Sattelstütze ein Rücklicht,
+   am Tag aus, an nach derselben Regel wie die Autos (ATMO.dark: Nacht, Dämmerung, Regen, Nebel). Gläser leuchten über emissive (ein gemeinsames Material für alle Räder), dazu ein kleiner Lichthof,
+   der nur in Leuchtrichtung zu sehen ist (vorn von vorn, hinten von hinten), ein schwacher Lichtkegel in der Luft und ein Hauch Rot auf dem Asphalt. Den hellen Fleck auf der Straße macht beim eigenen Rad
+   das vorhandene Spotlicht. Es sitzt unsichtbar 2,3 m hoch vor dem Lenker: aus Lampenhöhe traf es den Asphalt so flach, dass man den Fleck kaum sah; andere Räder (und der Smartphone-Modus) bekommen eine Lichtfläche wie die Autos. Kein zusätzliches Licht in der Szene.
+   Lage (Rad-Koordinaten): f = Glasmitte vorn, r = Glasmitte hinten, p = Mitte der Stützenschelle. Alt: window.OLD_RADLICHT */
+const BKL={ k:0, on:false, M:null, G:null,
+  P:{ road:{f:[0,0.862,0.608], b:[0,0.86,0.52], r:[0,0.872,-0.2935], p:[0,0.872,-0.2605]}, gravel:{f:[0,0.922,0.556], b:[0,0.922,0.465], r:[0,0.892,-0.305], p:[0,0.892,-0.272]}, mtb:{f:[0,0.997,0.519], b:[0,0.995,0.425], r:[0,0.826,-0.271], p:[0,0.826,-0.233]} },
+  tex(w,h,f){ const c=document.createElement('canvas'); c.width=w; c.height=h; const g=c.getContext('2d'), I=g.createImageData(w,h); for (let y=0;y<h;y++) for (let x=0;x<w;x++){ const q=f((x+0.5)/w,(y+0.5)/h), i=(y*w+x)*4; I.data[i]=q[0]*255; I.data[i+1]=q[1]*255; I.data[i+2]=q[2]*255; I.data[i+3]=255*(q[3]==null?1:q[3]); } g.putImageData(I,0,0); const t=new THREE.CanvasTexture(c); t._gspPin=1; return t; },
+  mats(){ if (this.M) return this.M; const st=(c,r,m,e,t)=>new THREE.MeshStandardMaterial({color:c, roughness:r, metalness:m, emissive:e||0, emissiveMap:t||null, emissiveIntensity:0}), S=(a,b,x)=>{ const u=clamp((x-a)/(b-a),0,1); return u*u*(3-2*u); };
+    /* Glas vorn: heller Kern, Reflektor nach außen dunkler. Glas hinten: zwei LED-Punkte in gleichmäßig rotem Glas */
+    const tf=this.tex(48,36,(u,v)=>{ const r=Math.hypot((u-0.5)*1.3,v-0.5)*2, k=0.34+0.66*(1-S(0.25,0.8,r)); return [k,k,k]; });
+    const tr=this.tex(24,48,(u,v)=>{ const a=Math.hypot((u-0.5)*0.5,v-0.31), b=Math.hypot((u-0.5)*0.5,v-0.69), k=0.5+0.5*(1-S(0.02,0.17,Math.min(a,b))); return [k,k,k]; });
+    this.M={ h:st(0x191a1d,0.5,0.25), lf:st(0x8f979f,0.14,0.55,0xfff1d8,tf), lr:st(0x6e0d0a,0.22,0.0,0xff1c0c,tr) }; for (const m of Object.values(this.M)) m.userData.noSnow=true; return this.M; },
+  /* gerundeter Quader (w, h in x/y, Tiefe d in Richtung +z ab 0), UV je Glasfläche 0..1 */
+  box(w,h,r,d,b){ const s=new THREE.Shape(), x=w/2-b, y=h/2-b, q=Math.min(r-b,x-1e-4,y-1e-4); s.moveTo(-x+q,-y); s.lineTo(x-q,-y); s.absarc(x-q,-y+q,q,-Math.PI/2,0,false); s.lineTo(x,y-q); s.absarc(x-q,y-q,q,0,Math.PI/2,false); s.lineTo(-x+q,y); s.absarc(-x+q,y-q,q,Math.PI/2,Math.PI,false); s.lineTo(-x,-y+q); s.absarc(-x+q,-y+q,q,Math.PI,Math.PI*1.5,false);
+    const g=new THREE.ExtrudeGeometry(s,{depth:Math.max(0.0005,d-2*b), bevelEnabled:true, bevelThickness:b, bevelSize:b, bevelSegments:3, curveSegments:5}); g.translate(0,0,b); const p=g.attributes.position, u=g.attributes.uv; for (let i=0;i<p.count;i++) u.setXY(i, p.getX(i)/w+0.5, p.getY(i)/h+0.5); g.computeVertexNormals(); return g; },
+  geo(T,up){ const k='bkl_'+T+(up?'':'_t'); if (_geoCache[k]) return _geoCache[k]; const P0=this.P[T], dn=up?0:0.055, P=up?P0:{f:P0.f, b:P0.b, r:[0,P0.r[1]-dn,P0.r[2]+dn*0.342], p:[0,P0.p[1]-dn,P0.p[2]+dn*0.342]}, m4=(x,y,z,rx,ry)=>new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx||0,ry||0,0)).setPosition(x,y,z), cyl=(r,h)=>new THREE.CylinderGeometry(r,r,h,18), F=P.f, R=P.r, C=P.p, B=P.b, L=[];
+    L.push([this.box(0.040,0.032,0.012,0.062,0.004), m4(F[0],F[1],F[2]-0.064)], [this.box(0.030,0.020,0.008,0.022,0.004), m4(F[0],F[1]-0.004,F[2]-0.078)]);   // Gehäuse, Fuß nach hinten
+    { const c=cyl(0.0185,0.02); c.rotateZ(Math.PI/2); L.push([c, m4(B[0],B[1],B[2])]); }                                                                      // Schelle am Lenker
+    L.push([this.box(0.028,0.056,0.012,0.016,0.004), m4(R[0],R[1],R[2]+0.018,0,Math.PI).multiply(new THREE.Matrix4().makeTranslation(0,0,0.0015))]);          // Gehäuse hinten
+    { const c=cyl(0.0195,0.018); L.push([c, m4(C[0],C[1],C[2],-0.33)]); }                                                                                       // Gummiband um die Stütze
+    const h=mergeGeo(L), lf=this.box(0.034,0.026,0.010,0.007,0.003), lr=this.box(0.023,0.050,0.010,0.008,0.0035); lf.translate(F[0],F[1],F[2]-0.005); lr.rotateY(Math.PI); lr.translate(R[0],R[1],R[2]+0.006);
+    return (_geoCache[k]={h, lf, lr, P}); },
+  /* in buildBike: Lampen ans Rad (nach dem Zusammenfassen der Teile) */
+  add(bike,T,up){ if (window.OLD_RADLICHT) return; const M=this.mats(), G=this.geo(T,up), L=new THREE.Group(); L.name='radlicht'; const mk=(g,m)=>{ const o=new THREE.Mesh(g,m); L.add(o); return o; }; mk(G.h,M.h); mk(G.lf,M.lf); mk(G.lr,M.lr);
+    L.userData.P=G.P; bike.add(L); bike.userData.bkl=L; },
+  /* einfache Figur sitzt 4 cm tiefer (RIG.SEAT_UP) und verdeckte das Rücklicht: dort hängt es tiefer an der Stütze; kommt die echte Figur nach, rutscht es mit dem Sattel hoch */
+  up(r){ const b=r&&r.bikeG, L=b&&b.userData.bkl; if (!L) return; const G=this.geo(b.userData.bikeType,true); ['h','lf','lr'].forEach((k,i)=>{ L.children[i].geometry=G[k]; }); L.userData.P=G.P; },
+  /* Spiegelungen auf Lack und Metall kommen aus einem festen hellen Himmelsbild: ohne Abdunkeln leuchteten helle Räder nachts */
+  env(r,f){ const b=r&&r.bikeG; if (!b || b.userData.envF===f) return; b.userData.envF=f; b.traverse(o=>{ const l=o.material?(Array.isArray(o.material)?o.material:[o.material]):[]; for (const m of l) if (m.envMap && m.envMapIntensity!=null){ if (m.userData.env0==null) m.userData.env0=m.envMapIntensity; m.envMapIntensity=m.userData.env0*f; } }); },
+  /* Leuchtteile (erst zur Laufzeit, gemeinsame Materialien) */
+  fx(){ if (this.G) return this.G; const S=(a,b,x)=>{ const u=clamp((x-a)/(b-a),0,1); return u*u*(3-2*u); }, add=(o)=>Object.assign({transparent:true, blending:THREE.AdditiveBlending, depthWrite:false},o), gt=this.tex(64,64,(u,v)=>{ const r=Math.hypot(u-0.5,v-0.5)*2, k=(0.8*Math.exp(-r*r*7)+0.2*Math.exp(-r*r*60))*(1-S(0.6,1,r)); return [k,k,k]; });
+    /* Kegel in der Luft: v=1 an der Lampe, schmal, nach vorn breiter und schwächer */
+    const tb=this.tex(64,128,(u,v)=>{ const a=v, w=0.03+0.47*a, x=Math.abs(u-0.5)/w, k=Math.exp(-x*x*3.2)*(1-S(0.75,1,x))*Math.pow(1-a,1.6)/(0.35+2.2*a)*0.35*S(0,0.02,a); return [k,k*0.97,k*0.88]; });
+    /* Lichtfläche auf der Straße (Bots, Mitfahrer, Smartphone): v=1 am Rad */
+    const tp=this.tex(64,128,(u,v)=>{ const a=v, w=0.1+0.4*Math.pow(a,0.7), x=Math.abs(u-0.5)/w, k=Math.exp(-x*x*2.4)*(1-S(0.7,1,x))*S(0.10,0.30,a)*Math.pow(1-S(0.3,1,a),1.4); return [k,k*0.96,k*0.86]; });
+    const mk=(o)=>{ const m=new THREE.MeshBasicMaterial(add(o)); m.userData.noSnow=true; return m; }, sm=(o)=>{ const m=new THREE.SpriteMaterial(add(Object.assign({map:gt, fog:false},o))); m.userData.noSnow=true; return m; };
+    const pb=new THREE.PlaneGeometry(1,1); pb.translate(0,0.5,0);   // y=0 an der Lampe, wächst in Kegelrichtung
+    { const u=pb.attributes.uv; for (let i=0;i<u.count;i++) u.setY(i,1-u.getY(i)); }
+    const pr=new THREE.PlaneGeometry(1,1); pr.rotateX(-Math.PI/2);
+    return (this.G={ sf:sm({color:0xfff0d4, opacity:0.75}), sr:sm({color:0xff2a14, opacity:0.5}), beam:mk({map:tb, opacity:0.2, side:THREE.DoubleSide, fog:false}), pool:mk({map:tp, opacity:0.4, polygonOffset:true, polygonOffsetFactor:-2}), red:mk({map:gt, color:0xff2010, opacity:0.1, polygonOffset:true, polygonOffsetFactor:-2}), gb:pb, gp:pr }); },
+  lit(L){ const F=this.fx(), g=new THREE.Group(), P=L.userData.P; g.visible=false; L.add(g); const mk=(geo,m,ro)=>{ const o=new THREE.Mesh(geo,m); o.renderOrder=ro; o.userData.noSnow=true; o.frustumCulled=false; return o; };
+    const sf=new THREE.Sprite(F.sf), sr=new THREE.Sprite(F.sr), bm=mk(F.gb,F.beam,5), gd=new THREE.Group(), pool=mk(F.gp,F.pool,3), red=mk(F.gp,F.red,3); sf.renderOrder=sr.renderOrder=6;
+    pool.scale.set(3.4,1,9); pool.position.set(0,0.045,P.f[2]+4.6); red.scale.set(1.5,1,1.9); red.position.set(0,0.04,-1.0); gd.add(pool,red); g.add(sf,sr,bm,gd); try{ pbrApply(g); }catch(e){} L.userData.g=g; Object.assign(g.userData,{sf,sr,bm,gd,pool,red}); return g; },
+  _m:new THREE.Matrix4(), _c:new THREE.Vector3(), _d:new THREE.Vector3(), _x:new THREE.Vector3(), _a:new THREE.Vector3(0,-Math.sin(0.115),Math.cos(0.115)),
+  one(L, own, fog){ if (!L) return; const D=L.userData; let g=D.g; if (!this.on){ if (g && g.visible) g.visible=false; return; } if (!g) g=this.lit(L);
+    L.updateWorldMatrix(true,false); const c=this._c.copy(camera.position).applyMatrix4(this._m.copy(L.matrixWorld).invert()), P=D.P, U=g.userData, d=this._d, k=this.k;
+    d.set(c.x-P.f[0],c.y-P.f[1],c.z-P.f[2]); let r=d.length()||1; const far=1-_sst(260,340,r); if (far<=0){ g.visible=false; return; } g.visible=true;
+    /* Lichthof vorn: nur aus dem Kegel heraus gesehen hell, seitlich schwach, von hinten nichts; wächst mit der Entfernung leicht, damit entgegenkommende Räder als Lichtpunkt erkennbar bleiben */
+    { const q=d.z/r, s=_sst(-0.15,0.95,q)*(0.15+0.13*Math.max(0,q)**6+Math.min(r,200)*0.0042)*k*far; U.sf.visible=s>0.012; U.sf.scale.set(s,s,1); U.sf.position.set(P.f[0]+d.x/r*0.012,P.f[1]+d.y/r*0.012,P.f[2]+0.004+d.z/r*0.012); }
+    /* Lichtkegel in der Luft: Fläche längs der Kegelachse, dreht sich zur Kamera; schaut man in den Kegel hinein, blendet er aus */
+    { const a=this._a, x=this._x.crossVectors(a,d), sn=x.length()/r, w=_sst(0.1,0.4,sn)*k; U.bm.visible=r<60 && w>0.02; if (U.bm.visible){ x.normalize(); const z=d.crossVectors(x,a); U.bm.quaternion.setFromRotationMatrix(this._m.makeBasis(x,a,z)); U.bm.position.set(P.f[0],P.f[1],P.f[2]); U.bm.scale.set(3.2*w,6.5,1); } }
+    d.set(c.x-P.r[0],c.y-P.r[1],c.z-P.r[2]); r=d.length()||1; { const q=-d.z/r, s=_sst(-0.2,0.7,q)*(0.115+Math.min(r,200)*0.0032)*k*far; U.sr.visible=s>0.012; U.sr.scale.set(s,s,1); U.sr.position.set(P.r[0]+d.x/r*0.01,P.r[1]+d.y/r*0.01,P.r[2]-0.003+d.z/r*0.01); }
+    /* Lichtflächen am Boden bleiben waagrecht, wenn sich das Rad in die Kurve legt */
+    U.gd.rotation.z=-Math.asin(clamp(L.matrixWorld.elements[1],-1,1)); U.gd.visible=r<120; U.pool.visible=!own || !ATMO.lamp; },
+  step(dt){ if (window.OLD_RADLICHT || typeof me==='undefined' || !camera) return; const want=ATMO.dark()?1:0; this.k+=Math.sign(want-this.k)*Math.min(Math.abs(want-this.k),dt*2.5); this.on=this.k>0.01; const M=this.mats(), W=ATMO.W(), ni=ATMO.night(), fog=clamp(1-(W.fogF==null?1:W.fogF),0,1);
+    M.lf.emissiveIntensity=2.4*this.k; M.lr.emissiveIntensity=1.25*this.k; if (this.on){ const F=this.fx(); F.beam.opacity=(ni?0.32:0.09)+(ni?0.3:0.12)*fog; F.pool.opacity=ni?0.28:0.08; F.red.opacity=ni?0.1:0.03; F.sf.opacity=ni?0.75:0.5; F.sr.opacity=ni?0.5:0.36; }
+    { const s=this.sp; if (s){ const t=ni?0.13:ATMO.tod==='abend'?0.6:1; if (s._k!==t){ s._k=t; s.color.set(0xa8acb4).multiplyScalar(t); } } }
+    const Lm=me.bikeG&&me.bikeG.userData.bkl; if (ATMO.lamp && Lm && this._lp!==Lm){ this._lp=Lm; const l=ATMO.lamp; l.position.set(0,2.3,0.8); l.angle=0.4; l.penumbra=0.95; l.decay=0.8; l.target.position.set(0,0,8.4); l.target.updateMatrixWorld(true); }
+    const ev=ni?0.14:ATMO.tod==='abend'||ATMO.tod==='morgen'||(ATMO.tod==='echt'&&this.on)?0.6:1; this.env(me,ev); this.one(Lm,true,fog); const f=r=>{ if (r && r.bikeG){ this.env(r,ev); this.one(r.bikeG.userData.bkl,false,fog); } }; if (typeof bots!=='undefined') for (const b of bots) f(b.r); try{ for (const q of MP.list()) f(q.r); }catch(e){} },
+  /* Speichen sind Linien ohne Beleuchtung und leuchteten nachts weiß: gemeinsames Material, dessen Helligkeit step() an die Tageszeit anpasst */
+  spoke(){ if (window.OLD_RADLICHT) return new THREE.LineBasicMaterial({color:0xa8acb4}); return this.sp||(this.sp=new THREE.LineBasicMaterial({color:0xa8acb4})); } };
+window.BKL=BKL;
 function buildBike(type, opt, g, seatUp){ const T=BIKE_GEO[type]?type:'road', M=bikeMats(T,opt), bike=new THREE.Group(); bike.userData.bikeType=T; g.add(bike);
   const R=(T==='road'?buildRoadBike:buildDirtBike)(T, bike, M, g, opt, seatUp||0);
   R.type=T; R.bike=bike; R.rig=bikeRig(T); R.wheelR=BIKE_GEO[T].wheelR; R.M=M;
+  try{ BKL.add(bike,T,seatUp>0); }catch(e){ console.warn('radlicht',e); }   /* 0.311.0 */
   [R.wF,R.wR,R.crank].forEach(o=>mergeBikeStatic(o,new Set()));   /* auch Laufräder und Kurbel je Material zusammenfassen */
-  bike.traverse(o=>{ if (o.isMesh){ o.castShadow=true; } });
+  bike.traverse(o=>{ if (o.isMesh){ o.castShadow=true; } }); if (bike.userData.bkl) bike.userData.bkl.children.forEach((o,i)=>{ o.castShadow=i===0; });
   { const env=bikeEnv(); if (env) bike.traverse(o=>{ const ms=o.material?(Array.isArray(o.material)?o.material:[o.material]):[]; ms.forEach(m=>{ if (m.isMeshStandardMaterial && !m.envMap){ m.envMap=env; m.envMapIntensity=m.metalness>0.5?1.0:0.6; m.needsUpdate=true; } }); }); }
   noSnow(bike); return R; }
 /* Rad eines Fahrers austauschen (Menü Radwahl, Mitspieler). Figur, Trikot und Kurbelstellung bleiben. */
 function setRiderBike(r, type){ if (!r || !r.g) return; const T=BIKE_GEO[type]?type:'road'; if (r.type===T && r.bikeG) return;
-  const old=r.bikeG; if (old){ r.g.remove(old); const keep=new Set(Object.values(_geoCache)); old.traverse(o=>{ if (o.geometry && !keep.has(o.geometry)) o.geometry.dispose(); }); }
+  const old=r.bikeG; if (old){ r.g.remove(old); if (old.userData.bkl) old.remove(old.userData.bkl);   /* gemeinsame Geometrien der Lampen behalten */ const keep=new Set(Object.values(_geoCache)); old.traverse(o=>{ if (o.geometry && !keep.has(o.geometry)) o.geometry.dispose(); }); }
   const BK=buildBike(T, r.opt||{}, r.g, r.glb?RIG.SEAT_UP:0);
   Object.assign(r, {bikeG:BK.bike, fork:BK.fork||null, wF:BK.wF, wR:BK.wR, crank:BK.crank, pedals:BK.pedals, chainUpd:BK.chainUpd, BB:BK.BB, seat:BK.seat, type:BK.type, rig:BK.rig, wheelR:BK.wheelR});
   try{ pbrApply(BK.bike); }catch(e){}   /* Farben wie beim Weltaufbau umrechnen (sonst blass bis zum nächsten pbrApply) */
@@ -15878,7 +15946,7 @@ function buildRoadBike(T, bike, M, g, opt, seatUp){ const std=(c,r,m)=>new THREE
       const logo=new THREE.Mesh(new THREE.RingGeometry(0.28,0.295,24,1,0,1.2),M.accent); logo.rotation.y=sd*Math.PI/2; logo.position.x=sd*0.0125; w.add(logo); });
     const sp=[]; for(let i=0;i<24;i++){ const a=i/24*Math.PI*2, hx=(i%2?0.022:-0.022); sp.push(hx,0,0, 0,Math.sin(a)*0.265,Math.cos(a)*0.265); }
     const sg=new THREE.BufferGeometry(); sg.setAttribute('position',new THREE.Float32BufferAttribute(sp,3));
-    w.add(new THREE.LineSegments(sg,new THREE.LineBasicMaterial({color:0xa8acb4})));
+    w.add(new THREE.LineSegments(sg,BKL.spoke()));
     const hub=new THREE.Mesh(new THREE.CylinderGeometry(0.022,0.022,0.1,12),M.alu); hub.rotation.z=Math.PI/2; w.add(hub);
     bike.add(w); return w;
   }
@@ -16475,7 +16543,7 @@ const me = makeRider({jersey:0xff7a1a, accent:0x15171c, frame:0x15171c, frameAcc
 // Realistische Figur nachladen; ohne Internet bleibt die gebaute Figur
 if (THREE.GLTFLoader && !window.NO_GLB_RIDER) try { const onRider=gltf=>{ pbrMarkLin(gltf.scene); const R=makeGLBRider(gltf); if(!R) return; try{ KLEID.setup(R, me); }catch(e){ console.warn('Kleid',e); }
   me.g.add(R.holder); me.glb=R; me.body.visible=false;
-  { const st=me.seat, up=RIG.SEAT_UP; st.saddle.position.y+=up; st.nose.position.y+=up; const sp2=st.SP.clone(); sp2.y+=up; stretch(st.post, st.ST, sp2); }
+  { const st=me.seat, up=RIG.SEAT_UP; st.saddle.position.y+=up; st.nose.position.y+=up; const sp2=st.SP.clone(); sp2.y+=up; stretch(st.post, st.ST, sp2); BKL.up(me); }
   poseRider(me,0); window.glbRiderReady=true; try{ applyJersey(JSON.parse(localStorage.getItem('hicoreRide.jersey')||'"std"')); }catch(_){ } };
   if (window.RIDER_GLB_B64) new THREE.GLTFLoader().parse(b64ToBuf(window.RIDER_GLB_B64), '', onRider, e=>console.warn('Fahrerfigur', e));
   else if (window.RIDER_GLB_FILE) glbBuf('RIDER_GLB').then(b=>{ window._glbBuf=b; new THREE.GLTFLoader().parse(b, '', onRider, e=>console.warn('Fahrerfigur', e)); }).catch(e=>console.warn('Fahrerfigur laden', e));
@@ -16485,7 +16553,7 @@ if (THREE.GLTFLoader && !window.NO_GLB_RIDER) try { const onRider=gltf=>{ pbrMar
 function attachGLB(r, done){ if (!THREE.GLTFLoader || !(window.RIDER_GLB_B64 || window._glbBuf) || window.NO_GLB_RIDER) return false;
   try{ if (!window._glbBuf) window._glbBuf=b64ToBuf(window.RIDER_GLB_B64);
     new THREE.GLTFLoader().parse(window._glbBuf, '', gltf=>{ if (r.dead) return; pbrMarkLin(gltf.scene); const R=makeGLBRider(gltf); if (!R) return; try{ KLEID.setup(R, r); }catch(e){}
-      r.g.add(R.holder); r.glb=R; r.body.visible=false; const st=r.seat, up=RIG.SEAT_UP; st.saddle.position.y+=up; st.nose.position.y+=up; const sp2=st.SP.clone(); sp2.y+=up; stretch(st.post, st.ST, sp2);
+      r.g.add(R.holder); r.glb=R; r.body.visible=false; const st=r.seat, up=RIG.SEAT_UP; st.saddle.position.y+=up; st.nose.position.y+=up; const sp2=st.SP.clone(); sp2.y+=up; stretch(st.post, st.ST, sp2); BKL.up(r);
       poseRider(r,0); if (done) done(); }, e=>console.warn('Mitspieler-Figur', e)); return true; }catch(e){ console.warn(e); return false; } }
 /* 0.169.0 Fahrerkleidung je Jahreszeit und Wetter (Heiko 09.12.2026): Herbst schwarze Arm- und Beinlinge zum Trikot, Winter dazu eine dunkle Jacke (lange Ärmel, Kragen).
    Gilt in allen Welten: Jahreszeit (Sonneninsel), sonst echtes Wetter nach Temperatur (unter 12 °C Linge, unter 4 °C Jacke) oder Schnee/Schneewetter = Winter.
@@ -17015,7 +17083,7 @@ const ATMO={ tod:_ls('tod','nachm'), wx:_ls('wx','sonne'), sn:_ls('snow','keine'
     this.ex=T.ex; renderer.toneMappingExposure=this.ex;
     if (skyDome && skyDome.userData.su!=null) skyDome.rotation.y=skyDome.userData.su-Math.atan2(SUN_DIR.z,SUN_DIR.x);   /* 0.25.7 Fotohimmel: helle Stelle in Sonnenrichtung drehen */
     if (SUN_SPR){ SUN_SPR.visible=W.si>0.5 || (this.night() && W.gray<0.6) || (WK.on && !this.night() && !W.rain && !W.snow); SUN_SPR.material.color.set(this.night()?0xdfe8ff:T.sc); SUN_SPR.scale.set(T.ss,T.ss,1); }
-    if (this.lamp) this.lamp.intensity=this.night()?1.8:(this.tod==='abend'||W.rain||W.snow)?0.6:0;
+    if (this.lamp) this.lamp.intensity=window.OLD_RADLICHT?(this.night()?1.8:(this.tod==='abend'||W.rain||W.snow)?0.6:0):this.night()?4.6:this.dark()||W.rain||W.snow?1.5:0;   /* 0.311.0 */
     this.rainAmt=W.rain||0; if (this.rain) this.rain.visible=this.rainAmt>0; WET.tw=W.rain?Math.min(1,0.65+0.35*W.rain):(W.wet||0); WET.ts=W.bolt?1:W.rain>1.1?0.5:0;
     { const dyn=RSD.chk(); if (this.wx!=='jz') this.blz=0; const N=this.snowSt(), a=Math.min(1,N.a), fest=!dyn&&(this.wx==='jz'?SZN.rd:this.snRd)==='fest'&&N.m<0.5; SNOW.t={a:N.a, d:N.d, m:N.m, r:fest?1:0};
       SNOW.gl.value=this.night()?0.12:Math.min(1,(W.si||0)*T.si)*(T.el!=null&&T.el<3?0.4:1);
@@ -28089,7 +28157,7 @@ function rwCard(box){ if (window.OLD_RWMENU) return; const L=WORLDS.filter(w=>w.
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
   try{ SZN.menu(); }catch(e){}   /* 0.163.0 */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.310.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.311.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();
@@ -29656,6 +29724,7 @@ function frame(now, wd){
   if (window.camAbs){ const o=window.camAbs; camera.position.set(o[0],o[1],o[2]); camera.lookAt(o[3],o[4],o[5]); } else
   if (window._camFix){ const o=window._camFix; camera.position.set(o[0],o[1],o[2]); camera.lookAt(o[3],o[4],o[5]); }
   if (window.camOverride){ const o=window.camOverride; me.g.localToWorld(camera.position.set(o[0],o[1],o[2])); camera.lookAt(me.g.localToWorld(tmp.set(o[3],o[4],o[5]))); }
+  try{ BKL.step(dt); }catch(err){ if (!window._bklE){ window._bklE=1; console.warn('radlicht',err); } }   /* 0.311.0: nach der endgültigen Kamera (Lichthöfe und Kegel richten sich nach ihr) */
   { camera.getWorldDirection(tmp); tmp.y=0; tmp.normalize(); const ex=sc.right*0.55; let cx=p.x+tmp.x*ex, cz=p.z+tmp.z*ex;   // Schattenbereich vor die Kamera legen
     let ty=p.y; if (!window.OLD_SHSNAP){ const q=shSnap(cx,p.y,cz); cx=q[0]; ty=q[1]; cz=q[2]; }
     sun.position.set(cx+SUN_DIR.x*140, ty+SUN_DIR.y*140, cz+SUN_DIR.z*140); sun.target.position.set(cx,ty,cz); SUNU.value.copy(SUN_DIR);
