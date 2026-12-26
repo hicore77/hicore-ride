@@ -82,6 +82,12 @@ Hinweis 0.122.0: FPS-Vergleiche „gegen Schalter alt“ gehen für die Sonnenin
 0. **0.249.0/0.253.0 am iPad (Dreiländereck):** Kurven runder? Unruhiger Straßenrand jetzt Standard: zu stark/zu schwach (Stellschrauben `rrEdge` `dw` je Material, Farbe `earth`)?
 0. **0.248.0/0.250.0/0.251.0 am iPad (Spitzkunnersdorf, Oybin, Bauden, Hochwald, Hotel, Kreuzhaus, Johannisquelle, Gruft):** Nachbauten wiedererkennbar? Farben und Größen passend? Hubertusbaude steht am Hang auf bis 5,5 m Sockel. Einzelne zurück aufs Foto-Modell: `OLD_LMPROC='name'`. Alle Foto-Häuser sind damit ersetzt; Felsen/Burg Oybin und Kelchsteine bleiben bewusst GLB.
 
+## Versionsnotiz 0.316.0 (aus UEBERGABE.md verschoben am 26.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.316.0** | **Weniger Grafikspeicher ohne sichtbaren Unterschied** (Heikos Auftrag 26.12.: „So viel Realismus wie es geht, aber so wenig Speicher wie nötig“). Winterstart Sonneninsel insgesamt ca. 215 → 135 MB. (1) **Autos (alle Welten):** `geoWeld` fasst bitgleiche Ecken zusammen, `geoShare` teilt Lage/Normale/UV zwischen Farbvarianten: Vorrats-Autos 36 → 12 MB, je Auto ein Viertel der Eckpunkte, alt `OLD_WELD`. (2) **ASTC-Verdichter im Spiel** (`astcKern`, Hintergrund-Rechner `astcWork`, 4×4, alle Verkleinerungen): `impKomp` rechnet den Bildbaum-Atlas nach dem Zeichnen um (34 → 8 MB, `IMP.ct`, nur Sparpaket-Welten, alt `OLD_IMPKOMP`), `texKomp(t)` feste Bilder direkt nach dem Zeichnen (Straße, Flicken, Zielbögen, Schilder, Felgen, Badeleute, Reliefbild und Kleidmaske des Fahrers: 26 Bilder, 37 → 9 MB, alt `OLD_TEXKOMP`; `texKompW` = nur Sonneninsel). Das Texture-Objekt bleibt dasselbe, keine neuen Programme. **Nur für Bilder, die danach nie neu gezeichnet werden** und nicht mit `alphaTest` laufen; `t.image` ist danach nur noch Breite/Höhe (Leinwand über `userData.cvSrc()`, zurück mit `texKompRoh`). Reliefbild der Haut jetzt eins für alle Fahrer (`KZ.skinN`). (3) **three zählt komprimierte Bilder mit 0 Byte**: ältere MB-Angaben sind um diese zu klein; `gspInfo` zeigt sie jetzt extra, die Grenze `GSP.B` rechnet weiter wie bisher. Leistungstest-Zeilen „Feste Bilder“, „Fernbilder Bäume“. (4) **Asphaltflicken, Risse, Randflecken** (`userData.belag`) lagen im Winter als hellgraue Platten auf der geräumten Straße, jetzt dunkel und unter Straßenschnee verschwunden, alt `OLD_FLICKEN`. |
+
 ## Versionsnotiz 0.314.0 (aus UEBERGABE.md verschoben am 26.12.2026)
 
 | Version | Inhalt |
