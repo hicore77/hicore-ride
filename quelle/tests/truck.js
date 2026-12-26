@@ -1,7 +1,7 @@
 // 0.36.0 Ruckler-Messung: fährt die Strecke Bild für Bild ab (ohne Zeichnen, Software-Rendering wäre zu langsam) und misst je Bild,
 // welche Funktion wie lange rechnet und wie viele Bytes zum Hochladen markiert werden (Puffer/Texturen).
 // 0.36.1: RND=n zeichnet jedes n-te Bild (langsam, Software) und listet neu entstandene Pipelines; synchron (async false) = Haken beim Zeichnen.
-// Aufruf: W=dolo D0=0 KM=4 V=12 node truck.js   (W Welt, D0 Start in m, KM Strecke, V m/s, TOP Anzahl längster Bilder, PRE JS vor dem Laden, GFX Stufe 0..3)
+// Aufruf: W=dolo D0=0 KM=4 V=12 node truck.js   (W Welt, D0 Start in m, KM Strecke, V m/s, TOP Anzahl längster Bilder, PRE JS vor dem Laden, GFX Stufe 0..3, BOTS Anzahl Mitfahrer)
 const {chromium}=require('playwright'); const serve=require('./serve');
 (async()=>{ const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']});
  const ctx=await b.newContext({viewport:{width:+(process.env.VW||480),height:+(process.env.VH||270)}}); await serve(ctx); const p=await ctx.newPage(); const errs=[];
@@ -9,7 +9,7 @@ const {chromium}=require('playwright'); const serve=require('./serve');
  if (process.env.PRE) await p.addInitScript(process.env.PRE);
  await p.goto('http://127.0.0.1:8765/index.html?gl=1'+(process.env.QS||'')); await p.waitForFunction(()=>window.glbRiderReady,null,{timeout:800000});
  const t0=Date.now();
- await p.evaluate(([w,g])=>{ selWorld=w; $('bots').value='0'; BIKE='road'; if (g!=='') { $('gfx').value=g; try{ applyGfx(+g); }catch(e){} } $('bSim').click(); },[process.env.W||'dolo', process.env.GFX||'']);
+ await p.evaluate(([w,g,bn])=>{ selWorld=w; $('bots').value=bn; BIKE='road'; if (g!=='') { $('gfx').value=g; try{ applyGfx(+g); }catch(e){} } $('bSim').click(); },[process.env.W||'dolo', process.env.GFX||'', process.env.BOTS||'0']);
  await p.waitForFunction(()=>S.running,null,{timeout:1500000});
  console.log('geladen nach', Math.round((Date.now()-t0)/1000),'s, Stufe', await p.evaluate(()=>$('gfx').value+' LITE='+LITE+' MINI='+MINI));
  await p.evaluate(()=>{
