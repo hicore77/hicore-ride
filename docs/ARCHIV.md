@@ -82,6 +82,12 @@ Hinweis 0.122.0: FPS-Vergleiche „gegen Schalter alt“ gehen für die Sonnenin
 0. **0.249.0/0.253.0 am iPad (Dreiländereck):** Kurven runder? Unruhiger Straßenrand jetzt Standard: zu stark/zu schwach (Stellschrauben `rrEdge` `dw` je Material, Farbe `earth`)?
 0. **0.248.0/0.250.0/0.251.0 am iPad (Spitzkunnersdorf, Oybin, Bauden, Hochwald, Hotel, Kreuzhaus, Johannisquelle, Gruft):** Nachbauten wiedererkennbar? Farben und Größen passend? Hubertusbaude steht am Hang auf bis 5,5 m Sockel. Einzelne zurück aufs Foto-Modell: `OLD_LMPROC='name'`. Alle Foto-Häuser sind damit ersetzt; Felsen/Burg Oybin und Kelchsteine bleiben bewusst GLB.
 
+## Versionsnotiz 0.302.0 (aus UEBERGABE.md verschoben am 26.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.302.0** | **Fahrlinie Querstraßen Sonneninsel** (Heiko 26.12. 17:48: Fahrer rollt auf den Verbindungsstraßen genau zwischen Belag und Gras, soll 15–20 cm weiter zur Mitte). Ursache: `roadWAt` lieferte dort die 7 m der Runde, die Querstraßen sind 6 m breit → Abstand zur Kante 0 cm. Neu `XRW`/`xrWidths` (Breite je Punkt der aktiven Strecke, 10 m Übergang vor der Kreuzung), gesetzt in `useCourse`; gilt auch für Autos und Alltagsradler. Gemessen auf allen 4 Strecken × 2 Richtungen: Reifen überall ≥ 49 cm vom Rand (vorher 0), Runde unverändert 50 cm. 50 statt 20 cm, weil die unruhige Kante (`rrEdge`) dort bis ca. 40 cm in den Asphalt reicht. Alt: `window.OLD_XRLANE`. `HR_VER` stand noch auf 0.295.0, jetzt wieder gleich mit der Versionsanzeige. Dazu nachgeliefert: `webgpu-spiel/data` von 0.301.0 (vier Heckenfotos + media.js fehlten online, `hkOn` war dadurch immer aus). |
+
 ## Versionsnotiz 0.301.0 (aus UEBERGABE.md verschoben am 26.12.2026)
 
 | Version | Inhalt |
