@@ -63,6 +63,12 @@ Hinweis 0.122.0: FPS-Vergleiche „gegen Schalter alt“ gehen für die Sonnenin
 0. **0.241.0 am iPad (Dreiländereck Herbst, Mittel):** Wald in 300–700 m jetzt wie die Nahbäume? Übergang bei ca. 600–700 m sichtbar (Ring, Flimmern)? Fernkronen dahinter noch zu bunt/zu rund? FPS und Ruckler gegen Admin-Schalter „Bildbäume weiter in die Ferne: alt“ (neuer Weltstart nötig). Stellschrauben `fwImpR` (Weite), `FWIMP_B` (Band), Entsättigung 0,45 im `F.mut`-Block.
 0. **0.240.0 am iPad:** Bloom aus (Einstellungen › Grafik), Runde 10+ min fahren. Kommt „Grafikspeicher voll“ trotzdem, Grafik-Protokoll fotografieren. Nächster Hebel dann: Grafikspeicher Dreiländereck senken (Häuser/Wald/osmobj um den Fahrer, unkomprimierte 1024er-GLB-Bilder `Image_0`).
 
+## Versionsnotiz 0.295.0 (aus UEBERGABE.md verschoben am 26.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.295.0** | **Querstraßen Sonneninsel mit unruhigem Rand** (Heiko 26.12. 12:54: quer durch die Mitte fährt man auf einen „ziemlich gleichmäßigen, geraden“ Randstreifen, soll ungleichmäßig sein wie der Rest der Runde). Ursache: die beiden Querstraßen (`XR`, `xrGen`) hatten nur die ausgefranste Asphaltkante und ein glattes grünes Band; Grasband (FluffyGrass `HSTRIP`), Büschel/Blumen/Steine (`buildVerge`) gab es nur entlang der Runde. Neu `xrVergeAdd` in `buildVerge`: Proben je 1 m (`xrRandSamples`), Höhe = Randband aus `xrGen` oder Gelände (`xrRandPt`), dichter Grasstreifen mit welliger Innenkante `rrHalmE` (0,6–2,1 m) als Instanzen `xrGrasstreifen` (crossQuad, 4–9 Büschel je m und Seite nach Grafikstufe, Cloud Mittel ca. 23.000), dazu Büschel/Blumen/Randsteine wie auf der Runde (eigener Zufall). Admin „Querstraßen Sonneninsel“ (`hicoreRide.xrRand` neu/alt), Standard neu für alle, alt `window.OLD_XRRAND`. Versuch zweites FluffyGrass-Band mit `halmeStripNodes` verworfen: zeichnete in der Cloud abseits der Runde nichts, Ursache nicht gefunden (Daten, Material, Lage geprüft). Vorschau 821. |
+
 ## Versionsnotiz 0.291.0 (aus UEBERGABE.md verschoben am 26.12.2026)
 
 | Version | Inhalt |

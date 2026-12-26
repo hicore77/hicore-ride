@@ -20,8 +20,8 @@ const {chromium}=require('playwright'); const serve=require('./serve');
      const v=await p.evaluate(([dx,dz,a])=>{ const P=me.g.position, x=P.x+dx, z=P.z+dz, y=terrainH(x,z)+2; return [x,y,z,x+Math.sin(a)*50,y,z+Math.cos(a)*50]; },[dx,dz,a]);
      await p.evaluate(v=>{ window._camFix=v; window.__F0=FRC; },v); await p.waitForFunction(()=>FRC>=window.__F0+5,null,{timeout:600000});
      if (process.env.TRISHOT) await p.screenshot({timeout:300000,path:out+'/blick'+R.length+'_'+tag+'.jpg',quality:85});
-     R.push(await p.evaluate(()=>{ const tri=g=>(g.index?g.index.count:g.attributes.position.count)/3; let n=0, f=0, im=0; (TREE_LOD.types||[]).forEach(t=>{ t.near.forEach(m=>{ if (m.visible&&m.material.visible) n+=tri(m.geometry)*m.count; }); t.far.forEach(m=>{ if (m.visible&&m.material.visible) f+=tri(m.geometry)*m.count; }); }); return [Math.round(n/1000), Math.round(f/1000)]; })); }
-   console.log('TRI Baum-Dreiecke Tsd. [nah, fern] je Blickpunkt', JSON.stringify(R)); }
+     R.push(await p.evaluate(()=>{ const tri=g=>(g.index?g.index.count:g.attributes.position.count)/3; let n=0, f=0, ns=0; (TREE_LOD.types||[]).forEach(t=>{ (t.nearS||[]).forEach(m=>{ if (m.visible&&m.material.visible) ns+=tri(m.geometry)*m.count; }); t.near.forEach(m=>{ if (m.visible&&m.material.visible) n+=tri(m.geometry)*m.count; }); t.far.forEach(m=>{ if (m.visible&&m.material.visible) f+=tri(m.geometry)*m.count; }); }); return [Math.round(ns/1000), Math.round(n/1000), Math.round(f/1000)]; })); }
+   console.log('TRI Baum-Dreiecke Tsd. [bis 80 m (nearS), nah, fern] je Blickpunkt', JSON.stringify(R)); }
  if (process.env.SHOTS!=='0'){
    await p.evaluate(()=>{ document.querySelectorAll('body>div').forEach(e=>{if(!e.querySelector('canvas'))e.style.visibility='hidden'}); TRAFFIC.nextT=1e9; $('simW').value=0; });
    await p.waitForTimeout(1500);
