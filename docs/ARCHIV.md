@@ -63,6 +63,12 @@ Hinweis 0.122.0: FPS-Vergleiche „gegen Schalter alt“ gehen für die Sonnenin
 0. **0.241.0 am iPad (Dreiländereck Herbst, Mittel):** Wald in 300–700 m jetzt wie die Nahbäume? Übergang bei ca. 600–700 m sichtbar (Ring, Flimmern)? Fernkronen dahinter noch zu bunt/zu rund? FPS und Ruckler gegen Admin-Schalter „Bildbäume weiter in die Ferne: alt“ (neuer Weltstart nötig). Stellschrauben `fwImpR` (Weite), `FWIMP_B` (Band), Entsättigung 0,45 im `F.mut`-Block.
 0. **0.240.0 am iPad:** Bloom aus (Einstellungen › Grafik), Runde 10+ min fahren. Kommt „Grafikspeicher voll“ trotzdem, Grafik-Protokoll fotografieren. Nächster Hebel dann: Grafikspeicher Dreiländereck senken (Häuser/Wald/osmobj um den Fahrer, unkomprimierte 1024er-GLB-Bilder `Image_0`).
 
+## Versionsnotiz 0.299.0 (aus UEBERGABE.md verschoben am 26.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.299.0** | **Ein Zielbogen für beide Richtungen, Bergregel (Sonneninsel)** (Heiko 26.12. 14:59/15:01). Sprint Gegenrichtung `sprint_g`: Ziel = vorhandener Bogen, Start mit Schild 300 m auf der anderen Seite, kein zweiter Bogen (`share`). Bergwertungen über `SEG.climb(dir)`: größter Anstieg vom tiefsten zum höchsten Punkt mit ≥ 90 % bergauf; `berg_h` 640 m +12 Hm (vorher 500 m, endete vor dem Gipfel), `berg_hg` 305 m +10 Hm am anderen Hügel mit eigenem Bogen, beide 100 % bergauf. Neue Kennungen, weil die Strecken anders sind: Zeiten von `berg`, `sprint_r`, `berg_r` zählen dort nicht mehr (`LEAD.dead`), kein neues SQL. Alle Welten: `window.BERG_ALLE`/`SEGR_ALLE`, alt `OLD_BERGREGEL`/`OLD_SEGR`. Verstöße in den anderen Welten: `docs/BERGWERTUNGEN.md` (nichts geändert). Tests `tseg_snip.js`, `tsegrk_snip.js`, Vorschau 825. |
+
 ## Versionsnotiz 0.298.0 (aus UEBERGABE.md verschoben am 26.12.2026)
 
 | Version | Inhalt |
