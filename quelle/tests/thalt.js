@@ -14,7 +14,7 @@ const {chromium}=require('playwright'); const serve=require('./serve'); const fs
    Object.defineProperty(document,'hidden',{configurable:true,get:()=>!!window.__HALT}); Object.defineProperty(document,'visibilityState',{configurable:true,get:()=>'visible'}); },[JZ,process.env.SEED||'7',process.env.GFX||'0.7']);
  if (process.env.PRE) await p.addInitScript(process.env.PRE);
  await p.goto('http://127.0.0.1:8765/index.html?gl=1'+(process.env.QS||'')); await p.waitForFunction(()=>window.glbRiderReady,null,{timeout:800000}); log('Menü fertig');
- await p.evaluate(jz=>{ SZN.sel=jz; selWorld='insel'; $('bots').value='0'; BIKE='road'; $('bSim').click(); },JZ); await p.waitForFunction(()=>S.running,null,{timeout:1500000,polling:300});
+ await p.evaluate(jz=>{ SZN.sel=jz; selWorld='insel'; $('bots').value=window.__BOTS||'0'; BIKE=window.__BIKE||'road'; $('bSim').click(); },JZ); await p.waitForFunction(()=>S.running,null,{timeout:1500000,polling:300});
  await p.evaluate(()=>{ TRAFFIC.nextT=1e9; $('simW').value=0; meP.v=0; document.querySelectorAll('body>div').forEach(e=>{ if (!e.querySelector('canvas')) e.style.visibility='hidden'; }); });
  await p.waitForTimeout(3000); await p.evaluate(()=>{ window.__HALT=true; }); await p.waitForTimeout(1500); await p.evaluate(()=>__STEP(2)); log('BEREIT'); const done=new Set();
  while (!fs.existsSync(DIR+'/in/ENDE')){ for (const f of fs.readdirSync(DIR+'/in').filter(f=>f.endsWith('.js')&&!done.has(f)).sort()){ done.add(f); const name=f.replace(/\.js$/,''); let r; try{ r=await p.evaluate(fs.readFileSync(DIR+'/in/'+f,'utf8')); }catch(e){ r={fehler:String(e.stack||e.message).slice(0,2500)}; }
