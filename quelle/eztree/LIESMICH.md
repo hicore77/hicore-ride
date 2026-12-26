@@ -21,3 +21,9 @@ Aus demselben EZ-Tree-Paket 1.1.0 (MIT), nur geladen wenn „Baumvarianten Sonne
 
 - `hk_thuja`, `hk_liguster` (Farbe + Alpha, 512 px): eigene Zweigbilder, erzeugt mit Higgsfield (26.12.2026), über die Farbsättigung freigestellt, Randfarbe nach außen gezogen.
 - `hk_thuja` danach mit `quelle/werkzeuge/hecken_zweig.py` fingerförmig zugeschnitten (runde Zweige sahen als Hecke wie Schuppen aus).
+
+## Komprimierte Fassungen (0.311.0)
+Alle Bilder dieses Ordners liegen zusätzlich als `quelle/ktx/z/f_ez_<name>.ktx2` vor (`werkzeuge/ktx/ktx_laub.mjs`). Ändert sich hier ein JPG, das Skript für diesen Namen neu laufen lassen, sonst zeigt die Sonneninsel das alte Bild.
+
+## Eigene Zweigkarten (0.311.0, Schalter „Licht und Laub Sonneninsel“)
+- `zw_buche`, `zw_linde`, `zw_birke`, `zw_ahorn` (+ `_a` Deckung), je 512 px: mit `werkzeuge/zweige_bau.py` aus den eigenen Zweigfotos `quelle/texjpg/laub_<art>.jpg` zu je einem Ast zusammengesetzt. Kein Material aus EZ-Tree.

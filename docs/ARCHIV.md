@@ -82,6 +82,12 @@ Hinweis 0.122.0: FPS-Vergleiche „gegen Schalter alt“ gehen für die Sonnenin
 0. **0.249.0/0.253.0 am iPad (Dreiländereck):** Kurven runder? Unruhiger Straßenrand jetzt Standard: zu stark/zu schwach (Stellschrauben `rrEdge` `dw` je Material, Farbe `earth`)?
 0. **0.248.0/0.250.0/0.251.0 am iPad (Spitzkunnersdorf, Oybin, Bauden, Hochwald, Hotel, Kreuzhaus, Johannisquelle, Gruft):** Nachbauten wiedererkennbar? Farben und Größen passend? Hubertusbaude steht am Hang auf bis 5,5 m Sockel. Einzelne zurück aufs Foto-Modell: `OLD_LMPROC='name'`. Alle Foto-Häuser sind damit ersetzt; Felsen/Burg Oybin und Kelchsteine bleiben bewusst GLB.
 
+## Versionsnotiz 0.307.0 (aus UEBERGABE.md verschoben am 26.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.307.0** | **Heckenpflanzen auch in Zittau, Weinauallee** (Heiko 26.12. 18:45: neue Hecken „sehen super aus“). Dort gab es nur 3 Grundstücke mit Quaderhecke (We11, We18, We34): jetzt 50 Ligusterstücke (`waHedges`, Lage aus `waHedgeRows`, 8. Wert in `WA_STR.pl` = Tür für die Torlücke). Zittau lädt nur `hk_liguster` (`hkFiles(def)`), eine Textur 512 px (rechnerisch 1,4 MB) + 145 KB Netze, höchstens 14 Tsd. Hecken-Dreiecke; Grafikspeicher gesamt neu 476/487 MB, alt 484 MB (Streuung der Läufe größer als der Unterschied). Gleicher Admin-Schalter `hkSel`, Mitglieder alt, alt `window.OLD_HKZITTAU`. **Friedhof:** Die Quaderhecken in `buildChurchYard` laufen in keiner Welt mehr (nur `def.real`, das keine Welt setzt), dort war nichts zu tun. OSM-Hecken der Kacheln sind schon Strauchreihen. Test `tweinhecke.js`. Vorschau 834. |
+
 ## Versionsnotiz 0.306.0 (aus UEBERGABE.md verschoben am 26.12.2026)
 
 | Version | Inhalt |

@@ -118,7 +118,7 @@ if os.path.exists(D+'ktx/z/liste.json'):
         if os.path.exists(D+'ktx/z/'+_k+'.ktx2'):
             _kz[_k]=dict(_v, u=imgf(D+'ktx/z/'+_k+'.ktx2','kz_'+_k+'.ktx2')); _kz[_k].pop('src',None)
             # 0.228.0 kleinere Fassungen ohne die größten Mip-Stufen (bitgleich, werkzeuge/ktx/ktx_kappen.py): Spiel lädt bei Textur-Grenze 512/1024 nur diese
-            if _k[0]=='g' and max(_v.get('w',0),_v.get('h',0))>512:
+            if (_k[0]=='g' or _k.startswith('f_ez_')) and max(_v.get('w',0),_v.get('h',0))>512:
                 _kb=open(D+'ktx/z/'+_k+'.ktx2','rb').read(); _kc={}
                 for _cap in (1024,512):
                     _o,_n=_kkap.kappen(_kb,_cap)
