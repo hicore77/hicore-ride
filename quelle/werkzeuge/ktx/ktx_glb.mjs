@@ -41,6 +41,7 @@ if (part==null && par>1){ // Verteiler: Teilprozesse starten, danach Liste schre
     const img=await decode(j), t0=Date.now(); const o=await encodeToKTX2(new Uint8Array(1),{...UASTC, isYFlip:!!j.flip, imageDecoder:async()=>img});
     fs.writeFileSync(fo+'.tmp',o); fs.renameSync(fo+'.tmp',fo); console.log('KTX', j.k, j.src, img.width+'x'+img.height, 'jpg', j.data.length, 'ktx2', o.length, (Date.now()-t0)+' ms'); }
   if (part!=null) process.exit(0); }
-const L={}; for (const j of jobs){ const fo=OUT+'/'+j.k+'.ktx2'; if (!fs.existsSync(fo)) continue; const b=fs.readFileSync(fo); L[j.k]={w:b.readUInt32LE(20), h:b.readUInt32LE(24), src:j.src}; if (j.px) L[j.k].px=1; }
+const L={}; try{ const A=JSON.parse(fs.readFileSync(OUT+'/liste.json')); for (const k in A) if (k.startsWith('f_hx_')) L[k]=A[k]; }catch(e){}   /* 0.304.0: Einträge aus ktx_haus.mjs behalten */
+for (const j of jobs){ const fo=OUT+'/'+j.k+'.ktx2'; if (!fs.existsSync(fo)) continue; const b=fs.readFileSync(fo); L[j.k]={w:b.readUInt32LE(20), h:b.readUInt32LE(24), src:j.src}; if (j.px) L[j.k].px=1; }
 fs.writeFileSync(OUT+'/liste.json', JSON.stringify(L,null,0).replace(/\},/g,'},\n'));
 console.log('fertig', Object.keys(L).length, 'von', jobs.length);
