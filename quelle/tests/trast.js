@@ -1,4 +1,4 @@
-// 0.316.0 Rast an der Bank als Bildfolge ohne Welt (eigene Szene, ebener Boden, ca. 30 s): ganzer Ablauf mit RAST.mk wie im Spiel.
+// 0.318.0 Rast an der Bank als Bildfolge ohne Welt (eigene Szene, ebener Boden, ca. 30 s): ganzer Ablauf mit RAST.mk wie im Spiel.
 // Aufruf: OUT=/tmp/rast [BIKES=road,gravel,mtb] [SEITE=-1|1 Bank rechts/links] [DZ=Bank m voraus] [TS=0.5,1.2,… Sekunden | JE=0.8 Abstand] [VON=heim erst ab Abschnitt] [VIEW=fl|vorn|bank|seite|hinten|oben] [SITZ=60 so lange sitzen] [HALT=knie nur diese Sitzhaltung] [ABBR=schieben:1.5 dort Pause drücken] node trast.js → Bilderbogen OUT/<rad>.jpg, Zeile „mess“ mit Armreichweite (über 0 = Griff nicht erreicht), größter Geschwindigkeitsänderung je Bild (RUCK=1: Liste)
 const {chromium}=require('playwright'); const serve=require('./serve'); const fs=require('fs'); const E=process.env;
 (async()=>{ const OUT=E.OUT||'/tmp/rast'; fs.mkdirSync(OUT,{recursive:true}); const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']}); const W=+(E.W||420), H=+(E.H||360); const ctx=await b.newContext({viewport:{width:W,height:H}}); await serve(ctx);
