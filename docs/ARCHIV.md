@@ -63,6 +63,12 @@ Hinweis 0.122.0: FPS-Vergleiche „gegen Schalter alt“ gehen für die Sonnenin
 0. **0.241.0 am iPad (Dreiländereck Herbst, Mittel):** Wald in 300–700 m jetzt wie die Nahbäume? Übergang bei ca. 600–700 m sichtbar (Ring, Flimmern)? Fernkronen dahinter noch zu bunt/zu rund? FPS und Ruckler gegen Admin-Schalter „Bildbäume weiter in die Ferne: alt“ (neuer Weltstart nötig). Stellschrauben `fwImpR` (Weite), `FWIMP_B` (Band), Entsättigung 0,45 im `F.mut`-Block.
 0. **0.240.0 am iPad:** Bloom aus (Einstellungen › Grafik), Runde 10+ min fahren. Kommt „Grafikspeicher voll“ trotzdem, Grafik-Protokoll fotografieren. Nächster Hebel dann: Grafikspeicher Dreiländereck senken (Häuser/Wald/osmobj um den Fahrer, unkomprimierte 1024er-GLB-Bilder `Image_0`).
 
+## Versionsnotiz 0.300.0 (aus UEBERGABE.md verschoben am 26.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.300.0** | **Tiergang neu, Sonneninsel** (Heiko 26.12. 14:57: Laufen der Tiere „noch nicht realistisch genug“). Alt: 2 Knochen je Bein mit Sinuspendel, Schrittfolge LH, RV, RH, LV (falsch), Füße rutschten 1–12,6 cm je Bild. Neu Block `ANIM2` in `src.html`: Skelett aus Gelenktabelle `ANIM_J` (18 Tiere, Einheit Modellhöhe, am Modell abgelesen), 8 Rumpf- und 4 Knochen je Bein, Füße in Weltlage verankert, Beinwinkel aus der Fußlage gelöst, Schritt/Trab/Kanter/Galopp nach Froude-Zahl (`ANIM_A` je Tierart), Rückenbeugung, Kopfnicken, Neigung am Hang und in Kurven, Grasen bis zum Boden, `pose` sitz/lieg/hock. `animUpdate`/`animObject` leiten weiter, Optionen `gh` (Bodenhöhe), `gy`, `tm` (Laufband für Kutschpferde), `wag`. Sattel/Reiter/Leine über `a2World`/`a2Attach`. Skelette beim Weltaufbau (`ani2Warm`, 14 Modelle ca. 0,7 s in der Cloud), danach ca. 0,02 ms je Tier und Bild. Rutschen im Spiel 0,12–0,29 cm je Bild. Admin-Schalter „Tiergang Sonneninsel“ (hicoreRide.tiergang), alt `OLD_ANIM2`, alle Welten `ANIM2_ALLE`. Bewusst alt: Hase, Eichhörnchen, Murmeltier, Hühner, Enten, Grundformen-Hund. Test `tests/ttiergang_snip.js`. FALLE Tests: ohne abgeschaltetes Zeichnen hängen Schnipsel mit `await` minutenlang. `sitzung.js` mit der Datei `in/ENDE` beenden: nach `pkill` lebt node ohne Browser weiter und beantwortet Schnipsel der nächsten Sitzung im selben Ordner mit „browser has been closed“. Vorschau 826 (Video). |
+
 ## Versionsnotiz 0.299.0 (aus UEBERGABE.md verschoben am 26.12.2026)
 
 | Version | Inhalt |
