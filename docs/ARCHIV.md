@@ -82,6 +82,12 @@ Hinweis 0.122.0: FPS-Vergleiche „gegen Schalter alt“ gehen für die Sonnenin
 0. **0.249.0/0.253.0 am iPad (Dreiländereck):** Kurven runder? Unruhiger Straßenrand jetzt Standard: zu stark/zu schwach (Stellschrauben `rrEdge` `dw` je Material, Farbe `earth`)?
 0. **0.248.0/0.250.0/0.251.0 am iPad (Spitzkunnersdorf, Oybin, Bauden, Hochwald, Hotel, Kreuzhaus, Johannisquelle, Gruft):** Nachbauten wiedererkennbar? Farben und Größen passend? Hubertusbaude steht am Hang auf bis 5,5 m Sockel. Einzelne zurück aufs Foto-Modell: `OLD_LMPROC='name'`. Alle Foto-Häuser sind damit ersetzt; Felsen/Burg Oybin und Kelchsteine bleiben bewusst GLB.
 
+## Versionsnotizen 0.323.0/0.323.1 (aus UEBERGABE.md verschoben am 27.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.323.0/0.323.1** | **Bots fahren wie du am rechten Rand** (Heiko 26.12. 23:11: „Die müssten eigentlich genauso am Straßenrand fahren wie ich … überholen … ganz normal wie jedes andere Objekt auch, was fährt“), alle Welten, für alle. Ursache: jeder zweite Bot hatte fest die Gegenspur, und Autos kannten Bots nicht. Neues Modul **`BOTF`** (vor `altBotAvoid`): `b.lane` = laufende Spur am rechten Rand (`BOTF.right`, wie `TRAFFIC.rRight`), überholt links nur bei freier Gegenspur und nach Schulterblick (`BOTF.links`), nie fahrende Autos, reiht sich vor roter Ampel ein, bremst vor Kurven (`curveVmax(d,dir)`). Der Fahrer überholt Bots und lässt überholende Bots erst vorbei (`altObst`, `altRiderPlan`), Windschatten nur direkt hinter einem Bot. **Autos** behandeln Bots wie den Fahrer: warten bei Gegenverkehr, überholen mit Abstand, auch Kolonnen aus mehreren Radlern (`altCarCy`, `BOTF.any`), kein Auto entsteht auf einem Bot (`BOTF.nah`). **0.323.1** (Heiko 23:50: „Die sollen natürlich weiterfahren. Die sollen sich unabhängig von mir bewegen“): in der Pause fahren die Bots weiter und am stehenden Fahrer links vorbei, `botAn` in `frame`, alt `window.OLD_BOTPAUSE`; auch die Einkehr am Café läuft in der Pause. `b.ctl` (Café) unverändert; nach `null` ordnet sich der Bot weich ein. Geprüft: Sonneninsel 5 min, 6 Bots, Verkehr: vorher 42 Berührungen, jetzt 0; Zittau 0; Café-Einkehr ok. Rechenzeit 6 Bots ca. 0,2 ms je Bild, kein Bild über 8 ms (Cloud, ohne Grafikseite). Nebenbei: Absturz in `altHund` beim Springen. Alt `window.OLD_BOTLANE`. Test `tests/tbotfahr.js`. |
+
 ## Versionsnotiz 0.322.0 (aus UEBERGABE.md verschoben am 27.12.2026)
 
 | Version | Inhalt |
