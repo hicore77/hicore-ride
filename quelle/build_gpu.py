@@ -196,7 +196,7 @@ if os.path.exists(D+'dolo/net.json'):
 # 0.259.0: Runden-Welt Osterzgebirge (ERZTALER RTF 100 km, werkzeuge/erz_overture.py + erz_bau.py erzeugen quelle/erz/), eigene Datei, erst bei Wahl geladen
 # 0.286.0: dazu die Runden 40/60/80 km (RUNDE=40 erz_bau.py -> quelle/erz40/ usw.), je Runde eigene Datei; gleiche Satellitenbilder teilen sich eine Datei
 _erzimg={}
-for _rk in ('', '40', '60', '80'):
+for _rk in ('', '40', '60', '80', '150'):
     _ed=D+'erz'+_rk+'/'
     if not os.path.exists(_ed+'net.json'): continue
     def _eimg(f):
