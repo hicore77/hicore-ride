@@ -1,4 +1,4 @@
-// 0.325.0 Schnellvorschau der Seebrücke ohne Weltstart: gerade Brücke über einer Wasserfläche, neu (SBK) oder ALT=1 (seeBridge), Bilder je Kamera, Dreiecke, Zeichenaufrufe.
+// 0.327.0 Schnellvorschau der Seebrücke ohne Weltstart: gerade Brücke über einer Wasserfläche, neu (SBK) oder ALT=1 (seeBridge), Bilder je Kamera, Dreiecke, Zeichenaufrufe.
 // Aufruf: OUT=/tmp/br/ [ALT=1] [WG=1 = WebGPU/Dawn, prüft die WGSL-Shader] [NASS=1] [SCHNEE=1] [NACHT=1] [JZ=herbst] [SUN="x,y,z"] [CAM="x,y,z,zx,zy,zz;…"] [NAME=n] node tbruecke.js
 // Welt: Straße längs +z, x>0 links, Fahrbahn bei y=0 (Achse), Rand bei x=±3,5; Brücke z −65…65
 const {chromium}=require('playwright'); const serve=require('./serve'); const E=process.env, fs=require('fs');
