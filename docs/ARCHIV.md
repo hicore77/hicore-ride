@@ -82,6 +82,12 @@ Hinweis 0.122.0: FPS-Vergleiche „gegen Schalter alt“ gehen für die Sonnenin
 0. **0.249.0/0.253.0 am iPad (Dreiländereck):** Kurven runder? Unruhiger Straßenrand jetzt Standard: zu stark/zu schwach (Stellschrauben `rrEdge` `dw` je Material, Farbe `earth`)?
 0. **0.248.0/0.250.0/0.251.0 am iPad (Spitzkunnersdorf, Oybin, Bauden, Hochwald, Hotel, Kreuzhaus, Johannisquelle, Gruft):** Nachbauten wiedererkennbar? Farben und Größen passend? Hubertusbaude steht am Hang auf bis 5,5 m Sockel. Einzelne zurück aufs Foto-Modell: `OLD_LMPROC='name'`. Alle Foto-Häuser sind damit ersetzt; Felsen/Burg Oybin und Kelchsteine bleiben bewusst GLB.
 
+## Versionsnotiz 0.328.0 (aus UEBERGABE.md verschoben am 27.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.328.0** | **Seebrücke realistisch (Sonneninsel, km 0,49)** (Heiko 26.12. 23:43: „der Gehweg … und das Geländer sieht noch ein bisschen unecht aus, ein bisschen zu sehr 3D“). Neues Modul **`SBK`** (Block `/*SBK-BEGIN*/`): Granitbord mit Fugen, Gehweg aus Beton (Besenstrich, Schmutz, Rostfahnen, an den Enden abgesenkt), Gesims, runde Pfeiler, verzinktes Geländer mit Pfosten auf Fußplatten, Ober-/Untergurt, rundem Handlauf und gut 2.000 Füllstäben. Alle Oberflächen aus Rauschen im Shader, kein Bild, kein Download. Füllstäbe: je Feld ein Viereck, der Shader rechnet Deckung und Rundung je Bildpunkt aus (`sbkStab`), daher kein Flimmern. Geländerschatten gerechnet statt aus der Schattenkarte (`sbkSch`, auf der Fahrbahn über das Belag-Netz `sbkBelag`). Admin-Schalter „Seebrücke Sonneninsel“ (`hicoreRide.sbk`), Mitglieder alt; alt `window.OLD_SBK`, erzwingen `SBK_NEU`. Kosten der neuen Brücke gemessen gegen **gar keine Brücke** in derselben Szene (Cloud, Sommer): 5 Zeichenaufrufe (von 421), rund 18.000 Dreiecke (2 %), Bildzeit 730 gegen 722 ms Software-Rendering (1 %). Die alte Brücke hatte 4.600 Dreiecke und 2 Netze. iPad-FPS ungemessen. Prüfbild ohne Weltstart in 5 bis 10 s: `tests/tbruecke.js`. **Falle:** three liest `receivedShadowNode` vom **ursprünglichen** Material, nicht vom umgewandelten `nm` in `gpuFx`. |
+
 ## Versionsnotiz 0.327.0 (aus UEBERGABE.md verschoben am 27.12.2026)
 
 | Version | Inhalt |
