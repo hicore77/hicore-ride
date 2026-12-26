@@ -63,6 +63,12 @@ Hinweis 0.122.0: FPS-Vergleiche „gegen Schalter alt“ gehen für die Sonnenin
 0. **0.241.0 am iPad (Dreiländereck Herbst, Mittel):** Wald in 300–700 m jetzt wie die Nahbäume? Übergang bei ca. 600–700 m sichtbar (Ring, Flimmern)? Fernkronen dahinter noch zu bunt/zu rund? FPS und Ruckler gegen Admin-Schalter „Bildbäume weiter in die Ferne: alt“ (neuer Weltstart nötig). Stellschrauben `fwImpR` (Weite), `FWIMP_B` (Band), Entsättigung 0,45 im `F.mut`-Block.
 0. **0.240.0 am iPad:** Bloom aus (Einstellungen › Grafik), Runde 10+ min fahren. Kommt „Grafikspeicher voll“ trotzdem, Grafik-Protokoll fotografieren. Nächster Hebel dann: Grafikspeicher Dreiländereck senken (Häuser/Wald/osmobj um den Fahrer, unkomprimierte 1024er-GLB-Bilder `Image_0`).
 
+## Versionsnotiz 0.290.0 (aus UEBERGABE.md verschoben am 26.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.290.0** | **Alltagsradler nicht unter der Straße, weniger Leute, fester Hund** (Heiko 26.12. 12:53–12:55). Ursache Sonneninsel: auf Runden mit Querweg ist `pts/cum` die zusammengesetzte Route, `CHASH` (Suchraster für `courseNear`) gehört aber immer zur Hauptrunde → `vlaGH` (= `altGY` außerhalb Graph-Welten, Höhe für Radler, Spaziergänger, Katzen) fand falsche Punkte und nahm das Geländenetz 0,3–0,8 m unter der Fahrbahn. Jetzt wie `LEAVES.groundH`: `withMain` + Querweg über `xrNear` (`y+0,05`), alt `window.OLD_VLAGHX`. Messung (Raycast Fahrbahn gegen `altGY` je 4 m, beide Seiten): Querweg Nord/Süd vorher 768/1.296 bzw. 1.039/1.240 Stellen > 12 cm unter Asphalt, jetzt 0 (Rest nur Startbogen/Überbau), höchstens 10 cm darüber. **Halbiert** (Heiko: „zur Hälfte reduzieren“): Spaziergänger/Grüppchen (`SPZ.t` ×2) und Alltagsradler (`CYR.t` ×2) in allen Welten mit Alltag (Sonneninsel, Dreiländereck, Elbsandstein mit Insel-Paket), Vorgarten-Leute und Wanderer unverändert, alt `window.OLD_ALTHALB`. **Fester Hund:** `spzDogIdx(fig)` = Index in `ALT_NF` mod Rassen (je 5–6 Figuren pro Rasse), Hausherr spielt nur mit dem eigenen Grundstückshund, wenn es seine Rasse ist (`altOwnDog`), alt `window.OLD_SPZHUND`. Bild vorschau 817. |
+
 ## Versionsnotizen 0.289.0 und 0.288.0 (aus UEBERGABE.md verschoben am 26.12.2026)
 
 | Version | Inhalt |
