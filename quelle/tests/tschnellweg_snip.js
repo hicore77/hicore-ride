@@ -1,4 +1,4 @@
-/* 0.320.0 Schnellweg beim Zeichnen (FASTR) und Rad in wenigen Netzen: im laufenden Spiel (Sonneninsel, WebGL-Prüfsitzung, vorher snip_lib laden) alt gegen neu.
+/* 0.322.0 Schnellweg beim Zeichnen (FASTR) und Rad in wenigen Netzen: im laufenden Spiel (Sonneninsel, WebGL-Prüfsitzung, vorher snip_lib laden) alt gegen neu.
    zeit: Rechenzeit je Bild (ms), eigene Uniform-Schreibvorgänge und Puffer-Uploads je Bild, stehend und fahrend.
    bild: Bildvergleich an drei Orten; „neu_alt“ darf nicht schlechter sein als „alt_alt“ (Wind und Wolken bewegen sich zwischen zwei Bildern).
    rad: gezeichnete Netze am eigenen Rad mit Fahrer [Netze, davon im Schatten] */
