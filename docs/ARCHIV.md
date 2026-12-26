@@ -82,6 +82,12 @@ Hinweis 0.122.0: FPS-Vergleiche „gegen Schalter alt“ gehen für die Sonnenin
 0. **0.249.0/0.253.0 am iPad (Dreiländereck):** Kurven runder? Unruhiger Straßenrand jetzt Standard: zu stark/zu schwach (Stellschrauben `rrEdge` `dw` je Material, Farbe `earth`)?
 0. **0.248.0/0.250.0/0.251.0 am iPad (Spitzkunnersdorf, Oybin, Bauden, Hochwald, Hotel, Kreuzhaus, Johannisquelle, Gruft):** Nachbauten wiedererkennbar? Farben und Größen passend? Hubertusbaude steht am Hang auf bis 5,5 m Sockel. Einzelne zurück aufs Foto-Modell: `OLD_LMPROC='name'`. Alle Foto-Häuser sind damit ersetzt; Felsen/Burg Oybin und Kelchsteine bleiben bewusst GLB.
 
+## Versionsnotiz 0.324.0 (aus UEBERGABE.md verschoben am 27.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.324.0** | **Echte Wegrandpflanzen für alle (Sonneninsel)** (Heiko 26.12. 23:44: „das sieht schon echt gut aus … das gefällt mir so“). `wrpMode()` ist ohne Eintrag jetzt „neu“, Admin-Schalter `wrpSel` bleibt, alt `window.OLD_WRP`; das Grasband reicht damit auch bei Mitgliedern bis 165 m. Andere Welten unverändert (`wrpOn` nur `insel`), erst nach Heikos Wunsch. Mitgliedersicht im Spiel testen: `MITGLIED=1 node thalt.js`. |
+
 ## Versionsnotizen 0.323.0/0.323.1 (aus UEBERGABE.md verschoben am 27.12.2026)
 
 | Version | Inhalt |
