@@ -82,6 +82,12 @@ Hinweis 0.122.0: FPS-Vergleiche „gegen Schalter alt“ gehen für die Sonnenin
 0. **0.249.0/0.253.0 am iPad (Dreiländereck):** Kurven runder? Unruhiger Straßenrand jetzt Standard: zu stark/zu schwach (Stellschrauben `rrEdge` `dw` je Material, Farbe `earth`)?
 0. **0.248.0/0.250.0/0.251.0 am iPad (Spitzkunnersdorf, Oybin, Bauden, Hochwald, Hotel, Kreuzhaus, Johannisquelle, Gruft):** Nachbauten wiedererkennbar? Farben und Größen passend? Hubertusbaude steht am Hang auf bis 5,5 m Sockel. Einzelne zurück aufs Foto-Modell: `OLD_LMPROC='name'`. Alle Foto-Häuser sind damit ersetzt; Felsen/Burg Oybin und Kelchsteine bleiben bewusst GLB.
 
+## Versionsnotiz 0.303.0 (aus UEBERGABE.md verschoben am 26.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.303.0** | **Laufbewegung ohne Knick** (Heiko 26.12. 17:49: Beine von Schäferhund/Pferd „unnatürlich“, bei Menschen knickt das hintere Bein „so kurz ab in der Hüfte“; 17:58: Schäferhund geht hinten gebückt). **Menschen (`WALK.pose`, alle Welten):** Ursache war der Knöchel, der beim Abheben in einem Bild ca. 10 cm von der gehobenen Ferse auf den Boden zurückfiel (Knie bis 45°, Oberschenkel bis 30° Sprung). Jetzt `fkeys/fpitch/fplan/ffoot`: Ferse, Sohle, Abrollen um den Ballen, Schwung schließt per Hermite an; Hüfthöhe aus der Reichweite beider Beine; Becken dreht mit dem Schwungbein (war verkehrt herum); Stehen↔Gehen 0,35 s überblendet (`xin/xout`); Sohle im Stehen flach (`fmeas`, vorher Zehen ca. 25° in der Luft). Alt: `window.OLD_WALKFUSS`. **Tiere (ANIM2, Sonneninsel):** Hub/Abrollen `a2Hub/a2Roll` stetig über Abheben und Aufsetzen, vordere Stützmitte unter dem Ellbogen (`l.nw`), Schulterblatt gleitet mehr, Ziel wird weich nachgeführt, Tempogrenze der Gelenke bei Übergängen, Schäferhund Hinterhand höher (`hr` in `ANIM_J`). Gemessen: Menschen Sprung je Bild Gehen 17→6°, Anlaufen 41→5°, Anhalten 49→4°; Hund Knick beim Abheben 21→5°, Pferd 15→4°. Test `tests/tgehen_snip.js`, Bestand `ttiergang_snip.js`. Vorschau 829 |
+
 ## Versionsnotiz 0.302.0 (aus UEBERGABE.md verschoben am 26.12.2026)
 
 | Version | Inhalt |
