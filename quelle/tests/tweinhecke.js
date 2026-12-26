@@ -1,4 +1,4 @@
-// 0.305.0 Hecken Weinauallee Zittau: Zahlen, Speicher (Texturen/Geometrie), Dreiecke im Bild, Bilder. Aufruf: OUT=/pfad TAG=neu [PORT=8765] [PRE='window.OLD_HKZITTAU=1'] [SHOTS=0] node tweinhecke.js
+// 0.306.0 Hecken Weinauallee Zittau: Zahlen, Speicher (Texturen/Geometrie), Dreiecke im Bild, Bilder. Aufruf: OUT=/pfad TAG=neu [PORT=8765] [PRE='window.OLD_HKZITTAU=1'] [SHOTS=0] node tweinhecke.js
 const {chromium}=require('playwright'); const serve=require('./serve');
 (async()=>{ const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']});
  const ctx=await b.newContext({viewport:{width:1180,height:682},userAgent:'Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1', hasTouch:true}); await serve(ctx); const p=await ctx.newPage(); const errs=[];
