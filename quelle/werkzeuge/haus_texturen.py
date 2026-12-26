@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""0.305.0 Oberflächenbilder der Villen (Sonneninsel): Putz, Biberschwanz, Schiefer, Naturstein, Klinker.
+"""0.306.0 Oberflächenbilder der Villen (Sonneninsel): Putz, Biberschwanz, Schiefer, Naturstein, Klinker.
 Alles selbst gerechnet (numpy, keine Fremdbilder), nahtlos kachelnd, je 512x512 RGBA:
   R,G = Neigung der Oberfläche (Normalenkarte x,y; y nach oben), B = Helligkeit (0,5 = unverändert), A = Höhe/Fugen (0 = tief).
 Aufruf: python3 haus_texturen.py [Zielordner]   -> hx_s0.png … hx_s4.png (danach werkzeuge/ktx/ktx_haus.mjs für die komprimierte Fassung) und quelle/haustex/hx_flaechen.webp

@@ -1,4 +1,4 @@
-// 0.305.0 Bilder der Villen (quelle/haustex/*.webp als Rückfall, Vorlage PNG aus werkzeuge/haus_texturen.py und haus_bilder.py) als KTX2 UASTC ablegen.
+// 0.306.0 Bilder der Villen (quelle/haustex/*.webp als Rückfall, Vorlage PNG aus werkzeuge/haus_texturen.py und haus_bilder.py) als KTX2 UASTC ablegen.
 // Aufruf: node ktx_haus.mjs <Ordner mit hx_*.png> [nur]   (nur = s0|raum|… einzeln, danach einmal 'liste') -> quelle/ktx/z/f_hx_*.ktx2 und Einträge in quelle/ktx/z/liste.json
 import { encodeToKTX2 } from 'ktx2-encoder';
 import { PNG } from 'pngjs';

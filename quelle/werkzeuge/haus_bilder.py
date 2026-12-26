@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""0.305.0 Bilder für die Villenfenster (Sonneninsel), mit Blender gerechnet (pip install bpy), keine Fremdbilder:
+"""0.306.0 Bilder für die Villenfenster (Sonneninsel), mit Blender gerechnet (pip install bpy), keine Fremdbilder:
   hx_raum.png  1024x512  8 Zimmer (4x2 je 256x256): Blick durch die Hausöffnung, Zimmer 4,0 x 2,7 x 4,0 m, Kamera 4,0 m vor der Öffnung
                -> Bildpunkt eines Raumpunkts (x,y,Tiefe z) = (x,y)*4/(4+z). Der Shader (hxGlasCol in src.html) rechnet genau so zurück (Interior Mapping).
   hx_deko.png  1024x1024 RGBA: oben 4 Gardinen (je 256x512), Mitte 8 Fensterpflanzen (je 128x256), unten 4 Bilder für die Blumenkästen (Frühling, Sommer, Herbst, Winter, je 256x256)
