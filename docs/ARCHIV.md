@@ -82,6 +82,12 @@ Hinweis 0.122.0: FPS-Vergleiche „gegen Schalter alt“ gehen für die Sonnenin
 0. **0.249.0/0.253.0 am iPad (Dreiländereck):** Kurven runder? Unruhiger Straßenrand jetzt Standard: zu stark/zu schwach (Stellschrauben `rrEdge` `dw` je Material, Farbe `earth`)?
 0. **0.248.0/0.250.0/0.251.0 am iPad (Spitzkunnersdorf, Oybin, Bauden, Hochwald, Hotel, Kreuzhaus, Johannisquelle, Gruft):** Nachbauten wiedererkennbar? Farben und Größen passend? Hubertusbaude steht am Hang auf bis 5,5 m Sockel. Einzelne zurück aufs Foto-Modell: `OLD_LMPROC='name'`. Alle Foto-Häuser sind damit ersetzt; Felsen/Burg Oybin und Kelchsteine bleiben bewusst GLB.
 
+## Versionsnotiz 0.313.0 (aus UEBERGABE.md verschoben am 26.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.313.0** | **Ferne Winterbäume und Kronenränder (Sonneninsel)** (aus Heikos Auftrag 26.12.: „so nah wie möglich an Unreal Engine“, ferne Bäume sollen die Farben der nahen haben). Gemessen je Art 3D gegen Bildbaum: kahle Laubbäume waren fern fast schneeweiß und klumpig, nah dunkelbraun und fein. (1) `impK.kahl` in `gpuFx`: Rinde dunkel wie `szBark`, Schnee nur auf einem kleinen Teil der Äste (`IMP_KD` 0,42, `IMP_KS` 0,07), Dunkelheit jetzt 0,9 bis 1,1 der nahen Bäume (vorher −0,2 bis 0,5). (2) `impA2c`/`a2cMat`: alphaToCoverage am Bildbaum, die Deckung steuert die 4 Proben der Kantenglättung statt harter Grenze 0,5; im Winter Deckung ungeschärft (`IMP_KA` 1,35). `a2cMat` mischt so, dass die Deckkraft der Leinwand 1 bleibt, sonst scheint die Seite durch (weiße Schemen). `impK.top` blendet Reste der nächsten Atlaszeile über der Krone aus. (3) `dunHz`/`dunHo`: bei Regen, Schnee, Nebel gehen Himmelskuppel, Wolkenhimmel und Dunstring (`haze.userData.hz`) unten in die Dunstfarbe über, vorher standen ferne Bäume als helle Schemen davor (alle Mitglieder, nur Sonneninsel). (1) und (2) nur mit Atlas der Sonneninsel (`IMP.sp`, derzeit Admin). Speicher gleich (194 MB am Start), keine zusätzlichen Zeichenaufrufe. Bildbaum-Shader 15 statt 16 Varyings (Grenze 16). Verworfen: alphaToCoverage für die 3D-Blätter (im Bild kaum Unterschied, FPS-Risiko). Alt: `window.OLD_IMPA2C`, `window.OLD_DUNHZ`. Test `tbildbaum_snip.js`. |
+
 ## Versionsnotiz 0.312.0/0.312.1 (aus UEBERGABE.md verschoben am 26.12.2026)
 
 | Version | Inhalt |
