@@ -1,4 +1,4 @@
-// 0.322.0 Gang der Rast-Figur (RASTA) ohne Welt: geradeaus gehen oder Rad schieben, Bilderfolge von der Seite/vorn und Gelenkwinkel je Schrittzyklus gegen Normwerte des menschlichen Gangs (Winter), ca. 12 s.
+// 0.326.0 Gang der Rast-Figur (RASTA) ohne Welt: geradeaus gehen oder Rad schieben, Bilderfolge von der Seite/vorn und Gelenkwinkel je Schrittzyklus gegen Normwerte des menschlichen Gangs (Winter), ca. 12 s.
 // Aufruf: OUT=/tmp/gang [M=6 Meter] [VIEW=seite|vorn|hinten|fl] [JE=0.08 Sekunden je Bild] [AB=2 erst ab Sekunde] [MAX=16] [W=260] [H=420] [TAG=] node tgang.js → OUT/gang.jpg, Zeilen „knie/huefte“ Spiel gegen Norm in Grad, „rutsch“ = Fußbewegung am Boden (m je Bild)
 const {chromium}=require('playwright'); const serve=require('./serve'); const fs=require('fs'); const E=process.env;
 (async()=>{ const OUT=E.OUT||'/tmp/gang'; fs.mkdirSync(OUT,{recursive:true}); const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']}); const W=+(E.W||260), H=+(E.H||420), ctx=await b.newContext({viewport:{width:W,height:H}}); await serve(ctx);
