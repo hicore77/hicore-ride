@@ -97,6 +97,12 @@ if os.path.isdir(D+'eztree/'):
     for f in sorted(os.listdir(D+'eztree/')):
         if f.endswith('.jpg'): _ez[f[:-4]]=imgf(D+'eztree/'+f,'ez_'+f)
 rj=rj+'window.EZT_FILES='+json.dumps(_ez)+';'
+# 0.306.0 Häuser Sonneninsel (Putz, Dach, Naturstein, Zimmer, Gardinen, Pflanzen): WebP als Rückfall, sonst komprimiert über KTX_Z (f_hx_*); erst beim Start der Sonneninsel geladen
+_hx={}
+if os.path.isdir(D+'haustex/'):
+    for f in sorted(os.listdir(D+'haustex/')):
+        if f.endswith('.webp'): _hx[f[:-5]]=imgf(D+'haustex/'+f,f)
+rj=rj+'window.HX_FILES='+json.dumps(_hx)+';'
 # 0.37.0 Versuch Sonneninsel: KTX2-Texturen (quelle/ktx, erzeugt von werkzeuge/ktx/ktx_bau.mjs) und Basis-Transcoder (aus three r187, Apache-2.0)
 _kt={}
 for _m in ('etc1s','uastc'):
