@@ -63,6 +63,12 @@ Hinweis 0.122.0: FPS-Vergleiche „gegen Schalter alt“ gehen für die Sonnenin
 0. **0.241.0 am iPad (Dreiländereck Herbst, Mittel):** Wald in 300–700 m jetzt wie die Nahbäume? Übergang bei ca. 600–700 m sichtbar (Ring, Flimmern)? Fernkronen dahinter noch zu bunt/zu rund? FPS und Ruckler gegen Admin-Schalter „Bildbäume weiter in die Ferne: alt“ (neuer Weltstart nötig). Stellschrauben `fwImpR` (Weite), `FWIMP_B` (Band), Entsättigung 0,45 im `F.mut`-Block.
 0. **0.240.0 am iPad:** Bloom aus (Einstellungen › Grafik), Runde 10+ min fahren. Kommt „Grafikspeicher voll“ trotzdem, Grafik-Protokoll fotografieren. Nächster Hebel dann: Grafikspeicher Dreiländereck senken (Häuser/Wald/osmobj um den Fahrer, unkomprimierte 1024er-GLB-Bilder `Image_0`).
 
+## Versionsnotiz 0.285.0 (aus UEBERGABE.md verschoben am 26.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.285.0** | **Brücken über Uferwegen** (Heiko 21.12. 18:34, Mac-Chrome, km 3,52, Bild: „mit dem Kopf durch die Wand“, Weg läuft unter einer Brückenplatte durch, Wasser rechts). Ursache: `rwBridge` (Brücken aus `wasser.bin`, Straßen/Fußwege über Wasser) legte die Platte gerade von Ende zu Ende auf Geländehöhe; ein Weg quer darunter hatte zu wenig Kopfhöhe. Rechnung aller 631 Dateibrücken gegen alle Runden (Fahrlinie): einziger Kopftreffer die 156-m-Brücke über die Talsperre Bautzen (Runden Talsperre, Rad g/m km 0,49, Straße km 17,07; Platte 1,3 m über dem Weg). Stelle von Heikos Bild nicht sicher belegt (keine Runde mit 28,6 km). Jetzt je querendem Weg (`zfWayCross`, alle 0,5 m): Platte hebt sich auf 2,6 m lichte Höhe (Rampe ≤ 15 % zu den Enden) oder liegt bündig auf dem Weg, wo das am Ende nicht geht; alt `OLD_RWBRWEG`. Fußbrücken ohne Buckel (bis 1,2 m, Fahrer versank bis 0,5 m), alt `OLD_RWBRBOGEN`. Dazu `zfBridge` (Straße über Regionsfluss): Platte endet vor einem querenden Weg statt 2,4 m darüber, alt `OLD_ZFBRWEG` (in der Cloud aktuell kein Fall). Weitere Suchen ohne Treffer: Bahnbrücken (`RBN`), Flussbrücken `ZF.brC` (27 Zittau + 40 Region), Wegbrücken `wbE`. Kein Bild (Cloud-Start bei Bautzen stürzt ab), Prüfung rechnerisch. |
+
 ## Versionsnotiz 0.284.0 (aus UEBERGABE.md verschoben am 26.12.2026)
 
 | Version | Inhalt |
