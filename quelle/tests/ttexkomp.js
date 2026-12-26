@@ -1,4 +1,4 @@
-// 0.315.0 feste Bilder nach ASTC (texKomp) am selben Texture-Objekt, ohne Weltstart, in 10 s: Bild vorher/nachher (psnr > 50), Speicher, Programme gleich, Klon ok, zurück zum normalen Bild (texKompRoh). WG=1 WebGPU, WG=0 WebGL2
+// 0.316.0 feste Bilder nach ASTC (texKomp) am selben Texture-Objekt, ohne Weltstart, in 10 s: Bild vorher/nachher (psnr > 50), Speicher, Programme gleich, Klon ok, zurück zum normalen Bild (texKompRoh). WG=1 WebGPU, WG=0 WebGL2
 const {chromium}=require('playwright'), fs=require('fs'); const WG=process.env.WG==='1';
 const src=fs.readFileSync('../gpu/src.html','utf8'); const cut=(a,b)=>{ const i=src.indexOf(a), j=src.indexOf(b,i); if (i<0||j<0) throw a; return src.slice(i,j); };
 const code=cut('function astcKern(){','const IMPZ=')+cut('const ASTCW=','async function impKomp(){')+cut('const TKZ=','function texKompW(')+'window.TKZ=TKZ;window.texKomp=texKomp;window.texKompRoh=texKompRoh;';

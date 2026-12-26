@@ -1,4 +1,4 @@
-// 0.315.0 Fernbild-Atlas der Bäume nach ASTC (impKomp) allein, ohne Weltstart, in 15 s: Bild vor und nach dem Tausch (Lage, Farben, Deckung, Verkleinerungen). WG=1 WebGPU, WG=0 WebGL2. psnr je Größe [gleich, gespiegelt]: erster Wert > 33, zweiter um 9
+// 0.316.0 Fernbild-Atlas der Bäume nach ASTC (impKomp) allein, ohne Weltstart, in 15 s: Bild vor und nach dem Tausch (Lage, Farben, Deckung, Verkleinerungen). WG=1 WebGPU, WG=0 WebGL2. psnr je Größe [gleich, gespiegelt]: erster Wert > 33, zweiter um 9
 const {chromium}=require('playwright'), fs=require('fs'); (async()=>{ const WG=process.env.WG==='1'; const b=await chromium.launch({args:WG?['--enable-unsafe-webgpu','--use-webgpu-adapter=swiftshader','--enable-features=Vulkan']:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']}); const p=await b.newPage(); p.on('console',m=>console.log('C',m.text().slice(0,300))); p.on('pageerror',e=>console.log('PE',e.message));
  await p.route('**/*',r=>r.fulfill({contentType:'text/html',body:'<html><body></body></html>'})); await p.goto('https://localhost/');
  await p.addScriptTag({content:fs.readFileSync('../gpu/three187gpu.js','utf8')});
