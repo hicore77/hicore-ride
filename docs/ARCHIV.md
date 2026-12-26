@@ -82,6 +82,12 @@ Hinweis 0.122.0: FPS-Vergleiche „gegen Schalter alt“ gehen für die Sonnenin
 0. **0.249.0/0.253.0 am iPad (Dreiländereck):** Kurven runder? Unruhiger Straßenrand jetzt Standard: zu stark/zu schwach (Stellschrauben `rrEdge` `dw` je Material, Farbe `earth`)?
 0. **0.248.0/0.250.0/0.251.0 am iPad (Spitzkunnersdorf, Oybin, Bauden, Hochwald, Hotel, Kreuzhaus, Johannisquelle, Gruft):** Nachbauten wiedererkennbar? Farben und Größen passend? Hubertusbaude steht am Hang auf bis 5,5 m Sockel. Einzelne zurück aufs Foto-Modell: `OLD_LMPROC='name'`. Alle Foto-Häuser sind damit ersetzt; Felsen/Burg Oybin und Kelchsteine bleiben bewusst GLB.
 
+## Versionsnotiz 0.314.0 (aus UEBERGABE.md verschoben am 26.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.314.0** | **Scheinwerferlicht der Autos** (Heiko 26.12. 21:29: Kegel der Autos „zu gestellt“, „eigentlich zwei Lichtkegel, die sich überschneiden und … einen Lichtteppich bilden“, „weicher auslaufen“). Modul `ALK` vor `TRAFFIC`, ersetzt das Trapez `beamTex` bei allen Fahrzeugen mit Lichtern und beim Bus: **Lichtteppich** (eine Fläche 11 × 20 m, Bild 128 × 256) aus zwei Keulen, ab ca. 4 m verschmolzen, rechts etwas weiter, Ende weich bei ca. 15 m; Motorrad eine Keule. **Luftkegel** je Scheinwerfer (zur Kamera gedreht in `onBeforeRender`, nur sichtbare Autos bis 90 m, 0,006 ms je Auto), bei Nebel/Regen stärker. Bild und Material für alle Autos gemeinsam. Alt `window.OLD_AUTOLICHT` (vor dem Bau des Autos setzen). Test: `AUTO=2 node tradlicht.js` (Ersatzautos), Welt: Snippet mit `TRAFFIC.make0`, Neigung `rotateX(-atan(gradeAt))` mitsetzen, sonst schneidet die Straße die Fläche. |
+
 ## Versionsnotiz 0.313.0 (aus UEBERGABE.md verschoben am 26.12.2026)
 
 | Version | Inhalt |
