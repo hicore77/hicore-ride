@@ -82,6 +82,12 @@ Hinweis 0.122.0: FPS-Vergleiche „gegen Schalter alt“ gehen für die Sonnenin
 0. **0.249.0/0.253.0 am iPad (Dreiländereck):** Kurven runder? Unruhiger Straßenrand jetzt Standard: zu stark/zu schwach (Stellschrauben `rrEdge` `dw` je Material, Farbe `earth`)?
 0. **0.248.0/0.250.0/0.251.0 am iPad (Spitzkunnersdorf, Oybin, Bauden, Hochwald, Hotel, Kreuzhaus, Johannisquelle, Gruft):** Nachbauten wiedererkennbar? Farben und Größen passend? Hubertusbaude steht am Hang auf bis 5,5 m Sockel. Einzelne zurück aufs Foto-Modell: `OLD_LMPROC='name'`. Alle Foto-Häuser sind damit ersetzt; Felsen/Burg Oybin und Kelchsteine bleiben bewusst GLB.
 
+## Versionsnotiz 0.326.0 (aus UEBERGABE.md verschoben am 27.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.326.0** | **Radfahrerinnen unter den Bots** (Heiko 26.12. 23:11: „bei 6 Bots machst du bitte Hälfte. Und bei 3 Bots eine Radfahrerin und 2 Radfahrer“), alle Welten, für alle. Jeder zweite Platz in `BOTDEF` ist eine Frau: Bianca, Dana, Franzi (4. Wert = Frisur `BOTG.HAIR`). **Keine neue Figurdatei, keine Credits:** `BOTG.fem()` verformt die Fahrerfigur in der Ruhelage (Schultern, Taille, Arme, Hals, Kiefer schmaler, Hüfte breiter, Brust), einmal beim Start (ca. 40 ms, 0,8 MB, für alle Frauen gemeinsam); Dreiecke, Bilder, Material und Skelett sind geteilt, dazu Ruhelage der Armknochen (`femRest`) und Größe 96,5 %. Haare `BOTG.pony`/`haar`: ein kleines Netz am Kopfknochen, fällt den Rücken entlang und wippt. Haaransatz, Lippen und glattere Haut im gemeinsamen Shader (`BOTG.kopf`, `hr.w`=0 bei Männern). `b.r._p.G` = Netze dieses Bots (Männer: `BOTG.F`), `b.r.fem`. Geprüft: Fahren, Stehen, Winterjacke, Sitzen, WebGPU-Shader, keine neuen Pipelines unterwegs. Alt `window.OLD_BOTFEM` (vor dem Laden). |
+
 ## Versionsnotiz 0.325.0 (aus UEBERGABE.md verschoben am 27.12.2026)
 
 | Version | Inhalt |
