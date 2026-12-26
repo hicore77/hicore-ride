@@ -1,4 +1,4 @@
-// 0.326.0 Parkbank der Sonneninsel (PBANK) allein, ohne Welt (ca. 10 s): OUT=/tmp/bank [OLD=1 altes Modell] node tbank.js → bank.jpg (4 Ansichten), holz.png; Zeile mit Bauzeit und Dreiecken
+// 0.327.0 Parkbank der Sonneninsel (PBANK) allein, ohne Welt (ca. 10 s): OUT=/tmp/bank [OLD=1 altes Modell] node tbank.js → bank.jpg (4 Ansichten), holz.png; Zeile mit Bauzeit und Dreiecken
 const {chromium}=require('playwright'); const serve=require('./serve'); const fs=require('fs'); const E=process.env;
 (async()=>{ const OUT=E.OUT||'/tmp/bank'; fs.mkdirSync(OUT,{recursive:true}); const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']}); const W=900,H=640; const ctx=await b.newContext({viewport:{width:W,height:H}}); await serve(ctx);
  const p=await ctx.newPage(); p.on('pageerror',e=>console.log('PE',e.stack||e.message)); await p.goto('http://127.0.0.1:8765/index.html?gl=1'); await p.waitForFunction(()=>window.glbRiderReady && GPU_READY,null,{timeout:800000});
