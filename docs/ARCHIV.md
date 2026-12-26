@@ -82,6 +82,12 @@ Hinweis 0.122.0: FPS-Vergleiche „gegen Schalter alt“ gehen für die Sonnenin
 0. **0.249.0/0.253.0 am iPad (Dreiländereck):** Kurven runder? Unruhiger Straßenrand jetzt Standard: zu stark/zu schwach (Stellschrauben `rrEdge` `dw` je Material, Farbe `earth`)?
 0. **0.248.0/0.250.0/0.251.0 am iPad (Spitzkunnersdorf, Oybin, Bauden, Hochwald, Hotel, Kreuzhaus, Johannisquelle, Gruft):** Nachbauten wiedererkennbar? Farben und Größen passend? Hubertusbaude steht am Hang auf bis 5,5 m Sockel. Einzelne zurück aufs Foto-Modell: `OLD_LMPROC='name'`. Alle Foto-Häuser sind damit ersetzt; Felsen/Burg Oybin und Kelchsteine bleiben bewusst GLB.
 
+## Versionsnotiz 0.322.0 (aus UEBERGABE.md verschoben am 27.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.322.0** | **Rechenzeit je Bild** (Heiko 26.12.: Sonneninsel mit neuem Modell durchsehen, „weniger Ruckler“, ohne Verlust an Aussehen; iPad zeigte 18 ms CPU je Bild). Cloud Sonneninsel km 0,9: 16,3 → 6,4 ms (Stand), Fahrt 6,6 ms, Uniform-Schreibvorgänge je Bild 684 → 190, Puffer-Uploads 139 → 7. Drei Ursachen: `DynamicDrawUsage` lädt three bei jedem Zeichnen neu (1,5 MB je Bild, auch im Stand), `highPrecision` lädt je Objekt eine kamerabhängige Matrix, Materialien mit eigenen Knoten werden bei jedem Zeichnen voll geprüft. (1) **Upload-Sperre** (alle Welten): Dynamic-Puffer nur bei neuer Version, also **immer `needsUpdate=true` setzen**. (2) **`hpWahl`**: genaue Matrix nur noch für Fahrer (`hpNah`, Skelettfiguren, `userData.hpNah`) und in Welten außer `insel`. (3) **`FASTR`** (nur `insel`, `fastSet`; `window.FASTR_ALLE` zum Testen): unveränderte Objekte werden nur gezeichnet und alle 6 bis 10 Bilder nachgeprüft; Werte in gemeinsamen Gruppen (`GUR`, Kamera, Licht) kommen jedes Bild. Folge: ändert sich ein Materialwert am Objekt (Farbe, Deckkraft), greift er bis zu 10 Bilder später, läuft dann aber jedes Bild mit. Alt `window.OLD_FASTR`, im Spiel `FASTR.on=false`. (4) **`BKF`** (alle Welten): das eigene Rad (und Mitspieler) aus wenigen Netzen, Farbe/Rauheit/Metall/Spiegelstärke je Eckpunkt (`bkC`, `bkP`), ein gemeinsames Material `radnetz`; mit Fahrer 63 → 26 Netze (Gravel 61 → 28, MTB 72 → 35), Kette ohne Schatten. Wer einzelne Radteile mit ihren Materialien braucht, baut mit `BKF.einzeln=true` (wie `BOTG.tpl`). Alt `window.OLD_RADNETZ`. Leistungstest: Zeile „ohne Schnellweg“ und Info „Schnellweg“. |
+
 ## Versionsnotiz 0.321.0 (aus UEBERGABE.md verschoben am 26.12.2026)
 
 | Version | Inhalt |
