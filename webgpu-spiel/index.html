@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="de">
-<head><script>window.BUILD_H="4aed5fb334b1";</script>
+<head><script>window.BUILD_H="7eaf33f9281a";</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <title>Hicore Ride</title>
@@ -5416,7 +5416,7 @@ function gqInstall(r){ if (!r || r._gq) return; const go=()=>{ try{ if (r._gq ||
   }catch(e){ console.warn('gq',e); } };
   const i0=r.init; r.init=function(){ const p=i0.apply(r,arguments); try{ Promise.resolve(p).then(go,()=>{}); }catch(_){} return p; }; }
 function gqInfo(){ if (window.OLD_GQ) return 'aus (alt)'; const S=gqS(); return S.n+' Puffer kompakt, '+Math.round(S.saved/1048576)+' MB gespart'+(S.fail?' · Float-Rückfall nach Fehler: '+S.fail:'')+(S.clamp?' · nachträglich abgeschnitten: '+Object.entries(S.clamp).map(([k,v])=>v+' '+k).join(', '):'')+(Object.keys(S.skip).length?' (nicht umgestellt: '+Object.entries(S.skip).map(([k,v])=>v+' '+k).join(', ')+')':''); }
-const HR_VER='0.313.0';   /* 0.137.0: stand seit 0.67.0 still (Ladeprotokoll und Schlüssel der Geländehülle). Bei jeder Version mit „Version 0.x.y Beta“ zusammen ändern */ try{ if (!(Error.stackTraceLimit>=60)) Error.stackTraceLimit=60; }catch(e){}   /* Chrome merkt sonst nur 10 Zeilen */
+const HR_VER='0.314.0';   /* 0.137.0: stand seit 0.67.0 still (Ladeprotokoll und Schlüssel der Geländehülle). Bei jeder Version mit „Version 0.x.y Beta“ zusammen ändern */ try{ if (!(Error.stackTraceLimit>=60)) Error.stackTraceLimit=60; }catch(e){}   /* Chrome merkt sonst nur 10 Zeilen */
 function gfxStackTxt(e){ const L=String(e&&e.stack||'').split('\n').map(l=>l.trim()).filter(l=>l && /:\d+:\d+\)?$|\[native code\]/.test(l)).map(l=>{ const m=l.match(/([^\/\s()@]*):(\d+):(\d+)\)?$/);
     const nm=(/^at /.test(l)?((l.match(/^at (?:async )?(?:new )?(.*?) \(/)||[])[1]||''):(l.indexOf('@')>=0?l.split('@')[0]:'')).slice(0,22); if (!m) return (nm||'?')+'@nativ';
     const f=m[1].split('?')[0]; return (nm||'?')+'@'+(/^index\.html$|^$/.test(f)?'':f.slice(0,10)+':')+m[2]+':'+m[3]; });
@@ -24451,6 +24451,31 @@ function trPaint(T, px, uv, col, fy, tex, lin, kOut){ const n=uv.count, ca=new F
     ca[i*3]=1+(Math.min(pr,1.6)*0.95-1)*k; ca[i*3+1]=1+(Math.min(pg,1.6)*0.95-1)*k; ca[i*3+2]=1+(Math.min(pb,1.6)*0.95-1)*k;
     if (tex){ ca[i*3]*=Math.pow(r,2.2); ca[i*3+1]*=Math.pow(gg,2.2); ca[i*3+2]*=Math.pow(b,2.2); } }
   return ca; }
+/* 0.314.0 Scheinwerferlicht der Autos (Heiko 26.12.2026 21:29: „sieht der Lichtkegel auch zu gestellt aus … eigentlich zwei Lichtkegel, die sich überschneiden und einen Lichtteppich bilden … weicher auslaufen“).
+   Vorher lag vor jedem Auto ein Trapez mit harten Kanten. Jetzt: Lichtteppich aus zwei Keulen (je Scheinwerfer eine), die sich ab ca. 4 m überschneiden, rechts etwas weiter reichen (Abblendlicht) und nach allen Seiten
+   weich auslaufen; dazu je Scheinwerfer ein schwacher Kegel in der Luft (bei Nebel stärker), der über der Fahrbahn ausblendet. Motorrad: eine Keule. Bild und Material für alle Autos gemeinsam, Helligkeit je Tageszeit in step().
+   Fahrzeug-Koordinaten: +z vorn, +x links. Alt: window.OLD_AUTOLICHT */
+const ALK={ W:11, LEN:20, m:null,
+  tex(moto){ const S=_sst, W=this.W, H=this.LEN, sd=moto?[0]:[-1,1]; return BKL.tex(128,256,(u,v)=>{ const x=(0.5-u)*W, z=v*H; let k=0; for (const q of sd){ const c=q*(0.66+0.045*z), w=0.24+0.2*z, d=(x-c)/w; k+=Math.exp(-d*d); }
+      const zz=z/(1+0.3*(1-S(-2.2,1.2,x))), al=S(-0.6,4.4,z)*(0.15+0.85*Math.exp(-Math.max(0,zz-4)/5))*(1-S(6.5,15,zz)); { const d=x/(1.3+0.42*z); k=k*0.66+0.2*Math.exp(-d*d); }
+      k=Math.min(1,k)*al/(1+0.02*z)*(1-S(0.72,1,Math.abs(x)*2/W)); return [k,k*0.955,k*0.84]; }); },
+  mats(){ if (this.m) return this.m; const mk=o=>{ const m=new THREE.MeshBasicMaterial(Object.assign({transparent:true, blending:THREE.AdditiveBlending, depthWrite:false},o)); m.userData.noSnow=true; return m; }, pg=new THREE.PlaneGeometry(this.W,this.LEN); pg.rotateX(-Math.PI/2); pg.translate(0,0,this.LEN/2);
+    { const p=pg.attributes.position, u=pg.attributes.uv; for (let i=0;i<p.count;i++) u.setXY(i, 0.5-p.getX(i)/this.W, 1-p.getZ(i)/this.LEN); }   /* Bildzeile 0 am Auto */
+    return (this.m={ pg, t2:mk({map:this.tex(false), opacity:0.6, polygonOffset:true, polygonOffsetFactor:-2}), t1:mk({map:this.tex(true), opacity:0.6, polygonOffset:true, polygonOffsetFactor:-2}), c:mk({map:BKL.fx().beam.map, opacity:0.2, side:THREE.DoubleSide, fog:false, vertexColors:true}) }); },
+  NX:6, NY:9, H:9,
+  /* L = Lichtgruppe des Autos, lamps = [{x,y,z}] in Fahrzeug-Koordinaten */
+  add(L,lamps,moto){ const M=this.mats(), z=Math.max(...lamps.map(q=>q.z)), xm=lamps.reduce((a,q)=>a+q.x,0)/lamps.length, q=new THREE.Mesh(M.pg, moto?M.t1:M.t2); q.position.set(xm,0.06,z); q.renderOrder=3; q.userData.noSnow=true; L.add(q);
+    const nx=this.NX, ny=this.NY, nv=(nx+1)*(ny+1), n=lamps.length, g=new THREE.BufferGeometry(), U=new Float32Array(nv*n*2), I=[]; for (let k=0;k<n;k++) for (let j=0;j<=ny;j++) for (let i=0;i<=nx;i++){ const o=k*nv+j*(nx+1)+i; U[o*2]=i/nx; U[o*2+1]=1-j/ny; if (i<nx && j<ny) I.push(o,o+1,o+nx+1, o+1,o+nx+2,o+nx+1); }
+    const P=new THREE.BufferAttribute(new Float32Array(nv*n*3),3), C=new THREE.BufferAttribute(new Float32Array(nv*n*3),3); P.setUsage(THREE.DynamicDrawUsage); C.setUsage(THREE.DynamicDrawUsage); g.setAttribute('position',P); g.setAttribute('color',C); g.setAttribute('uv',new THREE.BufferAttribute(U,2)); g.setIndex(I); g.boundingSphere=new THREE.Sphere(new THREE.Vector3(xm,0.5,z+4.5),5.6);
+    const o=new THREE.Mesh(g,M.c); o.renderOrder=5; o.userData.noSnow=true; o.onBeforeRender=(r,s,cam)=>{ try{ ALK.cone(o,lamps,cam); }catch(e){} }; L.add(o); },
+  _m:new THREE.Matrix4(), _c:new THREE.Vector3(), _d:new THREE.Vector3(), _a:new THREE.Vector3(), _x:new THREE.Vector3(),
+  /* Kegelflächen zur Kamera drehen (nur für Autos im Bild, bis 90 m) */
+  cone(o,lamps,cam){ const g=o.geometry, P=g.attributes.position, C=g.attributes.color, c=this._c.setFromMatrixPosition(cam.matrixWorld).applyMatrix4(this._m.copy(o.matrixWorld).invert()), d=this._d, a=this._a, x=this._x, nx=this.NX, ny=this.NY, H=this.H; let v=0, any=false;
+    for (const q of lamps){ d.set(c.x-q.x,c.y-q.y,c.z-q.z); const r=d.length()||1, sg=lamps.length>1?Math.sign(q.x)*0.045:0; a.set(sg,-q.y/8.5,1).normalize(); x.crossVectors(a,d); const sn=x.length()/r, f=_sst(0.05,0.35,sn)*(1-_sst(50,90,r)); if (f>0.01) any=true; if (sn>1e-4) x.normalize(); const W=3.0+2.4*x.x*x.x;
+      for (let j=0;j<=ny;j++) for (let i=0;i<=nx;i++){ const t=j/ny*H, u=(i/nx-0.5)*W, y=q.y+a.y*t+x.y*u, k=f*_sst(0,0.45,y); P.setXYZ(v,q.x+a.x*t+x.x*u,y,q.z+a.z*t+x.z*u); C.setXYZ(v,k,k,k); v++; } }
+    g.setDrawRange(0,any?Infinity:0); if (any){ P.needsUpdate=true; C.needsUpdate=true; } },
+  step(){ const M=this.m; if (!M) return; const W=ATMO.W(), ni=ATMO.night(), fog=clamp(1-(W.fogF==null?1:W.fogF),0,1), t=ni?0.42:ATMO.tod==='nachm'||ATMO.tod==='mittag'?0.1:0.26; M.t1.opacity=M.t2.opacity=t; M.c.opacity=(ni?0.34:0.12)+(ni?0.3:0.16)*fog; } };
+window.ALK=ALK;
 const TRAFFIC={ rRight(W0){ return W0<3.4 ? -Math.max(0, Math.min(0.3, W0/2-0.6)) : -Math.max(0.3, W0/2-(WORLD&&WORLD.id==='dolo'&&!window.OLD_RLANE?1.0:0.5)); }, on:true, pool:[], act:[], pk:null, rLane:-0.3, rLaneT:-0.3, acc:0, nextT:4, cache:new Map(), snd:null, MAXA:4,
   /* 0.112.0 (Heiko 07.12.: „alle 25 Autos neu“, dazu 25 weitere: Sportwagen, Elektroautos, Oldtimer, häufige neue Modelle): zweiter Satz typesN mit 50 neuen Modellen (veh_n_*),
      Plätze 0–24 wie typesO (Polizei bleibt Platz 5), 25–49 neu. Nur Sonneninsel (carsNew), Schalter „Autos Sonneninsel“. Alt: window.OLD_CARS50 */
@@ -24974,9 +24999,10 @@ const TRAFFIC={ rRight(W0){ return W0<3.4 ? -Math.max(0, Math.min(0.3, W0/2-0.6)
           if (LP){ const ms=T.moto?0.55:1; c.bl={L:[],R:[]}; [1,-1].forEach(sd=>{ const arr=sd>0?c.bl.L:c.bl.R, i=sd>0?0:1, F=LP.bf[i], B=LP.br[i]; const a1=mk(F.x,F.y,F.z,0.05), a2=mk(B.x,B.y,B.z,-0.05); if (ms<1){ a1.scale.setScalar(ms); a2.scale.setScalar(ms); } arr.push(a1,a2);
             [F,B].forEach(q=>{ if (!q.stalk) return; const len=Math.abs(q.x-q.stalk.x), st=new THREE.Mesh(new THREE.BoxGeometry(len,0.018,0.018), new THREE.MeshLambertMaterial({color:0x1a1a1a})); st.position.set((q.x+q.stalk.x)/2, q.y, q.z); g.add(st); }); }); }
           else {           c.bl={L:[],R:[]}; [1,-1].forEach(sd=>{ const arr=sd>0?c.bl.L:c.bl.R; arr.push(mk(cxm+sd*fd*fx, hyF, FF.z+fd*0.02, fd*0.05), mk(cxm+sd*fd*Math.min(bx-0.06,rx+0.06), ry2+0.09, RR.z-fd*0.02, -fd*0.05)); });  } }
+        if (!window.OLD_AUTOLICHT && !LR) ALK.add(L, LP?LP.h.map(q=>({x:q.x,y:q.y,z:q.z})):T.moto?[{x:cxm,y:hyF,z:FF.z}]:[-1,1].map(sx=>({x:cxm+sx*FF.x,y:hyF,z:FF.z})), !!T.moto||(LP&&LP.h.length<2)); else {
         if (!TRAFFIC.beamTex){ const cv2=document.createElement('canvas'); cv2.width=64; cv2.height=128; const x2=cv2.getContext('2d'), gr=x2.createRadialGradient(32,128,4,32,128,128); gr.addColorStop(0,'rgba(255,240,205,0.75)'); gr.addColorStop(0.55,'rgba(255,235,190,0.22)'); gr.addColorStop(1,'rgba(255,235,190,0)'); x2.fillStyle=gr; x2.beginPath(); x2.moveTo(26,128); x2.lineTo(38,128); x2.lineTo(64,0); x2.lineTo(0,0); x2.closePath(); x2.fill(); TRAFFIC.beamTex=new THREE.CanvasTexture(cv2); }
         const bm2=new THREE.MeshBasicMaterial({map:TRAFFIC.beamTex, transparent:true, opacity:0.55, blending:THREE.AdditiveBlending, depthWrite:false, fog:true, polygonOffset:true, polygonOffsetFactor:-2}), bq=new THREE.Mesh(new THREE.PlaneGeometry(7,16),bm2);
-        bq.rotation.x=-Math.PI/2; if (fd>0) bq.rotation.z=Math.PI; bq.position.set(0,0.06,fz+fd*8.2); bq.renderOrder=3; L.add(bq); } }catch(e){}
+        bq.rotation.x=-Math.PI/2; if (fd>0) bq.rotation.z=Math.PI; bq.position.set(0,0.06,fz+fd*8.2); bq.renderOrder=3; L.add(bq); } } }catch(e){}
     if (P.T.anh){ try{ landTrailer(P.T, c, g, P.T.anh); }catch(e){ console.warn('anhaenger',e); } }   /* 0.165.0 */
     if (!PROP_LIB[P.T.m]){ g.rotation.order='YXZ'; } return g; },
   /* 0.45.0 (Heiko 01.12.: auf dem Ring kamen Autos entgegen): Gegenverkehr nie auf Einbahnstraßen; zweispurige Einbahn: Autos auch links. Alt: window.OLD_OWCARS */
@@ -25677,7 +25703,7 @@ Object.assign(TRAFFIC, {
     const glow=(col,sx,sy,op)=>{ const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:this.glowTex(), color:col, transparent:true, opacity:op, blending:THREE.AdditiveBlending, depthWrite:false, fog:false})); sp.scale.set(sx,sy,1); sp.userData.noSnow=true; sp.material.userData.noSnow=true; return sp; };
     const L=new THREE.Group(); L.visible=false; g.add(L); c.lights=L;
     [-1,1].forEach(sd=>{ const h=glow(0xfff0d0,0.8,0.45,0.85); h.position.set(sd*0.92,0.72,D.zf+0.08); L.add(h); const t=glow(0xff3020,0.4,0.6,0.8); t.position.set(sd*1.08,1.05,D.zr-0.06); L.add(t); const t2=glow(0xff3020,0.3,0.3,0.6); t2.position.set(sd*1.0,2.88,D.zr-0.04); L.add(t2); });
-    if (TRAFFIC.beamTex){ const bq=new THREE.Mesh(new THREE.PlaneGeometry(7,16), new THREE.MeshBasicMaterial({map:TRAFFIC.beamTex, transparent:true, opacity:0.55, blending:THREE.AdditiveBlending, depthWrite:false, fog:true, polygonOffset:true, polygonOffsetFactor:-2})); bq.rotation.x=-Math.PI/2; bq.rotation.z=Math.PI; bq.position.set(0,0.06,D.zf+8.2); bq.renderOrder=3; L.add(bq); }
+    if (!window.OLD_AUTOLICHT) ALK.add(L,[{x:-0.92,y:0.72,z:D.zf+0.03},{x:0.92,y:0.72,z:D.zf+0.03}],false); else if (TRAFFIC.beamTex){ const bq=new THREE.Mesh(new THREE.PlaneGeometry(7,16), new THREE.MeshBasicMaterial({map:TRAFFIC.beamTex, transparent:true, opacity:0.55, blending:THREE.AdditiveBlending, depthWrite:false, fog:true, polygonOffset:true, polygonOffsetFactor:-2})); bq.rotation.x=-Math.PI/2; bq.rotation.z=Math.PI; bq.position.set(0,0.06,D.zf+8.2); bq.renderOrder=3; L.add(bq); }
     const fm=new THREE.MeshBasicMaterial({color:0xfff6dd, transparent:true, opacity:0.95, blending:THREE.AdditiveBlending, depthWrite:false}); c.fl=[-0.92,0.92].map(x2=>{ const m=new THREE.Mesh(new THREE.SphereGeometry(0.15,10,8),fm); m.position.set(x2,0.72,D.zf+0.03); m.visible=false; g.add(m); return m; });
     const om=new THREE.MeshBasicMaterial({color:0xff8c10, transparent:true, opacity:1, blending:THREE.AdditiveBlending, depthWrite:false, fog:false}); om.userData.noSnow=true; const og=new THREE.SphereGeometry(0.075,10,8);
     const mk=(x,y,z,zo,side)=>{ const q=new THREE.Group(); const a=new THREE.Mesh(og,om); a.scale.set(1.3,0.75,0.45); q.add(a); const h=glow(0xffa020,0.55,0.38,0.95); if (side) h.position.x=zo; else h.position.z=zo; q.add(h); q.position.set(x,y,z); q.visible=false; g.add(q); return q; };
@@ -28271,7 +28297,7 @@ function rwCard(box){ if (window.OLD_RWMENU) return; const L=WORLDS.filter(w=>w.
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
   try{ SZN.menu(); }catch(e){}   /* 0.163.0 */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.313.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.314.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();
@@ -29838,7 +29864,7 @@ function frame(now, wd){
   if (window.camAbs){ const o=window.camAbs; camera.position.set(o[0],o[1],o[2]); camera.lookAt(o[3],o[4],o[5]); } else
   if (window._camFix){ const o=window._camFix; camera.position.set(o[0],o[1],o[2]); camera.lookAt(o[3],o[4],o[5]); }
   if (window.camOverride){ const o=window.camOverride; me.g.localToWorld(camera.position.set(o[0],o[1],o[2])); camera.lookAt(me.g.localToWorld(tmp.set(o[3],o[4],o[5]))); }
-  try{ BKL.step(dt); }catch(err){ if (!window._bklE){ window._bklE=1; console.warn('radlicht',err); } }   /* 0.312.0: nach der endgültigen Kamera (Lichthöfe und Kegel richten sich nach ihr) */
+  try{ ALK.step(); BKL.step(dt); }catch(err){ if (!window._bklE){ window._bklE=1; console.warn('radlicht',err); } }   /* 0.312.0: nach der endgültigen Kamera (Lichthöfe und Kegel richten sich nach ihr) */
   { camera.getWorldDirection(tmp); tmp.y=0; tmp.normalize(); const ex=sc.right*0.55; let cx=p.x+tmp.x*ex, cz=p.z+tmp.z*ex;   // Schattenbereich vor die Kamera legen
     let ty=p.y; if (!window.OLD_SHSNAP){ const q=shSnap(cx,p.y,cz); cx=q[0]; ty=q[1]; cz=q[2]; }
     sun.position.set(cx+SUN_DIR.x*140, ty+SUN_DIR.y*140, cz+SUN_DIR.z*140); sun.target.position.set(cx,ty,cz); SUNU.value.copy(SUN_DIR); llStep();
