@@ -16,3 +16,8 @@ Aus demselben EZ-Tree-Paket 1.1.0 (MIT), nur geladen wenn „Baumvarianten Sonne
 - `bv_rinde_kiefer(_n)`, `bv_rinde_birke(_n)`: `src/lib/assets/bark/pine_*_1k.jpg`, `birch_*_1k.jpg` (Farbe + Normal-Map), auf 512 px verkleinert. Ursprung laut EZ-Tree-README texturecan.com (CC0).
 - Neue Voreinstellungen in `EZ_P` aus `src/lib/presets/`: ash_small, aspen_small, pine_small/medium/large, bush_3 (Nadelbäume mit Kennung `ev`).
 - Blüten, Kätzchen, Früchte, Samen und Zapfen sind eigene einfache Formen (`bvDeco` in `src.html`), keine Fremddaten.
+
+# Hecken Sonneninsel (0.301.0)
+
+- `hk_thuja`, `hk_liguster` (Farbe + Alpha, 512 px): eigene Zweigbilder, erzeugt mit Higgsfield (26.12.2026), über die Farbsättigung freigestellt, Randfarbe nach außen gezogen.
+- `hk_thuja` danach mit `quelle/werkzeuge/hecken_zweig.py` fingerförmig zugeschnitten (runde Zweige sahen als Hecke wie Schuppen aus).

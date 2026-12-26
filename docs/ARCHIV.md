@@ -63,6 +63,12 @@ Hinweis 0.122.0: FPS-Vergleiche „gegen Schalter alt“ gehen für die Sonnenin
 0. **0.241.0 am iPad (Dreiländereck Herbst, Mittel):** Wald in 300–700 m jetzt wie die Nahbäume? Übergang bei ca. 600–700 m sichtbar (Ring, Flimmern)? Fernkronen dahinter noch zu bunt/zu rund? FPS und Ruckler gegen Admin-Schalter „Bildbäume weiter in die Ferne: alt“ (neuer Weltstart nötig). Stellschrauben `fwImpR` (Weite), `FWIMP_B` (Band), Entsättigung 0,45 im `F.mut`-Block.
 0. **0.240.0 am iPad:** Bloom aus (Einstellungen › Grafik), Runde 10+ min fahren. Kommt „Grafikspeicher voll“ trotzdem, Grafik-Protokoll fotografieren. Nächster Hebel dann: Grafikspeicher Dreiländereck senken (Häuser/Wald/osmobj um den Fahrer, unkomprimierte 1024er-GLB-Bilder `Image_0`).
 
+## Versionsnotiz 0.298.0 (aus UEBERGABE.md verschoben am 26.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.298.0** | **Zweigfotos gespiegelt, Knick als Schalter (Sonneninsel)** (Heiko 26.12. 14:19: „Noch mehr die Blätter an sich gedreht, auch in den Blattkarten“; einzelne Blätter im Foto gehen nicht). `leaf()` in `ezGrow`: etwa jede zweite Zweigkarte gespiegelt, Drehung im Bild bis ±28° statt ±14° (läuft mit `blrSel`, alt `window.OLD_BLATTSPIEGEL`), kostenlos. Knick: Karte als zwei Hälften V-förmig, nur Stufe `nearS` bis 80 m (`BLKN.near`), Admin-Schalter `blkSel` (hicoreRide.blk), **Standard aus**: im Bild kaum sichtbar, Baum-Dreiecke je Blickpunkt +1–23 % (Mittel +9 %), FPS am iPad ungeprüft; Test `window.BLK_NEU=1`. **Messfehler behoben:** `tests/tbv.js` TRI zählte bis 0.294.0 die Bäume bis 80 m (`nearS`) nicht mit, die Dreieck-Prozente in den Notizen 0.287.0–0.292.0 gelten also nur für Bäume ab 80 m; TRI gibt jetzt [nearS, nah, fern] aus. Neu gemessen mit allen Stufen: Sonneninsel jetzt gegen Bäume vor 0.287.0 je Blickpunkt +7 bis +11 % (Mittel +9 %). Vorschau 824. |
+
 ## Versionsnotiz 0.295.0 (aus UEBERGABE.md verschoben am 26.12.2026)
 
 | Version | Inhalt |
