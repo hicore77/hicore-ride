@@ -82,6 +82,12 @@ Hinweis 0.122.0: FPS-Vergleiche „gegen Schalter alt“ gehen für die Sonnenin
 0. **0.249.0/0.253.0 am iPad (Dreiländereck):** Kurven runder? Unruhiger Straßenrand jetzt Standard: zu stark/zu schwach (Stellschrauben `rrEdge` `dw` je Material, Farbe `earth`)?
 0. **0.248.0/0.250.0/0.251.0 am iPad (Spitzkunnersdorf, Oybin, Bauden, Hochwald, Hotel, Kreuzhaus, Johannisquelle, Gruft):** Nachbauten wiedererkennbar? Farben und Größen passend? Hubertusbaude steht am Hang auf bis 5,5 m Sockel. Einzelne zurück aufs Foto-Modell: `OLD_LMPROC='name'`. Alle Foto-Häuser sind damit ersetzt; Felsen/Burg Oybin und Kelchsteine bleiben bewusst GLB.
 
+## Versionsnotiz 0.308.0 (aus UEBERGABE.md verschoben am 26.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.308.0** | **Bäume stehen von Weitem fertig (Sonneninsel, im Sparpaket)** (Heiko 26.12. 18:45 nach 0.304.0: beim Heranfahren „kommen die Äste plötzlich wie aus dem Baum rausgefahren … es soll schon von Weitem fertig gebaut sein und dann vielleicht ein bisschen schärfer werden“). Ursache: 0.304.0 ließ Zweigkarten je nach Entfernung aus dem Ansatz wachsen und die übrigen schrumpfen. Jetzt bleibt jede Karte in Lage und Größe fest. **Rang nach Sichtbarkeit** (`sptRank/sptMask`: Deckbild 16×16 je Karte, 8 Blickrichtungen, vorn nach hinten): die sichtbaren ca. 28 % tragen mindestens 98 % der Kronenfläche und stehen ab der Grenze, verdeckte kommen dahinter dazu (Auflösen in Laubbüscheln an Ort und Stelle, `sptNode` s/id). **Eigenes Fernbild je Baumform** (`impVar`, 43 statt 14 Zeilen, 16 statt 8 Blickrichtungen, 104 statt 256 Punkte, Atlas 39 → 38 MB): vorher teilten sich vier Formen eins, der Umriss sprang beim Übergang. Fernbild löst sich erst auf, wenn der 3D-Baum davor ganz steht, Holz erst hinter stehendem Laub, Schiefstand auch am Fernbild (`iL`), Laubtönung nicht mehr auf dem Stamm (Birken weiß). **Winter:** Fernbilder der Laubbäume ohne Laub neu gebacken (`impWinter/impSeason/IMPW`), vorher Netzmuster statt Ästen. Gemessen als Anfahrt 160 → 26 m (`tests/tanfahrt_snip.js`, Buche): Breite/Höhe 141/142 bis 143/144 Punkte ab 130 m, Kronenfläche ±2 %, vorher 131 bis 146 und ±8 %. Dreiecke km 0,9 1470/828 Tsd. (0.303.0: 3918/1182). Vorschau 835 |
+
 ## Versionsnotiz 0.307.0 (aus UEBERGABE.md verschoben am 26.12.2026)
 
 | Version | Inhalt |

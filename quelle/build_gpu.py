@@ -77,7 +77,13 @@ if os.path.isdir(_fd) and os.path.isdir(_fm) and not os.environ.get('OLD_FIGGLB'
         if not f.endswith('.js'): continue
         nm=f[:-3]; m=_re.search(r'="([A-Za-z0-9+/=]+)"',open(_fd+f).read())
         if not m or not os.path.exists(_fm+nm+'.glb') or _fl.get(nm)!=_hl.md5(base64.b64decode(m.group(1))).hexdigest(): _alt.append(nm); continue
-        b=open(_fm+nm+'.glb','rb').read(); open(D+'gpu/figuren/'+nm+'.glb','wb').write(b); _fg[nm]=_hl.md5(b).hexdigest()[:8]
+        b=open(_fm+nm+'.glb','rb').read()
+        if _kzl and not os.environ.get('OLD_GLBSCHLANK'):   # 0.311.0 Farbbild der Figur als KTX2, JPG nur für den Rückfall (wie bei den props oben)
+            _o,_jj=_gsm.schlank(b,_kzl,lambda k,d:'props/kzj_'+k+'.jpg?h='+_hl.md5(d).hexdigest()[:8])
+            if _o:
+                b=_o
+                for _k,_d in _jj.items(): open(D+'gpu/props/kzj_'+_k+'.jpg','wb').write(_d)
+        open(D+'gpu/figuren/'+nm+'.glb','wb').write(b); _fg[nm]=_hl.md5(b).hexdigest()[:8]
     rj=rj+'window.FIG_G='+json.dumps(_fg,separators=(',',':'))+';'
     print('Figuren GLB+Meshopt', len(_fg), ('VERALTET (mo_bau.mjs mit SRC/OUT laufen lassen): '+','.join(_alt)) if _alt else '')
 tp={}
@@ -118,7 +124,7 @@ if os.path.exists(D+'ktx/z/liste.json'):
         if os.path.exists(D+'ktx/z/'+_k+'.ktx2'):
             _kz[_k]=dict(_v, u=imgf(D+'ktx/z/'+_k+'.ktx2','kz_'+_k+'.ktx2')); _kz[_k].pop('src',None)
             # 0.228.0 kleinere Fassungen ohne die größten Mip-Stufen (bitgleich, werkzeuge/ktx/ktx_kappen.py): Spiel lädt bei Textur-Grenze 512/1024 nur diese
-            if _k[0]=='g' and max(_v.get('w',0),_v.get('h',0))>512:
+            if (_k[0]=='g' or _k.startswith('f_ez_')) and max(_v.get('w',0),_v.get('h',0))>512:
                 _kb=open(D+'ktx/z/'+_k+'.ktx2','rb').read(); _kc={}
                 for _cap in (1024,512):
                     _o,_n=_kkap.kappen(_kb,_cap)

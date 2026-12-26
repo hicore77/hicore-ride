@@ -1,4 +1,4 @@
-// 0.311.0 Vorder-/Rücklicht am Rad, Schnellvorschau ohne Weltstart (ca. 10 s): Fahrer auf ebener Straße, eigene Szene, echte Bausteine BKL + Spotlicht (ATMO.lamp).
+// 0.312.0 Vorder-/Rücklicht am Rad, Schnellvorschau ohne Weltstart (ca. 10 s): Fahrer auf ebener Straße, eigene Szene, echte Bausteine BKL + Spotlicht (ATMO.lamp).
 // Aufruf: OUT=/tmp/rl/ [B=road|gravel|mtb] [TOD=nacht|abend|nachm] [WX=sonne|regen|nebel] [CAM="x,y,z,zx,zy,zz;…" Rad-Koordinaten, +z vorn] [NAME=r] [ALT=1 = ohne Lampen] [BOT=1 = zweites Rad voraus/entgegen] [WG=1 = WebGPU mit WGSL-Prüfung] node tradlicht.js
 const {chromium}=require('playwright'); const serve=require('./serve'); const E=process.env, fs=require('fs');
 (async()=>{ const b=await chromium.launch({args:E.WG?['--enable-unsafe-webgpu','--use-webgpu-adapter=swiftshader','--enable-features=Vulkan']:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']}); const W=+(E.W||1100), HH=+(E.HH||640), ctx=await b.newContext({viewport:{width:W,height:HH}}); await serve(ctx); const p=await ctx.newPage(); const t0=Date.now();
