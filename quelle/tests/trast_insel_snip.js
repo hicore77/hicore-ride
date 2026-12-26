@@ -1,0 +1,8 @@
+// 0.318.0 Hilfen für thalt.js (nach thalt_lib_snip.js laden): Rast an der Bank auf der Insel. Beispiel: (async()=>{ const imgs={},log=[]; __halt(0,3); await __film(30,2,'a',imgs,log); togglePause(); await __film(20,2,'b',imgs,log); return {imgs,log}; })()
+(()=>{ window.__still=(n,ms)=>{ const rr=renderer.render; renderer.render=function(){}; try{ __STEP(n,ms); } finally{ renderer.render=rr; } };
+ window.__bild=(v,n)=>{ window._camFix=v||null; for (let i=0;i<(n||2);i++) __STEP(1,33.4); return renderer.domElement.toDataURL('image/jpeg',0.92); };
+ /* Halt vor Bank i, off = m davor (+) bzw. dahinter (-) */
+ window.__halt=(i,off,dir)=>{ window._camFix=null; const s=RAST.spots[i]; let b=1e9,bd=0; for (let d=0;d<L;d+=0.5){ const p=posAt(d), q=(p.x-s.seat.x)**2+(p.z-s.seat.z)**2; if (q<b){ b=q; bd=d; } } if (S.paused) { S.paused=false; $('bPause').classList.remove('on'); } RAST.aus(); RAST.nein=false; S.dist=bd-off*(dir||1); S.dir=dir||1; meP.v=0; S.speed=0; $('simW').value=0; snapCam=true; __still(30,33.3); togglePause(); return {d:bd,paused:S.paused}; };
+ /* n Sekunden laufen lassen, Bilder alle e Sekunden */
+ window.__film=async(sec,e,tag,imgs,log,bis)=>{ let t=0, nx=0, st=''; const dt=1/30; while (t<sec){ const jetzt=e&&t>=nx; if (jetzt){ nx+=e; __STEP(1,33.4); const u=renderer.domElement.toDataURL('image/jpeg',0.86); imgs[tag+'_'+t.toFixed(1).padStart(4,'0')]=u; t+=0.0334; } else { __still(1,33.3); t+=dt; } const s=RAST.my?RAST.my.st:'-'; if (s!==st){ log.push([+t.toFixed(1),s,+S.dist.toFixed(2),S.paused?1:0]); st=s; if (bis&&bis===s) return t; } } return t; };
+ return {spots:RAST.spots.length, ver:HR_VER}; })()
