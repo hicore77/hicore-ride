@@ -1,5 +1,29 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.371.1 (aus UEBERGABE.md verschoben am 27.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.371.1** | **Bergauf durch enge Kurven und Abbiegungen weitertreten, alle Fahrer und Welten, fest** (Heiko 27.12. 18:54: „so lassen, nur wenn's bergauf geht … bei engen Kurven und Abbiegungen halt weitertreten“; 18:53: „trotzdem leicht einlenken“). `KUR.rauf` mittelt die Steigung in Fahrtrichtung von jetzt bis hinter die Kurve; über `KUR.STEIG` (2 %, vorher erst ab 5 %) keine Tretpause, eine laufende endet ab 3 %. Gilt auch beim Wenden bergauf. Lenkung, Neigung und Häufigkeit in der Ebene und bergab unverändert (rund 60 % der engen, 35 % der mittleren Kurven). Test `tkurve.js` mit `STEIG=6`, in der Welt `tkurve_snip.js`: Dolomiten 60 enge Kurven bergauf, 0 Pausen; eben und bergab 59 von 62 (mit `KUR_P=1`). |
+
+## Versionsnotiz 0.371.0 (aus UEBERGABE.md verschoben am 27.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.371.0** | **Kurzes Gras und natürlicher Waldboden in allen Welten, fest für alle, Schalter raus** (Heiko 27.12. 17:51 nach der iPad-Fahrt: „läuft echt gut … Können wir also auch so übernehmen, überall hin“; 18:25 nach dem MacBook-Test noch einmal bestätigt). Jetzt auch Dreiländereck, Sächsische Schweiz, alle ERZTALER, Dolomiten und altes Elbsandstein. **Technik:** Halme, Laub und Bodenfoto wie auf der Insel (`BOD`), dazu das neue Modul `BDK` für Welten ohne Inselkarte: Fenster um den Fahrer, 128 m in 1 m (Höhe, freier Platz, Farbe) und 512 m in 2 m (Waldanteil, Nadeln), wird je Bild stückweise nachgeführt (im Mittel 0,1–0,2 ms). Grundfarbe bleibt die Karte (Eckfarben), Farbton über `BDK.K`/`BDK.G`; Waldanteil aus `gnForest` über 27 m geglättet, dahinter läuft er in die alte Farbe aus. Elbsandstein hat eigene Quellen (`BDK.el`: Geländenetz, Wald aus gepflanzten Bäumen, Felder aus `LU`). Kein Gras auf Straßen, Wegen, Äckern, Fels, Wasser. **Sonneninsel:** rund ein Fünftel weniger Halme, keine braunen Flecken mehr unter Einzelbäumen. Dazu: Bachböschungen nach Jahreszeit (im Schnee lag ein grüner Strich). **Geprüft (Cloud):** 5 Weltarten ohne Shaderfehler auf WebGPU, Bilder alt/neu, Frühling, Herbst, Winter, Mitglieder-Ansicht, Netz- und Hüllenschlüssel unverändert; 50.000–200.000 Dreiecke je Blick, 3–5 Zeichenaufrufe. FPS dieser Welten am iPad ungemessen. Alt: `window.OLD_BODKW` (nur andere Welten), `window.OLD_BOD` (alles). |
+
+## Versionsnotiz 0.370.1 (aus UEBERGABE.md verschoben am 27.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.370.1** | **Sonneninsel: keine Bäume mehr im Wasser oder mit Ästen in der Fahrbahn, Bepflanzung bleibt ab jetzt fest, für alle** (Heiko 27.12. 17:51, Seebrücke: „ein Baum, der steht auch im Wasser und ragt über die Brücke mit seinen Ästen … der stand glaube ich vorher nicht“). **Ursache:** Orte, Alleen, Bäume und alles danach ziehen aus einer gemeinsamen Zufallsfolge (`rand`). Seit 0.362.0 verbraucht `buildVerge` davor weniger Zufallswerte, damit standen Häuser und alle drei Alleen woanders; eine Eichenallee endete auf der Brücke (Stamm am Ufer 3 m tiefer, Krone auf Fahrerhöhe). 0.370.0 hat sie durch den Uferweg gleich noch einmal verschoben. Je Grafikstufe war die Insel ohnehin anders bepflanzt. **Neu:** `zufFest` setzt die Zufallsfolge vor Orten, vor Alleen und nach den Bäumen auf feste Werte (`ZUF_FEST`, Stand 0.369.0 Mittel): neue Pflanzen am Straßenrand verschieben nichts mehr, alle Grafikstufen haben dieselben Orte und Alleen (auf Hoch/Ultra stehen sie damit jetzt woanders als bisher). `bfrRaeumen` prüft nach dem Pflanzen jeden Baum nah an Straße, Querstraße, Brücke und Gravelweg mit seiner echten Krone: freie Höhe 3,2 m, Brücke samt Gehweg 4,5 m, Weg 2,4 m (`BFR.H`); Alleebäume drehen sich oder rücken bis 3,2 m weg, sonst fällt der Baum weg, Stämme im Wasser immer. Mittel: 4 am See entfernt, 9 Alleebäume gedreht. Kosten: Weltstart ca. +0,5 bis 1 s (Cloud), kein Bildaufwand. Alt `window.OLD_BFR`, `window.OLD_ZUFFEST`. Test `tests/tbaumfrei_snip.js`. |
+
+## Versionsnotiz 0.370.0 (aus UEBERGABE.md verschoben am 27.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.370.0** | **Uferweg auf der Sonneninsel (695 m), siebter Gravelweg, in beiden Großen Gravelrunden, fest für alle; daran ein verlassenes Fischerdorf als Überraschung** (Heiko 27.12. 15:18–15:20: Weg am See entlang bis zur Küste, ein Stück an der Küste und zurück; „ein kleines, verwunschenes 3-Seelen-Fischerdörfchen … nur per Gravel oder Mountainbike … kleines Easter Egg“; „in die große Gravel-Runde mit aufnehmen“). **Weg:** `IW_DEF.insel[6]`, Beginn hinter der Seebrücke, Ende nahe dem Plattenweg. Große Gravelrunde 4,26 km, gegenläufig 4,81 km. **Dorf:** Modul `FD` (`/*FD-BEGIN*/`), alles prozedural mit drei Fotokacheln (`quelle/fd`, Higgsfield, 290 KB): zwei Katen (Putz über Feldstein, löchriges Reet, Efeu), Bootsschuppen, Steg, Kutterwrack, vier Boote (eins schaukelt), Brunnen, Netze, Katze, Möwe; ein Schornstein raucht immer (`c.im` in `hxSmoke`), nachts brennt eine Kerze im Fenster, nah leises Knarren und eine Glockenboje. Ort im eigenen Rahmen (u längs der Küste, v zum Meer, `fdW`), Plätze `FD_PL`, dort wächst nichts (`fdIn` steckt in `iwNah`), keine Büsche im Blick zum Strand (`fdSicht`). Geladen erst unter 700 m und nur mit Gravel oder MTB, Bau in Zeitscheiben. Kosten: 40.000 Dreiecke, 8 Zeichenaufrufe, ca. 5 MB. Alt `window.OLD_FDORF`. Nebenbei: Strand am See ist auf der Karte kein Wasser mehr. Geprüft: 60 km Zufallsfahrt ohne Sprung, nichts steht auf den Wegen, WebGPU-Shader fehlerfrei, Rennrad lädt nichts. **Fotokacheln neuer Orte:** 512², kachelbar, normale Bildausgabe von Higgsfield; die 3D-Modelle (GLB) von dort sind in der Cloud nicht ladbar (Adresse gesperrt, siehe Schritt 0). |
+
 ## Versionsnotiz 0.369.0 (aus UEBERGABE.md verschoben am 27.12.2026)
 
 | Version | Inhalt |
