@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.359.1 (aus UEBERGABE.md verschoben am 27.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.359.1** | **Dolomiten und Dreiländereck laden wieder mit vorberechneten Daten, Aussehen unverändert.** Seit 0.355.0 passten die Geländehülle der Dolomiten und die Schilder in `netpre.bin` nicht mehr zum Schlüssel, der erste Start rechnete sie neu. Beide Dateien neu erzeugt. Neue Prüfung `tests/tschluessel_snip.js` (siehe „Veröffentlichen“). |
+
 ## Versionsnotiz 0.359.0 (aus UEBERGABE.md verschoben am 27.12.2026)
 
 | Version | Inhalt |
