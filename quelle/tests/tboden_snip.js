@@ -1,0 +1,11 @@
+// 0.366.0 Wiese und Waldboden (Modul BOD), nach thalt_lib_snip.js in thalt.js (PRE="window.FBS_NEU=1;window.BOD_NEU=1;window.OLD_PREROLL=1", alt: window.OLD_BOD=1; JZ=herbst|winter|fruehling).
+// Bilder je Ansicht mit und ohne Halme/Laub (_ohne) und Zahlen: Dreiecke, Aufrufe, Kacheln, Aufbauzeit, mittlerer Farbunterschied je Entfernung. Der Unterschied muss klein bleiben (unter ca. 5 von 255), sonst fährt ein heller oder dunkler Kreis um den Fahrer mit.
+// Fernster Wert (oberste Zeile) muss gegen 0 gehen: dort enden die Halme, sonst sieht man sie aufploppen. Erster Durchlauf wärmt die Shader vor (sonst fehlen Bäume und Pflanzen in den Bildern).
+window.__BO=`(()=>{ const quer=(d,s,o,h,ah,ty)=>{ const p=posAt(d), hd=headingAt(d), cx=Math.cos(hd)*s, cz=-Math.sin(hd)*s, x=p.x+cx*o, z=p.z+cz*o, X=p.x+cx*(o+ah), Z=p.z+cz*(o+ah); return [x,terrainH(x,z)+h,z,X,terrainH(X,Z)+(ty||0.3),Z]; };
+ const V={ wiese:quer(1000,-1,5,1.8,25), wiese_nah:quer(1000,-1,16,0.42,1.6,0.02), wald:quer(130,1,20,1.7,14), wald_nah:quer(130,1,30,0.6,2,0.01), fahrt_wiese:__road(1000,0,1.9,0,30), fahrt_wald:__road(110,0,1.9,1.5,30) };
+ if (!window.__BOW){ window.__BOW=1; for (const k in V) __view(V[k],1); return new Promise(r=>setTimeout(r,2500)).then(()=>eval(window.__BO)); }
+ const o={imgs:{}, an:BOD.on, bau:BOD.st, zahl:{}, farbe:{}}, cv=document.createElement('canvas'), g=cv.getContext('2d',{willReadFrequently:true}); cv.width=240; cv.height=135;
+ const lies=()=>{ __STEP(1); g.drawImage(renderer.domElement,0,0,240,135); return g.getImageData(0,0,240,135).data; }, mit=(D,y)=>{ const m=[0,0,0]; for (let j=y;j<y+6;j++) for (let x=70;x<150;x++) for (let c=0;c<3;c++) m[c]+=D[(j*240+x)*4+c]/480; return m; };
+ for (const k in V){ __view(V[k],2); o.imgs[k]=__pic(0.92); if (!BOD.on) continue; const a=lies(), s=__stat(1).main; o.zahl[k]={halme:BOD.st.dreiecke, alle:Math.round(s.reduce((p,q)=>p+q[3],0)), aufrufe:s.length, kacheln:BOD.st.sicht.join('/')};
+  if (/nah|fahrt/.test(k)) continue; BOD.grp.visible=false; const b=lies(); o.imgs[k+'_ohne']=__pic(0.92); BOD.grp.visible=true; o.farbe[k]=[64,72,80,88,96,104,112,120].map(y=>{ const p=mit(a,y), q=mit(b,y); return p.map((v,i)=>+(v-q[i]).toFixed(1)); }); }
+ return o; })()`; eval(window.__BO)

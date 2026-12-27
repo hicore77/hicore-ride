@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.364.0 (aus UEBERGABE.md verschoben am 27.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.364.0** | **Staub und Steinchen am eigenen Rad, Sonneninsel, Gravelwege, für alle, Admin-Schalter an/aus** (Heiko 27.12. 14:42: „ganz leicht beim Hinterrad und Vorderrad unten stauben … wenn es trocken ist im Sommer. Und vielleicht mal ganz leichte Dreckkrümelchen weg oder Steinchen wegfliegen“; Untergrund nicht genannt, gelesen als unbefestigte Wege, auf Asphalt nichts). Modul `STAUB` vor `CSPR`: weiche Wölkchen am Aufstandspunkt beider Reifen (hinten ca. 65 %), ein Netz mit 130 Wölkchen, eigener Knoten (`stc` = Farbe und Deckkraft), Licht über `wfLicht` (auch Lampenkegel nachts). Menge nach Tempo (ab ca. 6 km/h, voll ab 31), Belag `STAUB_ART` und Stelle; Plattenweg nur ein Hauch aus den Fugen. Nur Sommer und trocken: Regen bindet den Staub in 2,5 s, danach gut 30 bis 70 s Pause (`STAUB.tr`). Steinchen/Krümel: im Mittel ca. eins je Sekunde bei 25 km/h auf Schotter, fliegen im Bogen, prallen 1 bis 2 mal auf (`STAUB.prall`, Teilchen in `WF.fx`, Felder `B`, `S`). Kosten: 1 Zeichenaufruf, 0,015 ms je Bild (Cloud). Dreiländereck vorbereitet und in der Logik geprüft (`STAUB_SF`), aber aus: `window.STAUB_ALLE=1`. Schalter `stbSel` (wirkt sofort), alt `window.OLD_STAUB`. Tests `tstaub.js`, `tstaubnah.js`, `tstaub_bild_snip.js`. |
+
 ## Versionsnotiz 0.363.1 (aus UEBERGABE.md verschoben am 27.12.2026)
 
 | Version | Inhalt |
