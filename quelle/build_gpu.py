@@ -114,6 +114,12 @@ if os.path.isdir(D+'haustex/'):
     for f in sorted(os.listdir(D+'haustex/')):
         if f.endswith('.webp'): _hx[f[:-5]]=imgf(D+'haustex/'+f,f)
 rj=rj+'window.HX_FILES='+json.dumps(_hx)+';'
+# 0.370.0 drei Fotokacheln für den Uferweg der Sonneninsel (Putz, Bretter, Reet), erst bei Annäherung geladen
+_fd={}
+if os.path.isdir(D+'fd/'):
+    for f in sorted(os.listdir(D+'fd/')):
+        if f.endswith('.jpg'): _fd[f[3:-4]]=imgf(D+'fd/'+f,f)
+rj=rj+'window.FD_FILES='+json.dumps(_fd)+';'
 # 0.37.0 Versuch Sonneninsel: KTX2-Texturen (quelle/ktx, erzeugt von werkzeuge/ktx/ktx_bau.mjs) und Basis-Transcoder (aus three r187, Apache-2.0)
 _kt={}
 for _m in ('etc1s','uastc'):

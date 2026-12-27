@@ -1,4 +1,4 @@
-// 0.369.1 Bäume frei von Wasser und Fahrbahn (Sonneninsel), Schnipsel für tbau.js ohne Zeichnen: DIR=/tmp/b1 W=insel GFX=0.7 node tbau.js; nach BEREIT cp tbaumfrei_snip.js /tmp/b1/in/a.js
+// 0.370.1 Bäume frei von Wasser und Fahrbahn (Sonneninsel), Schnipsel für tbau.js ohne Zeichnen: DIR=/tmp/b1 W=insel GFX=0.7 node tbau.js; nach BEREIT cp tbaumfrei_snip.js /tmp/b1/in/a.js
 // Rechnet unabhängig von bfrRaeumen mit den Eckpunkten der fertigen Bäume: wasser = Stämme im Wasser, ast = Bäume mit Laub oder Ästen unter der freien Höhe (Straße 3,0 m, Seebrücke samt Gehweg 4,2 m, Gravelweg 2,2 m).
 // fehler:[] muss leer sein, orte/alleen auf jeder Grafikstufe gleich. Gegenprobe: PRE='window.OLD_BFR=1' zeigt die alten Fehler, PRE='window.OLD_ZUFFEST=1' die alte Zufallsfolge.
 (()=>{ const kit=treeKit(WORLD), T=TREE_LOD.types, W0=WORLD.roadW||7, o={v:HR_VER, gfx:gfxQ(), rad:BIKE, zuf:ZUF.st, orte:(window._vill||[]).map(Math.round), alleen:(window._alleys||[]).map(Math.round), n:0, nah:0, wasser:[], ast:[], fehler:[], min:{}};
