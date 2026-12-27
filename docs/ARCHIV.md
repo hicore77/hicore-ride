@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.375.0 (aus UEBERGABE.md verschoben am 27.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.375.0** | **Asphaltkante im Dreiländereck ungleichmäßig** (Heiko 27.12. 19:08, Nebenstraße bei Hörnitz: Ränder „sehr gerade“). Ursache 1: das Band der kleinen Nebenstraßen und Asphaltwege (`gtSideMesh0`, Shader `fx.ways`) hat `rrEdge` nie bekommen. Jetzt auf Asphalt (0) und Beton (3): Wiese wächst per Maske bis ca. 28 cm herein (`cutM`, echtes Gelände scheint durch, nicht an Böschungen), dahinter Erdsaum bis 32 cm. Dafür trägt `wl.y` auf befestigten Bändern jetzt die Höhe über dem Gelände statt der Grasnarbe. Ursache 2: auf den größeren Straßen schwankte die Tiefe je ca. 20 m bis auf 15 % herunter, jetzt mindestens 45 % (`RR_MN`), neben Splitt nur noch halb gebremst (`RR_PV`), neben Pflaster fast gerade wie bisher. Gleicher Shader, daher auch in Dolomiten, Sächsischer Schweiz und ERZTALERN (dort keine eigenen Bilder). Nur Shader, keine neuen Dreiecke. Alt: `window.OLD_RRNEB`. |
+
 ## Versionsnotiz 0.374.0 (aus UEBERGABE.md verschoben am 27.12.2026)
 
 | Version | Inhalt |
