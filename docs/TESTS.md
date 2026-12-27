@@ -173,4 +173,5 @@ DIR=/tmp/r1 W=sax BIKE=gravel GFX=0 node tbau.js; (echo 'window.__TEIL=[0,4];'; 
 WORLD=sax RAD=gravel RUNDE=g30b OUT=menue.png node trdbild.js   # 0.376.0 Rundenauswahl als Bild
 DIR=/tmp/f W=zittau node thalt.js; thalt_lib_snip.js, dann tfeldort_snip.js nach /tmp/f/in/   # 0.381.0 Feldpflanzen neben allen Straßen: „zwischen“ (Häuser in 5 von 8 Richtungen) und „wand“ (unter 4,5 m) sollen nahe 0 sein; W=sax|erz40|insel|elbe ebenso
 DIR=/tmp/s1 W=zittau JZ=sommer node thalt.js; cp thalt_lib_snip.js tueb_snip.js tsmb_snip.js /tmp/s1/in/   # 0.382.0 Straßenmöbel, Wartehäuser, Schutzhütten: je Art das nächste Stück aus der Nähe als Bild (auch W=dolo); Bildtafel neu malen: python3 quelle/werkzeuge/smb_bilder.py; alt PRE='window.OLD_SMB=1'
+DIR=/tmp/h1 W=zittau JZ=herbst PRE='window.OLD_PREROLL=1' START='{"x":-2759,"z":-150}' node thalt.js   # 0.385.0 danach thalt_lib_snip.js, thoh_snip.js: Hohlsteinweg Jonsdorf, Soll `ok:true` (Fahrbahn frei, Höhen, Sprünge, Bäume); alt PRE='window.OLD_HOH=1'
 ```
