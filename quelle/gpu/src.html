@@ -370,7 +370,6 @@ body:not(.oldMenu) #tDev .grid{grid-template-columns:repeat(3,1fr)}
         <div><label>Leuchten heller Stellen (Bloom)</label><select id="bloom"><option value="1" selected>an</option><option value="0">aus</option></select></div>
         <div><label>Auflösung automatisch anpassen</label><select id="dres"><option value="1" selected>an (senkt bei Ruckeln die Auflösung leicht)</option><option value="0">aus</option></select></div>
         <div><label>Bilder pro Sekunde anzeigen</label><select id="fpsShow"><option value="0">aus</option><option value="1" selected>an</option></select></div>
-        <div><label>Waldwege im ERZTALER (gilt ab dem nächsten Start)</label><select id="wgnSel"><option value="neu" selected>neu: Fahrspuren, Grasnarbe, weiche Ränder</option><option value="alt">alt</option></select></div>
         <div><label>Kopfsteinpflaster (bisher nur ERZTALER, sofort umschaltbar)</label><select id="pflSel"><option value="neu" selected>Steine erhaben (neu)</option><option value="alt">flach wie bisher</option></select></div>
         <div><label>Winterwetter auslösen (nur im Winter während der Fahrt)</label><select id="wxForceSel"><option value="" selected>nichts auslösen</option><option value="schnee">Schneefall jetzt (ca. 15 min)</option><option value="sturm">Schneesturm jetzt (ca. 6 min)</option><option value="klar">aufklaren, Schneefall beenden</option></select></div>
       </div>
@@ -8445,13 +8444,13 @@ function gtFinishStep(J){ const geo=J.geo, i=J.i, j=J.j, st=J.fs|0; J.fs=st+1;
   if (st===0){ geo.setAttribute('color',new THREE.BufferAttribute(J.col,3)); geo.setAttribute('luk',new THREE.Float32BufferAttribute(new Float32Array(geo.attributes.position.count).fill(1),1)); geo.computeVertexNormals(); return null; }
   if (st===1){ const l=GT.sig.get(i+','+j); if (l){ J.sg=new THREE.Group(); l.forEach(o=>{ try{ if (o.res){ const ok=o.res(); o.res=null; o.dead=!ok; SCHST.res++; if (!ok) SCHST.weg++; } if (o.dead) return; J.sg.add(buildSign(o)); }catch(e){ console.warn('schild',e); } }); if (!window.OLD_SIGNATLAS) try{ signMerge(J.sg); }catch(e){ console.warn('schildatlas',e); } } return null; }
   if (st===2){ try{ J.sr=gtSideMesh(i,j); }catch(e){ console.warn('nebenstr',e); } return null; }
-  if (st===3 && WGN.on){ try{ if (!J.wg) J.wg=wgnBau(i,j,3); const r=J.wg.next(); if (!r.done){ J.fs=st; return null; } J.wg=null; if (r.value){ if (J.sr) J.sr.add(r.value); else J.sr=r.value; } }catch(e){ J.wg=null; console.warn('waldwege',e); } return null; }   /* Waldwege in Häppchen */
+  if (st===3 && WGN.on && !J.wf){ try{ if (!J.wg) J.wg=wgnBau(i,j,3); J.fs=st; const r=J.wg.next(); if (!r.done) return null; J.wg=null; J.wf=1; if (r.value){ J.wm=r.value; if (J.sr) J.sr.add(r.value); else J.sr=r.value; } }catch(e){ J.wg=null; J.wf=1; console.warn('waldwege',e); } return null; }   /* Waldwege in Häppchen, danach im selben Schritt die befestigten Pfade */
   if (st===3 && !window.OLD_GTFS2){ try{ J.sp=gtSideMesh(i,j,true); }catch(e){ console.warn('nebenstr',e); } return null; }   /* 0.36.0: Wege und Treppen in getrennten Bildern (Zittau zusammen bis 12 ms) */
   if (st===4 && !window.OLD_GTFS2){ let stm=null; try{ stm=stairsMesh(i,j); }catch(e){ console.warn('treppen',e); } if (stm){ if (J.sp) J.sp.add(stm); else J.sp=stm; } return null; }
   if (st===3){ try{ let sp=gtSideMesh(i,j,true); { let stm=null; try{ stm=stairsMesh(i,j); }catch(e){ console.warn('treppen',e); } if (stm){ if (sp) sp.add(stm); else sp=stm; } } J.sp=sp; }catch(e){ console.warn('nebenstr',e); } return null; }
   const m=new THREE.Mesh(geo, GT.mat); m.receiveShadow=true; GT.grp.add(m); const sg=J.sg||null, sr=J.sr||null, sp=J.sp||null;
   if (sg) GT.grp.add(sg); if (sr) GT.grp.add(sr); if (sp){ sp.visible=false; GT.grp.add(sp); }
-  return {i,j,m,sg,sr,sp,fo:null,hs:undefined}; }
+  return {i,j,m,sg,sr,sp,wm:J.wm||null,fo:null,hs:undefined}; }
 function gtFinish(J){ let t=null; J.fs=0; while (!(t=gtFinishStep(J))); return t; }
 function gtJobDrop(J){ try{ J.geo.dispose(); if (J.sg) disposeSigns(J.sg); if (J.sr){ J.sr.geometry.dispose(); J.sr.children.forEach(c=>c.geometry&&c.geometry.dispose()); } if (J.sp){ if (J.sp.geometry) J.sp.geometry.dispose(); J.sp.children.forEach(c=>c.geometry&&c.geometry.dispose()); } }catch(e){} }
 /* 0.11.0 (Hicore): alle übrigen Straßen aus OSM sichtbar (nicht befahrbar): Wohnstraßen, Nebenstraßen, Zufahrten, feste Wege. Pro 500-m-Kachel ein Netz,
@@ -8619,26 +8618,46 @@ function waysMat(){ if (WAYS_MAT) return WAYS_MAT; const src=window.WAYS_TEX; if
    - Je Punkt steht im Netz der Abstand zum Rand ALLER Wege zusammen (wg.x) und das Bild liegt in Weltkoordinaten: wo sich zwei Wege treffen, gibt es keine Naht und keinen Streit um die Tiefe.
    - Farbe in wgnCol: zwei festgefahrene Spuren, dazwischen Grasnarbe bzw. Laub, mal Schotter, mal Erde (langsam wechselnd), Rand läuft über Erde und Gras weich in die Wiese aus (durchsichtig statt ausgestanzt), Körnung als Relief.
    - Anrampung zur Straße (Böschung) in der Farbe der Wiese statt als brauner Keil (gc.w).
-   Nur ERZTALER-Welten (dort ist es Heiko aufgefallen, die Sonneninsel hat keine Waldwege), Admin-Schalter wgnSel im Kasten „Test und Diagnose“. Alt: window.OLD_WGN */
-const WGN={on:false, I:null, W:null, P:new Map(), mat:null, SH:0.55, pk:0, st:{k:0,p:0,ms:0,max:0}};
-function wgnMode(){ if (window.OLD_WGN) return 'alt'; let v=null; try{ v=JSON.parse(localStorage.getItem('hicoreRide.wgn')); }catch(e){} return v==='alt'?'alt':'neu'; }
-function wgnInit(def){ WGN.on=!!(def && ERZW(def.id) && window.GPU_MODE && WAYS_ON && window.WAYS_TEX && wgnMode()==='neu'); WGN.I=WGN.W=null; WGN.P.clear(); WGN.st={k:0,p:0,ms:0,max:0}; }
+   0.354.0 (Heiko 27.12.2026 12:31: „Das sieht gut aus, bitte auch in allen anderen Welten, wo Waldwege sind … die Einfahrten auf Waldwege und unterschiedliche Waldwegarten … im Sommer, Winter, Herbst“):
+   fest in allen Welten mit Wegenetz (Dreiländereck, Dolomiten, Sächsische Schweiz, ERZTALER; Sonneninsel und Elbsandstein haben keine Wege). Dreiländereck: Wege aus ways.bin und die Radwege der Region,
+   Wegart nach OSM-Belag und Wegegrad (wgnArt), dort befahrbar: Weg genau auf der Fahrlinie (wgnRund mit kleiner Grenze, Höhe immer wayLiftY). Farbe des Gesteins je Welt (WGN_STEIN). Alt: window.OLD_WGN */
+const WGN={on:false, I:null, W:null, P:new Map(), Q:[], mat:null, SH:0.55, pk:0, st:{k:0,p:0,ms:0,max:0}};
+const wgnK=(i,j)=>(i+4096)*8192+j+4096;
+function wgnInit(def){ WGN.on=!!(def && def.graph && window.GPU_MODE && WAYS_ON && window.WAYS_TEX && !window.OLD_WGN); WGN.I=WGN.W=null; WGN.Q.length=0; WGN.P.clear(); WGN.st={k:0,p:0,ms:0,max:0};
+  const c=WGN_STEIN[def&&def.id]||WGN_STEIN['']; if (WGN.uS){ WGN.uS.value.setRGB(...c[0]); WGN.uE.value.setRGB(...c[1]); } }
+/* Farbton von Schotter und Erde je Welt: Osterzgebirge/Oberlausitz grau-braun, Sächsische Schweiz sandig (Sandstein), Dolomiten heller Kalkschotter */
+const WGN_STEIN={'':[[1,1,1],[1,1,1]], sax:[[1.07,1.01,0.90],[1.08,1.06,0.98]], dolo:[[1.16,1.17,1.18],[1.10,1.08,1.05]]};
+/* Kurven runden: quadratischer Bogen je Ecke ab 6°, die Linie weicht dabei höchstens um cap Meter von der Karte ab; an Punkten, wo ein anderer Weg endet (J), höchstens 0,25 m, sonst entsteht dort eine Lücke */
+const wgnPk=(x,z)=>(Math.round(x*2)+131072)*524288+Math.round(z*2)+131072;
+function wgnRund(P, cap, J){ const n=P.length/2; if (n<3) return P; const o=[P[0],P[1]];
+  for (let i=1;i<n-1;i++){ const bx=P[2*i], bz=P[2*i+1]; let ux=bx-P[2*i-2], uz=bz-P[2*i-1], vx=P[2*i+2]-bx, vz=P[2*i+3]-bz; const l1=Math.hypot(ux,uz), l2=Math.hypot(vx,vz); if (l1<0.5 || l2<0.5){ o.push(bx,bz); continue; }
+    ux/=l1; uz/=l1; vx/=l2; vz/=l2; const an=Math.acos(clamp(ux*vx+uz*vz,-1,1)); if (an<0.105){ o.push(bx,bz); continue; } const c=J.has(wgnPk(bx,bz))?0.25:cap, d=Math.min(9, l1*0.4, l2*0.4, 2*c/Math.sin(an/2)); if (d<0.3){ o.push(bx,bz); continue; }
+    const px=bx-ux*d, pz=bz-uz*d, qx=bx+vx*d, qz=bz+vz*d, k=Math.max(2,Math.ceil(an/0.12)); for (let j=0;j<=k;j++){ const t=j/k, a=(1-t)*(1-t), b=2*(1-t)*t, e=t*t; o.push(a*px+b*bx+e*qx, a*pz+b*bz+e*qz); } }
+  o.push(P[2*n-2],P[2*n-1]); return new Float32Array(o); }
+/* Wegart aus OSM-Belag (sf, WAY_SURF) und Wegegrad (tt 1–5): [Erde statt Schotter 0..1, wie stark das wechselt, Zuschlag Grasnarbe, Grasweg 0..1]; ohne Angabe wechselt es alle paar hundert Meter */
+function wgnArt(sf,tt){ const g=[0,-0.45,-0.18,0,0.12,0.25][tt||0]||0; switch (sf){ case 4: case 5: return [0.10,0.6,tt?g:-0.16,0]; case 6: return [0.16,0.9,tt?g:-0.05,0]; case 7: return [0.86,0.9,g,0]; case 8: return [0.80,0.6,0.45,1]; case 9: return [0.55,0.6,g,0]; case 10: return [0.05,0.3,-0.3,0]; case 11: return [0.8,0.5,0,0]; } return [0.35,3,g,0]; }
 /* alle Nebenstraßen und Wege einmal entpacken, dazu je Kachel die Nummern der Wege, die sie berühren */
-function wgnIdx(){ if (WGN.I) return WGN.I; const S=GT.S, I=WGN.I=new Map(), W=WGN.W=[]; if (!window.ZGSIDE) return I; const sc=window.ZGSIDE_S||0.5, bin=atob(window.ZGSIDE), u=new Uint8Array(bin.length); for (let i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i); const dv=new DataView(u.buffer), N=dv.getUint32(0,true); let o=4;
-  for (let r=0;r<N;r++){ const c=u[o], w=u[o+1]/10, sf=u[o+2], fl=u[o+3], n=dv.getUint16(o+4,true); o+=6; let P=new Float32Array(n*2), x=0, z=0; for (let j=0;j<n;j++){ x+=dv.getInt16(o,true); z+=dv.getInt16(o+2,true); o+=4; P[2*j]=x*sc; P[2*j+1]=z*sc; }
-    if ((fl&16) || n<2) continue; const un=sf===2 && !(fl&8); if (un && c>=7) P=rgRadRund(P); const q=W.length, m=P.length/2, ks=new Set();
-    W.push({c, un, P, hw:(c===9?Math.max(1.4,Math.min(5,w)):Math.max(2.4,Math.min(9,w*(c>=7?0.85:0.9))))/2, s:null});
-    for (let j=0;j<m-1;j++){ const ax=P[2*j], az=P[2*j+1], dx=P[2*j+2]-ax, dz=P[2*j+3]-az, k=Math.max(1,Math.ceil(Math.hypot(dx,dz)/60)); for (let t=0;t<=k;t++){ const X=ax+dx*t/k, Z=az+dz*t/k; for (let a=-1;a<=1;a+=2) for (let b=-1;b<=1;b+=2) ks.add(Math.floor((X+a*14)/S)+','+Math.floor((Z+b*14)/S)); } }
-    ks.forEach(k=>{ let l=I.get(k); if (!l) I.set(k,l=[]); l.push(q); }); }
+function wgnIdx(){ if (WGN.I) return WGN.I; const S=GT.S, I=WGN.I=new Map(), W=WGN.W=[]; if (!window.ZGSIDE) return I; const sc=window.ZGSIDE_S||0.5, ZG=!!(WORLD&&WORLD.id==='zittau'), WY=waysData(), cap=ZG?0.5:WORLD&&WORLD.id==='sax'?0.6:1.5, J=new Set(), RL=ZG&&rgOn()&&!window.OLD_RGRAD?rgRadLines():null;
+  const add=(c,un,hw,P,rd,sf,tt,fine)=>{ const a=wgnArt(sf,tt), m=P.length/2; J.add(wgnPk(P[0],P[1])); J.add(wgnPk(P[2*m-2],P[2*m-1])); W.push({c,un,P,hw,rd,er:a[0],ea:a[1],di:a[2],gr:a[3],fine,rn:un?1:0,s:null}); };
+  { const bin=atob(window.ZGSIDE), u=new Uint8Array(bin.length); for (let i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i); const dv=new DataView(u.buffer), N=dv.getUint32(0,true); let o=4;
+    for (let r=0;r<N;r++){ const c=u[o], w=u[o+1]/10, sf=u[o+2], fl=u[o+3], n=dv.getUint16(o+4,true); o+=6; if ((fl&16) || n<2 || ((fl&8) && !window.NO_WAYNET) || (WY && (c===8||c===9)) || rgSideOff(r)){ o+=4*n; continue; }
+      const P=new Float32Array(n*2); let x=0, z=0; for (let j=0;j<n;j++){ x+=dv.getInt16(o,true); z+=dv.getInt16(o+2,true); o+=4; P[2*j]=x*sc; P[2*j+1]=z*sc; }
+      add(c, sf===2, (c===9?Math.max(1.4,Math.min(5,w)):Math.max(2.4,Math.min(9,w*(c>=7?0.85:0.9))))/2, P, ZG, -1, 0, false); if (c<7) W[W.length-1].rn=0; } }
+  if (WY) for (const q of WY){ if ((q.fl&24) || q.P.length<4) continue; const f=q.c!==10 && q.c!==13; add(q.c, waysLayer(q.sf,q.c,q.P[0],q.P[1])>3.5, (f?Math.max(1.1,Math.min(3,q.w)):Math.max(2.2,Math.min(5,q.w)))/2, q.P, true, q.sf, q.tt, f); }
+  if (RL) for (const q of RL){ if (q.kind!=='w' || q.br || q.P.length<4) continue; const f=q.c!==10 && q.c!==13; add(q.c, waysLayer(q.sf,q.c,q.P[0],q.P[1])>3.5, (f?Math.max(1.1,Math.min(3,q.w)):Math.max(2.2,Math.min(5,q.w)))/2, q.P, true, q.sf, 0, f); W[W.length-1].rn=0; }
+  const ks=[]; for (let q=0;q<W.length;q++){ const w=W[q]; if (w.rn) w.P=wgnRund(w.P, w.rd?Math.min(cap,w.hw*0.4):cap, J); const P=w.P, m=P.length/2; ks.length=0; let lk=-1; const put=(a,b)=>{ const k=wgnK(a,b); if (k===lk) return; lk=k; if (ks.indexOf(k)<0) ks.push(k); };
+    for (let j=0;j<m-1;j++){ const ax=P[2*j], az=P[2*j+1], dx=P[2*j+2]-ax, dz=P[2*j+3]-az, k=Math.max(1,Math.ceil(Math.hypot(dx,dz)/60)); for (let t=j?1:0;t<=k;t++){ const X=ax+dx*t/k, Z=az+dz*t/k, i0=Math.floor((X-14)/S), i1=Math.floor((X+14)/S), j0=Math.floor((Z-14)/S), j1=Math.floor((Z+14)/S); for (let a=i0;a<=i1;a++) for (let b=j0;b<=j1;b++) put(a,b); } }
+    for (const k of ks){ let l=I.get(k); if (!l) I.set(k,l=[]); l.push(q); } }
   return I; }
 /* Querschnitte eines Wegs, einmal je Weg und unabhängig von der Kachel (Nachbarkacheln passen dadurch genau aneinander): je Schnitt x, z, Längsrichtung, Länge, Abstand zur Fahrbahnkante der Strecke, Einmündung ja/nein */
 function wgnSec(w){ if (w.s) return w.s; const P=w.P, m=P.length/2, cum=[0]; for (let j=1;j<m;j++) cum.push(cum[j-1]+Math.hypot(P[2*j]-P[2*j-2],P[2*j+1]-P[2*j-1])); const L=cum[m-1], A=[], M=[]; let i=0;
   const pt=s=>{ s=clamp(s,0,L); while (i>0 && cum[i]>s) i--; while (i<m-2 && cum[i+1]<s) i++; const f=(s-cum[i])/Math.max(1e-6,cum[i+1]-cum[i]); return [P[2*i]+(P[2*i+2]-P[2*i])*f, P[2*i+1]+(P[2*i+3]-P[2*i+1])*f]; };
-  for (let s=0;;){ const p=pt(s), a=pt(s-1.2), b=pt(s+1.2), l=Math.hypot(b[0]-a[0],b[1]-a[1])||1, g=gnNear(p[0],p[1],80), od=g.k>=0?g.d-g.w/2:99; if (od<0.5) M.push(s); A.push(p[0],p[1],(b[0]-a[0])/l,(b[1]-a[1])/l,s,od,0); if (s>=L) break; const st=od<5?0.8:od<75?2.5:6; s=s+st*1.4>=L?L:s+st; }
+  for (let s=0;;){ const p=pt(s), a=pt(s-1.2), b=pt(s+1.2), l=Math.hypot(b[0]-a[0],b[1]-a[1])||1, g=gnNear(p[0],p[1],80), od=g.k>=0?g.d-g.w/2:99; if (od<0.5) M.push(s); A.push(p[0],p[1],(b[0]-a[0])/l,(b[1]-a[1])/l,s,od,0); if (s>=L) break; const st=od<5?0.8:od<75?2.5:w.rd?4:6; s=s+st*1.4>=L?L:s+st; }
   for (let k=0;k<A.length;k+=7) for (const q of M) if (Math.abs(A[k+4]-q)<16){ A[k+6]=1; break; }
+  WGN.Q.push(w); if (WGN.Q.length>2500) WGN.Q.splice(0,500).forEach(v=>{ v.s=null; });   /* Merkliste begrenzt, lange Fahrten lassen sie sonst wachsen */
   return w.s=new Float32Array(A); }
 /* steht der Punkt auf einem unbefestigten Weg oder in seinem Trichter? (keine Leitpfosten mitten in der Einmündung) */
-function wgnNah(x,z,r){ const L=wgnIdx().get(Math.floor(x/GT.S)+','+Math.floor(z/GT.S)); if (L) for (const q of L){ const w=WGN.W[q], P=w.P, R=w.hw+r; if (!w.un) continue; for (let j=0;j<P.length-2;j+=2){ const ax=P[j], az=P[j+1], dx=P[j+2]-ax, dz=P[j+3]-az, l=dx*dx+dz*dz; if (l<1e-6) continue; const t=clamp(((x-ax)*dx+(z-az)*dz)/l,0,1); if (Math.hypot(x-ax-dx*t,z-az-dz*t)<R) return true; } } return false; }
+function wgnNah(x,z,r){ const L=wgnIdx().get(wgnK(Math.floor(x/GT.S),Math.floor(z/GT.S))); if (L) for (const q of L){ const w=WGN.W[q], P=w.P, R=w.hw+r; if (!w.un) continue; for (let j=0;j<P.length-2;j+=2){ const ax=P[j], az=P[j+1], dx=P[j+2]-ax, dz=P[j+3]-az, l=dx*dx+dz*dz; if (l<1e-6) continue; const t=clamp(((x-ax)*dx+(z-az)*dz)/l,0,1); if (Math.hypot(x-ax-dx*t,z-az-dz*t)<R) return true; } } return false; }
 /* langsames Pendeln der Spuren (m) und Dichte der Grasnarbe (0..1): am Rechner gerechnet, damit die gezeichnete Narbe und die echten Halme zusammenpassen */
 function wgnPendel(q,s){ return (wrpVn(s*0.085,q*0.37,92)-0.5)*0.45; }
 function wgnDicht(x,z,er){ return wrpVn(x/21,z/21,93)*0.7+er*0.3; }
@@ -8656,52 +8675,59 @@ function wgnFarbe(x,z){ const c=WGN_C; lcCol(c, gnForest(x,z)?1:gnLC(x,z), x, z,
 function wgnWiese(rgb, H, P, gl){ const T=TSL, n=(f,a,b)=>H.vnz(P.mul(f).add(T.vec2(a,b))); return rgb.mul(gl.mul(1.7).add(0.48)).mul(n(4.1,2,5).mul(0.35).add(n(12.7,7,1).mul(0.3)).add(0.68)); }
 function wgnJahr(nm, c, H){ if (window.OLD_SZN) return c; try{ return szFx(nm,{szK:'g'},T4(c),null,H).rgb; }catch(e){ return c; } function T4(v){ return TSL.vec4(v,1.0); } }
 function wgnTile(i,j){ const g=wgnBau(i,j,1e9); let r; while (!(r=g.next()).done); return r.value; }
+/* Dreiländereck: Kreuzungsflächen der Haupt- und Nebenstraßen, dort liegt kein Weg */
+function wgnFlaeche(){ let a=null; if (!window.OLD_SIDEJP && !window.OLD_MK85) try{ const m=mk85J(); a=m&&m.inPatch; }catch(e){} return (x,z)=>!!((a && a(x,z)) || (JP && jpIn(x,z))); }
 /* Netz einer Kachel in Häppchen (yield, sobald ms verbraucht sind): Kacheln mit vielen Wegen brauchten in der Cloud am Stück bis 59 ms */
-function* wgnBau(i,j,ms0){ const L=wgnIdx().get(i+','+j); if (!L) return null; let t0=performance.now(), tz=0; const S=GT.S, W=WGN.W, SH=WGN.SH, C=12, G=new Map(), xa=i*S-18, xb=xa+S+36, za=j*S-18, zb=za+S+36;
-  if (!L.some(q=>W[q].un)) return null;
-  for (const q of L){ const w=W[q], P=w.P, R=w.hw+3.4; for (let k=0;k<P.length/2-1;k++){ const ax=P[2*k], az=P[2*k+1], dx=P[2*k+2]-ax, dz=P[2*k+3]-az, l=Math.hypot(dx,dz); if (l<0.01) continue; const m=Math.ceil(l/C); for (let t=0;t<m;t++){ const sx=ax+dx*t/m, sz=az+dz*t/m, ex=dx/m, ez=dz/m, x0=Math.min(sx,sx+ex)-R, x1=Math.max(sx,sx+ex)+R, z0=Math.min(sz,sz+ez)-R, z1=Math.max(sz,sz+ez)+R; if (x1<xa||x0>xb||z1<za||z0>zb) continue;
+function* wgnBau(i,j,ms0){ const L=wgnIdx().get(wgnK(i,j)); if (!L) return null; let t0=performance.now(), tz=0; const S=GT.S, W=WGN.W, SH=WGN.SH, C=12, G=new Map(), xa=i*S-18, xb=xa+S+36, za=j*S-18, zb=za+S+36;
+  if (!L.some(q=>W[q].un)) return null; const ZG=WORLD.id==='zittau', PI=ZG?wgnFlaeche():null;
+  /* feste Ortsstraßen der Region (side.bin) begrenzen die Wege wie die übrigen festen Straßen */
+  const RS=ZG?rgSideTile(i+','+j):null, L2=RS?RS.filter(r=>r.rg!==undefined).map(r=>({un:false, hw:r.w/2, P:r.P.flat()})):[];
+  for (const q of [...L,...L2]){ const w=typeof q==='number'?W[q]:q, P=w.P, R=w.hw+3.4; for (let k=0;k<P.length/2-1;k++){ const ax=P[2*k], az=P[2*k+1], dx=P[2*k+2]-ax, dz=P[2*k+3]-az, l=Math.hypot(dx,dz); if (l<0.01) continue; const m=Math.ceil(l/C); for (let t=0;t<m;t++){ const sx=ax+dx*t/m, sz=az+dz*t/m, ex=dx/m, ez=dz/m, x0=Math.min(sx,sx+ex)-R, x1=Math.max(sx,sx+ex)+R, z0=Math.min(sz,sz+ez)-R, z1=Math.max(sz,sz+ez)+R; if (x1<xa||x0>xb||z1<za||z0>zb) continue;
         const e={ax:sx,az:sz,dx:ex,dz:ez,ll:ex*ex+ez*ez,hw:w.hw,un:w.un,q,tx:dx/l,tz:dz/l}; for (let a=Math.floor(x0/C);a<=Math.floor(x1/C);a++) for (let b=Math.floor(z0/C);b<=Math.floor(z1/C);b++){ const kk=a*65536+b; let g=G.get(kk); if (!g) G.set(kk,g=[]); g.push(e); } } } }
   const pos=[], uv=[], wl=[], wg=[], gc=[], idx=[], F=[-1,-0.55,0,0.55,1], K=F.length, tr=d=>d<3.5?2.1*Math.pow(1-Math.max(0,d)/3.5,2):0, Q={e:0,pv:0,jw:1}, PF=new Map();
   /* Abstand zum Rand aller Wege zusammen (e, innen positiv), zur nächsten festen Straße (pv), Spuren aus nahe fremder Wege (jw) */
   const rand=(x,z,q,tx,tz)=>{ Q.e=-9; Q.pv=9; Q.jw=1; const l=G.get(Math.floor(x/C)*65536+Math.floor(z/C)); if (l) for (const s of l){ const t=clamp(((x-s.ax)*s.dx+(z-s.az)*s.dz)/s.ll,0,1), d=Math.hypot(x-s.ax-s.dx*t,z-s.az-s.dz*t); if (s.un){ if (s.hw-d>Q.e) Q.e=s.hw-d; if (s.q!==q && Math.abs(s.tx*tz-s.tz*tx)>0.3) Q.jw=Math.min(Q.jw,clamp((d-s.hw)/2.2,0,1)); } else Q.pv=Math.min(Q.pv,d-s.hw); } };
-  for (const q of L){ const w=W[q]; if (!w.un) continue; if (performance.now()-t0>ms0){ tz+=performance.now()-t0; yield; t0=performance.now(); } const A=wgnSec(w), n=A.length/7, ix=new Int32Array(n).fill(-1), FL=new Map(), tf=w.c===9?1:0;
+  /* breite Wege zuerst: schmale Pfade (nur Dreiländereck) werden nur in der Nähe gezeichnet, dann reicht der vordere Teil des Netzes (wn, gtStream) */
+  let wn=0; const LU=L.filter(q=>W[q].un && !W[q].fine), nB=LU.length; for (const q of L) if (W[q].un && W[q].fine) LU.push(q);
+  for (let lq=0;lq<LU.length;lq++){ const q=LU[lq], w=W[q]; if (lq===nB) wn=idx.length; if (performance.now()-t0>ms0){ tz+=performance.now()-t0; yield; t0=performance.now(); } const A=wgnSec(w), n=A.length/7, ix=new Int32Array(n).fill(-1), FL=new Map(), tf=w.c===9?1:0, eb=w.er+(tf?0.45:0), glatt=w.c===12||w.c===13?0:1, erAt=(x,z)=>clamp((wrpVn(x/150,z/150,91)-0.5)*w.ea+eb,0,1);
     const sec=k=>{ if (ix[k]>=0) return ix[k]; const o=k*7, px=A[o], pz=A[o+1], tx=A[o+2], tz=A[o+3], od=A[o+5], r=ix[k]=pos.length/3, hb=w.hw+SH+tr(od), wd=gnForest(px,pz), fo=((wd?1:0)+(gnForest(px+7,pz)?1:0)+(gnForest(px-7,pz)?1:0)+(gnForest(px,pz+7)?1:0)+(gnForest(px,pz-7)?1:0))/5;
-      const er=clamp((wrpVn(px/150,pz/150,91)-0.5)*3+0.35+(tf?0.45:0),0,1), cl=wgnFarbe(px,pz), wo=wgnPendel(q,A[o+4]), di=wgnDicht(px,pz,er);
+      const er=erAt(px,pz), cl=wgnFarbe(px,pz), wo=wgnPendel(q,A[o+4]), di=w.gr?1+w.gr:Math.min(0.99,wgnDicht(px,pz,er)+w.di), LI=w.rd||A[o+6];
       for (let f=0;f<K;f++){ const la=F[f]*hb; let x=px-tz*la, z=pz+tx*la; const nr=od<16?gnNear(x,z,14):null; let ov=nr&&nr.k>=0?nr.d-nr.w/2:99; if (ov<-0.3 && nr.px!==undefined && nr.d>0.05){ const g=(nr.w/2-0.3)/nr.d; x=nr.px+(x-nr.px)*g; z=nr.pz+(z-nr.pz)*g; ov=-0.3; }
         rand(x,z,q,tx,tz); let e=Q.e, pv=Q.pv, jw=Q.jw; e=(f===0||f===K-1) && e<-0.3?Math.min(e+tr(ov),-0.5):e+tr(ov);   /* Netzrand immer durchsichtig, sonst steht bei schrägen Einmündungen eine harte Kante */
-        e=Math.min(e,ov+0.12,pv+0.12); jw=Math.min(jw,clamp((ov-1)/4,0,1),clamp(pv/3,0,1));
-        const b=terrMeshY(x,z), ct=ov<14?corrTop(x,z):-1e9; let y=A[o+6]?wayLiftY(x,z,b+0.07):b+0.07; if (ct>-1e8 && ov>-0.2) y=Math.max(y,ct+0.03); let fl=y-Math.max(b,ct)-0.06; if ((f===0||f===K-1) && fl>0){ const t=Math.min(fl,0.45); y-=t+(ov<2?0.05:0.03); fl-=t; }   /* flache Anrampung: der Rand selbst fällt auf den Boden ab, erst darüber hinaus gibt es eine Böschung */
+        e=Math.min(e,ov+0.12,pv+0.12); if (PI && PI(x,z)) e=Math.min(e,-0.5); jw=Math.min(jw,clamp((ov-1)/4,0,1),clamp(pv/3,0,1),glatt);
+        const b=terrMeshY(x,z), ct=ov<14?corrTop(x,z):-1e9; let y=LI?wayLiftY(x,z,b+0.07):b+0.07; if (ct>-1e8 && ov>-0.2) y=Math.max(y,ct+0.03); let fl=y-Math.max(b,ct)-0.06; if ((f===0||f===K-1) && fl>0){ const t=Math.min(fl,0.45); y-=t+(ov<2?0.05:0.03); fl-=t; }   /* flache Anrampung: der Rand selbst fällt auf den Boden ab, erst darüber hinaus gibt es eine Böschung */
         if (f===0||f===K-1) FL.set(k*2+(f?1:0),[x,z,y,fl,ov,-tz*F[f],tx*F[f]]);
         pos.push(x,y,z); uv.push((F[f]+1)/2,A[o+4]); wl.push(er>0.5?5:4,fo,w.hw*2,di); wg.push(clamp(e,-7.9,7.9)/8*32767, clamp(la+wo,-7.9,7.9)/8*32767, jw*32767, er*32767); gc.push(Math.sqrt(cl.r)*255,Math.sqrt(cl.g)*255,Math.sqrt(cl.b)*255,(f===0||f===K-1?smooth01(clamp((fl-0.02)/0.2,0,1))*clamp((ov-0.5)/1.2,0,1):0)*255); }
       return r; };
     /* Böschung: zwei zusätzliche Punkte am Fuß, wo der Weg über dem Boden liegt */
     const fuss=(k,s)=>{ const key=-(k*2+s)-1; if (FL.has(key)) return FL.get(key); const [x,z,y,fl,ov,ux,uz]=FL.get(k*2+s), h=Math.max(0,fl), d=0.05+h*1.7, X=x+ux*d, Z=z+uz*d, t=ix[k]+(s?K-1:0), r=pos.length/3; pos.push(X,h>0.05?wgnBoden(X,Z,ov)-0.06:y-0.02,Z); for (let a=0;a<2;a++) uv.push(uv[t*2+a]); for (let a=0;a<4;a++) wl.push(wl[t*4+a]); wg.push(-32767,wg[t*4+1],0,wg[t*4+3]); gc.push(gc[t*4],gc[t*4+1],gc[t*4+2],gc[t*4+3]); FL.set(key,r); return r; };
-    for (let k=0;k<n-1;k++){ const a=k*7, b=a+7; if (Math.floor((A[a]+A[b])/2/S)!==i || Math.floor((A[a+1]+A[b+1])/2/S)!==j) continue; if (A[a+5]<-0.35 && A[b+5]<-0.35) continue; const u=sec(k), v=sec(k+1);
+    for (let k=0;k<n-1;k++){ const a=k*7, b=a+7; if (Math.floor((A[a]+A[b])/2/S)!==i || Math.floor((A[a+1]+A[b+1])/2/S)!==j) continue; if (A[a+5]<-0.35 && A[b+5]<-0.35) continue; if (PI && PI(A[a],A[a+1]) && PI(A[b],A[b+1])) continue; const u=sec(k), v=sec(k+1);
       for (let f=0;f<K-1;f++) idx.push(u+f,u+f+1,v+f, v+f,u+f+1,v+f+1);
       for (let s=0;s<2;s++){ const fa=FL.get(k*2+s), fb=FL.get(k*2+2+s); if (Math.max(fa[3],fb[3])<0.1 || Math.min(fa[4],fb[4])<0.15) continue; const p=fuss(k,s), r=fuss(k+1,s), e=u+(s?K-1:0), g=v+(s?K-1:0); if (s) idx.push(e,p,g, g,p,r); else idx.push(p,e,r, r,e,g); }
       /* Plätze für echte Gräser: beide Ränder und Mittelstreifen, nur bis 60 m neben der Strecke (Art und Bau erst in Sichtweite, wgnPfl) */
-      if (A[a+5]<60 && WRP.on!==undefined) for (let m=Math.ceil(A[a+4]/0.4); m*0.4<A[b+4]; m++){ const f=(m*0.4-A[a+4])/(A[b+4]-A[a+4]), cx=A[a]+(A[b]-A[a])*f, cz=A[a+1]+(A[b+1]-A[a+1])*f, tx=A[a+2], tz=A[a+3];
-        for (let s=0;s<3;s++){ const r1=wrpZ(q,m,s*5+1), r2=wrpZ(q,m,s*5+2); let la, sk=1; if (s<2){ if (r1>(wrpVn(cx/7+s*40,cz/7,94)-0.25)*1.3) continue; la=(s?1:-1)*(w.hw+tr(A[a+5])-0.1+0.6*r2); } else { if (w.c===9 || r1>0.5 || wgnDicht(cx,cz,clamp((wrpVn(cx/150,cz/150,91)-0.5)*3+0.35,0,1))<0.42) continue; la=(r2-0.5)*0.4-wgnPendel(q,m*0.4); sk=0.55; }
-          const x=cx-tz*la, z=cz+tx*la; rand(x,z,q,tx,tz); if (s<2?(Q.e>0.12||Q.e<-0.75):Q.jw<0.8) continue; if (Q.pv<0.4) continue; const nr=A[a+5]<16?gnNear(x,z,14):null, ov=nr&&nr.k>=0?nr.d-nr.w/2:99; if (ov<1.1) continue;
+      if ((A[a+5]<60 || w.rd) && WRP.on!==undefined) for (let m=Math.ceil(A[a+4]/0.4); m*0.4<A[b+4]; m++){ const f=(m*0.4-A[a+4])/(A[b+4]-A[a+4]), cx=A[a]+(A[b]-A[a])*f, cz=A[a+1]+(A[b+1]-A[a+1])*f, tx=A[a+2], tz=A[a+3];
+        for (let s=0;s<3;s++){ const r1=wrpZ(q,m,s*5+1), r2=wrpZ(q,m,s*5+2); let la, sk=1; if (s<2){ if (r1>(wrpVn(cx/7+s*40,cz/7,94)-0.25)*1.3) continue; la=(s?1:-1)*(w.hw+tr(A[a+5])-0.1+0.6*r2); } else { if (w.c===9 || w.fine || !glatt || r1>0.5 || (!w.gr && wgnDicht(cx,cz,erAt(cx,cz))+w.di<0.42)) continue; la=(r2-0.5)*0.4-wgnPendel(q,m*0.4); sk=0.55; }
+          const x=cx-tz*la, z=cz+tx*la; rand(x,z,q,tx,tz); if (s<2?(Q.e>0.12||Q.e<-0.75):Q.jw<0.8) continue; if (Q.pv<0.4 || (PI && PI(x,z))) continue; const nr=A[a+5]<16?gnNear(x,z,14):null, ov=nr&&nr.k>=0?nr.d-nr.w/2:99; if (ov<1.1) continue;
           const c=Math.floor(x/16)+','+Math.floor(z/16); let l=PF.get(c); if (!l) PF.set(c,l=[]); l.push(x,wgnBoden(x,z,ov)+(s<2?0:0.05),z,s<2?0:1,sk); } } } }
   if (PF.size) PF.forEach((l,c)=>{ const k='w'+i+','+j+','+c; WGN.P.set(k,{x:l[0],z:l[2],a:new Float32Array(l)}); });
   if (!idx.length) return null; const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); g.setAttribute('wl',new THREE.Float32BufferAttribute(wl,4));
   g.setAttribute('wg',new THREE.BufferAttribute(Int16Array.from(wg),4,true)); g.setAttribute('gc',new THREE.BufferAttribute(Uint8Array.from(gc),4,true)); g.setIndex(idx); g.computeVertexNormals();
   if (!WGN.mat){ const q=waysMat(); if (!q) return null; const t=q.userData.fx.ways.t; WGN.mat=new THREE.MeshStandardMaterial({map:t, roughness:0.95, transparent:true, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-2, polygonOffsetUnits:-2}); WGN.mat.userData.fx={ways:{t,neu:1}}; }
-  const m=new THREE.Mesh(g,WGN.mat); m.receiveShadow=true; m.renderOrder=-1; m.name='waldwege'; const ms=performance.now()-t0+tz, st=WGN.st; st.k++; st.p+=pos.length/3; st.d=(st.d||0)+idx.length/3; st.ms+=ms; st.max=Math.max(st.max,ms); return m; }
+  const m=new THREE.Mesh(g,WGN.mat); m.receiveShadow=true; m.renderOrder=-1; m.name='waldwege'; m.userData.wn=nB===LU.length?idx.length:wn; const ms=performance.now()-t0+tz, st=WGN.st; st.k++; st.p+=pos.length/3; st.d=(st.d||0)+idx.length/3; st.ms+=ms; st.max=Math.max(st.max,ms); return m; }
 /* Farbe, Deckung und Relief der neuen Wege (aus gpuFx, fx.ways.neu) */
-function wgnCol(nm, fx, H, P){ const T=TSL, {float,vec2,vec3,mix,smoothstep,clamp,abs,dot,texture,normalize,max}=T, A=fx.ways.t, wl=T.attribute('wl','vec4'), wg=T.attribute('wg','vec4'), gc=T.attribute('gc','vec4');
+function wgnCol(nm, fx, H, P){ const T=TSL, {float,vec2,vec3,mix,smoothstep,clamp,abs,dot,texture,normalize,max}=T; if (!WGN.uS){ const c=WGN_STEIN[WORLD&&WORLD.id]||WGN_STEIN['']; WGN.uS=T.uniform(new THREE.Color(...c[0])); WGN.uE=T.uniform(new THREE.Color(...c[1])); }
+  const A=fx.ways.t, wl=T.attribute('wl','vec4'), wg=T.attribute('wg','vec4'), gc=T.attribute('gc','vec4');
   const Fk=448.0/1536.0, O=32.0/1536.0, tx=(k,q)=>texture(A, vec2((k%3)/3+O,Math.floor(k/3)/3+O).add(T.fract(q).mul(Fk))).grad(T.dFdx(q).mul(Fk),T.dFdy(q).mul(Fk)).rgb, lum=c=>dot(c,vec3(0.3,0.59,0.11)), n=(f,a,b)=>H.vnz(P.mul(f).add(vec2(a||0,b||0)));
-  const R2=T.mat2(0.8,-0.6,0.6,0.8), e0=wg.x.mul(8.0), lat=wg.y.mul(8.0), jw=max(wg.z,0.0), er=max(wg.w,0.0), fo=wl.y, dist=length3(T.positionWorld.sub(T.cameraPosition));
+  const R2=T.mat2(0.8,-0.6,0.6,0.8), e0=wg.x.mul(8.0), lat=wg.y.mul(8.0), jw=max(wg.z,0.0), er=max(wg.w,0.0), fo=wl.y, gw0=clamp(wl.w.sub(1.0),0.0,1.0), dist=length3(T.positionWorld.sub(T.cameraPosition));
   function length3(v){ return T.length(v); }
   const n0=n(0.13,3.1,7.7), n1=n(0.37,1.3,4.1), n2=n(1.3,0,0), n3=n(4.1,2,5), n4=n(12.7,7,1);
   const gras=tx(6,P.div(2.6)), gl=lum(gras);
   /* Abstand zum Rand in m, großzügig und fein verbogen: der Weg wird mal breiter, mal schmaler, Gras wächst büschelweise herein */
-  const e=e0.add(n1.sub(0.5).mul(0.5)).add(n2.sub(0.5).mul(0.34)).add(n3.sub(0.5).mul(0.30)).add(n4.sub(0.5).mul(0.26)).sub(gl.sub(0.33).mul(0.7));
+  const e=e0.add(n1.sub(0.5).mul(0.5)).add(n2.sub(0.5).mul(0.34)).add(n3.sub(0.5).mul(0.30)).add(n4.sub(0.5).mul(0.26)).sub(gl.sub(0.33).mul(0.7)).sub(gw0.mul(0.22));
   const split=tx(4,P.div(2.3)), grob=tx(8,R2.mul(P).div(2.9)), erde=tx(5,P.div(2.7).add(vec2(0.3,0.6))), laub=tx(7,R2.mul(P).div(2.2));
   const grey=(c,k)=>mix(vec3(lum(c)),c,k);
   /* Schotterweg: grau-beige, feiner und gröber wechselnd; Erdweg: braun mit Steinen */
-  let scho=mix(grey(split,0.75), grey(grob,0.7), smoothstep(0.3,0.7,n0.mul(0.6).add(n2.mul(0.4)))).mul(vec3(0.71,0.69,0.61)), erd=mix(grey(erde,0.42).mul(vec3(1.0,0.90,0.72)), grey(grob,0.8).mul(vec3(0.66,0.6,0.54)), smoothstep(0.55,0.8,n1.mul(0.5).add(n3.mul(0.5))).mul(0.6));
+  let scho=mix(grey(split,0.75), grey(grob,0.7), smoothstep(0.3,0.7,n0.mul(0.6).add(n2.mul(0.4)))).mul(vec3(0.71,0.69,0.61)).mul(WGN.uS), erd=mix(grey(erde,0.42).mul(vec3(1.0,0.90,0.72)), grey(grob,0.8).mul(vec3(0.66,0.6,0.54)), smoothstep(0.55,0.8,n1.mul(0.5).add(n3.mul(0.5))).mul(0.6)).mul(WGN.uE);
   let c=mix(scho, erd, smoothstep(0.35,0.65,er.add(n0.sub(0.5).mul(0.35))));
   /* Fahrspuren: zwei festgefahrene, glattere Rinnen, die leicht pendeln; auf schmalen Pfaden nur eine Trittspur */
   const pf=smoothstep(2.2,1.7,wl.z), q=lat, gw=mix(float(0.7),float(0.0),pf), dw=abs(abs(q).sub(gw)), spur=smoothstep(0.42,0.12,dw.add(n2.sub(0.5).mul(0.16))).mul(jw);
@@ -8716,7 +8742,8 @@ function wgnCol(nm, fx, H, P){ const T=TSL, {float,vec2,vec3,mix,smoothstep,clam
   /* Rand: erst Erde, dann Gras, dann durchsichtig bis auf den echten Boden. Auch die Grasnarbe in der Mitte ist durchsichtig: dort scheint die echte Wiese durch, mit ihrer Struktur, Jahreszeit und Farbe */
   const rE=smoothstep(0.62,0.22,e), rG=smoothstep(0.30,0.06,e); c=mix(c, mix(erd.mul(0.8),umg,0.35), rE.mul(0.4)); c=mix(c, umg.mul(0.95), rG.mul(0.4));
   c=c.mul(n(0.043,11.3,2.9).mul(0.2).add(0.9)).mul(n(0.27,5,1).mul(0.12).add(0.94));
-  const st=lum(c), a=smoothstep(-0.02,0.16,e).mul(float(1.0).sub(smoothstep(0.25,0.75,mid.mul(dicht).add(n4.sub(0.5).mul(0.35)).add(gl.sub(0.33).mul(0.5))).mul(0.92))), sk=smoothstep(0.35,0.75,gc.w);
+  const st=lum(c), wies=gw0.mul(float(1.0).sub(spur.mul(smoothstep(0.25,0.75,n2.mul(0.5).add(n1.mul(0.5))).mul(0.5).add(0.35)))),   /* Grasweg: nur die Spuren sind stellenweise blank */
+    a=smoothstep(-0.02,0.16,e).mul(float(1.0).sub(smoothstep(0.25,0.75,max(mid.mul(dicht),wies.mul(0.95)).add(n4.sub(0.5).mul(0.35)).add(gl.sub(0.33).mul(0.5))).mul(0.92))), sk=smoothstep(0.35,0.75,gc.w);
   c=mix(c, grasC, float(1.0).sub(a).mul(smoothstep(0.0,0.25,sk)));
   /* Relief: Körnung, Rinnen, Grasbuckel; nur nah, sonst flimmert es */
   const nah=smoothstep(38.0,9.0,dist); if (!window.NO_WGNREL){ const h=st.mul(0.05).add(n4.mul(0.012)).sub(spur.mul(0.045)).add(mid.mul(dicht).mul(0.035)).add(rG.mul(0.03)), W=T.positionWorld, N=normalize(T.normalWorldGeometry), px=T.dFdx(W), py=T.dFdy(W), r1=T.cross(py,N), r2=T.cross(N,px), de=dot(px,r1), gr=r1.mul(T.dFdx(h)).add(r2.mul(T.dFdy(h))).mul(T.sign(de));
@@ -8730,7 +8757,8 @@ function wgnCol(nm, fx, H, P){ const T=TSL, {float,vec2,vec3,mix,smoothstep,clam
 /* 0.270.0 (Heiko 20.12.: Wege am Hang so schräg wie der Hang, müssten waagerecht sein; Wege hängen in der Luft): Sächsische Schweiz quer eben auf der Mittelhöhe (Median aus Mitte und Rändern),
    je Rand höchstens 0,2 m eingeschnitten bzw. 4 cm aufgeschüttet (ganz eben bzw. 0,25 m ergaben an steilen Hängen breite braune Erdwälle; flache Hänge sind jetzt eben, steile deutlich weniger schräg), an die Hauptstraße angehoben nur noch an den Enden (Einmündung), nicht mehr ein parallel laufender Weg. Alt: window.OLD_SAXWEG */
 function saxWegOn(){ return !window.OLD_SAXWEG && !!(WORLD && WORLD.id==='sax'); }
-function gtSideMesh(i,j,fineOnly){ if (!WGN.on) return gtSideMesh0(i,j,fineOnly); return fineOnly?null:gtSideMesh0(i,j,false); }   /* 0.346.0 unbefestigte Wege als eigenes Netz (WGN) */
+/* 0.346.0 unbefestigte Wege als eigenes Netz (WGN); die Wurzeln der Waldpfade (gtRootMesh) hängen am Netz der schmalen Pfade, gibt es dort keinen befestigten Pfad, stehen sie allein */
+function gtSideMesh(i,j,fineOnly){ if (!WGN.on || !fineOnly) return gtSideMesh0(i,j,!!fineOnly); if (!waysData()) return null; const m=gtSideMesh0(i,j,true); if (m) return m; try{ return gtRootMesh(i,j); }catch(e){ console.warn('wurzeln',e); return null; } }
 function gtSideMesh0(i,j,fineOnly){ let L=gtSideIdx().get(i+','+j); { const R=rgSideTile(i+','+j); if (R && R.length) L=L&&L.length?L.concat(R):R; } if (!L || !L.length) return null;
   const wm=WAYS_ON && window.GPU_MODE ? waysMat() : null;
   if (!wm && fineOnly) return null;
@@ -8829,7 +8857,7 @@ function gtStream(cam, budget){ if (!GT.on) return; const S=GT.S, R=GT.R, ci=Mat
     let drop=dd>lim && (!keep || dd>R+S*0.8 || tnow-(t.lw||0)>25000); if (!drop && dd>lim) KP.push(t);
     if (drop){ GT.grp.remove(t.m); t.m.geometry.dispose(); if (t.sg){ GT.grp.remove(t.sg); disposeSigns(t.sg); } if (t.sr){ GT.grp.remove(t.sr); t.sr.geometry.dispose(); t.sr.children.forEach(c=>c.geometry&&c.geometry.dispose()); } if (t.sp){ GT.grp.remove(t.sp); t.sp.geometry.dispose(); t.sp.children.forEach(c=>c.geometry&&c.geometry.dispose()); } gtFoDrop(t); if (GT.hj && GT.hj.t===t) gtHjDrop(); if (t.hs){ GT.grp.remove(t.hs); t.hs.children.forEach(m=>m.geometry.dispose()); } GT.tiles.delete(k); changed=true; } });
   if (KP.length){ /* 0.36.0: aufgehobene Kacheln begrenzen (Speicher): höchstens 12 und zusammen höchstens ca. 24 MB Häuser, älteste zuerst weg */ let hb=0; KP.sort((a,b)=>(b.lw||0)-(a.lw||0)); KP.forEach((t,n)=>{ if (t.hb===undefined && t.hs!==undefined){ let b=0; if (t.hs) t.hs.traverse(m=>{ const g=m.geometry; if (g) for (const a in g.attributes) b+=g.attributes[a].array.byteLength; }); t.hb=b; } hb+=t.hb||0; if (n>=(window.GSP_LVL?0:12) || hb>24e6) t.lw=-1e9;   /* 0.243.0: über der Grafikspeicher-Grenze keine aufgehobenen Kacheln */ }); }
-  GT.tiles.forEach(t=>{ if (t.sp){ const dx=Math.max(0,Math.abs(cam.x-(t.i+0.5)*S)-S/2), dz=Math.max(0,Math.abs(cam.z-(t.j+0.5)*S)-S/2); t.sp.visible=Math.hypot(dx,dz)<(MINI?300:LITE?450:650); } });   /* 0.14.0: schmale Pfade nur in der Nähe */ litVis(cam);
+  GT.tiles.forEach(t=>{ if (t.sp||t.wm){ const dx=Math.max(0,Math.abs(cam.x-(t.i+0.5)*S)-S/2), dz=Math.max(0,Math.abs(cam.z-(t.j+0.5)*S)-S/2), nah=Math.hypot(dx,dz)<(MINI?300:LITE?450:650); if (t.sp) t.sp.visible=nah; if (t.wm){ const n=nah?Infinity:t.wm.userData.wn, g=t.wm.geometry; if (g.drawRange.count!==n){ g.setDrawRange(0,n); t.wm.visible=n>0; } } } });   /* 0.14.0: schmale Pfade nur in der Nähe */ litVis(cam);
   if (changed){ gtMask(); GT.flast=null; } if (budget>1){ while (gtHouseStep(cam,0,nr)); while (gtForestRange(cam,0,nr)); } else if (!GT.job){ GT.wk='Häuser'+(GT.hj&&GT.hj.t&&!window.OLD_RKZK?' '+GT.hj.t.i+','+GT.hj.t.j:''); if (!gtHouseStepPending(cam)){ GT.wk=GT.fj?'Wald':''; gtForestRange(cam, MINI?2:3); if (GT.fj) GT.wk='Wald'; } } const fl=GT.flast; gtForestLOD(cam, budget>1); if (fl!==GT.flast) GT.wk=(GT.wk?GT.wk+'+':'')+'Waldstufen'; }
 /* ================= 0.148.0 Region Nord (Heiko 08.12.2026: Löbau, Görlitz, Bautzen und alle Orte dazwischen, nahtlos an Zittau) =================
    Daten aus quelle/werkzeuge/region_nord.py: RGNET (in zittau.js) = Ortsverbindungen (B/S/K, Ortsverbindungsstraßen; Sackgassen und Ortsstraßen nicht befahrbar), hinten an zg_net angehängt;
@@ -11076,12 +11104,9 @@ function gtxFein(H, n, fU){ const T=TSL, {vec2,vec3,float,normalize,positionWorl
   return {n:normalize(vec3(n.x.add(sx), n.y, n.z.add(sz))), shade:b1.mul(0.6).add(b3.mul(0.4)).sub(0.5).mul(window.OLD_GRASS951?0.16:0.1).mul(fd).add(1.0)}; }
 /* 0.165.0 Landleben Sonneninsel: Schalter #landSel seit 0.175.0 entfernt, fest an (alt nur window.OLD_LAND) */
 /* 0.333.0 (Heiko 27.12.2026: Einstellungen aufräumen): gespeicherte Werte der entfernten Versuchsschalter löschen, damit kein altes „alt“ mehr wirkt */
-try{ ['fwald','fwimp','eis','rsd','elbeIns','tf','bv','bvw','uee','altna','hx','hk','sp','ll','wrp','blr','blk','tiergang','laub3','szif','rr','rr2','fl','ktxz','vers','tex','tex21','last','takt','sbk','ruhe'].forEach(k=>localStorage.removeItem('hicoreRide.'+k)); }catch(e){}
+try{ ['fwald','fwimp','eis','rsd','elbeIns','tf','bv','bvw','uee','altna','hx','hk','sp','ll','wrp','blr','blk','tiergang','laub3','szif','rr','rr2','fl','ktxz','vers','tex','tex21','last','takt','sbk','ruhe','wgn'].forEach(k=>localStorage.removeItem('hicoreRide.'+k)); }catch(e){}
 try{ const e=document.getElementById('pflSel'); if (e){ e.value=PFL.sel(); e.addEventListener('change',()=>{ try{ localStorage.setItem('hicoreRide.pfl',JSON.stringify(e.value)); }catch(_){} PFL.set(); }); } }catch(e){}   /* 0.345.0 */
 try{ const e=document.getElementById('wxForceSel'); if (e) e.addEventListener('change',()=>{ const v=e.value; e.value=''; let ok=false; try{ ok=SZN.force(v); }catch(_){} try{ toast(ok?(v==='sturm'?'Schneesturm zieht auf':v==='schnee'?'Schneefall setzt ein':'Es klart auf'):'Nur im Winter während der Fahrt möglich'); }catch(_){} }); }catch(e){}   /* 0.225.0 */
-
-/* Admin-Schalter Waldwege alt/neu (Test und Diagnose): gilt ab dem nächsten Weltstart */
-try{ const e=document.getElementById('wgnSel'); if (e){ e.value=wgnMode(); e.addEventListener('change',()=>{ try{ localStorage.setItem('hicoreRide.wgn',JSON.stringify(e.value)); }catch(_){} }); } }catch(e){}
 
 /* ---------- 1) KTX2 ---------- */
 const KTXV={mode:'aus', fmt:'', sup:null, n:0, files:0, kb:0, bytes:0, raw:0, wasmKB:0, ms:{script:0, init:0, fetch:0, tc:0}, err:'', tex:{}, mod:null, used:new Set()};
