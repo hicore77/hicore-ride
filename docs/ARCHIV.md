@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.385.0 (aus UEBERGABE.md verschoben am 27.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.385.0** | **Pflaster auch auf den großen Straßen, nach OSM** (Heiko 27.12. 20:53: „kannst du sozusagen in alle Welten übernehmen, wenn es möglich oder nötig ist“). Die großen Straßen (`kind 'r'`) waren immer Asphalt. `osm_wege.py strassen` gleicht sie alle 5 m mit OSM ab und schreibt `quelle/strassenbelag.json` (1 KB, `window.STRBEL`): Dreiländereck 35 Abschnitte, 8,2 von 2.009 km (u. a. Am Damm in Großschönau, Löbauer Platz und Am Kirchberg, Hauptstraße in Oybin, Rackel, Lubachau, Niederuhna, Goethestraße Görlitz), Sächsische Schweiz 1,1 km (Leupoldishain – Struppen Siedlung), Dolomiten und ERZTALER 0. 209 km haben in OSM keine Angabe und bleiben Asphalt. Modul `HPF`: die Dreiecke der Abschnitte kommen in ein eigenes Netz mit dem Wege-Shader (Steine, Granitreihe), Kreuzung gepflastert, wenn mindestens die Hälfte der Straßen gepflastert ankommt; dazu Rütteln und Rollwiderstand, keine Asphaltflicken. Netzdateien unberührt (netpre/Hülle gültig). Wird ein `net.json` neu erzeugt, bricht `build_gpu.py` ab, bis `osm_wege.py strassen` neu gelaufen ist. Alt `window.OLD_HAUPTPFLASTER`. Test `thauptpflaster_snip.js`. |
+
 ## Versionsnotiz 0.384.0 (aus UEBERGABE.md verschoben am 27.12.2026)
 
 | Version | Inhalt |
