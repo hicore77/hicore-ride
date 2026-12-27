@@ -82,6 +82,12 @@ Hinweis 0.122.0: FPS-Vergleiche „gegen Schalter alt“ gehen für die Sonnenin
 0. **0.249.0/0.253.0 am iPad (Dreiländereck):** Kurven runder? Unruhiger Straßenrand jetzt Standard: zu stark/zu schwach (Stellschrauben `rrEdge` `dw` je Material, Farbe `earth`)?
 0. **0.248.0/0.250.0/0.251.0 am iPad (Spitzkunnersdorf, Oybin, Bauden, Hochwald, Hotel, Kreuzhaus, Johannisquelle, Gruft):** Nachbauten wiedererkennbar? Farben und Größen passend? Hubertusbaude steht am Hang auf bis 5,5 m Sockel. Einzelne zurück aufs Foto-Modell: `OLD_LMPROC='name'`. Alle Foto-Häuser sind damit ersetzt; Felsen/Burg Oybin und Kelchsteine bleiben bewusst GLB.
 
+## Versionsnotiz 0.344.0 (aus UEBERGABE.md verschoben am 27.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.344.0** | **Kein dunkler Streifen mehr hinter den Wegrandpflanzen** (Heiko 27.12. 10:57, ERZTALER km 41: „noch so 'n Stück dunkler Streifen, der ist überall … an den restlichen Waldboden, der dahinter kommt, anpassen“), fest für alle, kein Schalter, alt `window.OLD_RANDMAT`. Der Streifen ist die 13 m breite Randfläche aus `buildCorridor`. 0.343.0 hatte Farbe und Höhe angeglichen, es fehlten aber Wiesenzonen, Flecken, Feldränder, Feinstruktur und Jahreszeitfarbe, sie blieb als glatte Bahn sichtbar. Jetzt trägt sie in allen Kachelwelten (ERZTALER, Sächsische Schweiz, Dolomiten, Dreiländereck) **das Geländematerial selbst** (`userData.randT`, `fx.terrain` von `GT.mat` mit `rand:true` = ohne Lochmaske) und die Eckfarben der Geländekachel ohne Umrechnung (`rcAt`). Elbsandstein: Farbe und Flurwert `luk` aus dem groben Geländenetz, Felder und Waldboden blenden 3–7,5 m neben der Fahrbahn ein. Unter dem Grasband (bis ca. 5 m) dunkleres Grün `GRB`, sonst scheint heller Boden zwischen den Halmen durch. Dreiecke der linken Seite umgedreht (Normalen nach oben, die Feinstruktur braucht das). Innenkante an Einmündungen 5 cm tiefer wie der Kies, vorher heller Strich zwischen Kies und Gras. Sonneninsel unverändert (dort kein Streifen). Geprüft: Bilder Sommer alle fünf Welten, ERZTALER Herbst, Dolomiten Winter; WebGPU-Shader (`thalt.js WG=1`) Elbsandstein und ERZTALER ohne Fehler. Kosten in der Cloud (Software-Zeichnen, ERZTALER km 1,5, 7 Wechsel alt/neu): Bild 1.046 → 1.075 ms (+3 %), keine Dreiecke, Zeichenaufrufe oder Bilder mehr; iPad-FPS ungemessen. |
+
 ## Versionsnotiz 0.343.0 (aus UEBERGABE.md verschoben am 27.12.2026)
 
 | Version | Inhalt |
