@@ -63,6 +63,7 @@ Alles Ältere (Entscheidungsgeschichte, frühere Versionen, Hardware-Details, As
 **Code** (alles im Repo):
 - `quelle/gpu/src.html`: der gesamte Spielcode (ca. 6.900 sehr lange Zeilen). Nur gezielt mit `grep -n` suchen, nie ganz lesen.
 - `quelle/build_gpu.py` baut `quelle/gpu/index.html`, `gpu/data/`, `gpu/props/`.
+- Seit 0.349.0 nimmt der Bau Kommentare und Einrückungen aus der Programmdatei (`quelle/js_klein.py`). `src.html` bleibt die Quelle, Zeilennummern in Fehlermeldungen gelten für die gebaute `index.html`. Die Schlüssel von `netpre.bin` und `huelle_dolo.bin` hängen am Funktionstext: nach Änderungen an Netz- oder Geländefunktionen beide neu erzeugen, Prüfung im Ladeprotokoll („eingesetzt“ statt „veraltet“).
 - `quelle/gpu/three187gpu.js`: three-Bundle (aus `entry_gpu.js`, esbuild).
 - Weltdaten Zittau unter `quelle/zg2/` (y in der Welt = Höhe über NN minus 300 m), Texturen `texjpg/` und `texjpg_ph/`, Modelle `props/`, Geräusche `sfx/`.
 - Veröffentlichtes Spiel: `webgpu-spiel/`. Vorschau: `vorschau/`. Root-`index.html` ist das alte r128-Spiel (eingefroren).
