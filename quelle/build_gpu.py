@@ -174,7 +174,7 @@ import sys; sys.path.insert(0,D); import js_klein as _jk   # 0.352.0 Kommentare 
 def wfile(name, js):
     js=_jk.ascii_js(js)
     open(D+'gpu/data/'+name,'w').write(js); return name+'?h='+hashlib.md5(js.encode()).hexdigest()[:8]
-# 0.395.0 Rastplätze, Tische, Bänke und Schutzhütten an den Gravelrunden (regionen/nord/rast.json, werkzeuge/gravelrunden/rast.py): p = neue Punkte (OSM-Ergänzungen und eigene), n = OSM-Namen für vorhandene Hütten, weg = Felsdächer, die OSM als Schutzhütte führt
+# 0.397.0 Rastplätze, Tische, Bänke und Schutzhütten an den Gravelrunden (regionen/nord/rast.json, werkzeuge/gravelrunden/rast.py): p = neue Punkte (OSM-Ergänzungen und eigene), n = OSM-Namen für vorhandene Hütten, weg = Felsdächer, die OSM als Schutzhütte führt
 def _rast(o,neu):
     r=json.load(open(D+'regionen/nord/rast.json')); nah=lambda a,b:abs(a[0]-b[0])<1 and abs(a[1]-b[1])<1; sh=o['p'].get('shelter',[])
     sh=[q for q in sh if not any(nah(q,w) for w in r['weg'])]
@@ -199,6 +199,7 @@ if os.path.exists(RGD+'net.json'):
     if os.path.exists(RGD+'kc.json'):   # 0.149.0 Häuser der Region als 2-km-Pakete (werkzeuge/region_nord.py haeuser)
         import shutil; shutil.rmtree(D+'gpu/data/region/kc',ignore_errors=True); shutil.copytree(RGD+'kc',D+'gpu/data/region/kc'); rf['kc']=json.load(open(RGD+'kc.json'))
     sj+='window.RGNET='+open(RGD+'net.json').read()+';window.RGFILES='+json.dumps(rf)+';'
+    if os.path.exists(RGD+'hf.json'): sj+='window.RGNET.hf='+open(RGD+'hf.json').read()+';'   # 0.395.0 Brücken und Unterführungen (werkzeuge/hoehenfrei.py)
     if os.path.exists(RGD+'orte.json'): sj+='window.RGORTE='+open(RGD+'orte.json').read()+';'
     if os.path.exists(RGD+'rad.json'): sj+='window.RGRAD='+open(RGD+'rad.json').read()+';'   # 0.161.0 Radwege, Radrouten, Radwegweiser (werkzeuge/region_rad.py), synchron wegen rgBuildWays/netpre   # 0.160.0 Ortsnamen der Region für die Karten (werkzeuge/region_orte.py)
     if os.path.exists(RGD+'land.json'): sj+='window.RGLAND='+open(RGD+'land.json').read()+';'   # 0.209.0 Länderraster DE/PL/CZ (werkzeuge/region_land.py)
