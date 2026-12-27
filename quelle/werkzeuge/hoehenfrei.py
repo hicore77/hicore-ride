@@ -5,6 +5,9 @@
 # Aufruf:  hoehenfrei.py kreuz   /tmp/ov/seg.parquet → /tmp/arb/kreuz2.json (alle höhenfreien Kreuzungen, Quelle © OpenStreetMap-Mitwirkende, ODbL, über Overture Maps)
 #          (Spielnetz: tests/thf_netz_snip.js in tbau.js → out/thf_netz.json)
 #          hoehenfrei.py bau <thf_netz.json>  → regionen/nord/hf0.json, Liste /tmp/arb/hf_liste.json (jede Kreuzung mit Behandlung oder Grund)
+#          hoehenfrei.py profil <thf_profil.json>  → regionen/nord/hf.json (Höhen je Kreuzung; Ausgabe von tests/thf_profil_snip.js)
+#          hoehenfrei.py rampen <thf_rampen.json>  → hf.json um die Höhen angeschlossener Wege ergänzen (tests/thf_rampen_snip.js)
+#          hoehenfrei.py luecken [plus] <lu.json …>  → hf.json Schlüssel g: befahrbare Strecken ohne gezeichneten Belag (tests/tfrei_luecke_snip.js)
 import json, math, sys, os, collections
 LAT0, LON0 = 50.85, 14.74; KX = 111320 * math.cos(math.radians(LAT0)); KZ = 111320
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'regionen', 'nord', 'hf0.json')
@@ -241,8 +244,8 @@ def rampen(ergebnis):   # Ausgabe von tests/thf_rampen_snip.js (Bau mit hf.json)
 if __name__ == '__main__' and sys.argv[1:2] == ['rampen']: rampen(sys.argv[2])
 
 
-def luecken(*ergebnisse):   # Ausgaben von tests/tfrei_luecke_snip.js (liste:1, ein Bau OHNE g): befahrbare Strecken ohne gezeichneten Belag
-    ziel = os.path.join(os.path.dirname(OUT), 'hf.json'); hf = json.load(open(ziel)); g = []; m = 0
+def luecken(*ergebnisse):   # Ausgaben von tests/tfrei_luecke_snip.js (liste:1): befahrbare Strecken ohne gezeichneten Belag. Bau OHNE g: Liste neu; erstes Wort 'plus' (Bau mit g): neue Stellen anhängen, an beiden Enden 1 m länger
+    ziel = os.path.join(os.path.dirname(OUT), 'hf.json'); hf = json.load(open(ziel)); m = 0; plus = ergebnisse[:1] == ('plus',); g = hf.get('g', []) if plus else []; ergebnisse = ergebnisse[plus:]
     for e in ergebnisse:
         for w, sf, c, kind, L, inf, wid, P in json.load(open(e))['G']:
             Q = [P[0:2]]   # Punkte auf der Geraden weglassen, Stücke höchstens 6 m
@@ -253,6 +256,8 @@ def luecken(*ergebnisse):   # Ausgaben von tests/tfrei_luecke_snip.js (liste:1, 
                 if l2 > 6 or ab > 0.05: Q.append(b)
             if math.hypot(P[-2] - Q[-1][0], P[-1] - Q[-1][1]) > 0.2: Q.append(P[-2:])
             if len(Q) < 2: continue
+            if plus:
+                for k, n in ((0, 1), (-1, -2)): dx, dz = Q[k][0] - Q[n][0], Q[k][1] - Q[n][1]; l = math.hypot(dx, dz) or 1; Q[k] = [round(Q[k][0] + dx / l, 1), round(Q[k][1] + dz / l, 1)]
             g.append([kind, c, w, sf, 0, [v for q in Q for v in q]]); m += L
     hf['g'] = g; json.dump(hf, open(ziel, 'w'), separators=(',', ':'), ensure_ascii=False); print(len(g), 'Stellen', round(m), 'm', os.path.getsize(ziel), 'Bytes')
 
