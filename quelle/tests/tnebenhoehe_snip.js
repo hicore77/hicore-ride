@@ -1,4 +1,4 @@
-/* 0.372.0 Schnipsel für tbau.js/sitzung.js (alle Straßennetz-Welten): stehen Fahrer und Autos auf Nebenstraßen und Wegen wirklich auf der gezeichneten Fläche?
+/* 0.372.1 Schnipsel für tbau.js/sitzung.js (alle Straßennetz-Welten): stehen Fahrer und Autos auf Nebenstraßen und Wegen wirklich auf der gezeichneten Fläche?
    Nimmt die echten Netze (gtSideMesh0, wgnTile) der Kacheln um TNH_ORTE (x,z), fährt alle Nebenstraßen und Wege darin auf beiden Spuren ab (Merker wie im Spiel) und vergleicht die Reifen-Höhe mit der Fläche darunter.
    Liefert je Fahrzeug alt/neu: Mittel, 95 %, größter Fehler in cm, Anteil über 5 cm, größter Sprung je 0,25 m, Rechenzeit je Aufruf und die schlimmsten Stellen */
 (()=>{ const O=window.TNH_ORTE||[[-2700,-5180],[212,881],[-1286,1828],[-6336,-1853],[1625,-2235],[4672,-5131]], S=GT.S, D=gnRG(), TI=new Set(); O.forEach(([x,z])=>TI.add(Math.floor(x/S)+','+Math.floor(z/S)));
