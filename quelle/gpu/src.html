@@ -2653,7 +2653,8 @@ function buildCorridor(def, grp, W){ corrTopReset();
           if ((gravel || (j===0 && !window.OLD_PFLRAND)) && !ob && !window.OLD_MOUTH && sideMouth(x,z,10)) h-=0.05;   /* 0.345.0: Innenkante des Grases mit absenken, sonst stand zwischen Kies und Gras ein 5 cm hoher offener Schlitz (heller Strich) */   /* 0.139.1: Kies-Bankett an Einmündungen unter dem Band der Nebenstraße */
           if (JP){ const jr=jpLook(x,z,0); if (jr) h=Math.min(h, jr.y-0.12); }   /* 0.54.0: Bankett/Böschung unter die Kreuzungsfläche */
           if (def.real){ const op=otherPassNear(x,z,ii,10,-1); if (op.i>=0){ const Wo=ROADW[op.i]; h=Math.min(h, op.y-0.1+Math.max(0,op.d-(Wo/2-0.25))*0.9); } }   // nie über einer Fahrbahn (enge Kurven, doppelt befahrene Stücke)
-          if (DBLG && DBLG[ii]){ const op=dblFremd(ii,x,z,off,2.2); if (op) h=Math.min(h, op.y-0.12+Math.max(0,op.d-(ROADW[op.i]/2+0.3))*0.2); }   /* 0.355.0: an der Gabel nicht über der Fahrbahn des anderen Durchgangs */
+          if (DBLY && DBLY[ii] && !fold && (gravel || j===0)) h-=DBLY[ii];   /* 0.355.0: wo die Fahrbahn an der Gabel 3 cm tiefer liegt, das Bankett darunter auch, sonst schaut es als brauner Splitter durch */
+          if (DBLG && DBLG[ii]){ const op=dblFremd(ii,x,z,off,2.2); if (op) h=Math.min(h, op.y-0.12-(gravel?0:0.06)+Math.max(0,op.d-(ROADW[op.i]/2+(gravel?0.3:0.9)))*0.2); }   /* 0.355.0: an der Gabel nicht über der Fahrbahn des anderen Durchgangs */
           fx=x; fz=z; fh=h; v.push(x,h,z);
           if (gravel){ uv.push(j/(C-1), cum[i]/12); const b=0.92+0.08*Math.sin(cum[i]/23+side)+0.05*Math.sin(cum[i]/5.3); col.push(b,b,b); }
           else if (RM){ uv.push((x-OFF)/EXT, 1-(z-OFF)/EXT); rcAt(x,z,c); if (RG) luk.push(rcL*smooth01(clamp((o-3)/4.5,0,1))); if (o<5.2 && !(def.id==='zittau' && zgPaved(x,z))) c.lerp(GRB,0.75*(1-smooth01(clamp((o-3.2)/2,0,1)))); col.push(c.r,c.g,c.b); }   /* unter dem Grasband (bis 3,4 m) sattes, dunkles Grün, sonst scheint heller Boden zwischen den Halmen durch */
@@ -2668,7 +2669,7 @@ function buildCorridor(def, grp, W){ corrTopReset();
       const m=new THREE.Mesh(geo,cm); m.receiveShadow=true; grp.add(m); };
     build(gOff,true); build(rOff,false); });
   if (def.graph){ const OB=orBuilder(); for (let i=0;i<=N;i++){ const ii=i%N, p=pts[ii], [lx,lz]=lateralAt(ii), Wi=ROADW?ROADW[ii]:W;
-      [1,-1].forEach(sg=>{ const o=OBS[sg][ii]; OB.pt('m'+sg, p, lx, lz, Wi/2, cum[i], sg, o?o.k:0); }); }
+      [1,-1].forEach(sg=>{ const o=OBS[sg][ii]; OB.pt('m'+sg, p, lx, lz, Wi/2, cum[i], sg, o?o.k:0, DBLY && DBLY[ii]?p.y+roadCrown(0)-DBLY[ii]:null); }); }
     OB.flush(grp); }
 }
 // Straßenoberfläche: Flicken, Risse, Bitumenfugen, Kanaldeckel (Atlas-Decals)
@@ -5188,8 +5189,8 @@ function xjNear(Q,x,z){ let b={d:1e9}; for (let i=0;i<Q.length-1;i++){ const a=Q
 /* Höhe der verbundenen Oberfläche: auf der Runde deren Höhe (auch mit Längsgefälle quer zur Einmündung), daneben auf 9 m weich in die Querstraße übergehend. Das Band der Querstraße folgt ihr (xjB in xrGen) */
 function xjH(J,x,z){ const g=xjNear(J.G,x,z), q=xjNear(J.X,x,z), og=Math.max(0,g.d-J.hr), hg=g.y+roadCrown(clamp(0.5+g.d/J.hr/2,0,1)), hx=q.y+roadCrown(clamp(0.5+q.d/J.hx/2,0,1))*0.8+0.03;
   return hg+(hx-hg)*smooth01(og/9); }
-/* 0.305.0: Außenkante des grünen Streifens der Querstraßen schwingt unregelmäßig (−1,9 bis +1,6 m) statt parallel zur Straße zu laufen */
-function xrWelle(d,sg){ return -0.15+0.75*Math.sin(d*0.117+sg*1.9)+0.55*Math.sin(d*0.291+sg*4.3)+0.45*Math.sin(d*0.73+sg*2.2); }
+/* 0.305.0: Außenkante des grünen Streifens der Querstraßen schwingt leicht unregelmäßig statt parallel zur Straße zu laufen */
+function xrWelle(d,sg){ if (window.OLD_XRWELLE) return -0.15+0.75*Math.sin(d*0.117+sg*1.9)+0.55*Math.sin(d*0.291+sg*4.3)+0.45*Math.sin(d*0.73+sg*2.2); return 0.32*Math.sin(d*0.117+sg*1.9)+0.24*Math.sin(d*0.27+sg*4.3)+0.07*Math.sin(d*0.55+sg*2.2); }   /* 0.354.0 (Heiko 27.12.2026: Übergang Straße/Feld „zu stark wellig … keine glatte, durchgezogene Linie, aber nicht zu sehr“): höchstens ±0,6 m in langen Schwüngen, kurze Wellen fast weg (auf 2-m-Stützpunkten wurden sie zu Zacken). Alt: window.OLD_XRWELLE */
 function xjB(r,x,z,y){ if (r.g || !XJ.length) return y; const o=xjY(x,z); return o?y+(o.h-y)*o.w:y; }
 function xjY(x,z){ for (const J of XJ){ const d=Math.hypot(x-J.x,z-J.z); if (d<19) return {h:xjH(J,x,z), w:clamp((19-d)/3,0,1)}; } return null; }
 function xjIn(x,z,m){ for (const J of XJ) if (Math.hypot(x-J.x,z-J.z)<XJ_R+4.5+(m||0)) return true; return false; }
