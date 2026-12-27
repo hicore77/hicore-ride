@@ -82,6 +82,12 @@ Hinweis 0.122.0: FPS-Vergleiche „gegen Schalter alt“ gehen für die Sonnenin
 0. **0.249.0/0.253.0 am iPad (Dreiländereck):** Kurven runder? Unruhiger Straßenrand jetzt Standard: zu stark/zu schwach (Stellschrauben `rrEdge` `dw` je Material, Farbe `earth`)?
 0. **0.248.0/0.250.0/0.251.0 am iPad (Spitzkunnersdorf, Oybin, Bauden, Hochwald, Hotel, Kreuzhaus, Johannisquelle, Gruft):** Nachbauten wiedererkennbar? Farben und Größen passend? Hubertusbaude steht am Hang auf bis 5,5 m Sockel. Einzelne zurück aufs Foto-Modell: `OLD_LMPROC='name'`. Alle Foto-Häuser sind damit ersetzt; Felsen/Burg Oybin und Kelchsteine bleiben bewusst GLB.
 
+## Versionsnotiz 0.350.0 (aus UEBERGABE.md verschoben am 27.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.350.0** | **Gischt am Rad hinter dem Hinterrad, alle Welten, fest** (Heiko 27.12. 11:50, Sächsische Schweiz: „teilweise nicht hinter mir, hinter meinem Hinterrad, sondern irgendwie neben mir“). **Ursache 1:** `me.g.rotation.y` war nicht die Fahrtrichtung. Mit der Voreinstellung `XYZ` rechnet three nach `rotateX`/`rotateZ` den Winkel auf −90°…90° um, bei jeder Fahrt mit Nordanteil (−z) war er gespiegelt (Kurs 120° las sich als 60°, 180° als 0°). Jetzt `rotation.order='YXZ'` in `makeRider` und `BOTG.make`; damit stimmen auch Laub, Matsch, Pfützenspritzer, abgeschüttelter Schnee (`wayFeelFx`), Leitpfosten-Reflektoren (`RFL`), Abblenden entgegenkommender Autos (`ALK.high`), Standort des Polizisten, Wanderer-Auswahl und Vögel. **Ursache 2:** 30 % der Tropfen kamen vom Vorderrad und flogen bis 1,5 m zur Seite. Neues Modul `GIS`: Tropfen lösen sich vom hinteren Reifenrand (Lage aus der Nabe mit Lenkung, Schräglage, Steigung, Wenden), Richtung = Reifenumfang, enden auf der Straße; Vorderrad nur noch 13 %, flach, bis ca. 20 cm. Wölkchen (`GIS.wolke` in `carSpray`) beginnen am Reifen. **Dazu gefunden:** `carSpray` kannte nur `TRAFFIC.act`, in Welten mit Straßennetz spritzte es deshalb hinter keinem Auto, jetzt auch `TRAFFIC.nv.cars`. Alt alles `window.OLD_GISCHT`. Gemessen (`tgischtwelt.js`, je 24 Orte, beide Richtungen): Sächsische Schweiz vorher 12,8 % der Tropfen neben der Spur und 12,6 % vor dem Hinterrad, jetzt 0 % daneben, 5 % vorn (Vorderrad); Sonneninsel, Elbsandstein, Dreiländereck, Dolomiten, ERZTALER 40 ebenso 0 %. Schnelltest `tgischt.js` (5 s). Zahl der Teilchen und Puffer unverändert. Pfützen auf Wegen spritzen weiter absichtlich zu beiden Seiten. |
+
 ## Versionsnotiz 0.347.0 (aus UEBERGABE.md verschoben am 27.12.2026)
 
 | Version | Inhalt |

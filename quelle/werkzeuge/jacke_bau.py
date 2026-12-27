@@ -1,5 +1,5 @@
 # 0.189.0 Regenjacke Stoffsimulation, Schritt 1: Jackenmesh aus der Fahrerfigur (Ruhelage) bauen.
-# Bereich = Maske kleid.png Kanal B (Jacke), vorn in der Mitte aufgetrennt (Reißverschluss), in Blender auf ca. ZIEL Punkte reduziert.
+# Bereich = Maske kleid.png Kanal B (Jacke), vorn in der Mitte aufgetrennt (Reißverschluss), in Blender gleichmäßig neu vernetzt.
 # Jeder Jackenpunkt wird an das nächste Körperdreieck gebunden (Dreieck + baryzentrisch), damit die getragene Form je Bild aus den Körperpunkten folgt.
 # Aufruf: /tmp/bv/bin/python jacke_bau.py /tmp/jkcap /pfad/kleid.png /tmp/jk/mesh.npz
 import sys, json, numpy as np
@@ -7,7 +7,6 @@ from PIL import Image
 import bpy, bmesh
 
 cap, maskf, outf = sys.argv[1], sys.argv[2], sys.argv[3]
-ZIEL = int(sys.argv[4]) if len(sys.argv) > 4 else 1800
 d = json.load(open(cap + '/rest.json'))
 P = np.array(d['rest'], np.float64).reshape(-1, 3); U = np.array(d['uv']).reshape(-1, 2); I = np.array(d['idx']).reshape(-1, 3)
 im = np.array(Image.open(maskf).convert('RGB')); H, W, _ = im.shape
@@ -39,17 +38,43 @@ V = np.array(pos)[used]; FF = m[F2]
 me = bpy.data.meshes.new('jk'); me.from_pydata([tuple(v) for v in V], [], [tuple(f) for f in FF]); me.update()
 ob = bpy.data.objects.new('jk', me); bpy.context.scene.collection.objects.link(ob)
 bpy.context.view_layer.objects.active = ob
-mod = ob.modifiers.new('dec', 'DECIMATE'); mod.ratio = min(1.0, ZIEL / len(V)); mod.use_collapse_triangulate = True
+# 0.353.0: gleichmäßiges Netz (isotrop, Kantenlänge LZ) statt Reduzieren: teilen, zusammenziehen, Kanten drehen, glätten, zurück auf die Haut. Vorher gab es Dreiecke mit 12 cm langen Kanten, der Stoff wirkte brettartig.
+from mathutils.bvhtree import BVHTree
+from mathutils import Vector
+LZ = float(sys.argv[4]) if len(sys.argv) > 4 else 0.02
 bm = bmesh.new(); bm.from_mesh(me); bd = [e for e in bm.edges if e.is_boundary]
-r = bmesh.ops.holes_fill(bm, edges=bd, sides=10); bmesh.ops.triangulate(bm, faces=r['faces']); bm.to_mesh(me); bm.free(); print('Löcher gefüllt', len(r['faces']))   # kleine Löcher der Maske (Logo o. ä.)
-dg = bpy.context.evaluated_depsgraph_get(); eo = ob.evaluated_get(dg); em = eo.to_mesh()
-JV = np.array([v.co[:] for v in em.vertices]); JF = np.array([[p.vertices[0], p.vertices[1], p.vertices[2]] for p in em.polygons])
-print('Jacke Punkte', len(JV), 'Dreiecke', len(JF))
-# Ränder (Saum, Bündchen, Kragen, Reißverschluss) glätten: Randpunkte zum Mittel ihrer Randnachbarn, sonst wirkt der Saum ausgefranst
-Ed = np.sort(np.concatenate([JF[:, [0, 1]], JF[:, [1, 2]], JF[:, [2, 0]]]), 1); eu, ec = np.unique(Ed, axis=0, return_counts=True); be = eu[ec == 1]
-for it in range(6):
-    acc = np.zeros_like(JV); cnt = np.zeros(len(JV)); np.add.at(acc, be[:, 0], JV[be[:, 1]]); np.add.at(acc, be[:, 1], JV[be[:, 0]]); np.add.at(cnt, be[:, 0], 1); np.add.at(cnt, be[:, 1], 1)
-    m = cnt == 2; JV[m] = JV[m] * 0.5 + acc[m] / 2 * 0.5
+r = bmesh.ops.holes_fill(bm, edges=bd, sides=12); bmesh.ops.triangulate(bm, faces=r['faces']); print('Löcher gefüllt', len(r['faces']))   # kleine Löcher der Maske (Logo o. ä.)
+bvh = BVHTree.FromBMesh(bm)
+def rand(n):   # Randlinien glätten (Saum, Bündchen, Kragen, Reißverschluss)
+    for _ in range(n):
+        neu = {}
+        for v in bm.verts:
+            if not v.is_boundary: continue
+            nb = [e.other_vert(v).co for e in v.link_edges if e.is_boundary]
+            if len(nb) == 2: neu[v] = v.co * 0.5 + (nb[0] + nb[1]) * 0.25
+        for v, c in neu.items(): v.co = c
+rand(8)
+for it in range(9):
+    lang = [e for e in bm.edges if e.calc_length() > LZ * 1.35]
+    if lang: bmesh.ops.subdivide_edges(bm, edges=lang, cuts=1, use_grid_fill=False); bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 3])
+    kurz = sorted([e for e in bm.edges if e.calc_length() < LZ * 0.72], key=lambda e: e.calc_length()); weg = set(); wahl = []
+    for e in kurz:
+        a, b2 = e.verts
+        if a in weg or b2 in weg or (a.is_boundary != b2.is_boundary) or (a.is_boundary and not e.is_boundary): continue
+        weg.update(a2 for v in (a, b2) for a2 in [v] + [k.other_vert(v) for k in v.link_edges]); wahl.append(e)
+    if wahl: bmesh.ops.collapse(bm, edges=wahl)
+    bmesh.ops.dissolve_degenerate(bm, dist=LZ * 0.05, edges=bm.edges[:]); bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 3])
+    bmesh.ops.beautify_fill(bm, faces=bm.faces[:], edges=[e for e in bm.edges if not e.is_boundary], method='AREA')
+    for _ in range(3):
+        neu = {v: sum((e.other_vert(v).co for e in v.link_edges), Vector()) / len(v.link_edges) for v in bm.verts if not v.is_boundary and v.link_edges}
+        for v, c in neu.items(): v.co = v.co * 0.4 + c * 0.6
+    rand(1)
+    for v in bm.verts:
+        q = bvh.find_nearest(v.co)
+        if q[0] is not None: v.co = q[0]
+rand(2); bm.verts.index_update(); bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+JV = np.array([v.co[:] for v in bm.verts]); JF = np.array([[v.index for v in f.verts] for f in bm.faces if len(f.verts) == 3])
+kl = np.concatenate([np.linalg.norm(JV[JF[:, i]] - JV[JF[:, (i + 1) % 3]], axis=1) for i in range(3)]); print('Jacke Punkte', len(JV), 'Dreiecke', len(JF), 'Kanten 1/50/99/100 %', np.percentile(kl, [1, 50, 99, 100]).round(4))
 # Bindung an das nächste Körperdreieck (nur Jackendreiecke des Körpers)
 A, B, Cc = P[F[:, 0]], P[F[:, 1]], P[F[:, 2]]
 def closest(p):
