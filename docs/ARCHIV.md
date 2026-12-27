@@ -1,5 +1,23 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.382.0 (aus UEBERGABE.md verschoben am 27.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.382.0** | **Straßenmöbel, Wartehäuser und Schutzhütten neu gebaut, Dreiländereck und Dolomiten, fest für alle** (Heiko 27.12. 20:12: „in allen Welten schauen, wo noch Objekte sind, die noch wie ein 3D-Objekt aussehen“, 20:37 Entscheidung „Alle zehn der Reihe nach“, dies ist Paket 2; Liste: https://claude.ai/artifact/QgcomNknUNTSw95fzRg1dr). Modul `SMB` in `src.html`: 26 Arten (Haltestellenmast D/CZ/PL/IT mit echtem Namen, fünf Laternenarten (in Jonsdorf dunkelrote Glockenleuchte nach Heikos Fotos, Altstadt Zittau historisch), Papierkorb, Briefkasten, Infotafel, Wegweiser mit echten Zielen und Kilometern, Weidetor, Schranke, Umlaufsperre, Container, Hydrant, Trafohaus, Automat, Ladesäule, Picknicktisch …), je drei Entfernungsstufen, eine gemeinsame Bildtafel `quelle/smb/` (gemalt von `werkzeuge/smb_bilder.py`, keine Fremdbilder). `smbHaus`: 0 Glas, 1 Holz mit Ziegeldach, 2 gemauert, Schutzhütten 3 Bohlen, 4 offener Rastplatz, 5 Blockhütte; Maße aus der OSM-Fläche, offene Seite zum Weg, näher als 25 m an einer Haltestelle = Wartehaus. **Daten eintragen:** `p.shelter [x,z,"Name"]` oder Fläche `a ["shelter",[x,z,…]]`, `p.picnic`, `p.bench`, `p.waste`, `p.info`, `p.wegweiser` (zg2/osm_obj.json bzw. RGOBJ), rückt selbst an den Wegrand und an schon Gesetztem vorbei (`smbPlatz`). **Dabei behoben:** Weidetore schwebten quer im Weg (Pfosten standen längs statt links und rechts), Wartehäuser standen doppelt (Garage aus der Gebäudeliste, jetzt `smbSchutz`), Containerreihen mehrfach. Lichtkegel folgen der Laternenart. Im Wald halten Bäume Abstand zu Hütten (`smbBaum`). Biwaks und Almen in den Dolomiten bleiben geschlossene Häuser. Kosten: 6 bis 11 Zeichenaufrufe, ca. 8 MB Grafikspeicher (ASTC), Auswahl 0,3 ms alle 0,4 s, 1,2 MB Dateien, Sonneninsel nur neue Villenlaterne. Alt `window.OLD_SMB`. Test `tsmb_snip.js`. **Falle:** `bldDecode` steckt im Schlüssel der Geländehülle, Haus-Filter gehören in `kcApply`. |
+
+## Versionsnotiz 0.381.0 (aus UEBERGABE.md verschoben am 27.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.381.0** | **Feldpflanzen nicht mehr zwischen Häusern, an Felsen und auf Böschungen, alle Welten, fest** (Fehler aus 0.374.0, gefunden im Thread „Unrealistische Objekte in allen Welten finden“: Mais in Zittau zwischen Gehweg und Hauswand). **Ursache:** Die Luftbildmaske meldet „kahl“ auch für Höfe, Dächer, Strände, Tagebau, Kahlschlag und Felsschatten; bis 0.373 brauchte das nur der Mähdrescher, 0.374.0 machte jede solche Zelle zum Feld. **Dreiländereck:** Karten offline bereinigt mit `werkzeuge/feld_maske.py` (`zg2/lc10.png`, `zg2/dop_maske.png`, `regionen/nord/lc.bin`): Acker nur, wenn die Fläche überwiegend auch laut WorldCover Acker ist, mindestens 0,8 ha und 50 m breit (Nord 60 m), nicht direkt am Haus und nicht zwischen Häusern (Haus in 5 von 8 Richtungen bis 60 m, im OSM-Wohngebiet 3). **Sächsische Schweiz, ERZTALER:** ähnliche Regeln beim Weltbau (`saxFeldOrt`, 0,1–0,3 s). Dazu 4,5 statt 1,5 m bis zur Hauswand (`kbdFrei`), keine Pflanzen über ca. 42 % Neigung, Dämme der zwei B-Straßenbrücken sind Wiese (`zfrDamm`). **Gemessen** neben allen Straßen (`tests/tfeldort_snip.js`), Feldpunkte zwischen Häusern: Dreiländereck 4.560 → 3 von rund 100.000, Sächsische Schweiz 2 → 0, ERZTALER 3 → 0, Sonneninsel und Elbsandstein 0. `netpre.bin` neu. Alt: `window.OLD_FELDORT` (nur Sächsische Schweiz, ERZTALER). |
+
+## Versionsnotiz 0.380.1 (aus UEBERGABE.md verschoben am 27.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.380.1** | **Pflasterplätze ohne Flecken (Cortina)** (Heiko 27.12. 20:53 zum erhabenen Pflaster: „super, danke … kannst du sozusagen in alle Welten übernehmen, wenn es möglich oder nötig ist“). Durchsicht: Das erhabene Pflaster aus 0.379.0 ist in allen Welten mit Straßennetz schon drin (ERZTALER und Dolomiten jetzt auch im Bild geprüft), Sonneninsel und altes Elbsandstein haben kein Kopfsteinpflaster. **Gefunden und behoben:** In Cortina lagen gepflasterte Gassen und die OSM-Fläche des Platzes fast gleich hoch, die Gasse schaute in hellen Flecken durch (9.100 m² doppelt). `platzSchnitt` beendet das Band genau am Platzrand (`zoPlatz`); asphaltierte Straßen über den Platz bleiben ganz und liegen 5 cm über dem Pflaster. Rund 18.000 Dreiecke mehr in ganz Cortina. Pflasterplätze als Fläche gibt es nur in den Dolomiten (39) und einmal in Zittau. Alt `window.OLD_PFLPLATZ`. Test `tplatz_snip.js`. |
+
 ## Versionsnotiz 0.380.0 (aus UEBERGABE.md verschoben am 27.12.2026)
 
 | Version | Inhalt |
