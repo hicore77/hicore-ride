@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.365.1 (aus UEBERGABE.md verschoben am 27.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.365.1** | **Gravelwege der Sonneninsel sind von weitem schon da** (Heiko 27.12. 14:48, MacBook, Plattenweg: „wird erst vor mir sozusagen auf den Untergrund gezeichnet … plötzlich erscheint“). Zwei Ursachen. (1) Der Erdweg unter den Betonplatten hat eine Tiefenverschiebung von −2, die Platten hatten keine: Ab ca. 25 m lag der dunkle Erdweg vor den Platten. Jetzt haben die Platten −3 (alle Fahrer betroffen, gleiche Falle wie 0.252.1). (2) Mit dem hohen Getreide (Admin, `FBS`): Ab 95 m hat das Gelände nur noch alle 4 bis 32 m einen Punkt, angehobene Ecken neben dem Weg zogen Dreiecke bis 0,8 m hoch über alle Wege. Neue Abstandskarte `FBS.w` (`fbsWege`, 512², 0,26 MB): `fbsHeb` hebt neben Wegen erst ab 1,9 Punktabständen an. Alt für beides: `window.OLD_IWFERN`. Test `tinselweg_sicht_snip.js`. |
+
 ## Versionsnotiz 0.365.0 (aus UEBERGABE.md verschoben am 27.12.2026)
 
 | Version | Inhalt |
