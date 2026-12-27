@@ -1,4 +1,4 @@
-/* 0.343.0 Sparpaket Kachelwelten (KSP): gleiches Bild mit und ohne Sichtprüfung? Nach thalt_lib_snip.js einlegen, vorher
+/* 0.345.0 Sparpaket Kachelwelten (KSP): gleiches Bild mit und ohne Sichtprüfung? Nach thalt_lib_snip.js einlegen, vorher
    window.__GP=[[Meter,[Blickwinkel gegen Fahrtrichtung …]]], __GI=1 speichert Bilder. Je Blick drei Bilder (alt, neu, alt) bei angehaltener Uhr:
    neu_alt = [abweichende Bildpunkte, größte Abweichung] muss [0,0] sein wie alt_alt; neu/alt = [Aufrufe, Tsd. Dreiecke Hauptbild, Aufrufe, Tsd. Dreiecke Schatten]. */
 (async()=>{ const cnt=(o,g)=>{ let t,v; const ix=g.index, dr=g.drawRange; if(o.isBatchedMesh){ t=0; for(let i=0;i<o._multiDrawCount;i++) t+=o._multiDrawCounts[i]; t/=3; return [t,t*1.7]; } const c=Math.min(isFinite(dr.count)?dr.count:1e12, ix?ix.count:(g.attributes.position?g.attributes.position.count:0)); let n=o.isInstancedMesh?o.count:(g.isInstancedBufferGeometry?Math.min(g.instanceCount,1e9):1); if(!isFinite(n)) n=1; return [c/3*n, (ix?Math.min(c,g.attributes.position?g.attributes.position.count:c):c)*n]; }; window.__cnt=cnt;
