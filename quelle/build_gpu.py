@@ -187,6 +187,7 @@ if os.path.exists(RGD+'net.json'):
     if os.path.exists(RGD+'kc.json'):   # 0.149.0 Häuser der Region als 2-km-Pakete (werkzeuge/region_nord.py haeuser)
         import shutil; shutil.rmtree(D+'gpu/data/region/kc',ignore_errors=True); shutil.copytree(RGD+'kc',D+'gpu/data/region/kc'); rf['kc']=json.load(open(RGD+'kc.json'))
     sj+='window.RGNET='+open(RGD+'net.json').read()+';window.RGFILES='+json.dumps(rf)+';'
+    if os.path.exists(RGD+'hf.json'): sj+='window.RGNET.hf='+open(RGD+'hf.json').read()+';'   # 0.384.0 Brücken und Unterführungen (werkzeuge/hoehenfrei.py)
     if os.path.exists(RGD+'orte.json'): sj+='window.RGORTE='+open(RGD+'orte.json').read()+';'
     if os.path.exists(RGD+'rad.json'): sj+='window.RGRAD='+open(RGD+'rad.json').read()+';'   # 0.161.0 Radwege, Radrouten, Radwegweiser (werkzeuge/region_rad.py), synchron wegen rgBuildWays/netpre   # 0.160.0 Ortsnamen der Region für die Karten (werkzeuge/region_orte.py)
     if os.path.exists(RGD+'land.json'): sj+='window.RGLAND='+open(RGD+'land.json').read()+';'   # 0.209.0 Länderraster DE/PL/CZ (werkzeuge/region_land.py)
