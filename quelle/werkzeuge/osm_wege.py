@@ -5,6 +5,7 @@
 #   python3 osm_wege.py merkmale  Merkmale dieser Wege (surface, tracktype, smoothness, width, access …) aus dem OSM-Planeten (offizieller S3-Spiegel, ODbL): ARB/tags.txt
 #                                 liest nur den Weg-Abschnitt der Datei (ca. 30 GB durchlaufen, nichts davon gespeichert), 6 bis 8 Minuten, braucht g++ und zlib
 #   python3 osm_wege.py nord      regionen/nord/ways.bin (0.369.0: Löbau, Görlitz, Bautzen, nur gezeichnet), siehe nord()
+#   python3 osm_wege.py strassen  quelle/strassenbelag.json: Pflaster und Beton auf den großen Straßen (Kanten aus net.json/zg_net.json), siehe strassen()
 #   python3 osm_wege.py bau       quelle/<welt>/ways.bin (Sächsische Schweiz, Dolomiten, ERZTALER 40 bis 150) und Betonplatten/Betonspuren in quelle/zg2/ways.bin
 #
 # Overture allein reicht nicht: dort gibt es nur sieben grobe Beläge, keinen Wegegrad und keine Betonplatten.
@@ -420,5 +421,49 @@ def nord(sicht=2000):
     for (c, sf), v in st.items(): by['unbefestigt' if sf not in (0, 1, 2, 3, 13) else 'befestigt'] += v; by[c] += v
     print(len(wege), 'unbefestigte Wege,', sum(map(len, stk.values())), 'befestigte Stücke,', len(mund), 'Mündungen, km', {k: round(v) for k, v in by.items()}, 'roh', len(raw) // 1024, 'KB, gzip', os.path.getsize(R + 'ways.bin') // 1024, 'KB, Kacheln', len(set(KW) | set(stk))); print('weggelassen', {k: round(v) for k, v in weg.items()})
 
+# ---------------------------------------------------------------- strassen
+STR_NETZ = {'zg': ('zg2/zg_net.json', 'nord', 50.85, 14.74), 'nord': ('regionen/nord/net.json', 'nord', 50.85, 14.74), 'sax': ('sax/net.json', 'sax', 50.91, 14.11), 'dolo': ('dolo/net.json', 'dolo', 46.49, 12.06),
+            **{w: (w + '/net.json', 'erz', 50.845, 13.635) for w in ('erz', 'erz40', 'erz60', 'erz80', 'erz150')}}   # Netzdatei, Gebiet, Ursprung
+STR_RANG = {'motorway': 0, 'trunk': 0, 'primary': 0, 'secondary': 0, 'tertiary': 0, 'unclassified': 1, 'residential': 2, 'living_street': 2, 'pedestrian': 3, 'service': 5, 'track': 8, 'cycleway': 9, 'unknown': 6}
+def strassen():
+    """Belag der großen Straßen (kind 'r' im Spiel, bis 0.380 immer Asphalt). Alle 5 m den passenden OSM-Weg suchen (Abstand, gleiche Richtung, Straßenklasse), Pflaster und Beton als Abschnitte ausgeben.
+    strassenbelag.json: je Netz [Kante, Länge der Kante in m (Prüfung beim Bauen, falls jemand das Netz neu erzeugt), Anfang, Ende (Anteil 0..1 der Kantenlänge), Belag 1 Kopfstein | 2 Verbundpflaster | 3 Beton]"""
+    import numpy as np
+    S = pickle.load(open(ARB + '/seg.pkl', 'rb')); T = tags(); aus = {}; CELL = 50
+    for geb in ('nord', 'sax', 'dolo', 'erz'):
+        netze = [n for n, d in STR_NETZ.items() if d[1] == geb]; la0, lo0 = STR_NETZ[netze[0]][2:]; kx, kz = 111320 * math.cos(math.radians(la0)), 111320; W = []; G = collections.defaultdict(list)
+        for r in S[geb]:
+            if r['class'] not in STR_RANG: continue
+            g = np.frombuffer(r['geometry'], '<f8', offset=9).reshape(-1, 2); P = np.c_[(g[:, 0] - lo0) * kx, (la0 - g[:, 1]) * kz]; k = len(W); W.append((STR_RANG[r['class']], T.get(osm_id(r)) or {}, P))
+            for i in range(len(P) - 1):
+                n = int(np.hypot(*(P[i + 1] - P[i])) / 40) + 2
+                for c in {(int(x // CELL), int(z // CELL)) for x, z in np.linspace(P[i], P[i + 1], n)}: G[c].append((k, i))
+        def passt(p, d):
+            best = None; cx, cz = int(p[0] // CELL), int(p[1] // CELL)
+            for q in {q for i in (-1, 0, 1) for j in (-1, 0, 1) for q in G.get((cx + i, cz + j), ())}:
+                rang, t, P = W[q[0]]; a = P[q[1]]; v = P[q[1] + 1] - a; l = math.hypot(*v)
+                if l < 0.05: continue
+                f = min(1, max(0, float((p - a) @ v) / l / l)); e = math.hypot(*(a + v * f - p)); c = abs(float(v @ d)) / l
+                if e < 12 and c > 0.85:
+                    w = e + rang * 2 + (1 - c) * 8
+                    if best is None or w < best[0]: best = (w, rang, t)
+            return best
+        for net in netze:
+            E = json.load(open(Q + STR_NETZ[net][0]))['edges']; L = []; km = collections.Counter(); ges = 0
+            for k, e in enumerate(E):
+                a = np.frombuffer(base64.b64decode(e[5]), '<i2').reshape(-1, 3).astype(float); P = np.c_[(e[7] if len(e) > 7 else 0) + np.cumsum(a[:, 0]), (e[8] if len(e) > 8 else 0) + np.cumsum(a[:, 1])] / 4
+                sg = np.hypot(*np.diff(P, axis=0).T); c = np.r_[0, np.cumsum(sg)]; l = c[-1]; n = max(1, round(l / 5)); R = []; ges += l
+                for q in range(n):
+                    s = (q + 0.5) * l / n; i = min(len(sg) - 1, max(0, int(np.searchsorted(c, s)) - 1)); d = (P[i + 1] - P[i]) / max(sg[i], 1e-6); m = passt(P[i] + d * (s - c[i]), d); b = belag(m[2]) if m and m[1] < 5 else None; km['ohne Angabe' if b is None else b] += l / n
+                    R.append(b if b in (1, 2, 3) else 0)
+                run = []   # Abschnitte, kleine Lücken (bis 15 m) zwischen gleichem Belag schließen, Reste unter 15 m weglassen
+                for q, b in enumerate(R):
+                    if not b: continue
+                    if run and run[-1][2] == b and (q - run[-1][1]) * l / n <= 15: run[-1][1] = q + 1
+                    else: run.append([q, q + 1, b])
+                L += [[k, round(l), round(x / n, 4), round(y / n, 4), b] for x, y, b in run if (y - x) * l / n >= 15]
+            aus[net] = L; print(net, round(ges / 1000, 1), 'km, Abschnitte', len(L), 'km', {b: round(sum((y - x) * l for _, l, x, y, q in L if q == b) / 1000, 2) for b in (1, 2, 3)}, 'ohne Angabe', round(km['ohne Angabe'] / 1000, 1))
+    with open(Q + 'strassenbelag.json', 'w') as f: f.write('{\n' + ',\n'.join('"%s":%s' % (n, json.dumps(L, separators=(',', ':'))) for n, L in aus.items()) + '\n}\n')
+
 if __name__ == '__main__':
-    os.makedirs(ARB, exist_ok=True); {'karte': karte, 'merkmale': merkmale, 'bau': bau, 'nord': nord}[sys.argv[1]]()
+    os.makedirs(ARB, exist_ok=True); {'karte': karte, 'merkmale': merkmale, 'bau': bau, 'nord': nord, 'strassen': strassen}[sys.argv[1]]()

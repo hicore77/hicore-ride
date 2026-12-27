@@ -240,6 +240,14 @@ if os.path.exists(D+'sax/net.json'):
     sm=json.load(open(D+'sax/meta.json'))
     sd='window.SXDATA={ZGNET:'+open(D+'sax/net.json').read()+',ZGRES:'+open(D+'sax/res.json').read()+',ZGSIDE:"'+base64.b64encode(open(D+'sax/side.bin','rb').read()).decode()+'",ZGWAYS:"'+base64.b64encode(open(D+'sax/ways.bin','rb').read()).decode()+'",ZGBLD:"'+open(D+'sax/bld.b64').read().strip()+'",ZGLC:"'+base64.b64encode(open(D+'sax/lc.png','rb').read()).decode()+'",ZGLCO:['+str(sm['lc'][0])+','+str(sm['lc'][1])+'],meta:'+json.dumps(sm,ensure_ascii=False)+',satN:'+json.dumps(imgf(D+'sax/sat_near.jpg','sax_sat_near.jpg'))+',satF:'+json.dumps(imgf(D+'sax/sat_far.jpg','sax_sat_far.jpg'))+'};'
     dlj+='<script>window.SX_FILE="data/'+wfile('saechsische.js', sd)+'";</script>'
+# Belag der großen Straßen (werkzeuge/osm_wege.py strassen), ca. 2 KB für alle Welten; die Kantenlänge schützt davor, dass die Liste nach einem neuen Netz auf falsche Straßen zeigt
+if os.path.exists(D+'strassenbelag.json'):
+    _sb=json.load(open(D+'strassenbelag.json'))
+    for _n,_l in _sb.items():
+        _e=json.load(open(D+{'zg':'zg2/zg_net','nord':'regionen/nord/net'}.get(_n,_n+'/net')+'.json'))['edges']
+        for _k,_m,*_ in _l:
+            if abs(_e[_k][4]-_m)>max(3,_m*0.02): sys.exit('strassenbelag.json passt nicht zu '+_n+' (Kante %d): werkzeuge/osm_wege.py strassen neu laufen lassen' % _k)
+    dlj+='<script>window.STRBEL='+json.dumps(_sb,separators=(',',':'))+';</script>'
 t=t.replace('<script>/*SPK*/</script>',dlj+'<script>/*SPK*/</script>',1)
 t=t.replace('<script>/*SPK*/</script>',NPJS+'<script>window.ZG_FILE="data/'+zs+'";if(window.OLD_ZGKOPF||window.ZG_SOFORT)document.write(\'<script src="\'+ZG_FILE+\'"><\\/script>\');</script>',1)
 supa=open(D+'sbtest/package/dist/umd/supabase.js').read().replace('</script','<\\/script')
