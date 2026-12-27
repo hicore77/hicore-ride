@@ -1,4 +1,4 @@
-# Gravelrunden Dreiländereck (0.392.0): Suche, Wegpunkte, Rastplätze
+# Gravelrunden Dreiländereck (0.395.0): Suche, Wegpunkte, Rastplätze
 
 Alle Skripte arbeiten in `/tmp/gr` (Ordner dorthin kopieren, `mkdir out pool`). Ausgeliefert wird nur, was `eintrag.py` (Rundeneinträge für `RD_DEF.zittau`) und `rast.py` (`quelle/regionen/nord/rast.json`) schreiben.
 
@@ -14,4 +14,4 @@ Alle Skripte arbeiten in `/tmp/gr` (Ordner dorthin kopieren, `mkdir out pool`). 
 10. **Rastplätze:** `rast.py final.json` → `rast.json`: Hütten, Rasttische und Rastplätze aus OSM (mit Namen) und eigene Bänke/Hütten/Tische an Aussichten, Teichen und Waldrändern der 50 Runden. `build_gpu.py` mischt sie in die Straßenmöbel.
 11. **Prüfen:** `quelle/tests/tgx_snip.js` (Kopf lesen; Gravelbike und Mountainbike).
 
-`runden_kanten.json` = die ausgelieferten 50 Runden als Kantennummern des Netzes von 0.392.0 (zum Nachschlagen oder Neurechnen der Wegpunkte ohne neue Suche).
+`runden_kanten.json` = die ausgelieferten 50 Runden als Kantennummern des Netzes von 0.395.0 (zum Nachschlagen oder Neurechnen der Wegpunkte ohne neue Suche).
