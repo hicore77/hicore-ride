@@ -769,7 +769,7 @@ function gqInstall(r){ if (!r || r._gq) return; const go=()=>{ try{ if (r._gq ||
   }catch(e){ console.warn('gq',e); } };
   const i0=r.init; r.init=function(){ const p=i0.apply(r,arguments); try{ Promise.resolve(p).then(go,()=>{}); }catch(_){} return p; }; }
 function gqInfo(){ if (window.OLD_GQ) return 'aus (alt)'; const S=gqS(); return S.n+' Puffer kompakt, '+Math.round(S.saved/1048576)+' MB gespart'+(S.fail?' · Float-Rückfall nach Fehler: '+S.fail:'')+(S.clamp?' · nachträglich abgeschnitten: '+Object.entries(S.clamp).map(([k,v])=>v+' '+k).join(', '):'')+(Object.keys(S.skip).length?' (nicht umgestellt: '+Object.entries(S.skip).map(([k,v])=>v+' '+k).join(', ')+')':''); }
-const HR_VER='0.360.0';   /* 0.137.0: stand seit 0.67.0 still (Ladeprotokoll und Schlüssel der Geländehülle). Bei jeder Version mit „Version 0.x.y Beta“ zusammen ändern */ try{ if (!(Error.stackTraceLimit>=60)) Error.stackTraceLimit=60; }catch(e){}   /* Chrome merkt sonst nur 10 Zeilen */
+const HR_VER='0.361.0';   /* 0.137.0: stand seit 0.67.0 still (Ladeprotokoll und Schlüssel der Geländehülle). Bei jeder Version mit „Version 0.x.y Beta“ zusammen ändern */ try{ if (!(Error.stackTraceLimit>=60)) Error.stackTraceLimit=60; }catch(e){}   /* Chrome merkt sonst nur 10 Zeilen */
 function gfxStackTxt(e){ const L=String(e&&e.stack||'').split('\n').map(l=>l.trim()).filter(l=>l && /:\d+:\d+\)?$|\[native code\]/.test(l)).map(l=>{ const m=l.match(/([^\/\s()@]*):(\d+):(\d+)\)?$/);
     const nm=(/^at /.test(l)?((l.match(/^at (?:async )?(?:new )?(.*?) \(/)||[])[1]||''):(l.indexOf('@')>=0?l.split('@')[0]:'')).slice(0,22); if (!m) return (nm||'?')+'@nativ';
     const f=m[1].split('?')[0]; return (nm||'?')+'@'+(/^index\.html$|^$/.test(f)?'':f.slice(0,10)+':')+m[2]+':'+m[3]; });
@@ -3153,7 +3153,7 @@ function gpuFx(nm, m){ const T=TSL, u=m.userData||{}, fx=u.fx||{}; if (u.wrpFx){
         const fg=tr.mul(float(1.0).sub(smoothstep(140.0,380.0,camD))).mul(T.select(ttc.greaterThan(1.5).and(ttc.lessThan(4.5)),float(0.8),float(0.0)));
         lc=mix(lc, lc.mul(vec3(0.56,0.5,0.42)), fg); }
       k=T.select(tt.lessThan(0.5), float(0.0), T.select(tt.lessThan(1.5), k.mul(k1), k));
-      let fbK=null; if (FBS.on && u.gter && !t.rand) fbK=fbsBoden(H,P,luk,camD);   /* 0.360.0 Feldbestand: Kante, Tiefe, Fuß */
+      let fbK=null; if (FBS.on && u.gter && !t.rand) fbK=fbsBoden(H,P,luk,camD);   /* 0.361.0 Feldbestand: Kante, Tiefe, Fuß */
       c=T.select(tt.lessThan(0.5), c.mul(mowF).mul(0.88), c.mul(vec3(0.76,0.82,0.72)));   /* Feldrain: ruhiges, etwas dunkleres Gras statt hellem Mähgrün */
       lc=T.select(ttc.greaterThan(1.5).and(ttc.lessThan(4.5)).or(ttc.greaterThan(7.5)), lc.mul(wv.mul(0.16).add(1.0)), lc);
       c=c.mul(wv.mul(0.05).mul(float(1.0).sub(k)).add(1.0));
@@ -3163,9 +3163,15 @@ function gpuFx(nm, m){ const T=TSL, u=m.userData||{}, fx=u.fx||{}; if (u.wrpFx){
     if (!(LU && LT.wz) && WORLD && (WORLD.id==='sax' || (ERZW(WORLD.id) && !window.OLD_ERZFELD)) && !window.OLD_SAXFELD){ const SF=saxFeldTex(); if (SF){   /* 0.278.0 SAXFELD: echte Äcker mit Frucht, Reihen, Fahrgassen und Reife je Jahreszeit */
       const Fs=vec2(SF.x0,SF.z0), Fw=vec2(SF.c*SF.w, SF.c*SF.h), V=(q,s,o)=>H.vnz(q.mul(s).add(o));
       const jit=vec2(V(P,0.07,vec2(1.3,7.1)), V(P,0.07,vec2(5.9,2.4))).sub(0.5).mul(7.0).add(vec2(V(P,0.33,vec2(0.0)), V(P,0.33,vec2(3.3,1.7))).sub(0.5).mul(1.8));   /* Ränder unregelmäßig statt 10-m-Treppe */
-      const Q=P.add(jit), sv=q=>T.floor(texture(SF.tex, q.sub(Fs).div(Fw)).r.mul(255.0).add(0.5)), v0=sv(Q), e=2.0;
-      const d1=T.abs(sv(Q.add(vec2(e,0.0))).sub(v0)).add(T.abs(sv(Q.sub(vec2(e,0.0))).sub(v0))).add(T.abs(sv(Q.add(vec2(0.0,e))).sub(v0))).add(T.abs(sv(Q.sub(vec2(0.0,e))).sub(v0)));
-      const inF=T.select(v0.greaterThan(0.5),float(1.0),float(0.0)), rain=T.select(d1.greaterThan(0.5),float(1.0),float(0.0));
+      const Q=P.add(jit), sv=q=>T.floor(texture(SF.tex, q.sub(Fs).div(Fw)).r.mul(255.0).add(0.5)), e=2.0; let v0, rainF=null;
+      if (SF.glatt){   /* 0.360.0: vier Rasterzellen mit Nummer (r) und geglättetem Flächenanteil (g); je Nummer gemittelt, die größte gewinnt. Ergibt runde Grenzen ohne Treppen und Zacken */
+        const U=P.sub(Fs).div(SF.c).sub(0.5), I=T.floor(U), F=U.sub(I).toVar(), ec=[[0,0],[1,0],[0,1],[1,1]].map(([a,b])=>texture(SF.tex, I.add(vec2(a+0.5,b+0.5)).div(vec2(SF.w,SF.h))).rg.toVar());
+        const ge=[float(1.0).sub(F.x).mul(float(1.0).sub(F.y)), F.x.mul(float(1.0).sub(F.y)), float(1.0).sub(F.x).mul(F.y), F.x.mul(F.y)], sc=ec.map(p=>ec.map((q,j)=>T.select(T.abs(p.x.sub(q.x)).lessThan(0.002), q.y, float(1.0).sub(q.y)).mul(ge[j])).reduce((a,b)=>a.add(b)).toVar());
+        const a1=T.select(sc[1].greaterThan(sc[0]),vec2(ec[1].x,sc[1]),vec2(ec[0].x,sc[0])).toVar(), a2=T.select(sc[3].greaterThan(sc[2]),vec2(ec[3].x,sc[3]),vec2(ec[2].x,sc[2])).toVar(), be=T.select(a2.y.greaterThan(a1.y),a2,a1).toVar();
+        v0=T.floor(be.x.mul(255.0).add(0.5)); rainF=float(1.0).sub(smoothstep(0.535,0.56,be.y)); }
+      else v0=sv(Q);
+      const d1=rainF?null:T.abs(sv(Q.add(vec2(e,0.0))).sub(v0)).add(T.abs(sv(Q.sub(vec2(e,0.0))).sub(v0))).add(T.abs(sv(Q.add(vec2(0.0,e))).sub(v0))).add(T.abs(sv(Q.sub(vec2(0.0,e))).sub(v0)));
+      const inF=T.select(v0.greaterThan(0.5),float(1.0),float(0.0)), rain=rainF||T.select(d1.greaterThan(0.5),float(1.0),float(0.0));
       const vv=max(v0.sub(1.0),float(0.0)), an=T.mod(vv,32.0).mul(Math.PI/32), cr=T.floor(vv.div(32.0)), ca=T.cos(an), sa=T.sin(an);
       const ul=P.x.mul(ca).add(P.y.mul(sa)), fd=P.y.mul(ca).sub(P.x.mul(sa));   /* ul längs der Bearbeitung, fd quer (Reihen laufen längs) */
       const hF=T.fract(v0.mul(0.6180339).add(T.floor(P.x.div(613.0)).mul(0.37)).add(T.floor(P.y.div(587.0)).mul(0.71))), camD=length(P.sub(cameraPosition.xz)), Zs=szU();
@@ -5209,6 +5215,7 @@ function xjNear(Q,x,z){ let b={d:1e9}; for (let i=0;i<Q.length-1;i++){ const a=Q
 function xjH(J,x,z){ const g=xjNear(J.G,x,z), q=xjNear(J.X,x,z), og=Math.max(0,g.d-J.hr), hg=g.y+roadCrown(clamp(0.5+g.d/J.hr/2,0,1)), hx=q.y+roadCrown(clamp(0.5+q.d/J.hx/2,0,1))*0.8+0.03;
   return hg+(hx-hg)*smooth01(og/9); }
 /* 0.305.0: Außenkante des grünen Streifens der Querstraßen schwingt leicht unregelmäßig statt parallel zur Straße zu laufen */
+/* 0.360.0: dieselbe Kante an allen Straßen der Straßennetz-Welten (Dreiländereck, Sächsische Schweiz, Dolomiten), dort lief sie bisher schnurgerade; an den Straßenenden auf 0 auslaufend, neben Pflaster gerade. Alt: window.OLD_XRWELLEW */
 function xrWelle(d,sg){ if (window.OLD_XRWELLE) return -0.15+0.75*Math.sin(d*0.117+sg*1.9)+0.55*Math.sin(d*0.291+sg*4.3)+0.45*Math.sin(d*0.73+sg*2.2); return 0.32*Math.sin(d*0.117+sg*1.9)+0.24*Math.sin(d*0.27+sg*4.3)+0.07*Math.sin(d*0.55+sg*2.2); }   /* 0.354.0 (Heiko 27.12.2026: Übergang Straße/Feld „zu stark wellig … keine glatte, durchgezogene Linie, aber nicht zu sehr“): höchstens ±0,6 m in langen Schwüngen, kurze Wellen fast weg (auf 2-m-Stützpunkten wurden sie zu Zacken). Alt: window.OLD_XRWELLE */
 function xjB(r,x,z,y){ if (r.g || !XJ.length) return y; const o=xjY(x,z); return o?y+(o.h-y)*o.w:y; }
 function xjY(x,z){ for (const J of XJ){ const d=Math.hypot(x-J.x,z-J.z); if (d<19) return {h:xjH(J,x,z), w:clamp((19-d)/3,0,1)}; } return null; }
@@ -5581,7 +5588,7 @@ function* xrGen(grp, tex, rmat, LST, Z){ const MK=Z?zkMat:(k,f)=>f();
       US.forEach(u=>{ const off=(0.5-u)*(r.w||XW); v.push(p.x+nx*off, xjB(r,p.x+nx*off,p.z+nz*off,p.y+(roadCrown(u)*0.8+yo)*(1-tq)+0.05*tq-yd), p.z+nz*off); uv.push(u*0.86+0.07, acc/24); const b=0.97+0.04*Math.sin(acc/23+u*4); col.push(b,b,b); });
       if (pvX) obX[1]=obX[-1]=null; const dk=(SBR.list.length && !!sbrOn(p.x,p.y,p.z,0.5)) || rbDeckOn(p.x,p.y,p.z);   /* 0.77.0: auf dem Brückendeck kein Randstreifen bis zum Boden */
       if (OB){ const kd=(dk || dE<(r.w||XW)/2+5 || gnRBAt(p.x,p.z,5))?0:orKind(p.x,p.z), hw=(r.w||XW)/2; [-1,1].forEach(sg=>{ const k=(kd && JP && (jpIn(p.x+nx*(hw+2)*sg,p.z+nz*(hw+2)*sg) || jpIn(p.x+nx*(hw+0.3)*sg,p.z+nz*(hw+0.3)*sg)))?0:kd; obX[sg]=k&&!window.OLD_PFLRAND?orBand(pp,nx,nz,hw,sg,k):null; OB.pt('x'+r.k+'_'+sg+'_'+(r.g?1:0), pp, nx, nz, hw, acc, sg, k, p.y+(roadCrown(0)*0.8+yo)*(1-tq)+0.05*tq-yd); }); if (pvX) US.forEach(u=>pvX.push(obX[u<0.5?1:-1]?1:0)); }
-      [-1,1].forEach(sg=>{ const o1=(r.w||XW)/2*sg, o2=((r.w||XW)/2+3.2+(XJ.length&&!r.g?xrWelle(acc+r.k*311,sg):0))*sg; const x1=p.x+nx*o1, z1=p.z+nz*o1, x2=p.x+nx*o2, z2=p.z+nz*o2, s2=(JP&&r.g&&(jpIn(x2,z2)||jpIn(x1+nx*0.4*sg,z1+nz*0.4*sg)))?-1.2:so; if (dk) sv.push(x1,pp.y-0.03,z1, x1+nx*0.05*sg,pp.y-0.04,z1+nz*0.05*sg); else if (OB && obX[sg] && !window.OLD_SHLD){ const ei=Math.min(1.2,(r.w||XW)*0.35), h2=Math.min(pp.y-0.05,terrainMeshH(x2,z2)+0.02)+s2-0.24, D=Math.hypot(x2-x1,z2-z1); sv.push(x1-nx*ei*sg, Math.min(p.y+(roadCrown(0)*0.8+yo)*(1-tq)+0.05*tq-yd-0.012, orInner(obX[sg],ei,D,h2))+s2, z1-nz*ei*sg, x2,h2,z2); }   /* 0.345.0: Gras-Schulter unter dem Pflasterstreifen */ else sv.push(x1-(window.OLD_SHLD?0:nx*0.6*sg),(window.OLD_SHLD?pp.y+0.01:p.y+(roadCrown(0)*0.8+yo)*(1-tq)+0.05*tq-yd-0.012)+s2,z1-(window.OLD_SHLD?0:nz*0.6*sg), x2,Math.min(pp.y-0.05,terrainMeshH(x2,z2)+0.02)+s2-(window.OLD_SHLD?0:0.24),z2);   /* 0.223.0 (Heiko 11.12.2026: feiner heller Strich neben der Straße, in jeder Jahreszeit): das Bankett lief auf 3 m fast deckungsgleich mit dem Gelände aus, an der Schnittlinie flimmerte ein dünner Strich. Außenkante jetzt 24 cm tiefer, das Bankett taucht steiler ins Gelände; vor allem aber lag die Innenkante 3–6 cm unter der Fahrbahnkante, durch diesen offenen Schlitz sah man von der Seite unter die Straße (in der Cloud nachgestellt: Bankett angehoben, Strich weg). Unter der Straße ist kein Gelände, deshalb schien es dort hell/blau durch. Innenkante liegt jetzt nur 1,2 cm unter der Fahrbahnkante und reicht 60 cm unter die Fahrbahn (flach hineinschauen geht erst ab über 60 m Abstand). Alt: window.OLD_SHLD */ suv.push(0,acc/5, 0.6,acc/5); if (WORLD.id==='zittau' && zgPaved(x2,z2)){ lcCol(pvc,4,x2,z2,0,WORLD); scl.push(pvc.r,pvc.g,pvc.b,pvc.r,pvc.g,pvc.b); } else scl.push(scol.r,scol.g,scol.b,scol.r,scol.g,scol.b); });
+      [-1,1].forEach(sg=>{ const o1=(r.w||XW)/2*sg, o2=((r.w||XW)/2+3.2+(r.g?(obX[sg]||window.OLD_XRWELLEW?0:xrWelle(acc+r.k*311,sg)*clamp(Math.min(acc,Lr-acc)/15,0,1)):XJ.length?xrWelle(acc+r.k*311,sg):0))*sg; const x1=p.x+nx*o1, z1=p.z+nz*o1, x2=p.x+nx*o2, z2=p.z+nz*o2, s2=(JP&&r.g&&(jpIn(x2,z2)||jpIn(x1+nx*0.4*sg,z1+nz*0.4*sg)))?-1.2:so; if (dk) sv.push(x1,pp.y-0.03,z1, x1+nx*0.05*sg,pp.y-0.04,z1+nz*0.05*sg); else if (OB && obX[sg] && !window.OLD_SHLD){ const ei=Math.min(1.2,(r.w||XW)*0.35), h2=Math.min(pp.y-0.05,terrainMeshH(x2,z2)+0.02)+s2-0.24, D=Math.hypot(x2-x1,z2-z1); sv.push(x1-nx*ei*sg, Math.min(p.y+(roadCrown(0)*0.8+yo)*(1-tq)+0.05*tq-yd-0.012, orInner(obX[sg],ei,D,h2))+s2, z1-nz*ei*sg, x2,h2,z2); }   /* 0.345.0: Gras-Schulter unter dem Pflasterstreifen */ else sv.push(x1-(window.OLD_SHLD?0:nx*0.6*sg),(window.OLD_SHLD?pp.y+0.01:p.y+(roadCrown(0)*0.8+yo)*(1-tq)+0.05*tq-yd-0.012)+s2,z1-(window.OLD_SHLD?0:nz*0.6*sg), x2,Math.min(pp.y-0.05,terrainMeshH(x2,z2)+0.02)+s2-(window.OLD_SHLD?0:0.24),z2);   /* 0.223.0 (Heiko 11.12.2026: feiner heller Strich neben der Straße, in jeder Jahreszeit): das Bankett lief auf 3 m fast deckungsgleich mit dem Gelände aus, an der Schnittlinie flimmerte ein dünner Strich. Außenkante jetzt 24 cm tiefer, das Bankett taucht steiler ins Gelände; vor allem aber lag die Innenkante 3–6 cm unter der Fahrbahnkante, durch diesen offenen Schlitz sah man von der Seite unter die Straße (in der Cloud nachgestellt: Bankett angehoben, Strich weg). Unter der Straße ist kein Gelände, deshalb schien es dort hell/blau durch. Innenkante liegt jetzt nur 1,2 cm unter der Fahrbahnkante und reicht 60 cm unter die Fahrbahn (flach hineinschauen geht erst ab über 60 m Abstand). Alt: window.OLD_SHLD */ suv.push(0,acc/5, 0.6,acc/5); if (WORLD.id==='zittau' && zgPaved(x2,z2)){ lcCol(pvc,4,x2,z2,0,WORLD); scl.push(pvc.r,pvc.g,pvc.b,pvc.r,pvc.g,pvc.b); } else scl.push(scol.r,scol.g,scol.b,scol.r,scol.g,scol.b); });
       if (n>0){ const a=base+(n-1)*5; for (let k=0;k<4;k++){ const q2=a+k; idx.push(q2,q2+5,q2+1, q2+1,q2+5,q2+6); }
         const c0=sb+(n-1)*4; [[0,1],[2,3]].forEach(([a1,b1])=>{ const A0=c0+a1, B0=c0+b1, A1=A0+4, B1=B0+4; sidx.push(A0,B0,A1, B0,B1,A1); }); }
       if (XJ.length && !r.g && !dk){ const o=xjY(p.x,p.z); if (o) for (const [kk,sg] of [[0,-1],[2,1]]){ const i=(sb+n*4+kk)*3+1, x=p.x+nx*(r.w||XW)/2*sg, z=p.z+nz*(r.w||XW)/2*sg, h=xjY(x,z); if (h) sv[i]=Math.min(sv[i], xjB(r,x,z,sv[i]+0.012)-0.012-0.03*h.w); } }   /* 0.305.0 */
@@ -11173,7 +11180,7 @@ try{ ['fwald','fwimp','eis','rsd','elbeIns','tf','bv','bvw','uee','altna','hx','
 try{ localStorage.removeItem('hicoreRide.pfl'); }catch(e){}   /* 0.356.0: Schalter „Kopfsteinpflaster“ entfernt (Heiko 27.12.2026 12:08), gemerkten Wert löschen */
 try{ const e=document.getElementById('wxForceSel'); if (e) e.addEventListener('change',()=>{ const v=e.value; e.value=''; let ok=false; try{ ok=SZN.force(v); }catch(_){} try{ toast(ok?(v==='sturm'?'Schneesturm zieht auf':v==='schnee'?'Schneefall setzt ein':'Es klart auf'):'Nur im Winter während der Fahrt möglich'); }catch(_){} }); }catch(e){}   /* 0.225.0 */
 
-/* 0.360.0 Admin-Schalter Feldpflanzen alt/neu (Test und Diagnose): gilt ab dem nächsten Weltstart */
+/* 0.361.0 Admin-Schalter Feldpflanzen alt/neu (Test und Diagnose): gilt ab dem nächsten Weltstart */
 try{ const e=document.getElementById('fbsSel'); if (e){ e.value=fbsMode(); e.addEventListener('change',()=>{ try{ localStorage.setItem('hicoreRide.fbs',JSON.stringify(e.value)); }catch(_){} }); } }catch(e){}
 
 /* ---------- 1) KTX2 ---------- */
@@ -11301,7 +11308,7 @@ function gtxPosNode(){ const T=TSL, {vec2,vec3,float,texture,clamp,length,positi
   const q=T.attribute('gq','vec4'), gp=positionGeometry.xz, sp=q.z.div(float(G.PG)), R=float(G.R0).mul(T.exp2(q.w)), ms=R.mul(G.MS);
   const uvOf=w=>w.sub(float(G.off)).div(float(G.ext)); const w0=vec2(q.x,q.y).add(gp.mul(sp)), h0=texture(G.hmT, uvOf(w0)).level(0).r;
   const k=clamp(length(vec3(w0.x,h0,w0.y).sub(cameraPosition)).sub(ms).div(R.mul(0.98).sub(ms)),0.0,1.0);
-  const w=w0.sub(fract(gp.mul(0.5)).mul(2.0).mul(sp).mul(k)), h=texture(G.hmT, uvOf(w)).level(0).r; return vec3(w.x,FBS.on?fbsHeb(w,h):h,w.y); }   /* 0.360.0 Felder in Pflanzenhöhe */
+  const w=w0.sub(fract(gp.mul(0.5)).mul(2.0).mul(sp).mul(k)), h=texture(G.hmT, uvOf(w)).level(0).r; return vec3(w.x,FBS.on?fbsHeb(w,h):h,w.y); }   /* 0.361.0 Felder in Pflanzenhöhe */
 /* für gpuFx: Farbe (sqrt-kodiert), Normale je Bildpunkt aus der Höhenkarte, Feinstruktur */
 function gtxFrag(H){ const T=TSL, {vec2,vec3,vec4,float,texture,normalize,positionWorld,cameraPosition,length,smoothstep}=T, G=GTX, P=positionWorld.xz;
   const uvH=P.sub(float(G.off)).div(float(G.ext)), cs=texture(G.colT, uvH), col=vec4(cs.rgb.mul(cs.rgb), cs.a);
@@ -11529,7 +11536,7 @@ function halmeBuild(def, grp){ const Hm=HALME; Hm.on=false; Hm.mesh=null; Hm.ms=
       const L=FLUFFY_LOD[rg[0]], ring=Math.PI*(rg[3]*rg[3]-rg[2]*rg[2])/(rg[1]*rg[1]); Hm.n+=ring; Hm.tri+=ring*L.i.length/3; Hm.verts+=n*L.p.length/3; });
     grp.add(gr); Hm.mesh=gr; Hm.on=true; Hm.st='an';
   }catch(e){ console.warn('gras',e); Hm.st='Fehler '+String(e.message||e).slice(0,60); } Hm.ms0=performance.now()-t0; }
-/* ---------- 0.360.0 Feldbestand der Sonneninsel (Heiko 27.12.2026: Getreidefeld wirkt wie eine flache Fläche, „Getreide ist ja höher … alles, was recht nah ist, richtig sehen und dahinter
+/* ---------- 0.361.0 Feldbestand der Sonneninsel (Heiko 27.12.2026: Getreidefeld wirkt wie eine flache Fläche, „Getreide ist ja höher … alles, was recht nah ist, richtig sehen und dahinter
    in selber Höhe nur noch als Bild“, auch Raps und andere Feldpflanzen) ----------
    1) Bestand in voller Höhe überall: der Boden-Shader hebt das GPU-Gelände (GTX) in jedem Feld auf Pflanzenhöhe an (fbsHeb), keine zusätzlichen Dreiecke, keine neue Fläche. Feldfarbe, Fahrgassen und Windwellen
       kommen weiter aus dem Boden-Shader. Nahe der Kamera liegt die Fläche tiefer (dunkle Füllung zwischen den Halmen).
@@ -17049,7 +17056,7 @@ function addProps(def){ RAST.clear(); try{ ani2Warm(); }catch(e){ console.warn('
   // Sonstiges
   const felsNeu=flsOn(def), felsM=[];
   plan.extra.forEach(([name,pk,o0,o1])=>{ const mats=[], n=cnt(pk); for (let i=0;i<n;i++){ const fr=name==='bank'||name==='schild_holz';
-    const M=roadside(rand()*L, rand()<0.5?1:-1, o0+rand()*(o1-o0), name.startsWith('baum')?0.8+rand()*0.6:0.85+rand()*0.3, fr); if (M && name==='heuballen' && FBS.vor && fbsHoch(M.elements[12],M.elements[14])) continue;   /* 0.360.0: keine Ballen im stehenden Getreide */ add(mats, M); } if (felsNeu && /^fels_/.test(name)) felsM.push(...mats); else if (name==='bank' && uebIns(def) && !window.OLD_BANKM) PBANK.setz(g,mats); else placeInstanced(g,name,mats); if (name==='bank' && uebIns(def)) mats.forEach((m,i)=>RAST.bank(m,i)); });
+    const M=roadside(rand()*L, rand()<0.5?1:-1, o0+rand()*(o1-o0), name.startsWith('baum')?0.8+rand()*0.6:0.85+rand()*0.3, fr); if (M && name==='heuballen' && FBS.vor && fbsHoch(M.elements[12],M.elements[14])) continue;   /* 0.361.0: keine Ballen im stehenden Getreide */ add(mats, M); } if (felsNeu && /^fels_/.test(name)) felsM.push(...mats); else if (name==='bank' && uebIns(def) && !window.OLD_BANKM) PBANK.setz(g,mats); else placeInstanced(g,name,mats); if (name==='bank' && uebIns(def)) mats.forEach((m,i)=>RAST.bank(m,i)); });
   if (felsNeu && FLS.pre){ felsM.push(...FLS.pre); FLS.pre=null; }   /* 0.118.0: auch die frei verstreuten Felsen der Insel */
   if (felsM.length) try{ flsPlace(g, felsM, def); }catch(e){ console.warn('felsen',e); placeInstanced(g,'fels_1',felsM); }   /* 0.104.0 Felsen Sonneninsel prozedural */
   // Steigungsschilder vor Anstiegen > 4 %
@@ -17287,7 +17294,7 @@ function mdrPlan(def){ MDR.used=new Set(); MDR.F=null; MDR.on=false; MDR.st={}; 
   LU.B.forEach((B,b)=>{ const n=(B.iu1-B.iu0+1)*(B.iv1-B.iv0+1); if (n<4) return; if (B.t===3) A.push(b); else if (B.t===2 || B.t===4) B2.push(b); });
   const cand=A.sort(()=>R()-0.5).concat(B2.sort(()=>R()-0.5));
   const F=luPickField(cand, b=>{ const r=luBlockField(b, MDR.W, MDR.E, 320, 44, 6, 16, luRdMax()); if (!r.F){ why[r.why]=(why[r.why]||0)+1; return null; } if (r.F.strasse>luRdMax()){ why.fern=(why.fern||0)+1; return null; } return r; }, R);
-  if (F){ MDR.F=F; MDR.used.add(F.b); luSetBlock(F.b,3,F.o); if (FBS.vor && fbsSz()!=='-'){ const T=LU.types.slice(); luSetBlock(F.b,9,F.o); LU.types.set(T); } }   /* 0.360.0: Schlag ist gedroschen (Stoppeln, Flurwert 9), was noch steht, ist der Kasten mit Pflanzen darauf (FBS.mdr) */
+  if (F){ MDR.F=F; MDR.used.add(F.b); luSetBlock(F.b,3,F.o); if (FBS.vor && fbsSz()!=='-'){ const T=LU.types.slice(); luSetBlock(F.b,9,F.o); LU.types.set(T); } }   /* 0.361.0: Schlag ist gedroschen (Stoppeln, Flurwert 9), was noch steht, ist der Kasten mit Pflanzen darauf (FBS.mdr) */
   MDR.HG=FBS.vor?0.7:0.95; MDR.st={why, feld:MDR.F?{ha:+(MDR.F.Lf*MDR.F.N*MDR.W/1e4).toFixed(1), L:Math.round(MDR.F.Lf), N:MDR.F.N, strasse:MDR.F.strasse}:null}; MDR.on=!!MDR.F; }
 function mdrIn(x,z,m){ const F=MDR.F; if (!MDR.on || !F) return false; const dx=x-F.O[0], dz=z-F.O[1], s=dx*F.e[0]+dz*F.e[1], l=dx*F.n[0]+dz*F.n[1];
   return s>-MDR.E-5-m && s<F.Lf+MDR.E+5+m && l>-MDR.W/2-3-m && l<(F.N-0.5)*MDR.W+3+m; }
@@ -17482,7 +17489,7 @@ function rtrPathG(dir, no){ const sg=Math.random()<0.5?1:-1, d0=(S.dist||0)+dir*
   let bi=0, bn=0; for (let i=0;i<A.length;){ if (!A[i]){ i++; continue; } let j=i; while (j<A.length && A[j]) j++; if (j-i>bn){ bn=j-i; bi=i; } i=j; }
   if (bn<16){ no('weg'); return null; } P.push(...A.slice(bi,bi+bn));
   if (P.filter(p=>p.g).length<P.length*0.55){ no('feld'); return null; } return P; }
-function rtrPath(dir, no){ if (WORLD.graph) return rtrPathG(dir, no); const d0=(S.dist||0)+dir*(220+Math.random()*300), side=Math.random()<0.5?1:-1, sg=Math.random()<0.5?1:-1, near=Math.random()<0.6, fb=FBS.vor, off0=near?(fb?10.6+Math.random()*0.5:11.5+Math.random()*4):20+Math.random()*24, wb=near?(fb?0.05:0.25):1, ph=Math.random()*6.28, P=[], A=[];   /* meist Feldrain neben der Straße, sonst über Wiesen; 0.360.0: nicht durch stehendes Getreide (fbsTief), der Feldrain ist dort schmaler */
+function rtrPath(dir, no){ if (WORLD.graph) return rtrPathG(dir, no); const d0=(S.dist||0)+dir*(220+Math.random()*300), side=Math.random()<0.5?1:-1, sg=Math.random()<0.5?1:-1, near=Math.random()<0.6, fb=FBS.vor, off0=near?(fb?10.6+Math.random()*0.5:11.5+Math.random()*4):20+Math.random()*24, wb=near?(fb?0.05:0.25):1, ph=Math.random()*6.28, P=[], A=[];   /* meist Feldrain neben der Straße, sonst über Wiesen; 0.361.0: nicht durch stehendes Getreide (fbsTief), der Feldrain ist dort schmaler */
   for (let k=0;k<60;k++){ const d=((d0+sg*k*9)%L+L)%L, pa=posAt(d), ha=headingAt(d), off=off0+wb*(7*Math.sin(k*0.33+ph)+3*Math.sin(k*0.9+ph*2)), x=pa.x+Math.cos(ha)*off*side, z=pa.z-Math.sin(ha)*off*side;
     const lu=landUse(x,z), ok=lu.t!==6 && roadD(x,z)>10 && !inPond(x,z,3) && !(VLA.on && vlaIn(x,z,6)) && !(FTR.on && ftrIn(x,z,4)) && !mdrIn(x,z,4) && !(fb && fbsTief(x,z)>-0.8) && (window.HOUSE_PTS||[]).every(([hx,hz])=>Math.hypot(hx-x,hz-z)>12) && !(WORLD.water && terrainH(x,z)<minY-0.8);
     A.push(ok?{x,z,g:lu.t<=1||lu.redge<6||near}:null); }
@@ -17640,9 +17647,16 @@ function saxFeldTex(){ const R=window.LCD; if (!R || !R.b || !(WORLD && (WORLD.i
       out[j]=P.b; P.n++; }
     for (const P of par.values()){ stat.schlaege++; stat.ha.push(P.n*C*C/1e4); } }
   for (let it=0; it<3; it++){ const add=[]; for (let i=0;i<n;i++){ if (out[i] || R.b[i]!==3) continue; const x=i%W; const v=(x>0&&out[i-1])||(x<W-1&&out[i+1])||(i>=W&&out[i-W])||(i<n-W&&out[i+W]); if (v) add.push(i,v); } for (let k=0;k<add.length;k+=2) out[add[k]]=add[k+1]; }   /* Ackerzellen an Weg/Straße zum Nachbarschlag (der Weg liegt darüber), sonst grauer Streifen */
-  const tx=new THREE.DataTexture(out, W, Hh, THREE.RedFormat, THREE.UnsignedByteType); tx.magFilter=tx.minFilter=THREE.NearestFilter; tx.generateMipmaps=false; tx.wrapS=tx.wrapT=THREE.ClampToEdgeWrapping; tx.needsUpdate=true;
+  /* 0.360.0 (Heiko 27.12.2026: ruhige Feldkante auch in den anderen Welten): die 10-m-Treppen der Felder waren mit Zufallsversatz verdeckt und sahen als Zacken aus. Jetzt bekommt jede Zelle nahe einer Grenze
+     die Nummer, die im Umkreis von 30 m überwiegt (Glockengewicht 16 m), und deren Anteil gegen die zweitstärkste (immer ab 0,5, sonst entstehen Flicken, wo drei Flächen zusammenstoßen); nur bis 500 m neben den Straßen, weiter weg reicht das Raster; der Shader legt die Grenze dorthin, wo zwei Flächen gleich stark sind. Alt: window.OLD_FELDZACK */
+  let dat=out; const glatt=!window.OLD_FELDZACK; if (glatt){ const t1=performance.now(), rd=3, nah=new Uint8Array(n), G2=[], sum=new Float32Array(256); for (let b=-rd;b<=rd;b++) for (let a=-rd;a<=rd;a++){ const w=Math.exp(-(a*a+b*b)/5.12); G2.push([b*W+a,w]); }
+    const BK=50, bw=Math.ceil(W/BK), bh=Math.ceil(Hh/BK), bl=new Uint8Array(bw*bh), mark=P=>{ for (const p of P){ const a=Math.floor((p.x-R.x0)/C/BK), b=Math.floor((p.z-R.z0)/C/BK); for (let v=-1;v<=1;v++) for (let u=-1;u<=1;u++) if (a+u>=0 && b+v>=0 && a+u<bw && b+v<bh) bl[(b+v)*bw+a+u]=1; } }; try{ gnData().edges.forEach(E=>mark(E.P)); }catch(e){ bl.fill(1); }
+    for (let i=0;i<n;i++){ const x=i%W, y=(i/W)|0; if (!bl[((y/BK)|0)*bw+((x/BK)|0)]) continue; if (!((x<W-1 && out[i]!==out[i+1]) || (y<Hh-1 && out[i]!==out[i+W]))) continue; for (let b=Math.max(0,y-rd);b<=Math.min(Hh-1,y+rd+1);b++) for (let a=Math.max(0,x-rd);a<=Math.min(W-1,x+rd+1);a++) nah[b*W+a]=1; }
+    dat=new Uint8Array(n*2); let nk=0; for (let i=0;i<n;i++){ const x=i%W, y=(i/W)|0; let v=out[i], q=1; if (nah[i] && x>=rd && y>=rd && x<W-rd && y<Hh-rd){ nk++; const ids=[]; for (const [o,w] of G2){ const k=out[i+o]; if (!sum[k]) ids.push(k); sum[k]+=w; } let m=0, m2=0; for (const k of ids){ if (sum[k]>m){ m2=m; m=sum[k]; v=k; } else if (sum[k]>m2) m2=sum[k]; sum[k]=0; } q=m/(m+m2); }
+      dat[i*2]=v; dat[i*2+1]=Math.round(q*255); } stat.glattMs=Math.round(performance.now()-t1); stat.rand=nk; }
+  const tx=new THREE.DataTexture(dat, W, Hh, glatt?THREE.RGFormat:THREE.RedFormat, THREE.UnsignedByteType); tx.magFilter=tx.minFilter=THREE.NearestFilter; tx.generateMipmaps=false; tx.wrapS=tx.wrapT=THREE.ClampToEdgeWrapping; tx.needsUpdate=true;
   const ha=stat.ha.sort((a,b)=>a-b); stat.ms=Math.round(performance.now()-t0); stat.median=ha.length?+ha[ha.length>>1].toFixed(1):0; stat.ge4=ha.filter(v=>v>=4).length; stat.max=ha.length?+ha[ha.length-1].toFixed(1):0; { const tot=ha.reduce((t,v)=>t+v,0); let acc=0; for (const v of ha){ acc+=v; if (acc>=tot/2){ stat.wmed=+v.toFixed(1); break; } } } delete stat.ha;   /* wmed: halbe Ackerfläche liegt in Schlägen ab dieser Größe */
-  Object.assign(SXF,{tex:tx, st:stat, key, x0:R.x0, z0:R.z0, c:C, w:W, h:Hh, b:out}); return SXF; }
+  Object.assign(SXF,{tex:tx, glatt, st:stat, key, x0:R.x0, z0:R.z0, c:C, w:W, h:Hh, b:out}); return SXF; }
 function saxLand(def){ const id=(def&&def.id)||def; return (id==='sax' && !window.OLD_SAXLAND) || (ERZW(id) && !window.OLD_ERZLAND); }   /* 0.278.0: ERZTALER hatte denselben Abbruch in addProps (kein PROP_PLAN.erz), alt OLD_ERZLAND */
 function landTr(def){ return landOn(def) || (!window.OLD_LANDZG && !!def && (def.id==='zittau' || saxLand(def))); }
 function landNvHd(TR, c, a){ const B=c.B, eS=B.cl[B.cl.length-1], q=TR.nvAt(B, clamp(c.s+a, B.cl[0], eS)); return Math.atan2(q.tx,q.tz); }
@@ -26397,7 +26411,7 @@ function rwCard(box){ if (window.OLD_RWMENU) return; const L=WORLDS.filter(w=>w.
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){} try{ if (!window.OLD_ZGKOPF) zgVorab(); }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
   try{ SZN.menu(); }catch(e){}   /* 0.163.0 */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.360.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.361.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();
@@ -28055,7 +28069,7 @@ const LTEST={on:false,
       await meas('Basis');
       if (FASTR.on){ FASTR.on=false; try{ await meas('ohne Schnellweg'); } finally{ FASTR.on=true; } }   /* 0.322.0 */
       if (GTX.on){ gtxShow(false); await meas('Gelände: altes Netz'); gtxShow(true); if (GTX.fein){ GTX.feinU.value=0; GURtouch(); await meas('GPU ohne Feinstruktur'); GTX.feinU.value=1; GURtouch(); } }   /* 0.37.0 Versuch Sonneninsel */
-      if (FBS.on && FBS.grp){ FBS.grp.visible=false; await meas('ohne Feldpflanzen'); FBS.grp.visible=true; }   /* 0.360.0 */
+      if (FBS.on && FBS.grp){ FBS.grp.visible=false; await meas('ohne Feldpflanzen'); FBS.grp.visible=true; }   /* 0.361.0 */
       if (HALME.on && HALME.mesh){ HALME.mesh.visible=false; await meas('ohne Gras (FluffyGrass)'); HALME.mesh.visible=true; }   /* 0.100.0 */
       if (PFL.u.value){ PFL.u.value=0; GURtouch(); await meas('ohne erhabenes Pflaster'); PFL.set(); }   /* 0.345.0 */
       if (GT.mat && GT.mat.userData.feinT && window.FEINU){ FEINU.value=0; GURtouch(); await meas('Boden ohne Feinstruktur'); FEINU.value=1; GURtouch(); }   /* 0.64.0 */

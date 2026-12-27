@@ -1,4 +1,4 @@
-// 0.360.0 Feldbestand (FBS): Schnipsel für thalt.js. Vorher thalt_lib_snip.js laden (__view, __road, __pic, __STEP).
+// 0.361.0 Feldbestand (FBS): Schnipsel für thalt.js. Vorher thalt_lib_snip.js laden (__view, __road, __pic, __STEP).
 //   DIR=/tmp/h1 JZ=sommer|fruehling|herbst|winter PRE="window.FBS_NEU=1;window.MDR_FORCE=1" node thalt.js   (FBS_NEU ersetzt die Admin-Anmeldung, MDR_FORCE holt den Mähdrescher)
 //   window.__VL=['f_weizen','s_raps','quer600',…] vor dem Schnipsel wählt Ansichten; sonst je Art eine Seitenansicht und zwei Fahrtansichten.
 //   Ergebnis: Lage je Art (m bis zur Runde), je Ansicht FBS.st (Dreiecke, Zeichenaufrufe, sichtbare Kacheln, ms der Auswahl), Bilder. window.__ALT=1 zeigt dieselben Ansichten mit flachen Feldern.
