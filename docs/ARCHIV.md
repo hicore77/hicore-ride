@@ -1,5 +1,17 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.365.0 (aus UEBERGABE.md verschoben am 27.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.365.0** | **Enge Kurven natürlicher, eigener Fahrer, Mitfahrer und Gruppe, alle Räder und Welten, fest** (Heiko 27.12. 14:36: „bei engen Kurven, wo er nicht schnell ist, das Vorderrad und den Lenker … ganz leicht einlenken … 2-3 Grad … und sich nicht zu sehr in die Kurve neigen … teilweise mal aufhören zu treten … dort muss die Pedale oben sein“). (1) `LENK`: Gabel, Vorderrad, vordere Bremse, Vorbau, Lenker, Griffe und Frontlampe hängen in einer Gruppe (`r.st`), die um das Steuerrohr dreht; Winkel nur über `LENK.setz(r,a)`, nie `wF.rotation.y`. Hände, Handschuhe und Griffe beim Schieben drehen mit, beim Jackenanziehen und Tragen geradeaus. Vorher drehte nur das Laufrad. (2) `KUR` + `curveLean`: Neigung bei 16 km/h nur 35 % der rechnerischen, ab 41 km/h voll; Oberkörper bleibt langsam aufrechter, Kopf schaut zum Ausgang; Lenkung höchstens 5,5°. Radius 14 m, 18 km/h: 3,3° Lenkung und 3,7° Neigung (vorher 9,9°), 40 km/h: 1,1° und 22,7° wie bisher. Wenden: 14° Lenkung statt nur Neigung. (3) Tretpause `KUR.pause/tritt`: Kurbel läuft vorwärts in die Endlage (inneres Pedal oben), 1,3–2,9 s Ruhe ab kurz vor dem Einlenken (`LA`), dann weiter; in 60 % der engen (Radius < 27 m) und 35 % der mittleren Kurven (< 45 m), mit viel Neigung meist, nie bergauf über 5 %, im Wiegetritt oder mit Jacke. Nur Bild: Tempo, Watt, Kadenz bleiben. Vorbild: GCN „Cycling Cornering Made Easy“ (youtube x3ynGnUmLzc) und ein Wende-Video (im80yLa6Xqo). Kosten: eigenes Rad +2 Zeichenaufrufe, Mitfahrer unter 8 m +2. Alt `window.OLD_KURVE`, nur Pause aus `NO_TRETPAUSE`. Test `tkurve.js`. |
+
+## Versionsnotiz 0.364.0 (aus UEBERGABE.md verschoben am 27.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.364.0** | **Staub und Steinchen am eigenen Rad, Sonneninsel, Gravelwege, für alle, Admin-Schalter an/aus** (Heiko 27.12. 14:42: „ganz leicht beim Hinterrad und Vorderrad unten stauben … wenn es trocken ist im Sommer. Und vielleicht mal ganz leichte Dreckkrümelchen weg oder Steinchen wegfliegen“; Untergrund nicht genannt, gelesen als unbefestigte Wege, auf Asphalt nichts). Modul `STAUB` vor `CSPR`: weiche Wölkchen am Aufstandspunkt beider Reifen (hinten ca. 65 %), ein Netz mit 130 Wölkchen, eigener Knoten (`stc` = Farbe und Deckkraft), Licht über `wfLicht` (auch Lampenkegel nachts). Menge nach Tempo (ab ca. 6 km/h, voll ab 31), Belag `STAUB_ART` und Stelle; Plattenweg nur ein Hauch aus den Fugen. Nur Sommer und trocken: Regen bindet den Staub in 2,5 s, danach gut 30 bis 70 s Pause (`STAUB.tr`). Steinchen/Krümel: im Mittel ca. eins je Sekunde bei 25 km/h auf Schotter, fliegen im Bogen, prallen 1 bis 2 mal auf (`STAUB.prall`, Teilchen in `WF.fx`, Felder `B`, `S`). Kosten: 1 Zeichenaufruf, 0,015 ms je Bild (Cloud). Dreiländereck vorbereitet und in der Logik geprüft (`STAUB_SF`), aber aus: `window.STAUB_ALLE=1`. Schalter `stbSel` (wirkt sofort), alt `window.OLD_STAUB`. Tests `tstaub.js`, `tstaubnah.js`, `tstaub_bild_snip.js`. |
+
 ## Versionsnotiz 0.363.1 (aus UEBERGABE.md verschoben am 27.12.2026)
 
 | Version | Inhalt |
