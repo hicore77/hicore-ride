@@ -1,4 +1,4 @@
-# Regenjacke Stoffsimulation, Schritt 3 (0.351.0 neu): Stoff über die aufgezeichnete Bewegung (tests/tjkcap.js) rechnen und backen, je ein Lauf für Anziehen (an) und Ausziehen (aus).
+# Regenjacke Stoffsimulation, Schritt 3 (0.352.0 neu): Stoff über die aufgezeichnete Bewegung (tests/tjkcap.js) rechnen und backen, je ein Lauf für Anziehen (an) und Ausziehen (aus).
 # Löser: positionsbasiert (Kanten, Biegung, Selbstkollision, Körperkollision mit Reibung, Schwerkraft, Fahrtwind mit Böen und Windschatten hinter dem Rücken), numba.
 # Was die Jacke führt (Raten in 1/s, 0 = frei fallend, HART = fest):
 #   Ärmel gleiten am Arm entlang: dA/dC = wie weit Armloch/Bündchen Richtung Fingerspitze verschoben sind (0 = angezogen, 0,65 = Arm draußen)
