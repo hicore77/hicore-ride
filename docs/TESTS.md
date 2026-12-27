@@ -6,6 +6,8 @@ Ausgelagert aus `UEBERGABE.md` (0.313.0). Alle Skripte liegen in `quelle/tests/`
 cd quelle && python3 build_gpu.py
 cd tests
 node terr2.js        # Seitenfehler, muss "none" ausgeben (liefert quelle/gpu über serve.js aus, kein eigener Server nötig)
+node tgischt.js; ALT=1 node tgischt.js; OUT=ordner BILD='150,-1,2.7,34' node tgischt.js   # 0.350.0 Gischt am Rad ohne Weltstart in 5 s: 8 Himmelsrichtungen × gerade/links/rechts/bergauf, Abstand jedes Tropfens und Wölkchens zur Spur des Hinterrads („neben“ muss 0 sein); BILD = Kurs°, Kurve (1 links), Sekunden, Bildwinkel
+W=sax node tgischtwelt.js   # 0.350.0 dasselbe in der echten Welt ohne Zeichnen (insel, elbe, sax, zittau, dolo, erz40; 0,5–2 min), dazu Gischt hinter Autos
 node tturn.js; RBP=32 node tjump.js; node tjun.js   # nach Straßenänderungen (brauchen Server auf 127.0.0.1:8765)
 W=dolo KM=5 V=11 PRE='window.__SKIP=100' node truck.js   # Ruckler: Zeit/Upload je Bild beim Abfahren (0.36.0)
 W=dolo KM=1.2 V=12 RND=2 node truck.js                    # dazu jedes 2. Bild zeichnen und neue Pipelines listen (async false = Haken), 0.36.1
