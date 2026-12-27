@@ -17306,7 +17306,7 @@ function setupBots(n){
 // ================= Physics =================
 const RHO=1.2, CDA=0.32, CRR=0.004, GRAV=9.81;
 /* 0.9.5: Kurvengrenze: Querbeschleunigung ca. 4 m/s², Bremsen mit ca. 3 m/s² bis zur Kurve */
-function curveVmax(d0=S.dist, dir=S.dir||1){ let vmax=1e9; for (let s=4;s<=72;s+=4){ const d1=d0+dir*s, ha=headingAt(d1-dir*5), hb=headingAt(d1+dir*5); let dh=hb-ha; dh=Math.atan2(Math.sin(dh),Math.cos(dh)); const k=Math.abs(dh)/10; if (k<0.005) continue; const vs=Math.sqrt(4.0/k), va=Math.sqrt(vs*vs+2*3.0*Math.max(0,s-5)); if (va<vmax) vmax=va; } return vmax; }
+function curveVmax(d0=S.dist, dir=S.dir||1){ let vmax=1e9; for (let s=4;s<=72;s+=4){ const d1=d0+dir*s, ha=headingAt(d1-dir*5), hb=headingAt(d1+dir*5); let dh=hb-ha; dh=Math.atan2(Math.sin(dh),Math.cos(dh)); const k=Math.abs(dh)/10; if (k<0.005) continue; const vs=Math.sqrt(4.0/k)*(k>0.14&&!window.OLD_NACHLAUF?1-0.35*_sst(0.14,0.25,k):1), va=Math.sqrt(vs*vs+2*3.0*Math.max(0,s-5)); if (va<vmax) vmax=va; } return vmax; }
 function stepPhysics(state, P, d, dt){
   const gr = gradeAt(d)*(state.dir||1), th=Math.atan(gr), v=Math.max(state.v,0.5);
   const Fd = P/v; const Fa = 0.5*RHO*(state.cda||CDA)*state.v*state.v*(state.draft||1); const Fr = state.m*GRAV*((state.crr||CRR)*Math.cos(th)+Math.sin(th));
@@ -30169,7 +30169,7 @@ function rwCard(box){ if (window.OLD_RWMENU) return; const L=WORLDS.filter(w=>w.
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){} try{ if (!window.OLD_ZGKOPF) zgVorab(); }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
   try{ SZN.menu(); }catch(e){}   /* 0.163.0 */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.395.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.396.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();
@@ -30860,16 +30860,59 @@ function nsyLage(M,E,x,z,hd,y,gr,hl,hb,of){ const an=E && E.kind!=='r' && !E.br 
   if (ds>3){ M.y=ty; M.p=tp; M.r=tr; } else { const a=0.004+0.15*ds, b=0.01+0.15*ds; M.y+=clamp(ty-M.y,-a,a); M.p+=clamp(tp-M.p,-b,b); M.r+=clamp(tr-M.r,-b,b); } return M; }
 /* Autos (Hauptstrecke und Netz): Höhe setzen, Querneigung merken (steerStep2 dreht damit), Längsneigung zurückgeben; Motorräder bleiben senkrecht */
 function nsyAuto(c,E,gr,T){ const q=c.o.position, M=nsyLage(c._nsy||(c._nsy={}), E, q.x, q.z, c.hd, q.y, gr, (c.wb||2.6)/2, 0.75, 0); q.y+=M.y; c.qn=T&&T.moto?0:Math.atan(M.r); return gr+M.p; }
-function placeTurn(r, U){ const e=Math.min(1,U.t/U.D), sg=U.od, [f,l]=uturnPath(e), [f2,l2]=uturnPath(Math.min(1,e+0.01)), yaw=Math.atan2(l2-l, f2-f);
+/* 0.396.0 Nachlauf (Heiko 27.12.2026: „wenn der Fahrradfahrer enge Kurven fährt oder ganz enge spitze Winkel … Eigentlich lenkt er das Vorderrad ein und das Hinterrad sozusagen zieht nach … nicht das ganze Fahrrad tut sich im
+   Ganzen so rumschieben, sondern beim Einlenken wird automatisch das Hinterrad mitgeführt“). Bisher lag die Radmitte immer genau auf der Fahrlinie und das Rad drehte sich um diese Mitte (Kurs über 10 m gemittelt): am Knick einer
+   Abzweigung rutschte es bis über 60° quer. Jetzt fährt es dort wie ein echtes Rad: gelenkt wird vorn auf einen Punkt der Fahrlinie zu, der ein Stück voraus liegt, das Hinterrad rollt nur in Richtung des Rahmens und läuft so von selbst
+   auf dem engeren Bogen nach. Lenkeinschlag (DM) und Einlenken je Meter (DR) sind begrenzt; vor sehr spitzen Ecken (ab etwa 80°) holt er zur Außenseite aus (OUT, dazu die eigene Spur), soweit die Fahrbahn reicht. Nur an engen Stellen (Richtungsänderung
+   über SW auf gut 4 m, Radius unter etwa 10 m), sonst gilt weiter die Fahrlinie genau; am Ende der Ecke läuft er wieder auf sie ein. Gilt für jeden Fahrer, nur Bild: S.dist, Strecke und Zeit bleiben, das sichtbare Tempo weicht dort kurz ab (F).
+   r.nl = Zustand je Fahrer: an, x/z/h = Radmitte und Fahrtrichtung, de = Lenkwinkel, k = Krümmung (links positiv), f = Tempo im Bild gegen das der Fahrlinie, lag = Meter, die er auf ihr zurückliegt (holt er mit HOL je Meter wieder auf). Alt: window.OLD_NACHLAUF */
+const NL={ LA:1.0, LV:0.42, LL:[2.1,4.5], DM:32*Math.PI/180, DR:32*Math.PI/180, OUT:1.3, SW:0.42, F:[0.5,1.3], AQ:3.6, HOL:0.25, VOR:0.8, H:0.5, R:64,
+  wr:a=>Math.atan2(Math.sin(a),Math.cos(a)),
+  mass(r){ const f=r.wF&&r.wF.position.z, b=r.wR&&r.wR.position.z; return f>0.3&&b<-0.2?[-b,f-b]:[0.45,1.0]; },   /* Radmitte bis Hinterachse, Radstand */
+  /* Fahrlinie alle halben Meter abtasten (q = Weg in Fahrtrichtung), enge Stellen Z sammeln: a/e Anfang und Ende, w Richtungsänderung, m Mitte */
+  tast(M,s,j1){ const H=this.H, R=this.R, n=R-1; for (let j=M.j+1;j<=j1;j++){ const i=j&n, p=posAt(s*j*H,M.v3||(M.v3=new THREE.Vector3())); M.X[i]=p.x; M.Y[i]=p.y; M.Z[i]=p.z; M.T[i]=0; M.j=j; if (j-M.j0<2) continue;
+      const a=(j-2)&n, b=(j-1)&n, ax=M.X[b]-M.X[a], az=M.Z[b]-M.Z[a], bx=p.x-M.X[b], bz=p.z-M.Z[b]; M.T[b]=Math.hypot(ax,az)<0.05||Math.hypot(bx,bz)<0.05?0:Math.atan2(bx*az-bz*ax,bx*ax+bz*az);
+      const c=j-5; if (c-4<=M.j0) continue; let t=0; for (let q=c-4;q<=c+4;q++) t+=M.T[q&n]; if (Math.abs(t)<this.SW) continue;
+      let K=M.K[M.K.length-1]; if (!K || c-K.e>8){ M.K.push(K={a:c,e:c,w:0,g:0,gm:0,l:c-5}); if (M.K.length>4) M.K.shift(); } K.e=c; for (let q=K.l+1;q<=c+4;q++){ const x=M.T[q&n], y=Math.abs(x); K.w+=x; K.g+=y; K.gm+=y*q; } K.l=c+4; } },
+  neu(r){ const R=this.R; return r.nl={an:false, X:new Float64Array(R), Y:new Float64Array(R), Z:new Float64Array(R), T:new Float64Array(R), K:[], j:0, j0:0, t:0, x:0, z:0, h:0, de:0, k:0, f:1, ks:0}; },
+  /* seitlich ausholen: vor der Ecke nach außen, dahinter wieder zurück; ln = Abstand der Spur links der Straßenmitte */
+  aus(M,q,ln,W){ let o=0; for (const K of M.K){ const w=Math.abs(K.w); if (w<1.4 || !K.g) continue; const g=K.w>0?1:-1, x=q-K.gm/K.g*this.H; if (x<-11 || x>6) continue; o-=g*Math.min(Math.max(-0.8,this.OUT+(g*ln>0?1:1.4)*g*ln)*_sst(1.4,2.5,w), Math.max(0,W/2-0.45+g*ln))*_sst(-11,-4,x)*(1-_sst(1,6,x)); } return o; },
+  /* Höhe und Seitenabstand der Fahrbahn am Ort (nahe Punkte der Linie, nach Abstand gewichtet) */
+  ort(M,x,z,j0){ const n=this.R-1; let y=0, l=0, g=0; for (let j=Math.max(M.j0+1,j0-14);j<=Math.min(M.j-1,j0+14);j++){ const i=j&n, a=(j-1)&n, b=(j+1)&n, dx=x-M.X[i], dz=z-M.Z[i], tx=M.X[b]-M.X[a], tz=M.Z[b]-M.Z[a], tl=Math.hypot(tx,tz)||1, w=1/(dx*dx+dz*dz+0.15), w2=w*w; y+=w2*M.Y[i]; l+=w2*(dx*tz-dz*tx)/tl; g+=w2; } return g?[y/g,l/g]:[0,0]; },
+  /* je Bild aus placeRider: Lage auf der Fahrlinie (x, z, Fahrtrichtung hd) hinein, false = sie gilt, sonst steht die Lage in r.nl */
+  fahr(r,d,lane,rev,x,z,hd){ if (window.OLD_NACHLAUF){ if (r.nl) r.nl.an=false; return false; } const M=r.nl||this.neu(r), H=this.H, s=rev?-1:1, now=performance.now(), alt=now-M.t; M.t=now; let ds=s*(d-M.d), sprung=M.d==null||alt>4000||M.s!==s;
+    const nx=M.nx, nz=M.nz, nh=M.nh; M.d=d; M.nx=x; M.nz=z; M.nh=hd; const neu=sprung||M.P!==pts||ds>3||ds<-1.5; M.P=pts; M.s=s;
+    if (neu){ const w=nx==null?99:Math.hypot(x-nx,z-nz); if (!sprung && w<3 && Math.abs(this.wr(hd-nh))<0.9) ds=w; else { M.an=false; M.f=1; sprung=true; ds=0; } }   /* Strecke gewechselt: am selben Ort weiterfahren; echter Sprung: neu anfangen */
+    const q=s*d, j=Math.floor(q/H); if (neu || j<M.j-60 || j-16<M.j0-8){ M.K.length=0; M.j=j-19; M.j0=j-18; } this.tast(M,s,j+42);
+    let nah=false; for (const K of M.K) if (q>K.a*H-(Math.abs(K.w)>1.4?11:6) && q<K.e*H+1){ nah=true; break; }
+    if (sprung || !M.an && !nah) return false;
+    const [a,wb]=this.mass(r); if (!M.an){ M.an=true; M.h=nh; M.x=nx; M.z=nz; M.de=0; M.k=0; M.ks=0; M.f=1; M.v=null; M.lag=0; }
+    if (ds<=0) return true; const v=r._clv||3, LA=clamp(this.LA+this.LV*v,this.LL[0],this.LL[1]), W=roadWAt(d); M.v=M.v==null?LA:M.v+clamp(LA-M.v,-0.3*ds,0.3*ds); const L0=M.v, n=Math.ceil(ds/0.1), e=ds/n; let X=M.x-a*Math.sin(M.h), Z=M.z-a*Math.cos(M.h), h=M.h, de=M.de, f=M.f, lag=M.lag;
+    for (let i=0;i<n;i++){ const b=q-ds+i*e-lag+L0-a, D=s*b, p=posAt(D,tmp), h1=headingAt(D)+(rev?Math.PI:0), o=lane+this.aus(M,b,lane,W), dx=p.x+Math.cos(h1)*o-X, dz=p.z-Math.sin(h1)*o-Z, l=Math.hypot(dx,dz), al=this.wr(Math.atan2(dx,dz)-h), k0=Math.abs(Math.tan(de))/wb;
+      f+=clamp(clamp(Math.min(1+this.HOL*lag,Math.sqrt(this.AQ/Math.max(k0,0.01))/Math.max(v,1)),this.F[0],this.F[1])-f,-0.8*e,0.5*e); const st=e*f; lag+=e-st*clamp(1+(L0-l)/L0*this.VOR,0.5,1.4); const g=clamp(Math.abs(al)>1.57?Math.sign(al)*2:Math.atan(2*Math.sin(al)/Math.max(l,0.8)*wb),-this.DM,this.DM); de+=clamp(g-de,-this.DR*st,this.DR*st);
+      const k=Math.tan(de)/wb; X+=Math.sin(h+k*st/2)*st; Z+=Math.cos(h+k*st/2)*st; h+=k*st; M.k=k; M.ks+=(k-M.ks)*Math.min(1,st*1.5);
+      if (!nah){ const t=(i+1)/n, ex=nx+(x-nx)*t-(X+a*Math.sin(h)), ez=nz+(z-nz)*t-(Z+a*Math.cos(h)), eh=this.wr(nh+this.wr(hd-nh)*t-h), w=Math.hypot(ex,ez)+Math.abs(eh)*0.8, c=0.3*st*(1-_sst(0.05,0.45,w)); X+=ex*c; Z+=ez*c; h+=eh*c; if (w<0.012){ M.an=false; M.f=1; return false; } } }
+    M.x=X+a*Math.sin(h); M.z=Z+a*Math.cos(h); M.h=h; M.de=de; M.f=f; M.lag=lag; if (Math.hypot(M.x-x,M.z-z)>9){ M.an=false; M.f=1; return false; } return true; },
+  /* Fahrtrichtung des Rads im Bild, sonst die der Fahrlinie */
+  kurs(r,hd){ const M=r.nl; return M&&M.an?M.h:hd; },
+  /* Kamera: hinter dem Rad, etwas in die Kurve hinein */
+  blick(r,hd){ const h=this.kurs(r,hd); return h===hd?hd:h+clamp(this.wr(hd-h)*0.4,-0.4,0.4); } };
+window.NL=NL;
+function placeTurn(r, U){ if (r.nl) r.nl.an=false; const e=Math.min(1,U.t/U.D), sg=U.od, [f,l]=uturnPath(e), [f2,l2]=uturnPath(Math.min(1,e+0.01)), yaw=Math.atan2(l2-l, f2-f);
   const fr=f*sg, lr=l*sg, d=U.d0+fr, p=posAt(d,tmp), hr=headingAt(d), Wr=roadWAt(d);
   r.g.position.set(p.x+Math.cos(hr)*lr, p.y+roadCrown(clamp(0.5-lr/Wr,0,1))+0.009, p.z-Math.sin(hr)*lr); if (XRW && XRW.iw){ const q=r.g.position; q.y=iwFahrY(q.x,q.z,q.y); }
-  const hd=hr+(sg<0?Math.PI:0)+yaw; r._uhd=hd; r.g.rotation.set(0,hd,0); if (NET && NET.graph && !window.OLD_NSY){ const q=r.g.position, g=gradeAt(d)*Math.cos(hd-hr), M=nsyLage(r._nsy||(r._nsy={}), nsyKante(d), q.x, q.z, hd, q.y, g, 0.5, 0.25, 0.009); q.y+=M.y; r.g.rotateX(-Math.atan(g+M.p)); }   /* 0.372.1: auch beim Wenden der Straße folgen */ const k=e>0.22&&e<0.8?Math.sin(Math.PI*(e-0.22)/0.58):0; if (window.OLD_KURVE){ r.g.rotateZ(-0.16*k); return; }
+  let hd=hr+(sg<0?Math.PI:0)+yaw; r._uhd=hd;
+  /* 0.396.0: auch beim Wenden lenkt das Vorderrad, das Hinterrad läuft nach (NL): die Radmitte fährt den Bogen, das Hinterrad rollt nur in Richtung des Rahmens */
+  let ul=null; if (!window.OLD_NACHLAUF && !window.OLD_KURVE){ const q=r.g.position, [a,wb]=NL.mass(r), M=U._nl; if (!M || Math.hypot(q.x-M.x,q.z-M.z)>1.5) U._nl={x:q.x,z:q.z,h:hd,de:0}; else { const dx=q.x-M.x, dz=q.z-M.z, l=Math.hypot(dx,dz); if (l>1e-4){ const b=clamp(NL.wr(Math.atan2(dx,dz)-M.h),-0.6,0.6), de=clamp(Math.atan(Math.tan(b)*wb/a),-0.56,0.56); M.de+=(de-M.de)*Math.min(1,l*6); M.h=Math.atan2(q.x-(M.x-a*Math.sin(M.h)),q.z-(M.z-a*Math.cos(M.h))); M.x=q.x; M.z=q.z; } } ul=U._nl.de; hd=U._nl.h; }
+  r.g.rotation.set(0,hd,0); if (NET && NET.graph && !window.OLD_NSY){ const q=r.g.position, g=gradeAt(d)*Math.cos(hd-hr), M=nsyLage(r._nsy||(r._nsy={}), nsyKante(d), q.x, q.z, hd, q.y, g, 0.5, 0.25, 0.009); q.y+=M.y; r.g.rotateX(-Math.atan(g+M.p)); }   /* 0.372.1: auch beim Wenden der Straße folgen */ const k=e>0.22&&e<0.8?Math.sin(Math.PI*(e-0.22)/0.58):0; if (window.OLD_KURVE){ r.g.rotateZ(-0.16*k); return; }
   /* 0.365.0: beim Wenden trägt der Lenkeinschlag die Kurve (ca. 16°), das Rad neigt sich nur wenig, der Blick geht voraus, das innere Pedal steht oben */
-  const now=performance.now(), q=Math.min(1,(r._utt?Math.min(0.1,(now-r._utt)/1000):0)*5); r._utt=now; r.cl=(r.cl||0)+(-0.10*k-(r.cl||0))*q; r.cst=(r.cst||0)+(0.28*k-(r.cst||0))*q; r.clU=0.5; r.lkC=(r.lkC||0)+((e>0.05&&e<0.7?0.42:0)-(r.lkC||0))*q*0.6; r.g.rotateZ(r.cl); LENK.setz(r,r.cst); r._clt=now; r._cld=null; r._clv=2.5;
+  const now=performance.now(), q=Math.min(1,(r._utt?Math.min(0.1,(now-r._utt)/1000):0)*5); r._utt=now; r.cl=(r.cl||0)+(-0.10*k-(r.cl||0))*q; r.cst=ul!=null?ul:(r.cst||0)+(0.28*k-(r.cst||0))*q; r.clU=0.5; r.lkC=(r.lkC||0)+((e>0.05&&e<0.7?0.42:0)-(r.lkC||0))*q*0.6; r.g.rotateZ(r.cl); LENK.setz(r,r.cst); r._clt=now; r._cld=null; r._clv=2.5;
   if (e<0.6){ if (r._utU!==U){ r._utU=U; r._utg=KUR.rauf(U.d0,sg,0); } if (!r._utg) KUR.pause(r,1,9); } else if (r.tp && r.tp.m<3) r.tp.T=0; }
 function placeRider(r, d, lane, rev){
-  const p=posAt(d,tmp), hd=headingAt(d)+(rev?Math.PI:0); let gr=gradeAt(d)*(rev?-1:1); r.gr=gr;
-  const Wr=roadWAt(d); const hd0=hd-(rev?Math.PI:0), ln=rev?-lane:lane; r.g.position.set(p.x+Math.cos(hd0)*ln, p.y+roadCrown(clamp(0.5-ln/Wr,0,1))+0.009, p.z-Math.sin(hd0)*ln); if (XJ.length){ const q=r.g.position, o=xjY(q.x,q.z); if (o) q.y+=(o.h+0.021-q.y)*o.w; }   /* 0.305.0 */ if (XRW && XRW.iw){ const q=r.g.position; q.y=iwFahrY(q.x,q.z,q.y); }
+  const p=posAt(d,tmp); let hd=headingAt(d)+(rev?Math.PI:0), px=p.x, pz=p.z, py=p.y; let gr=gradeAt(d)*(rev?-1:1); r.gr=gr;
+  const Wr=roadWAt(d); const hd0=hd-(rev?Math.PI:0); let ln=rev?-lane:lane; const qx=px+Math.cos(hd0)*ln, qz=pz-Math.sin(hd0)*ln; r.g.position.set(qx,0,qz);
+  if (NL.fahr(r,d,lane,rev,qx,qz,hd)){ const M=r.nl, j=Math.round((rev?-d:d)/NL.H), A=NL.ort(M,M.x,M.z,j), B=NL.ort(M,qx,qz,j); py+=A[0]-B[0]; ln+=(A[1]-B[1])*(rev?-1:1); hd=M.h; r.g.position.set(M.x,0,M.z); }   /* 0.396.0: enge Ecken wie ein echtes Rad, siehe NL */
+  r.g.position.y=py+roadCrown(clamp(0.5-ln/Wr,0,1))+0.009; if (XJ.length){ const q=r.g.position, o=xjY(q.x,q.z); if (o) q.y+=(o.h+0.021-q.y)*o.w; }   /* 0.305.0 */ if (XRW && XRW.iw){ const q=r.g.position; q.y=iwFahrY(q.x,q.z,q.y); }
   if (NET && NET.graph){ const q=r.g.position, M=nsyLage(r._nsy||(r._nsy={}), nsyKante(d), q.x, q.z, hd, q.y, gr, 0.5, 0.25, 0.009); q.y+=M.y; gr+=M.p; }   /* 0.372.1 */
   if (r===me && !S.ut){ const wf=WF, a=wf.slipA||0, fa=0.6; r.g.position.y+=wf.y; if (a){ const sx=-fa*Math.sin(a); r.g.position.x+=Math.cos(hd)*sx; r.g.position.z-=Math.sin(hd)*sx; }
     if (r.fork) forkStep(r);
@@ -30891,10 +30934,10 @@ function forkStep(r){ const F=r.fork, now=performance.now(), dt=F.t?Math.min(0.0
 function curveLean(r, d, rev){ if (window.NO_CURVELEAN){ r.cl=0; return; } const now=performance.now(), dt=r._clt?Math.min(0.25,(now-r._clt)/1000):0; r._clt=now; if (!(dt>0)){ r._cld=d; return; }
   let dd=d-(r._cld==null?d:r._cld); r._cld=d; if (Math.abs(dd)>40) dd=0; const vi=Math.min(30,Math.abs(dd)/dt); r._clv=r._clv==null?vi:r._clv+(vi-r._clv)*Math.min(1,dt*2);
   const wr=a=>Math.atan2(Math.sin(a),Math.cos(a)); let k=0; try{ k=(wr(headingAt(d+6)-headingAt(d-6))*0.5+wr(headingAt(d+12)-headingAt(d-12))*0.25)/12*(rev?-1:1); }catch(e){}
-  if (!isFinite(k)) k=0; k=clamp(k,-0.2,0.2); const v=r._clv, tv=clamp(-Math.atan(v*v*k/9.81),-0.4,0.4);
+  if (!isFinite(k)) k=0; k=clamp(k,-0.2,0.2); const v=r._clv, nl=r.nl&&r.nl.an?r.nl:null, tv=clamp(nl?-Math.atan(v*v*nl.f*nl.f*nl.ks/9.81):-Math.atan(v*v*k/9.81),-0.4,0.4);
   if (window.OLD_KURVE){ const ts=clamp(Math.atan(1.02*k)*clamp(1.4-v/12,0.35,1),-0.12,0.12); r.cl=(r.cl||0)+(tv-(r.cl||0))*Math.min(1,dt*2.5); r.cst=(r.cst||0)+(ts-(r.cst||0))*Math.min(1,dt*3); r.tp=null; r.lkC=0; return; }
-  const f=KUR.schnell(v), jk=r._kg&&!window.OLD_JKPOSE?1-JK2.hw(r._kg):1, tl=tv*(KUR.NEIG+(1-KUR.NEIG)*f), ts=KUR.lenk(k,v)*jk;
-  r.cl=(r.cl||0)+(tl-(r.cl||0))*Math.min(1,dt*2.5); r.clU=KUR.AUF*(1-f); r.cst=(r.cst||0)+(ts-(r.cst||0))*Math.min(1,dt*(jk<1?8:3));
+  const f=KUR.schnell(v), jk=r._kg&&!window.OLD_JKPOSE?1-JK2.hw(r._kg):1, tl=tv*(KUR.NEIG+(1-KUR.NEIG)*f), kn=nl?_sst(1/11,1/5,Math.abs(nl.k)):0, ts=(nl?KUR.lenk(nl.k,v)*(1-kn)+nl.de*kn:KUR.lenk(k,v))*jk;   /* NL: je enger der gefahrene Bogen, desto näher am echten Lenkwinkel */
+  r.cl=(r.cl||0)+(tl-(r.cl||0))*Math.min(1,dt*2.5); r.clU=KUR.AUF*(1-f); r.cst=(r.cst||0)+(ts-(r.cst||0))*Math.min(1,dt*(jk<1||nl?8:3));
   try{ KUR.voraus(r,d,rev?-1:1,v,k,dt,wr); }catch(e){ if (!KUR._e){ KUR._e=1; console.warn('kurve',e); } } }
 /* 0.365.0 Kurvenfahrt (Heiko 27.12.2026: „bei engen Kurven, wo er nicht schnell ist, das Vorderrad und den Lenker sozusagen ganz leicht einlenken … 2-3 Grad oder sowas und sich nicht zu sehr in die Kurve neigen. Das in die
    Kurve neigen ist eher bei höherer Geschwindigkeit der Fall … eventuell auch teilweise mal aufhören zu treten und dann zu der Seite, wo er sich leicht neigt, dort muss die Pedale oben sein … ganz kurz und dann weiter tritt“).
@@ -32357,7 +32400,7 @@ function frame(now, wd){
   try{ ZFP.step(dt); }catch(e){ if (!window._zfpErr){ window._zfpErr=1; console.warn('zugfahrplan',e); } }   /* 0.206.0 */
   let rk0=performance.now(); try{ iwVerkehr(dt); }   /* 0.10.6 (Hicore): auch in der Pause fährt der Verkehr weiter, nur der Fahrer steht */catch(e){ if (!TRAFFIC._err){ TRAFFIC._err=1; console.warn('verkehr',e); } }
   RK.c.Verkehr=performance.now()-rk0; try{ wayFeelStep(dt); }catch(e){ WF.add=0; if (!WF._e){ WF._e=1; console.warn('wayfeel',e); } }
-  const rast=RAST.run(dt); if (rast){} else if (S.ut) placeTurn(me, S.ut); else placeRider(me, S.dist, (TRAFFIC.rLane+WF.add)*(1-(STAIR.lc||0)), (S.dir||1)<0);
+  const rast=RAST.run(dt); if (rast){ if (me.nl) me.nl.an=false; } else if (S.ut) placeTurn(me, S.ut); else placeRider(me, S.dist, (TRAFFIC.rLane+WF.add)*(1-(STAIR.lc||0)), (S.dir||1)<0);
   try{ STAUB.step(dt); }catch(e){ if (!STAUB._e){ STAUB._e=1; console.warn('staub',e); } }
   try{ wayFeelFx(dt); }catch(e){ if (!WF._e2){ WF._e2=1; console.warn('wayfx',e); } }
   try{ carSpray(dt); GIS.step(dt); }catch(e){ if (!WF._e3){ WF._e3=1; console.warn('gischt',e); } }
@@ -32365,7 +32408,7 @@ function frame(now, wd){
   // weicher Kontaktschatten unter Fahrer und Rad (zusätzlich zum Sonnenschatten)
   { if (!window._blob){ const c=document.createElement('canvas'); c.width=64; c.height=128; const g=c.getContext('2d'); g.setTransform(1,0,0,2,0,0); const gr=g.createRadialGradient(32,32,1,32,32,31); gr.addColorStop(0,'rgba(0,0,0,0.5)'); gr.addColorStop(0.5,'rgba(0,0,0,0.22)'); gr.addColorStop(1,'rgba(0,0,0,0)'); g.fillStyle=gr; g.fillRect(0,0,64,64);   /* elliptisch, Ränder ganz weich */
       const m=new THREE.Mesh(new THREE.PlaneGeometry(0.9,2.3).rotateX(-Math.PI/2), new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c), transparent:true, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-4, polygonOffsetUnits:-4})); m.renderOrder=2; m.userData.noStd=true; scene.add(m); window._blob=m; }
-    const b=window._blob, hb=headingAt(S.dist); b.position.set(me.g.position.x, me.g.position.y+0.03, me.g.position.z); b.rotation.y=hb; if (me._nsy && !rast && !S.ut && !window.OLD_NSY){ const s=(S.dir||1)<0?-1:1; b.rotation.set(-Math.atan((me.gr||0)+me._nsy.p)*s, hb, Math.atan(me._nsy.r)*s, 'YXZ'); } else b.rotation.set(0,hb,0,'YXZ');   /* 0.372.1: liegt auf der Straße, auch schräg */ b.visible=!!S.running || true; { const am=!rast||RAST.my.st==='ab'||RAST.my.st==='auf', k=Math.min(1,dt*3), sx=am?1:0.6, sz=am?1:0.26; b.scale.x+=(sx-b.scale.x)*k; b.scale.z+=(sz-b.scale.z)*k; if (!am) b.rotation.y=RAST.my.wk.h; } }
+    const b=window._blob, hb=NL.kurs(me,headingAt(S.dist)+((S.dir||1)<0?Math.PI:0))-((S.dir||1)<0?Math.PI:0); b.position.set(me.g.position.x, me.g.position.y+0.03, me.g.position.z); b.rotation.y=hb; if (me._nsy && !rast && !S.ut && !window.OLD_NSY){ const s=(S.dir||1)<0?-1:1; b.rotation.set(-Math.atan((me.gr||0)+me._nsy.p)*s, hb, Math.atan(me._nsy.r)*s, 'YXZ'); } else b.rotation.set(0,hb,0,'YXZ');   /* 0.372.1: liegt auf der Straße, auch schräg */ b.visible=!!S.running || true; { const am=!rast||RAST.my.st==='ab'||RAST.my.st==='auf', k=Math.min(1,dt*3), sx=am?1:0.6, sz=am?1:0.26; b.scale.x+=(sx-b.scale.x)*k; b.scale.z+=(sz-b.scale.z)*k; if (!am) b.rotation.y=RAST.my.wk.h; } }
   { if (window.GPU_MODE && scene.fog) WSKY.hor.value.copy(scene.fog.color); WIND.t.value+=dt; { const ech=ATMO.wx==='echt', wx=wxCat(); let kt=({sonne:0.6, wolken:0.9, regen:1.2, gewitter:2.0, nebel:0.2, schnee:0.8, graupel:1.3}[wx]); if (kt===undefined) kt=0.8; if (ech) kt=clamp((RWX.windF||1)*0.9,0.2,2.2); else if (ATMO.wx==='jz') kt=clamp(SZN.windF*0.75,0.2,2.2); if (window.EZW_K!=null) kt=+window.EZW_K; WIND.k.value+=(kt-WIND.k.value)*Math.min(1,dt*0.5); WIND.tr.value+=dt; GURtouch(); } if (SEEW.on) seeStep(dt); if (MEER.on) meerStep(dt); if (DLWT.t){ DLWT.t.value+=dt; GURtouch(); } if (DL88.m.length) dl88Step(); const hw=headingAt(S.dist)+((S.dir||1)<0?Math.PI:0); WIND.rp.value.copy(me.g.position); updateGrassField(me.g.position); WIND.rv.value.set(Math.sin(hw),Math.cos(hw)); WIND.rs.value+=((active?Math.min(1,S.speed/9):0)-WIND.rs.value)*Math.min(1,dt*2); WIND.rpR.value.copy(WIND.rp.value); WIND.rvR.value.copy(WIND.rv.value); WIND.rsR.value=WIND.rs.value; GURtouch(); }
   AMB.update(dt, S.running, builtWorld||selWorld);   /* Umgebung bleibt hörbar, Fahrgeräusche hängen am Tempo */
   try{ if (!LITE || (LEAVES.im && LEAVES.im.count)) LEAVES.update(dt, active && !LITE); }catch(e){ if(!LEAVES.err){ LEAVES.err=1; console.warn('Blätter',e); } }
@@ -32373,13 +32416,13 @@ function frame(now, wd){
   /* 0.45.2 (Heiko 01.12.: an der roten Ampel trat die Figur weiter): hält das Spiel den Fahrer an (Ampel, Polizei, Auto davor, Bahnübergang), hört er auf zu treten und stellt beim Stillstand den Fuß ab, auch wenn am Trainer weiter Watt/Kadenz kommen. Alt: window.OLD_HELDPEDAL */
   const held=!window.OLD_HELDPEDAL && (AMP.wait || AMP.brk || YLD.wait || YLD.brk || (TRAFFIC.busR && (TRAFFIC.busR.wait || TRAFFIC.busR.brk)) || (!window.TRAIN && (TRAFFIC.hold || ZSB.hold || ZSB.holdS || RBN.holdS)));
   if (!rast) animRider(me, active&&!held?S.cadence:0, (active||S.brk)?S.speed:0, dt, active&&!held?S.power:0);
-  me._hd=headingAt(S.dist)+((S.dir||1)<0?Math.PI:0);
+  me._hd=NL.kurs(me,headingAt(S.dist)+((S.dir||1)<0?Math.PI:0));
   withMain(()=>{ let bi=0; for (const b of bots){ bi++; if (b.ctl){ if (b.fern) BOTF.nahe(b); try{ b.ctl(b,dt); }catch(e){ if (!b._ce){ b._ce=1; console.warn('bot ctl',e); } } if (b.r.fem) try{ BOTG.haar(b.r); }catch(e){} if (!window.OLD_BOTLANE) try{ BOTF.ctl(b,dt); }catch(e){} continue; } if (b.fern) continue; let ao=0; if (window.OLD_BOTLANE){ try{ ao=altOn()?altBotAvoid(b, dt):0; }catch(e){} } else { if (botAn) try{ BOTF.step(b, dt, bi); }catch(e){ if (!BOTF._e){ BOTF._e=1; console.warn('bot fahrweise',e); } } b.hd=BOTF.hd(b); b.vw=botAn&&b.st?b.st.v:0; } placeRider(b.r, b.d, b.lane+ao, b.dir<0); animRider(b.r, botAn?b.cad:0, botAn&&b.st?b.st.v:0, dt, botAn?(b.pw!=null?b.pw:b.watts):null); } });
   try{ MP.frame(dt, now, active); }catch(e){ if (!MP.err){ MP.err=1; console.warn('MP',e); } }
   try{ CMP.frame(dt, active); }catch(e){ if (!CMP.err){ CMP.err=1; console.warn('CMP',e); } }
 
   // camera
-  const hd=rast?RAST.chd:S.ut&&me._uhd!=null?me._uhd:headingAt(S.dist)+((S.dir||1)<0?Math.PI:0); const p=rast?RAST.cp:me.g.position, ruh=rast?_sst(0,1,RAST.ck):0;
+  const hd=rast?RAST.chd:S.ut&&me._uhd!=null?me._uhd:NL.blick(me,headingAt(S.dist)+((S.dir||1)<0?Math.PI:0)); const p=rast?RAST.cp:me.g.position, ruh=rast?_sst(0,1,RAST.ck):0;
   // Kamera starr am Fahrer, nur Richtung und Höhe weich nachgeführt (kein Ruckeln)
   if (snapCam){ camHd=hd; camY=p.y; snapCam=false; }
   let dh=hd-camHd; while(dh>Math.PI) dh-=Math.PI*2; while(dh<-Math.PI) dh+=Math.PI*2;

@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.393.0 (aus UEBERGABE.md verschoben am 28.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.393.0** | **Dolomiten: echte Felswände neben der Straße, fest für alle** (Folge von Heikos „in allen Welten schauen, wo Objekte noch wie ein 3D-Objekt aussehen“, 27.12.). Die glatten grauen Wände waren kein Fels, sondern das steil angeschnittene 10-m-Gelände mit Felsfarbe (123 Abschnitte, 18 km). Modul `DLW` in `src.html` (nach `SAXQ-END`): je 500-m-Kachel werden steile Maschen bis 58 m neben der Straße in feine Dreiecke geteilt (`dlwL`: 0,9 m an der Straße, 3,8 m weiter weg) und nach außen verformt (`dlwForm`: durchgehende Bänke, Klüfte, Absätze, Pfeiler, Rinnen), Farbe je Punkt, Schichtfugen im Shader (`dlwMat`), dazu Latschen und kleine Fichten auf den Absätzen (`dlwBewuchs`), Schutt und Blöcke am Fuß im selben Netz, Wald auf der Wand ausgedünnt (`dlwDuenn`). Gebaut in Zeitscheiben beim Kachelnachbau (`dlwStream`, 2 ms je Bild, bis 650 m voraus, ab 1100 m wieder frei). Gelände, Fahrbahn und Schlüssel (`netpre.bin`, `huelle_dolo.bin`) unverändert. **Wand in der Fahrbahn km 45,3:** der 13 m breite Randstreifen der oberen Kehre lief quer über die untere Straße, jetzt gedeckelt (`dlrDeck` in `buildCorridor`). Helle Felsflecken in Wiesen (km 12,5): in engen Kurven überschlagene Dreiecke des Randstreifens, jetzt gewendet. Gemessen: 110 Kacheln an der Runde, 70 mit Fels, 1,8 Mio. Dreiecke zusammen, höchstens 99.000 je Kachel (im Bild an den größten Wänden 5 bis 6 % mehr), 0 Felspunkte über Fahrbahn und Wegen; Fahrt km 43 bis 46 alt/neu 33/34 Bilder über 16 ms. Prüfung `tests/tdolowand_snip.js`. Alt `window.OLD_DLW`, `OLD_DLRAND`. |
+
 ## Offene iPad-Prüffragen 0.284.0 bis 0.316.0 (aus UEBERGABE.md verschoben am 28.12.2026)
 
 - **0.315.0/0.321.0/0.324.0 am iPad (Sonneninsel, am besten Sommer und Frühling):** Optik von Heiko am 26.12. 23:44 abgenommen, seitdem für alle; Bild von 23:43 im Stand: 30 FPS (max 30), CPU 10 ms. Offen: Ploppt beim Fahren noch etwas auf, und wenn ja, wie weit vorn und was (Gras, Blüten, Halme)? Menge jetzt richtig? Stellschrauben: Mindestbreite 0,38 in `wrpNodes`, Übergänge `WRP.D`, Sichtweite `WRP.E`, Menge `(2.6+R()*3.0)/dens` in `buildVerge`, Artenanteile `WRP_W`, Stöcke `WRP_HO`.
