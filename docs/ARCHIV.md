@@ -1,5 +1,23 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.388.0 (aus UEBERGABE.md verschoben am 27.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.388.0** | **Hof in Liebesdörfel nach Heikos Fotos, Dreiländereck Region Nord, fest für alle** (Heiko 27.12. 20:52, 7 Fotos, „von Liebesdörfel aus gesehen, mit dem Hof, der dort ist“). Vorher standen dort zwei dunkle Holzscheunen auf Waldboden, der Weg war Asphalt. Neues Modul `LDH` (eigener Block nach `FD-END`, nutzt den Netzbaukasten `fd*` und die Haus-Werkstoffe `RB_MAT`): hellgelbes Wohnhaus mit weißen Faschen und grünen Fenstern, Anbau mit grüner Tür und Treppe, Klinkertor mit Hausnummer 4, Scheune aus Stampflehm mit Bogentoren und Weinlaub (rot am Ortgang, Laubfarbe je Jahreszeit, Winter kahl), Lattenzaun mit Granitpfosten, Nadelgehölze, gepflasterte Zufahrt, Straßenlaterne, 7 Bäume wie auf den Fotos. Kamerastandorte der Fotos zurückgerechnet, Maße daraus. Höhen folgen dem Gelände. Der Weg „Liebesdörfel“ ist auf 446 m Kopfstein nach OSM (Bild, Rütteln, Rollwiderstand; `ldhTeile`, `ldhIch`), auch unter der B178 hindurch. 22.800 Dreiecke, 7 Netze, ab 1.400 m gebaut (0,15 s in 48 Zeitscheiben). **Neu nutzbar:** `OEB.p(L)` in `rgSideTile` ändert den Belag einzelner Ortsstraßenstücke, ohne den Schlüssel von `netpre.bin` zu ändern. **Falle:** eigene Lambert-Werkstoffe stehen im Dreiländereck auf der Schattenseite fast schwarz, `MeshStandardMaterial` nimmt das Umgebungslicht mit. Alt `window.OLD_LDH`. Tests `tldh.js`, `tldh_snip.js`. Die Brücke der B178 daneben baut der Thread „Straßen und Brücken um Löbau freiräumen“. |
+
+## Versionsnotiz 0.387.0 (aus UEBERGABE.md verschoben am 27.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.387.0** | **60 weitere Bahnbrücken im Stil von Hainewalde und die Dorfseite dort, Dreiländereck, fest für alle** (Heiko 27.12. 20:09: „andere Bahnbrücken kannst du auch ähnlich machen, die von der Größe her so sind“ und „Ich hoffe, von der anderen Seite sieht er genauso gut aus“). Modul `BBR` in `src.html` (Baukasten: `bbrNeu` Lage, `bbrGeo` Öffnungen/Flügel/Damm, `bbrBau` Netze), Planung `bbrPlan` für die Zittauer Gleise (25, vor `ufBuild`) und `bbrPlanR` für die Region (35, nach `RBN.plan`; parallele Gleise bis 10,5 m werden ein Bauwerk). Gebaut je 500-m-Kachel (`ZK`-Art `bahnbruecken`). Im Umkreis geändert: Einschnitte `ufBuild` (Mauern mit Gehrung `wallZ`, Erdinseln geschlossen, kleine Trogbrücke `UF.trog` für die Schmalspur neben der Bergstraße), Gelände neben Regionsbrücken bleibt unten (`bbrOffen`, `bbrTief` in `rbH`), Nebengleise auf gleicher Höhe (`bbrEben`), zweites Gleis ohne Brücke in den Kartendaten bekommt eine (`RBN.wayUnder`, `st.neben`). Ausgelassen: Viadukte und Brücken über 48 m, die nach Fotos gebauten in Zittau, zwei ebenerdige Stellen, 115 Durchlässe ohne Weg, zwei Stellen mit Bach im Rohr (`BBR_BACH`); Gründe in `BBR.stat.aus`, Liste `docs/BAHNBRUECKEN.md`. Kosten an einer Brücke: 8 bis 17 % mehr Dreiecke, Schattenkarte fast gleich, rund 4 MB Texturen, Planung unter 0,2 s. Alt: `window.OLD_BBR`, ohne Bewuchs `NO_BBRVEG`. **Falle:** `bbrOffen`/`bbrTief` stecken über `terrainH` im Schlüssel von `netpre.bin` und `huelle_dolo.bin`. |
+
+## Versionsnotiz 0.386.0 (aus UEBERGABE.md verschoben am 27.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.386.0** | **Hohlsteinweg in Jonsdorf nach Heikos Fotos, Dreiländereck, fest für alle** (Heiko 27.12. 20:49, 8 Fotos: „Das wirkt natürlich komplett anders … Kannst du das bitte so nachbauen, wie es in Wirklichkeit ist?“). Neues Modul `HOH` (Vorbild `HUF`): eigenes Gelände im Rechteck x −2840…−2690, z −270…−30 aus dem amtlichen 1-m-Höhenmodell (GeoSN DGM1), Loch im Kachelnetz (`hohLoch`), feines Straßenband; Einschnitt mit Naturfels (`fels`, Bruchflächen `bruch`), Sandstein-Quadermauer mit Pflasterstreifen, Bruchsteinmauern, Efeu, Sandsteintreppe, Garage im Hang, Geländer, Zäune, rotes Haus Nr. 23, Verkehrsinsel mit Blumenbeet und Findling, Granitrinnen. 54.000 Dreiecke, 16 Netze, Aufbau 0,2–0,5 s beim Laden der Kachel. **Ursache des alten Bildes:** Das Höhenmodell des Spiels (10–30 m) kennt den Einschnitt nicht, in Jonsdorf weicht es bis 11 m ab. **Für weitere Orte:** `OEB` (Ortseinbau) hält Geländehöhe und Straße aus dem Schlüssel von `netpre.bin`/`huelle_dolo.bin` heraus. **Gemessen:** Fahrbahn frei, größter Höhensprung 10 cm. **Zählung:** 325 der 17.651 klobigen Felsblöcke im Dreiländereck liegen näher als 20 m an einer Straße, an 19 Stellen. Alt `window.OLD_HOH`. Test `thoh_snip.js`. |
+
 ## Versionsnotiz 0.385.0 (aus UEBERGABE.md verschoben am 27.12.2026)
 
 | Version | Inhalt |
