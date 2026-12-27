@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.372.1 (aus UEBERGABE.md verschoben am 27.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.372.1** | **Fahrer, Mitfahrer und Autos stehen auf schrägen Nebenstraßen und Wegen auf der Fahrbahn, fest für alle** (Heiko 27.12. 18:48, steile Nebenstraße am Breiteberg bei Hainewalde: „stehe ich hier mitten im Asphalt … da stimmt was mit der Höhe nicht“; 18:51: „wir sind alle waagerecht und die Straße ist natürlich mit Gefälle … dem Gefälle vielleicht anpassen“). **Ursache:** Nebenstraßen (`s`) und Wege (`w`) sind quer so schief gezeichnet wie der Hang (dort 13 %), alle Fahrzeuge nahmen aber die Höhe der Straßenmitte plus Fahrbahnwölbung: bergseitig 18 cm im Asphalt, talseitig in der Luft; im Umkreis von 9 km über 10 cm auf 18 % der Nebenstraßen. **Neu:** Block `NSY` vor `placeTurn`: `nsyBand` rechnet dieselben Dreiecke wie `gtSideMesh0`, `nsyLage` liefert Höhe, Längs- und Querneigung unter den Rädern (Änderung je Meter begrenzt), genutzt in `placeRider`, `placeTurn`, Streckenautos, Netzautos (`nvPlace`, Querneigung `c.qn` in `steerStep2`), Bankrast und Schattenfleck; Räder bleiben senkrecht, Autos kippen mit. Hauptstraßen, Brücken, Treppen unverändert; Dolomiten und ERZTALER haben nur Hauptstraßen, dort ändert sich nichts. **Gemessen** (`tnebenhoehe_snip.js`, 36 km Dreiländereck / 27 km Sächsische Schweiz): Rad im Mittel 10,7 → 1,4 cm / 13,4 → 2,5 cm, Auto 11,2 → 0,5 / 17,3 → 2,5 cm; rund 6 µs je Fahrzeug und Bild. Rest: verwundene Straßen in der Sächsischen Schweiz (vier Räder können nicht alle aufliegen), steile Pfade am Oybin. Netz-Schlüssel unverändert. Alt: `window.OLD_NSY`. |
+
 ## Versionsnotiz 0.372.0 (aus UEBERGABE.md verschoben am 27.12.2026)
 
 | Version | Inhalt |
