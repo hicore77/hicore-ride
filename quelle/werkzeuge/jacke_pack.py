@@ -1,4 +1,4 @@
-# Regenjacke, Schritt 4 (0.352.0): Simulation → Spieldatei. jedes 2. Bild (15/s), int16 (0,2 mm), zeitlich zweite Differenz, Bytes getrennt, gzip → ca. ein Drittel der alten Größe.
+# Regenjacke, Schritt 4 (0.353.0): Simulation → Spieldatei. jedes 2. Bild (15/s), int16 (0,2 mm), zeitlich zweite Differenz, Bytes getrennt, gzip → ca. ein Drittel der alten Größe.
 # Aufbau (entpackt): 'JK02', u32 N, Dreiecke, Bilder, Bezugspunkt, fps; f32 t0, Schrittweite; u16 Dreiecke; f32 Bezugspunkt je Bild; f32 Ruhelage je Punkt; u8 niedrige Bytes, u8 hohe Bytes (je Bilder × N × 3)
 # Aufruf: jacke_pack.py /tmp/jkcap an|aus /tmp/jk/an.npz ../rtex/jacke_an.bin
 import sys, json, struct, gzip, os, numpy as np

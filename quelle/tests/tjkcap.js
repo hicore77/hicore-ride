@@ -1,4 +1,4 @@
-// Regenjacke Stoffsimulation, Schritt 1 (neu 0.352.0, ohne Weltstart, ca. 15 s): zeichnet die Fahrerhaltung beim An- und Ausziehen auf.
+// Regenjacke Stoffsimulation, Schritt 1 (neu 0.353.0, ohne Weltstart, ca. 15 s): zeichnet die Fahrerhaltung beim An- und Ausziehen auf.
 // Ausgabe je Ablauf: OUT/rest.json (Ruhelage, UV, Dreiecke, Hautgewichte), OUT/an.json und OUT/aus.json (30 Bilder/s: Matrix je Knochen in Fahrer-Koordinaten, Hände, Gelenke)
 // Aufruf: OUT=/tmp/jkcap node tjkcap.js   danach werkzeuge/jacke_alles.sh
 const {chromium}=require('playwright'); const serve=require('./serve'); const fs=require('fs');

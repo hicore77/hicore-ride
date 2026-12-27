@@ -1,4 +1,4 @@
-// 0.352.0 Regenjacke im laufenden Spiel, ohne Zeichnen: Regen an → Jacke an, Regen aus → Jacke aus, für den Fahrer. Prüft Auslösezeiten, geladenen Stoff,
+// 0.353.0 Regenjacke im laufenden Spiel, ohne Zeichnen: Regen an → Jacke an, Regen aus → Jacke aus, für den Fahrer. Prüft Auslösezeiten, geladenen Stoff,
 // größte Sprünge der Hände und des Stoffs (m je 1/30 s, mit Zeitpunkt), Sprung der Figur am Anfang und Ende (rand), Zustand danach. Soll: nach REGEN s Regen wieder aus, spätestens 40 s nach dem letzten Tropfen; keine Fehler.
 // Aufruf: W=insel [BIKE=road|gravel|mtb] [REGEN=600 = Regendauer s] [PRE='window.OLD_JACKE=1'] node tjkspiel.js (ca. 1 min)
 const {chromium}=require('playwright'); const serve=require('./serve');

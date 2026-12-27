@@ -38,7 +38,7 @@ V = np.array(pos)[used]; FF = m[F2]
 me = bpy.data.meshes.new('jk'); me.from_pydata([tuple(v) for v in V], [], [tuple(f) for f in FF]); me.update()
 ob = bpy.data.objects.new('jk', me); bpy.context.scene.collection.objects.link(ob)
 bpy.context.view_layer.objects.active = ob
-# 0.352.0: gleichmäßiges Netz (isotrop, Kantenlänge LZ) statt Reduzieren: teilen, zusammenziehen, Kanten drehen, glätten, zurück auf die Haut. Vorher gab es Dreiecke mit 12 cm langen Kanten, der Stoff wirkte brettartig.
+# 0.353.0: gleichmäßiges Netz (isotrop, Kantenlänge LZ) statt Reduzieren: teilen, zusammenziehen, Kanten drehen, glätten, zurück auf die Haut. Vorher gab es Dreiecke mit 12 cm langen Kanten, der Stoff wirkte brettartig.
 from mathutils.bvhtree import BVHTree
 from mathutils import Vector
 LZ = float(sys.argv[4]) if len(sys.argv) > 4 else 0.02
