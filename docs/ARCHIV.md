@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.378.0 (aus UEBERGABE.md verschoben am 27.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.378.0** | **Mülltonne wie in echt, Leute im Vorgarten gehen wieder, Leute am Straßenrand stehen auf dem Gras; alle Welten mit Alltagsleuten, fest für alle** (Heiko 27.12. 19:24, Dreiländereck: „wenn die Leute eine Tonne zur Straße ziehen, das nicht gut aussieht. Bitte prüfen“). **Ursache:** `altLW` gab immer denselben Vektor zurück, Standort und Ziel waren gleich: Jeder Mensch im Vorgarten sprang beim Losgehen sofort ans Ziel und lief dort auf der Stelle, die Tonne rollte allein hinterher und drehte sich durch ihn. Betraf auch Hin- und Hergehen und Gartenarbeit (gemessen 230–480 m/s, jetzt 1 m/s). **Neu:** Block `TON`/`tonStep`: hingehen, Griff fassen, umdrehen, einarmig ziehen (Tonne kippt durch den Zug und folgt der Hand), umdrehen, aufrichten, außen herum zurück; leer mit beiden Händen zurückschieben. Tonne 140 l oder 240 l mit drehenden Rädern, 2 statt 5 Zeichenaufrufe, steht mit der Bodenneigung. Große Leute stehen dichter und beugen sich vor (`tonNah`, `J.le`). Bei Regen holt niemand die Tonne. **Bodenhöhe in Netzwelten** (`altRandY` in `altGY`): Neben der Fahrbahn standen Leute, Katzen, Haltestellen-Gruppen im Mittel 22–35 cm zu hoch, jetzt 2–8 cm (Reststellen an Kreuzungen und Böschungen); auf Kreuzungsflächen und Pflasterstreifen weich hinauf. Alt nur `OLD_ALTLW`, `OLD_TONNE`, `OLD_ALTRAND`. Tests `ttonne_snip.js` (32 Figuren, Hand am Griff unter 8 cm), `taltboden_snip.js`. |
+
 ## Versionsnotiz 0.377.0 (aus UEBERGABE.md verschoben am 27.12.2026)
 
 | Version | Inhalt |
