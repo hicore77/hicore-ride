@@ -1,4 +1,4 @@
-// 0.348.0 Bilder echter Häuser ohne Weltstart: baut die Kachel um einen Punkt (echte Daten, echtes Gelände als 5-m-Netz) und zeichnet sie von schräg oben bzw. von der Straße.
+// 0.351.0 Bilder echter Häuser ohne Weltstart: baut die Kachel um einen Punkt (echte Daten, echtes Gelände als 5-m-Netz) und zeichnet sie von schräg oben bzw. von der Straße.
 // Aufruf: WELT=sax P="x,z;x,z" (Hausmitte aus thdach.js) [CAM=oben|strasse|"dx,dy,dz"] [AB=28 Abstand] [PRE='…'] [ROOT=… alter Stand] [JZ=sommer] OUT=/tmp/hd/ NAME=k node thecht.js
 const {chromium}=require('playwright'); const serve=require('./serve'); const fs=require('fs'), E=process.env;
 (async()=>{ const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']}), W=+(E.W||640), HH=+(E.HH||440), ctx=await b.newContext({viewport:{width:W,height:HH}}); await serve(ctx); const p=await ctx.newPage(), t0=Date.now();

@@ -6,6 +6,8 @@ Ausgelagert aus `UEBERGABE.md` (0.313.0). Alle Skripte liegen in `quelle/tests/`
 cd quelle && python3 build_gpu.py
 cd tests
 node terr2.js        # Seitenfehler, muss "none" ausgeben (liefert quelle/gpu über serve.js aus, kein eigener Server nötig)
+node tgischt.js; ALT=1 node tgischt.js; OUT=ordner BILD='150,-1,2.7,34' node tgischt.js   # 0.350.0 Gischt am Rad ohne Weltstart in 5 s: 8 Himmelsrichtungen × gerade/links/rechts/bergauf, Abstand jedes Tropfens und Wölkchens zur Spur des Hinterrads („neben“ muss 0 sein); BILD = Kurs°, Kurve (1 links), Sekunden, Bildwinkel
+W=sax node tgischtwelt.js   # 0.350.0 dasselbe in der echten Welt ohne Zeichnen (insel, elbe, sax, zittau, dolo, erz40; 0,5–2 min), dazu Gischt hinter Autos
 node tturn.js; RBP=32 node tjump.js; node tjun.js   # nach Straßenänderungen (brauchen Server auf 127.0.0.1:8765)
 W=dolo KM=5 V=11 PRE='window.__SKIP=100' node truck.js   # Ruckler: Zeit/Upload je Bild beim Abfahren (0.36.0)
 W=dolo KM=1.2 V=12 RND=2 node truck.js                    # dazu jedes 2. Bild zeichnen und neue Pipelines listen (async false = Haken), 0.36.1
@@ -116,6 +118,6 @@ REC=1 W=zittau VW=640 VH=370 DIR=/tmp/h1 node thalt.js   # 0.342.0 Start Bild f�
 DIR=/tmp/h1 W=sax node thalt.js   # 0.343.0 danach thalt_lib_snip.js, tflecken_snip.js: Ortstafeln samt entfernten Doppeln, Lage der Fahrbahnflecken über/unter der Straße (neu gegen OLD_FLECKEN)
 DIR=/tmp/h1 W=erz40 JZ=sommer VW=1700 VH=1000 node thalt.js   # 0.345.0 danach thalt_lib_snip.js, tpflaster_snip.js: Bilder vom Pflaster-/Splittrand an drei Einmündungen; alt PRE='window.OLD_PFLRAND=1;window.OLD_UVWELT=1;window.OLD_RRPFL=1;window.OLD_PFL=1', erhabene Steine in allen Welten PRE='window.PFL_NEU=1'
 DIR=/tmp/w2 W=erz40 JZ=sommer node thalt.js   # 0.346.0 Waldwege: danach thalt_lib_snip.js, tueb_snip.js, twaldwege_snip.js: await __wegbild('neu',[3,4],'qkwf') Bilder an sechs Einmündungen, __wegstat() Netze/Dreiecke/Pflanzen, __kanten() Böschungen neben der Straße (alle Welten); alt PRE='window.OLD_WGN=1;window.OLD_SKIRTB=1'
-WELT=sax MAX=900 OUT=/tmp/hd/sax.json node thdach.js   # 0.348.0 Dachprüfung ohne Weltstart: alle Häuser einer Welt (sax 10 s, zittau 45 s), Dach über dem Grundriss (ue) und Grundriss ohne Dach (lo) in m² je Haus; NAHE=300 nur nahe der Straße, ALLE=1 jedes Haus; alt PRE='window.OLD_DACHECK=1'
-WELT=sax P="x,z;x,z" CAM="oben|strasse|dx,dy,dz" OUT=/tmp/hd/ NAME=k node thecht.js   # 0.348.0 Bilder echter Häuser samt Treppen, Geländern und Nachbarn an ihrer wirklichen Stelle, 10 s; Koordinaten aus thdach.js
+WELT=sax MAX=900 OUT=/tmp/hd/sax.json node thdach.js   # 0.351.0 Dachprüfung ohne Weltstart: alle Häuser einer Welt (sax 10 s, zittau 45 s), Dach über dem Grundriss (ue) und Grundriss ohne Dach (lo) in m² je Haus; NAHE=300 nur nahe der Straße, ALLE=1 jedes Haus; alt PRE='window.OLD_DACHECK=1'
+WELT=sax P="x,z;x,z" CAM="oben|strasse|dx,dy,dz" OUT=/tmp/hd/ NAME=k node thecht.js   # 0.351.0 Bilder echter Häuser samt Treppen, Geländern und Nachbarn an ihrer wirklichen Stelle, 10 s; Koordinaten aus thdach.js
 ```

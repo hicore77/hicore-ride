@@ -1,4 +1,4 @@
-// 0.348.0 Dachprüfung ohne Weltstart: baut alle Häuser einer Welt über gtHousesGen (echte Daten, echtes Gelände) und vergleicht je Haus die Dachfläche (von oben gerastert, 25 cm) mit dem Grundriss.
+// 0.351.0 Dachprüfung ohne Weltstart: baut alle Häuser einer Welt über gtHousesGen (echte Daten, echtes Gelände) und vergleicht je Haus die Dachfläche (von oben gerastert, 25 cm) mit dem Grundriss.
 //   ueber = Dachfläche weiter als 0,65 m (Alpenhaus 1,35 m) außerhalb der Wände in m² (Dach schwebt über einer Innenecke), loch = Grundriss ohne Dach in m².
 // Aufruf: WELT=sax|zittau|erz|erz40|erz60|erz80|erz150|dolo [MAX=Sekunden] [NAHE=300 = nur Häuser bis 300 m an der befahrbaren Straße] [ALLE=1 = jedes Haus in die Liste] [PRE='window.OLD_HSWING=1'] OUT=/tmp/hd/sax.json node thdach.js
 const {chromium}=require('playwright'); const serve=require('./serve'); const fs=require('fs'), path=require('path'), E=process.env;
