@@ -5554,7 +5554,8 @@ function orKind(x,z){ if (!WORLD || !WORLD.graph || !gnInner(x,z)) return 0; let
 /* 0.345.0 (Heiko 27.12.2026, ERZTALER 40: „hauchdünne grüne Linie zwischen Straße und Kopfsteinpflaster“): Breite und Höhe des Pflaster-/Splittstreifens an einer Stelle der Straße.
    Ursache der Linie: seit 0.139.1 liegt der Streifen im 10-m-Umkreis von Einmündungen 5,5 cm tiefer, die Gras-Schulter darunter (buildCorridor, xrGen) blieb aber liegen und schaute 7–36 cm breit
    zwischen Asphalt und Pflaster heraus. Beide halten jetzt über orBand Abstand unter dem Streifen. Alt: window.OLD_PFLRAND */
-function orBand(p,nx,nz,hw,sg,kind){ const wd=kind===1?(p.x>2600&&p.x<6600&&p.z>-7200&&p.z<-3300?2.2:1.7):1.3; return {wd, y:p.y+((!window.OLD_MOUTH && sideMouth(p.x+nx*(hw+wd/2)*sg, p.z+nz*(hw+wd/2)*sg, 10))?-0.03:0.025)}; }   /* 0.139.1: an Einmündungen liegt der Pflaster-/Splittstreifen unter dem Band der Nebenstraße (Asphalt durchgehend bis zur Fahrbahn) */
+function orBreit(kind,x,z){ return kind===1?(x>2600&&x<6600&&z>-7200&&z<-3300?2.2:1.7):1.3; }
+function orBand(p,nx,nz,hw,sg,kind){ const wd=orBreit(kind,p.x,p.z); return {wd, y:p.y+((!window.OLD_MOUTH && sideMouth(p.x+nx*(hw+wd/2)*sg, p.z+nz*(hw+wd/2)*sg, 10))?-0.03:0.025)}; }   /* 0.139.1: an Einmündungen liegt der Pflaster-/Splittstreifen unter dem Band der Nebenstraße (Asphalt durchgehend bis zur Fahrbahn) */
 let ORR=null; function orRunde(def,W){ if (!def.graph) return null; if (ORR) return ORR; const O=ORR={'1':[],'-1':[]};   /* Streifen der Runde: je Punkt und Seite null oder {wd,y,k}; gebaut mit der Fahrbahn, verbraucht in buildCorridor */
   for (let i=0;i<N;i++){ const p=pts[i], [lx,lz]=lateralAt(i), hw=(ROADW?ROADW[i]:W)/2, jw=JUNC?JUNC[i]:0, kd=(jw>0.3 || gnRBAt(p.x,p.z,5) || (DBL && DBL[i]>=0))?0:orKind(p.x,p.z);
     [1,-1].forEach(sg=>{ const k=(kd && DBLG && DBLG[i] && (dblFremd(i,p.x+lx*(hw+0.5)*sg,p.z+lz*(hw+0.5)*sg,hw+0.5,0.5) || dblFremd(i,p.x+lx*(hw+1.6)*sg,p.z+lz*(hw+1.6)*sg,hw+1.6,0.3)))?0:(kd && JP && (jpIn(p.x+lx*(hw+2)*sg,p.z+lz*(hw+2)*sg) || jpIn(p.x+lx*(hw+0.3)*sg,p.z+lz*(hw+0.3)*sg)))?0:kd; O[sg].push(k?Object.assign(orBand(p,lx,lz,hw,sg,k),{k}):null); }); } return O; }
@@ -16434,9 +16435,12 @@ const ALT={pool:{}, busy:{}, stops:null, grp:[], kids:[], st:{}, t:0, mats:null,
    Leute am Straßenrand schwebten im Mittel 22 bis 35 cm (gemessen Dreiländereck). altRandY rechnet dieselbe Schräge, auf Kreuzungsflächen deren Höhe; auf der Fahrbahn bleibt es wie bisher (null). Alt: window.OLD_ALTRAND, Test tests/taltboden_snip.js */
 /* neben einer Kreuzungsfläche (liegt oft 30–60 cm über dem Gelände) auf 1,5 m weich hinauf, sonst springt ein Spaziergänger an der Asphaltkante hoch */
 function altRandY(x,z){ const J=JP?jpLook(x,z,1.5):null, y=altRandY0(x,z,J); if (!J || !(J.d>0) || y==null || J.y<=y) return y; const k=1-J.d/1.5; return y+(J.y-y)*k*k*(3-2*k); }
-function altRandY0(x,z,J){ const T=gtMeshH(x,z), n=gnNear(x,z,20); if (n.k<0 || n.px===undefined || !(n.d>0.01)) return T; const hw=(n.w||6)/2, o=n.d-hw; if (o<0) return null; if (J && !(J.d>0)) return Math.max(T,J.y); if (o>=3.2) return T;
-  let ab=0; const D=gnData(), E=D.edges[n.k]; if (E) for (const i of [E.a,E.b]){ const q=D.nodes[i]; if (q && (D.adj[i]||[]).length>2) ab=Math.max(ab,1.2*clamp((9-Math.hypot(n.px-q.x,n.pz-q.z))/5,0,1)); }   /* an Kreuzungen taucht der Streifen auf etwa 5 m um 1,2 m ab (dort steht man auf dem Gelände) */
-  const dx=(x-n.px)/n.d, dz=(z-n.pz)/n.d, a=n.y+0.01, e=Math.min(n.y-0.05, terrainMeshH(n.px+dx*(hw+3.2), n.pz+dz*(hw+3.2))+0.02)-0.24; let y=a+(e-a)*(o+0.6)/3.8, k=0; try{ k=orKind(n.px,n.pz); }catch(q){} if (k && o<(k===1?2.2:1.3)) y=Math.max(y, n.y+0.03); return Math.max(T,y-ab); }
+function altRandY0(x,z,J){ const T=gtMeshH(x,z), n=gnNear(x,z,20); if (n.k<0 || n.px===undefined || !(n.d>0.01)) return T; const hw=(n.w||6)/2, o=n.d-hw; if (o<0) return null; if (J && !(J.d>0)) return Math.max(T,J.y);
+  const dx=(x-n.px)/n.d, dz=(z-n.pz)/n.d; let y=corrTop(x,z);   /* an der Startrunde liegt statt des Streifens das Bankett */
+  if (y<-1e8){ if (o>=3.2) return T; let ab=0; const D=gnData(), E=D.edges[n.k]; if (E) for (const i of [E.a,E.b]){ const q=D.nodes[i]; if (q && (D.adj[i]||[]).length>2) ab=Math.max(ab,1.2*clamp((9-Math.hypot(n.px-q.x,n.pz-q.z))/5,0,1)); }   /* an Kreuzungen taucht der Streifen auf etwa 5 m um 1,2 m ab (dort steht man auf dem Gelände) */
+    const a=n.y+0.01, e=Math.min(n.y-0.05, terrainMeshH(n.px+dx*(hw+3.2), n.pz+dz*(hw+3.2))+0.02)-0.24; y=a+(e-a)*(o+0.6)/3.8-ab; }
+  y=Math.max(T,y); if (o<2.6 && y<n.y+0.03){ let k=0; try{ for (const t of [-1.4,0,1.4]){ const q=orKind(n.px-dz*t,n.pz+dx*t); if (q) k+=clamp((orBreit(q,n.px,n.pz)+0.4-o)/0.4,0,1)/3; } }catch(q){} y+=(n.y+0.03-y)*k; }   /* Pflaster- und Splittstreifen im Ort: Breite wie orBand, Anfang und Ende auf 3 m gestuft */
+  return y; }
 function altGY(x,z){ try{ if (!WORLD.graph) return vlaGH(x,z); if (!window.OLD_ALTRAND && GN.d){ const y=altRandY(x,z); if (y!=null) return y; } return Math.max(groundAt(x,z), gtMeshH(x,z)); }catch(e){ return groundAt(x,z); } }   /* Sonneninsel: Höhe mit Straßenprofil (Bankett/Graben), groundAt kennt nur das Rohgelände → Katzen/Radler steckten im Boden */
 function altMode(){ if (window.OLD_ALLTAG) return 'alt'; return (window.OLD_ALTZG && !window.ALT_ALLE)?'insel':'alle'; }   /* 0.193.0: fest, Schalter weg; 0.196.0: Zittauer Gebirge/Dreiländereck dabei (alt window.OLD_ALTZG) */
 /* 0.196.0 Dorfprofile im Dreiländereck (Heiko 10.12.2026: „Nicht in jedem Dorf dasselbe, aber irgendwie doch immer wieder mal was“).
@@ -27604,7 +27608,7 @@ function rwCard(box){ if (window.OLD_RWMENU) return; const L=WORLDS.filter(w=>w.
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){} try{ if (!window.OLD_ZGKOPF) zgVorab(); }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
   try{ SZN.menu(); }catch(e){}   /* 0.163.0 */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.373.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.374.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();
