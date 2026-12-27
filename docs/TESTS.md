@@ -113,4 +113,5 @@ DIR=/tmp/h1 W=zittau node thalt.js   # 0.337.0 danach zusätzlich trast_insel_sn
 W=insel node tbellen.js   # 0.341.0 Hundebellen: je Rasse feste Aufnahme/Tempo, Grundton des gerenderten Lauts, größer = tiefer, Einsätze zum Bellruck; alter Stand per ROOT=<Ordner mit altem Spiel>
 REC=1 W=zittau VW=640 VH=370 DIR=/tmp/h1 node thalt.js   # 0.342.0 Start Bild für Bild: hält genau am ersten Fahrtbild an, danach tstart_snip.js (vorher window.__N=90;window.__DT=33.3; optional __JMP Meter extra je Bild, __FROM): erste und teuerste Bilder mit Ursache, neue Zeichenobjekte, Puffer, Bilder, Shader; Vergleich mit PRE='window.OLD_PROBELAUF=1;window.PREROLL_MS=2500'
 DIR=/tmp/h1 W=sax node thalt.js   # 0.343.0 danach thalt_lib_snip.js, tflecken_snip.js: Ortstafeln samt entfernten Doppeln, Lage der Fahrbahnflecken über/unter der Straße (neu gegen OLD_FLECKEN)
+DIR=/tmp/h1 W=erz40 JZ=sommer VW=1700 VH=1000 node thalt.js   # 0.344.0 danach thalt_lib_snip.js, tpflaster_snip.js: Bilder vom Pflaster-/Splittrand an drei Einmündungen; alt PRE='window.OLD_PFLRAND=1;window.OLD_UVWELT=1;window.OLD_RRPFL=1;window.OLD_PFL=1', erhabene Steine in allen Welten PRE='window.PFL_NEU=1'
 ```
