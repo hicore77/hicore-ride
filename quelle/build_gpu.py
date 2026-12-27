@@ -198,7 +198,7 @@ sj+=('window.BUSL='+open(D+'bus/bus.json').read()+';') if os.path.exists(D+'bus/
 sj+=('window.BUSFP='+open(D+'bus/fahrplan.json').read()+';') if os.path.exists(D+'bus/fahrplan.json') else ''   # 0.201.0 Busfahrplan (werkzeuge/gtfs_busse.py, DELFI/gtfs.de CC BY 4.0)
 sj+=('window.ZUGFP='+open(D+'bahn/fahrplan.json').read()+';') if os.path.exists(D+'bahn/fahrplan.json') else ''   # 0.206.0 Zug-/Straßenbahnfahrplan (werkzeuge/gtfs_zuege.py, DELFI/gtfs.de CC BY 4.0)
 # 0.352.0: Zittau-Daten nicht mehr im Seitenkopf, sondern erst bei Wahl/Start des Dreiländerecks (dataLoadZg). Alle window.X=... der Datei landen in window.ZGDATA, das Spiel setzt sie ein (zgAktiv).
-# 0.388.0 Waldart (Nadelanteil, 40-m-Raster, werkzeuge/wald_art.py): Bild je Gebiet, die ERZTALER-Runden teilen sich eines
+# 0.389.0 Waldart (Nadelanteil, 40-m-Raster, werkzeuge/wald_art.py): Bild je Gebiet, die ERZTALER-Runden teilen sich eines
 def nadj(o,n): return '{f:'+json.dumps(imgf(D+o+'/nadel.png',n))+',p:'+open(D+o+'/nadel.json').read().strip()+'}'
 sj+='window.ZGNAD='+nadj('zg2','nadel_zittau.png')+';'
 zs=wfile('zittau.js', '(function(window){'+sj+'})(window.ZGDATA={});')

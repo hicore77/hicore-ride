@@ -1,4 +1,4 @@
-// 0.388.0 Waldart und Farne im Wald (nach thalt_lib_snip.js in thalt.js laden). Sucht auf der Strecke Stellen in reinem Nadelwald, reinem Laubwald und Mischwald (Waldkarte NADD),
+// 0.389.0 Waldart und Farne im Wald (nach thalt_lib_snip.js in thalt.js laden). Sucht auf der Strecke Stellen in reinem Nadelwald, reinem Laubwald und Mischwald (Waldkarte NADD),
 // fährt sie an und zählt gepflanzte Baumarten im Umkreis 120 m, Waldpflanzen (WFN), Dreiecke und Päckchen (cap = Obergrenze in wrpBuild), Rechenzeit je Bild und Lage über dem Boden. Dazu Bilder aus Fahrersicht und in den Wald.
 // Vorher setzbar: window.__WO=[[Name,Strecke m,Seite],…], window.__VOR='alt_', window.__LEER=Leerbilder zum Vorwärmen. Vergleich mit vorher: PRE='window.OLD_WALDART=1;window.OLD_FARN=1' beim Start von thalt.js
 (async()=>{ const W=t=>new Promise(r=>setTimeout(r,t)), R=renderer, o={welt:WORLD.id, karte:!!window.NADD, wo:[], p:[], imgs:{}}, dir=(d,s)=>{ const h=headingAt(d); return [Math.cos(h)*s,-Math.sin(h)*s]; };
