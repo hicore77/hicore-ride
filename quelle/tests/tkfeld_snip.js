@@ -1,4 +1,4 @@
-// 0.373.0 Feldbestand in den Kachelwelten (KBD) und im alten Elbsandstein: sucht je Pflanzenart eine Straßenstelle mit Feld daneben, fährt hin und macht Bilder.
+// 0.374.0 Feldbestand in den Kachelwelten (KBD) und im alten Elbsandstein: sucht je Pflanzenart eine Straßenstelle mit Feld daneben, fährt hin und macht Bilder.
 // Vorher in der Welt setzen (alles freiwillig): window.__OR = Suchumkreis in m um die Kamera (Standard 1300, 99999 = ganze Welt), window.__ZIEL=[x,z] = erst dorthin und Kacheln bauen, window.__ARTEN=['mais',…], window.__JZ='herbst'
 // Ergebnis: Dreiecke, Zeichenaufrufe und ms je Blick, Kennzahlen KBD.st; st.angehoben = Geländeknoten im Mähdrescher- oder Traktorschlag, muss 0 sein
 (async()=>{ const o={ort:{},st:{},imgs:{}}, warte=ms=>new Promise(r=>setTimeout(r,ms)); if (!KBD.on) return {fehler:'KBD aus', welt:WORLD&&WORLD.id};
