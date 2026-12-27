@@ -167,7 +167,7 @@ DIR=/tmp/p1 W=dolo node tbau.js; cp tplatz_snip.js /tmp/p1/in/a.js   # 0.380.1 P
 DIR=/tmp/f1 W=zittau GFX=0 node tbau.js; cp truettel_snip.js /tmp/f1/in/a.js   # 0.379.0 Rütteln auf Kopfstein, Verbundpflaster, Schotter in cm und Grad, alt/neu. Ring-Bauten vollständig: trbkeys_snip.js (keys 68, gleich true), nach jeder Änderung an build_gpu.py/js_klein.py
 DIR=/tmp/h1 W=zittau START='{"x":-3529,"z":-188}' PRE="window.OLD_PREROLL=1" node thalt.js   # 0.378.0 Mülltonne: danach thalt_lib_snip.js, ttonne_snip.js (alle Figuren raus und zurück in ca. 17 s, fehler:[] muss leer sein; Bilder mit window.__TON={lot:0,out:0,…}, Kopf der Datei). Sonneninsel: W=insel DIREKT=1
 # 0.378.0 gleiche Sitzung: taltboden_snip.js (stehen Leute neben der Fahrbahn auf dem gezeichneten Boden, Höhensprünge beim Gehen; W=zittau|sax|erz40, fehler:[] muss leer sein)
-DIR=/tmp/r1 W=sax BIKE=gravel GFX=0 node tbau.js; cp trdx_snip.js /tmp/r1/in/a.js   # 0.376.0 alle 20 Runden Sächsische Schweiz in ca. 1 min: Auswahl je Rad, Länge/Hm/Wegeanteil gegen das Menü, Kehrtwenden, steilste 60 m, einmal ganz abfahren, Verlassen; fehler:[]
-WORLD=sax RAD=gravel RUNDE=sg_radweg OUT=menue.png node trdbild.js   # 0.376.0 Rundenauswahl als Bild
+DIR=/tmp/r1 W=sax BIKE=gravel GFX=0 node tbau.js; (echo 'window.__TEIL=[0,4];'; cat trdx_snip.js) > /tmp/r1/in/a.js   # 0.382.0 alle 75 Runden Sächsische Schweiz in vier Teilen nebeneinander (Teil 0 bis 3, je 1–2 min): Auswahl je Rad und Länge, km/Hm/Gravelanteil gegen das Menü, kleine Bögen, Kehrtwenden, steilste 60 m, einmal ganz abfahren, Verlassen; fehler:[]
+WORLD=sax RAD=gravel RUNDE=g30b OUT=menue.png node trdbild.js   # 0.376.0 Rundenauswahl als Bild
 DIR=/tmp/f W=zittau node thalt.js; thalt_lib_snip.js, dann tfeldort_snip.js nach /tmp/f/in/   # 0.381.0 Feldpflanzen neben allen Straßen: „zwischen“ (Häuser in 5 von 8 Richtungen) und „wand“ (unter 4,5 m) sollen nahe 0 sein; W=sax|erz40|insel|elbe ebenso
 ```
