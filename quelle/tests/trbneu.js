@@ -1,4 +1,4 @@
-// 0.327.0 Schnellvorschau der Wahrzeichen und Villen aus RB_GEO (Dreiländereck) ohne Weltstart, neue Wand- und Glasmaterialien (khRbMat).
+// 0.334.0 Schnellvorschau der Wahrzeichen und Villen aus RB_GEO (Dreiländereck) ohne Weltstart, neue Wand- und Glasmaterialien (khRbMat).
 // Aufruf: [WG=1] [ALT=1] T=wa_we11,theater,hs TEIL=0 JZ= SCHNEE= NACHT=1 CAM="x,y,z,zx,zy,zz;…" OUT=/pfad/ NAME=k node trbneu.js   (Kamera lokal: x längs der Straßenseite, z zum Haus hin)
 const {chromium}=require('playwright'); const serve=require('./serve'); const E=process.env, fs=require('fs');
 (async()=>{ const b=await chromium.launch({args:E.WG?['--enable-unsafe-webgpu','--use-webgpu-adapter=swiftshader','--enable-features=Vulkan']:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']}); const W=+(E.W||1100), HH=+(E.HH||700), ctx=await b.newContext({viewport:{width:W,height:HH}}); await serve(ctx); const p=await ctx.newPage(); const t0=Date.now();
