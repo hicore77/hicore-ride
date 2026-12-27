@@ -82,6 +82,12 @@ Hinweis 0.122.0: FPS-Vergleiche „gegen Schalter alt“ gehen für die Sonnenin
 0. **0.249.0/0.253.0 am iPad (Dreiländereck):** Kurven runder? Unruhiger Straßenrand jetzt Standard: zu stark/zu schwach (Stellschrauben `rrEdge` `dw` je Material, Farbe `earth`)?
 0. **0.248.0/0.250.0/0.251.0 am iPad (Spitzkunnersdorf, Oybin, Bauden, Hochwald, Hotel, Kreuzhaus, Johannisquelle, Gruft):** Nachbauten wiedererkennbar? Farben und Größen passend? Hubertusbaude steht am Hang auf bis 5,5 m Sockel. Einzelne zurück aufs Foto-Modell: `OLD_LMPROC='name'`. Alle Foto-Häuser sind damit ersetzt; Felsen/Burg Oybin und Kelchsteine bleiben bewusst GLB.
 
+## Versionsnotiz 0.339.0 (aus UEBERGABE.md verschoben am 27.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.339.0** | **Seebrücke und Ruhiger Regler fest für alle, Schalter weg** (Heiko 27.12. 10:30: „Die Brücke sieht super aus. Im Dreiländereck … fährt sich und ruckelt kaum, beziehungsweise gar nicht. Nur ganz am Anfang.“ Den Regler nannte er nicht beim Namen, sein „ruckelt kaum“ zählt als Urteil, zugesagt war das am 27.12. 01:20). `sbkMode()` neu, alt `window.OLD_SBK`; `RUHE.on()` immer an, alt `window.OLD_RUHE`; gespeicherte Werte `sbk`/`ruhe` werden beim Laden gelöscht. Mitglieder: „Auflösung automatisch“ ist dort aus, der Regler nimmt also nur Bäume auf 60 m und dann feste 30 Bilder/s, die Auflösung bleibt 100 %. Lastbremse, Bildtakt- und alter Regler laufen nur noch mit `OLD_RUHE`. In „Test und Diagnose“ bleiben Bloom, Auflösung automatisch, FPS-Anzeige, Winterwetter auslösen. |
+
 ## Versionsnotiz 0.338.0 (aus UEBERGABE.md verschoben am 27.12.2026)
 
 | Version | Inhalt |

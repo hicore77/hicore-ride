@@ -768,7 +768,7 @@ function gqInstall(r){ if (!r || r._gq) return; const go=()=>{ try{ if (r._gq ||
   }catch(e){ console.warn('gq',e); } };
   const i0=r.init; r.init=function(){ const p=i0.apply(r,arguments); try{ Promise.resolve(p).then(go,()=>{}); }catch(_){} return p; }; }
 function gqInfo(){ if (window.OLD_GQ) return 'aus (alt)'; const S=gqS(); return S.n+' Puffer kompakt, '+Math.round(S.saved/1048576)+' MB gespart'+(S.fail?' · Float-Rückfall nach Fehler: '+S.fail:'')+(S.clamp?' · nachträglich abgeschnitten: '+Object.entries(S.clamp).map(([k,v])=>v+' '+k).join(', '):'')+(Object.keys(S.skip).length?' (nicht umgestellt: '+Object.entries(S.skip).map(([k,v])=>v+' '+k).join(', ')+')':''); }
-const HR_VER='0.342.0';   /* 0.137.0: stand seit 0.67.0 still (Ladeprotokoll und Schlüssel der Geländehülle). Bei jeder Version mit „Version 0.x.y Beta“ zusammen ändern */ try{ if (!(Error.stackTraceLimit>=60)) Error.stackTraceLimit=60; }catch(e){}   /* Chrome merkt sonst nur 10 Zeilen */
+const HR_VER='0.343.0';   /* 0.137.0: stand seit 0.67.0 still (Ladeprotokoll und Schlüssel der Geländehülle). Bei jeder Version mit „Version 0.x.y Beta“ zusammen ändern */ try{ if (!(Error.stackTraceLimit>=60)) Error.stackTraceLimit=60; }catch(e){}   /* Chrome merkt sonst nur 10 Zeilen */
 function gfxStackTxt(e){ const L=String(e&&e.stack||'').split('\n').map(l=>l.trim()).filter(l=>l && /:\d+:\d+\)?$|\[native code\]/.test(l)).map(l=>{ const m=l.match(/([^\/\s()@]*):(\d+):(\d+)\)?$/);
     const nm=(/^at /.test(l)?((l.match(/^at (?:async )?(?:new )?(.*?) \(/)||[])[1]||''):(l.indexOf('@')>=0?l.split('@')[0]:'')).slice(0,22); if (!m) return (nm||'?')+'@nativ';
     const f=m[1].split('?')[0]; return (nm||'?')+'@'+(/^index\.html$|^$/.test(f)?'':f.slice(0,10)+':')+m[2]+':'+m[3]; });
@@ -2629,13 +2629,19 @@ function buildCorridor(def, grp, W){ corrTopReset();
   const S=CORR.SW, gOff=[0,S], rOff=[S,S+0.35,S+0.6,S+0.85,S+1.1,S+1.35,S+1.6,S+1.95,S+2.3,S+3.0,4.6,6.0,7.5,9.5,11.2,CORR.CW];
   const st=shoulderTexture(), c=new THREE.Color();
   const OBS=orRunde(def,W); ORR=null;   /* 0.340.0: Pflaster-/Splittstreifen je Punkt und Seite */
+  /* 0.343.0 (Heiko 27.12. Königstein: Straßenränder sehen komisch aus): der 13 m breite Randstreifen lag als dunkle, kantige Fläche neben der Straße. Zwei Ursachen: der Shader rechnet Eckfarben noch einmal
+     hoch 2,2 (Geländefarbe darum vorher hoch 1/2,2), und er folgte der genauen Höhe statt dem sichtbaren 10-m-Gelände (10-60 cm darüber). Farbe und Höhe kommen jetzt aus denselben Rasterpunkten und
+     derselben Dreiecksteilung wie die Geländekachel. Alt: window.OLD_RANDFARBE, window.OLD_RANDHOEHE */
+  const RF=def.graph && (ERZL(def.id)||def.id==='zittau') && !window.OLD_RANDFARBE, RH=def.graph && (ERZL(def.id)||def.id==='zittau') && !window.OLD_RANDHOEHE, RC=new Map(), c3=new THREE.Color(); if (RH||RF) TMY.m.clear();
+  const rcN=(a,b)=>{ const k=a*65536+b; let q=RC.get(k); if (!q){ const C=GT.S/GT.NS, x=a*C, z=b*C; lcCol(c3,gnForest(x,z)?1:gnLC(x,z),x,z,clamp((terrainH(x,z)-minY+10)/90,0,1),def); RC.set(k,q=[c3.r,c3.g,c3.b]); } return q; };
+  const rcAt=(x,z,o)=>{ const C=GT.S/GT.NS, gx=Math.floor(x/C), gz=Math.floor(z/C), u=x/C-gx, v=z/C-gz, a=rcN(gx,gz), b=rcN(gx,gz+1), d=rcN(gx+1,gz+1), e=rcN(gx+1,gz), f=i=>Math.pow(Math.max(0,u+v<=1?a[i]+(e[i]-a[i])*u+(b[i]-a[i])*v:d[i]+(b[i]-d[i])*(1-u)+(e[i]-d[i])*(1-v)),1/2.2); return o.setRGB(f(0),f(1),f(2),THREE.LinearSRGBColorSpace); };
   [1,-1].forEach(side=>{
     const build=(offs, gravel)=>{ const v=[], uv=[], col=[], idx=[], C=offs.length;
       for (let i=0;i<=N;i++){ const ii=i%N, p=pts[ii], [lx,lz]=lateralAt(ii), jw=JUNC?JUNC[ii]:0, dd=Math.max(ditchD(cum[i],side)*(RURAL?RURAL[ii]:1),DMIN?DMIN[ii]:0)*(1-jw), Wi=ROADW?ROADW[ii]:W;
         let fx=0, fz=0, fh=0, fold=false; const Si=SHW?SHW[ii]:S, ob=OBS&&!window.OLD_PFLRAND?OBS[side][ii]:null, ei=ob?Math.min(1.2,Wi*0.35):0.5;
         for (let j=0;j<C;j++){ const sk0=gravel && j===0 && !window.OLD_SHLD, o=gravel?(j?Si:0):(j===C-1?offs[j]:offs[j]-S+Si), off=Wi/2+(sk0?-ei:o); let x=p.x+lx*off*side, z=p.z+lz*off*side;   /* 0.223.0: Bankett beginnt 50 cm unter der Fahrbahn, knapp unter deren Kante (vorher 3,5 cm tiefer an der Kante: offener Schlitz, darunter das Loch im Gelände → feiner heller Strich am Straßenrand, Heiko 11.12.2026) */
           if (def.real && j>0 && (fold || (()=>{ const cn=courseNear(x,z,10); return cn.i>=0 && cn.d<off-0.3 && cn.d<ROADW[cn.i]/2+0.3; })())){ fold=true; x=fx; z=fz; }   // Innenseite enger Kurven: nicht über die eigene Fahrbahn klappen
-          const Tm=terrainMeshH(x,z); let h=fold?fh:corrH(o,p.y,Tm,dd,jw,Si); if (sk0) h=ob?Math.min(p.y+roadCrown(0)-0.006, orInner(ob,ei,Si,Math.min(p.y-0.02,ob.y-0.03))):Math.max(h, p.y+roadCrown(0)-0.006); else if (ob && o<ob.wd+0.02) h=Math.min(h, ob.y-0.03);   /* 0.340.0: unter dem Pflaster-/Splittstreifen bleiben (orBand) */
+          const Tm=RH?terrMeshY0(x,z,1):terrainMeshH(x,z); let h=fold?fh:corrH(o,p.y,Tm,dd,jw,Si); if (sk0) h=ob?Math.min(p.y+roadCrown(0)-0.006, orInner(ob,ei,Si,Math.min(p.y-0.02,ob.y-0.03))):Math.max(h, p.y+roadCrown(0)-0.006); else if (ob && o<ob.wd+0.02) h=Math.min(h, ob.y-0.03);   /* 0.340.0: unter dem Pflaster-/Splittstreifen bleiben (orBand) */
           if (SEE && seeBrD(cum[i])) h=Math.min(h, Tm-0.05);   /* 0.102.0: auf der Seebrücke folgt der Randstreifen dem Seegrund */
           if ((gravel || (j===0 && !window.OLD_PFLRAND)) && !ob && !window.OLD_MOUTH && sideMouth(x,z,10)) h-=0.05;   /* 0.340.0: Innenkante des Grases mit absenken, sonst stand zwischen Kies und Gras ein 5 cm hoher offener Schlitz (heller Strich) */   /* 0.139.1: Kies-Bankett an Einmündungen unter dem Band der Nebenstraße */
           if (JP){ const jr=jpLook(x,z,0); if (jr) h=Math.min(h, jr.y-0.12); }   /* 0.54.0: Bankett/Böschung unter die Kreuzungsfläche */
@@ -2644,7 +2650,7 @@ function buildCorridor(def, grp, W){ corrTopReset();
           if (gravel){ uv.push(j/(C-1), cum[i]/12); const b=0.92+0.08*Math.sin(cum[i]/23+side)+0.05*Math.sin(cum[i]/5.3); col.push(b,b,b); }
           else { uv.push((x-OFF)/EXT, 1-(z-OFF)/EXT); const t=clamp((h-minY+10)/90,0,1), wet=clamp((dd>0.12?1:0)*(1-Math.abs(o-(S+1.35))/0.9),0,1);
             const kk=clamp((7.5-o)/4,0,1), n=(0.5+0.5*Math.sin(x*0.37+z*0.21)*Math.sin(z*0.29-x*0.13))*kk;
-            c.setHSL(def.grass[0]-0.05*t+0.02*n-0.01*wet, def.grass[1]*(1-0.12*n), (0.30+0.12*t)*(1-0.2*wet)*(1-0.07*kk+0.1*n)); if (j===0) c.lerp(new THREE.Color(0x857a66),0.35); if (LU){ const lb=1+0.42*clamp((o-S-0.6)/3,0,1); c.r*=lb*1.06; c.g*=lb; c.b*=lb*0.88; } if ((def.id==='dolo'||(ERZL(def.id)&&!window.OLD_ERZSAT)) && !window.OLD_CORRSAT && j>0){ try{ const c2=new THREE.Color(); lcCol(c2, gnForest(x,z)?1:gnLC(x,z), x,z,t,def); { const l2=(c2.r*0.3+c2.g*0.59+c2.b*0.11), k2=Math.min(2.0, 0.34/Math.max(l2,0.02));   /* 0.25.8: helle Flächen (Parkplatz, Schotter) nicht mehr grell aufhellen */ c2.r=(c2.r*0.72+l2*0.28)*k2; c2.g=(c2.g*0.72+l2*0.28)*k2; c2.b=(c2.b*0.72+l2*0.28)*k2; }   /* Randstreifen-Textur ist dunkler und satter als die Kachel */ c.lerp(c2, clamp((o-S-0.3)/2.2,0.3,1)); }catch(e){} }   /* 0.25.7: Randstreifen nimmt nach außen die Satellitenfarbe der Wiese an (vorher hellgrüner Streifen mit harter Kante) */ if (def.id==='zittau' && j>0 && zgPaved(x,z)) lcCol(c,4,x,z,t,def);   /* 0.76.0: befestigter Rand statt Grasstreifen */ col.push(c.r,c.g,c.b); } }   /* Flurplan-Welten: Bankett heller, nahtlos zur Wiese */
+            c.setHSL(def.grass[0]-0.05*t+0.02*n-0.01*wet, def.grass[1]*(1-0.12*n), (0.30+0.12*t)*(1-0.2*wet)*(1-0.07*kk+0.1*n)); if (j===0) c.lerp(new THREE.Color(0x857a66),0.35); if (LU){ const lb=1+0.42*clamp((o-S-0.6)/3,0,1); c.r*=lb*1.06; c.g*=lb; c.b*=lb*0.88; } if (RF && j>0){ try{ c.lerp(rcAt(x,z,c3), clamp((o-S-0.3)/2.2,0.3,1)); }catch(e){} } else if ((def.id==='dolo'||(ERZL(def.id)&&!window.OLD_ERZSAT)) && !window.OLD_CORRSAT && j>0){ try{ const c2=new THREE.Color(); lcCol(c2, gnForest(x,z)?1:gnLC(x,z), x,z,t,def); { const l2=(c2.r*0.3+c2.g*0.59+c2.b*0.11), k2=Math.min(2.0, 0.34/Math.max(l2,0.02));   /* 0.25.8: helle Flächen (Parkplatz, Schotter) nicht mehr grell aufhellen */ c2.r=(c2.r*0.72+l2*0.28)*k2; c2.g=(c2.g*0.72+l2*0.28)*k2; c2.b=(c2.b*0.72+l2*0.28)*k2; }   /* Randstreifen-Textur ist dunkler und satter als die Kachel */ c.lerp(c2, clamp((o-S-0.3)/2.2,0.3,1)); }catch(e){} }   /* 0.25.7: Randstreifen nimmt nach außen die Satellitenfarbe der Wiese an (vorher hellgrüner Streifen mit harter Kante) */ if (def.id==='zittau' && !RF && j>0 && zgPaved(x,z)) lcCol(c,4,x,z,t,def);   /* 0.76.0: befestigter Rand statt Grasstreifen */ col.push(c.r,c.g,c.b); } }   /* Flurplan-Welten: Bankett heller, nahtlos zur Wiese */
         if (i<N){ const a=i*C; for (let j=0;j<C-1;j++){ const q=a+j; idx.push(q,q+C,q+1, q+1,q+C,q+C+1); } } }
       const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.Float32BufferAttribute(v,3)); geo.setAttribute('uv',gravel?new THREE.Float32BufferAttribute(uv,2):uvWelt(uv)); geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3)); geo.setIndex(idx); geo.computeVertexNormals();
       let cm=new THREE.MeshLambertMaterial({map:gravel?st:TERR_MAP, vertexColors:true, side:THREE.DoubleSide, polygonOffset:true, polygonOffsetFactor:gravel&&window.OLD_SHLDOFF?-1:0, polygonOffsetUnits:gravel?-2:0});   /* 0.252.1 (Heiko 13.12.2026, Sonneninsel: „der Straßenrand wird vor mir geändert, immer im gleichen Abstand“): das Bankett liegt seit 0.223.0 50 cm unter der Fahrbahnkante, 1,4–2,3 cm tiefer. Der Neigungsanteil der Tiefenverschiebung (Faktor −1) wächst bei flachem Blick mit der Entfernung und schob das Bankett ab ca. 10 m vor der Kamera über den äußeren Fahrbahnstreifen (samt Randlinie/Kante): eine Grenze, die mitfährt. Ohne Neigungsanteil gewinnt die Fahrbahn überall. Alt: window.OLD_SHLDOFF */ if (def.id==='dolo' && !gravel) cm.userData.alm=true; if (def.real) cm=maskMaterial(cm,(g,S)=>streamMaskDraw(g,S,2.3),'streamHole'); if (ZF.on && ZF.ho && !gravel){ dlHoleInit(); cm.userData.fx=Object.assign(cm.userData.fx||{},{dynh:DLH}); }
@@ -2674,12 +2680,19 @@ function decalAtlas(){
     g.fillStyle='rgba(120,80,40,0.25)'; for (let i=0;i<300;i++) g.fillRect(cx-100+R()*200,cy-100+R()*200,3,3); }
   const t=new THREE.CanvasTexture(c); t.anisotropy=8; return t; }
 function roadCrown(u){ return 0.05+0.03*(1-(2*u-1)*(2*u-1)); }
+/* 0.343.0 (Heiko 27.12.: manchmal flackert noch irgendwas): Risse, Flicken, Laub und Kiessaum waren je Fleck EIN waagerechtes Viereck auf der Höhe seiner Mitte. Auf 8 % Steigung stand ein 5-m-Fleck an einem Ende
+   20 cm über und am anderen 20 cm unter der Fahrbahn; die Grenze, wo er im Asphalt verschwand, wanderte beim Fahren mit. Jetzt folgt jeder Fleck in Stücken von höchstens 1,2 m Steigung und Kurve.
+   f(d,quer,a,b) liefert Höhe und Bildkoordinate. Alt: window.OLD_FLECKEN */
+function decalPatch(D, d, lat, len, wid, rot, f, K0){ const M=window.OLD_FLECKEN?1:Math.max(1,Math.ceil(len/1.2)), K=window.OLD_FLECKEN?1:Math.abs(Math.sin(rot))<0.35?K0||1:Math.max(1,Math.ceil(wid/1.2)), cr=Math.cos(rot), sr=Math.sin(rot), q=D.v.length/3;
+  for (let i=0;i<=M;i++) for (let j=0;j<=K;j++){ const a=j/K*2-1, b=i/M*2-1, u=a*wid/2, w=b*len/2, qu=lat+u*cr+w*sr, vo=-u*sr+w*cr; let P,hd,y,x,z,uv;
+    if (window.OLD_FLECKEN){ P=posAt(d); hd=headingAt(d)+rot; const ol=lat+u; x=P.x+Math.cos(hd)*ol+Math.sin(hd)*w; z=P.z-Math.sin(hd)*ol+Math.cos(hd)*w; [y,...uv]=f(d,ol,a,b,P); }
+    else { const dd=d+vo; P=posAt(dd); hd=headingAt(dd); [y,...uv]=f(dd,qu,a,b,P); const o2=uv.length>2?uv[2]:qu; x=P.x+Math.cos(hd)*o2; z=P.z-Math.sin(hd)*o2; }
+    D.v.push(x,y,z); D.uv.push(uv[0],uv[1]); }
+  for (let i=0;i<M;i++) for (let j=0;j<K;j++){ const a=q+i*(K+1)+j, b=a+1, c=a+K+1, e=c+1; D.idx.push(a,e,b, a,c,e); } }
 function buildRoadDecals(def, grp, W){
-  const v=[], uv=[], idx=[]; let q=0;
-  const add=(d, lat, len, wid, cell, rot)=>{ const W=roadWAt(d); lat=clamp(lat,-W/2+wid/2+0.1,W/2-wid/2-0.1); const p=posAt(d), hd=headingAt(d)+(rot||0), fx=Math.sin(hd), fz=Math.cos(hd), lx=Math.cos(hd), lz=-Math.sin(hd);
-    const u0=cell/4, u1=(cell+1)/4;
-    [[-1,-1,u0,0],[1,-1,u1,0],[1,1,u1,1],[-1,1,u0,1]].forEach(([a,b,uu,vv])=>{ const ol=lat+a*wid/2, x=p.x+lx*ol+fx*b*len/2, z=p.z+lz*ol+fz*b*len/2; v.push(x,p.y+roadCrown(clamp(0.5-ol/W,0,1))+0.006,z); uv.push(uu,vv); });
-    idx.push(q,q+2,q+1, q,q+3,q+2); q+=4; };
+  const v=[], uv=[], idx=[], D={v,uv,idx};
+  const add=(d, lat, len, wid, cell, rot)=>{ const W=roadWAt(d); lat=clamp(lat,-W/2+wid/2+0.1,W/2-wid/2-0.1); const u0=cell/4, u1=(cell+1)/4;
+    decalPatch(D, d, lat, len, wid, rot||0, (dd,ol,a,b,p)=>{ const o=window.OLD_FLECKEN?ol:clamp(ol,-W/2+0.05,W/2-0.05); return [p.y+roadCrown(clamp(0.5-o/W,0,1))+0.006, u0+(u1-u0)*(a+1)/2, (b+1)/2, o]; }); };
   for (let d=10+rand()*30; d<L-5; d+=14+rand()*48){ const r=rand(), lane=(rand()<0.5?1:-1)*roadWAt(d)/4;
     if (r<0.3) add(d, lane+(rand()-0.5)*0.6, 1.4+rand()*3.6, 1.2+rand()*1.0, 0);
     else if (r<0.72) add(d, lane+(rand()-0.5)*1.2, 2.5+rand()*3, 1.5+rand()*1.2, 1, (rand()-0.5)*0.5);
@@ -2705,11 +2718,9 @@ function edgeAtlas(){ const c=document.createElement('canvas'); c.width=1024; c.
   g.strokeStyle='rgba(18,18,20,0.85)'; g.lineCap='round'; for (let k=0;k<2;k++){ g.lineWidth=k?3:7; g.globalAlpha=k?0.9:0.35; g.beginPath(); let x=800, y=6; g.moveTo(x,y); while (y<250){ y+=12; x=800+Math.sin(y*0.05)*18+(R()-0.5)*8; g.lineTo(x,y); } g.stroke(); } g.globalAlpha=1;
   const t=new THREE.CanvasTexture(c); t.anisotropy=8; return t; }
 function buildEdgeDecals(def, grp){
-  const v=[], uv=[], idx=[]; let q=0; const AL=window._alleys||[];
-  const add=(d, lat, len, wid, cell, rot)=>{ if (cell===1) return; if (cell===0 && def.graph){ const q0=posAt(d); if (orKind(q0.x,q0.z)) return; }   /* 0.340.0: Zelle 1 (Laub) ist leer; neben Pflaster- und Splittstreifen kein Kiessaum. Übersprungen erst hier, damit die Zufallsfolge gleich bleibt */ const W=roadWAt(d); if (SEE && seeBrD(d) && Math.abs(lat)+wid/2>W/2-0.05) return;   /* 0.102.0: keine Randflecken über die Seebrücke hinaus (hingen als Vorhang herab) */ const p=posAt(d), hd=headingAt(d)+(rot||0), fx=Math.sin(hd), fz=Math.cos(hd), lx=Math.cos(hd), lz=-Math.sin(hd), sg=Math.sign(lat)||1;
-    const u0=cell/4+0.002, u1=(cell+1)/4-0.002;
-    [[-1,-1,u0,0],[1,-1,u1,0],[1,1,u1,1],[-1,1,u0,1]].forEach(([a,b,uu,vv])=>{ const ol=lat+a*wid/2, x=p.x+lx*ol+fx*b*len/2, z=p.z+lz*ol+fz*b*len/2; v.push(x,(Math.abs(ol)<W/2 ? p.y+roadCrown(clamp(0.5-ol/W,0,1)) : profileH(d,Math.sign(ol),Math.abs(ol)))+0.008,z); if (cell===0) uv.push(b<0?u0:u1, sg*a>0?1:0); else uv.push(uu, vv); });
-    idx.push(q,q+2,q+1, q,q+3,q+2); q+=4; };
+  const v=[], uv=[], idx=[], D={v,uv,idx}; const AL=window._alleys||[];
+  const add=(d, lat, len, wid, cell, rot)=>{ if (cell===1) return; if (cell===0 && def.graph){ const q0=posAt(d); if (orKind(q0.x,q0.z)) return; }   /* 0.340.0: Zelle 1 (Laub) ist leer; neben Pflaster- und Splittstreifen kein Kiessaum. Übersprungen erst hier, damit die Zufallsfolge gleich bleibt */ const W=roadWAt(d); if (SEE && seeBrD(d) && Math.abs(lat)+wid/2>W/2-0.05) return;   /* 0.102.0: keine Randflecken über die Seebrücke hinaus (hingen als Vorhang herab) */ const sg=Math.sign(lat)||1, u0=cell/4+0.002, u1=(cell+1)/4-0.002;
+    decalPatch(D, d, lat, len, wid, rot||0, (dd,ol,a,b,p)=>{ const y=(Math.abs(ol)<W/2 ? p.y+roadCrown(clamp(0.5-ol/W,0,1)) : profileH(dd,Math.sign(ol),Math.abs(ol)))+0.008; return cell===0 ? [y, u0+(u1-u0)*(b+1)/2, (sg*a+1)/2] : [y, u0+(u1-u0)*(a+1)/2, (b+1)/2]; }, cell===0?2:1); };   /* Kiessaum in zwei Bahnen: Knick an der Fahrbahnkante */
   const inAlley=d=>AL.some(a=>{ const r=((d-a)%L+L)%L; return r<400; });
   for (let d=4; d<L-4; d+=4+rand()*5){ if (juncAt(d)>0.1) continue; const W=roadWAt(d), al=inAlley(d);
     for (const side of [1,-1]){
@@ -6769,6 +6780,15 @@ function rgRadSigns(){ if (!rgRadOn() || !zkOn() || !window.RGRAD.sg) return; co
 /* ---------- Schilder: gelbe Pfeilwegweiser an Kreuzungen, Ortstafeln aus OSM (traffic_sign=city_limit) ---------- */
 const CZ_NAMES=['Petrovice','Varnsdorf','Krompach','Valy','Mařenice','Kytlice','Cvikov','Lindava','Svor','Hrádek nad Nisou','Jablonné v Podještědí','Dolní Světlá','Horní Světlá','Heřmanice','Dolní Podluží','Horní Podluží','Rybniště','Chřibská'];
 function isCZ(n){ return /[ěščřžůňťď]/i.test(n) || CZ_NAMES.includes(n); }
+/* 0.343.0 (Heiko 27.12., Königstein: „2 Ortseingangschilder. Das kann so nicht sein“): OSM kennt an manchen Ortseinfahrten zwei Punkte hintereinander (Königstein 160 m, Bad Schandau 235 m, Kleingießhübel 390 m).
+   Von jeder Tafel in Einfahrtrichtung bis 500 m weiter, auch über Kreuzungen: steht dort noch einmal dieselbe Ortstafel in derselben Richtung, ohne dass man den Ort dazwischen verlässt, bleibt nur eine.
+   Es bleibt die äußere, außer dort beginnt noch keine Bebauung (nächste 80 m), dann die innere. Alt: window.OLD_ORTDOPPEL */
+function gnOrtEinmal(d,out){ const O=out.filter(o=>o.t==='ort'), weg=new Set(), bebaut=o=>{ const P=d.edges[o.k0].P; let s=0, j=o.i0; while (s<80){ const q=j+(o.f0?1:-1); if (q<0||q>=P.length) break; s+=Math.hypot(P[q].x-P[j].x,P[q].z-P[j].z); j=q; if (gnInner(P[j].x,P[j].z)) return true; } return false; };
+  for (const A of O){ if (weg.has(A)) continue; const seen=new Set(), st=[[A.k0,A.i0,A.f0,0]];
+    while (st.length){ const [k,i,fw,s0]=st.pop(), P=d.edges[k].P; let s=s0, j=i, stop=false;
+      for (;;){ for (const B of O) if (B!==A && B.k0===k && B.i0===j && B.name===A.name && !weg.has(B)){ if (B.f0===fw){ weg.add(!bebaut(A)&&bebaut(B)?A:B); } stop=true; } if (stop) break; const q=j+(fw?1:-1); if (q<0||q>=P.length) break; s+=Math.hypot(P[q].x-P[j].x,P[q].z-P[j].z); j=q; if (s>500){ stop=true; break; } }
+      if (stop || weg.has(A)) continue; const ni=fw?d.edges[k].b:d.edges[k].a; if (seen.has(ni)) continue; seen.add(ni); for (const e of d.adj[ni]||[]) if (e!==k){ const f=d.edges[e].a===ni; st.push([e,f?0:d.edges[e].P.length-1,f,s]); } } }
+  if (weg.size) for (let i=out.length-1;i>=0;i--) if (weg.has(out[i])) out.splice(i,1); d.ortWeg=[...weg].map(o=>[o.name,o.k0,o.i0]); }
 function gnSigns(){ const d=gnData(); if (!d) return []; if (d.signs) return d.signs; const _sk=gnSignsKey(); { const pre=gnSignsGet(d,_sk); if (pre) return (d.signs=pre); } const out=[], _t0=performance.now();
   /* Ortstafeln */
   let cl=(window.ZGRES&&window.ZGRES.cl)||[]; const tc=s=>s.replace(/(^|\s)(\S)/g,(m,a,b)=>a+b.toUpperCase()), SO=schOn();
@@ -6783,7 +6803,8 @@ function gnSigns(){ const d=gnData(); if (!d) return []; if (d.signs) return d.s
     if (out.some(o=>o.t==='ort' && Math.hypot(o.x0-x,o.z0-z)<45)) continue;
     const off=E.w/2+1.1, px=P[i].x-fz*off, pz=P[i].z+fx*off;   /* rechts der einfahrenden Fahrzeuge */
     const nx=SO?schData(d).next(n.k, !fw, i, name):d.destFrom(n.k, !fw, i, name);
-    out.push({t:'ort', x0:x, z0:z, x:px, z:pz, rot:Math.atan2(-fx,-fz), name, sorb, kr:SO?schKreis(x,z):'', pre:pre0||'', cz:isCZ(name)||(rgSchOn()&&(isPL(name)||rgLand(x,z)>=1))||!!(WORLD&&WORLD.id==='dolo'), next:nx}); }
+    out.push({t:'ort', x0:x, z0:z, x:px, z:pz, rot:Math.atan2(-fx,-fz), name, sorb, kr:SO?schKreis(x,z):'', pre:pre0||'', k0:n.k, i0:i, f0:fw, cz:isCZ(name)||(rgSchOn()&&(isPL(name)||rgLand(x,z)>=1))||!!(WORLD&&WORLD.id==='dolo'), next:nx}); }
+  if (!SO && !window.OLD_ORTDOPPEL) gnOrtEinmal(d,out);
   const _t1=performance.now(); let _t2=_t1; if (SO){ try{ schTables(d,out); _t2=performance.now(); schVz(d,out); }catch(e){ console.warn('schilder',e); } try{ d.sch && d.sch.free && d.sch.free(); }catch(e){} }
   d.schMs={ort:Math.round(_t1-_t0), tafeln:Math.round(_t2-_t1), zeichen:Math.round(performance.now()-_t2)};   /* 0.209.0 Zeiten beim Weltstart */
   /* Pfeilwegweiser an jeder Kreuzung (mind. 3 Straßen) */
@@ -10989,8 +11010,8 @@ function zgStripInit(){ const H=HSTRIP; H.win=true; H.Ns=4096; H.st=0.5; H.a=new
 function zgHalmeC(){ return window.ZG_HALMEC||(WORLD.id==='dolo'?[0.39,0.455,0.245]:[0.34,0.45,0.25]); }
 function rrHalmE(d,side){ return HALME_E+0.42*Math.sin(d*0.19+side*1.7)+0.28*Math.sin(d*0.071+side*4.1)+0.12*Math.sin(d*0.83+side*0.6); }
 function zgStripPt(d){ const H=HSTRIP, RRH=H.rr, E=HALME_E, Wd2=HALME_W-HALME_E, b=H.b, Ns=H.Ns, i=Math.round((d-H.jb)/H.st); if (i<0 || i>=Ns) return;
-  const alp=WORLD.id==='dolo', pp=posAt(d), hd=headingAt(d), c=Math.cos(hd), sn=Math.sin(hd), Wr=roadWAt(d), cityC=zgPaved(pp.x+c*(Wr/2+2), pp.z-sn*(Wr/2+2)) && zgPaved(pp.x-c*(Wr/2+2), pp.z+sn*(Wr/2+2));
-  for (let side=0; side<2; side++){ const sg=side?-1:1, E0=RRH?rrHalmE(d,side):E, Ei=H.weit?Math.max(0.6,Math.min(E0,swAt(d)+0.5+(E0-E)*0.55)):E0, Wi2=HALME_W-Ei; if ((i&15)===0 || !H.mk[side]){ let m=1; try{ m=WRP_MAHD[wrpLebAt(pp.x+c*(Wr/2+HALME_W)*sg,pp.z-sn*(Wr/2+HALME_W)*sg,c*sg,-sn*sg)]||1; }catch(e){} H.mk[side]=m; }
+  const alp=WORLD.id==='dolo', pp=posAt(d), hd=headingAt(d), c=Math.cos(hd), sn=Math.sin(hd), Wr=roadWAt(d), cityC=zgPaved(pp.x+c*(Wr/2+2), pp.z-sn*(Wr/2+2)) && zgPaved(pp.x-c*(Wr/2+2), pp.z+sn*(Wr/2+2)), ok1=window.OLD_GEHWEGGRUEN?0:orKind(pp.x,pp.z), gehw=ok1===1?(pp.x>2600&&pp.x<6600&&pp.z>-7200&&pp.z<-3300?2.45:1.95):ok1===2?1.5:0;   /* 0.343.0: Gras und Wildkräuter erst hinter dem Pflaster-/Splittstreifen (orBuilder), nicht mitten auf dem Gehweg. Alt: window.OLD_GEHWEGGRUEN */
+  for (let side=0; side<2; side++){ const sg=side?-1:1, E0=RRH?rrHalmE(d,side):E, Ei=Math.max(gehw,H.weit?Math.max(0.6,Math.min(E0,swAt(d)+0.5+(E0-E)*0.55)):E0), Wi2=HALME_W-Ei; if ((i&15)===0 || !H.mk[side]){ let m=1; try{ m=WRP_MAHD[wrpLebAt(pp.x+c*(Wr/2+HALME_W)*sg,pp.z-sn*(Wr/2+HALME_W)*sg,c*sg,-sn*sg)]||1; }catch(e){} H.mk[side]=m; }
     let xy=null;   /* 0.335.0 abseits der Startrunde: Höhe des schrägen Randstreifens der Netzstraßen (xrGen, xr_s: 60 cm unter der Fahrbahn bis 3,2 m daneben), sonst steckt das Gras vorn bis 50 cm darunter. Gemessen auf 1 cm genau */
     for (let k=0;k<4;k++){ const off=Wr/2+Ei+Wi2*k/3, x=pp.x+c*off*sg, z=pp.z-sn*off*sg; let y=0, ok=d>=0 && d<=L && !cityC;
       if (ok){ try{ if (GT.on && !window.OLD_GRASHANG){ let ct=corrTop(x,z); const e=off-Wr/2; if (ct<-1e8 && e<3.2 && !window.OLD_RANDY){ if (xy==null) xy=Math.min(pp.y-0.02,terrainMeshH(pp.x+c*(Wr/2+3.2)*sg,pp.z-sn*(Wr/2+3.2)*sg)+0.02)-0.24; const y1=pp.y+roadCrown(0)*0.8+0.018; ct=y1+(xy-y1)*(e+0.6)/3.8; } y=Math.max(terrMeshY(x,z),ct); } else y=profileH(d,sg,off); }catch(e){ ok=false; } }   /* 0.280.0 (Heiko 21.12. Neißetal: Gras am Wegrand hängt in der Luft): Büschel auf das sichtbare Kachelgelände statt auf das waagerechte Bankett-Profil (talseits bis 0,8 m darüber, bergseits im Hang). Alt window.OLD_GRASHANG */
@@ -25477,7 +25498,7 @@ function rwCard(box){ if (window.OLD_RWMENU) return; const L=WORLDS.filter(w=>w.
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
   try{ SZN.menu(); }catch(e){}   /* 0.163.0 */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.342.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.343.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();
