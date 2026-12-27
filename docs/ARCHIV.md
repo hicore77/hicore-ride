@@ -1,5 +1,29 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.372.0 (aus UEBERGABE.md verschoben am 27.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.372.0** | **Dreiländereck: Bäume und Hecken wirklich auf Sonneninsel-Stand, fest für alle** (Heiko 27.12. 17:40: „da waren die Bäume nicht so wie auf der Sonneninsel“). (1) **Baumlicht:** `spPack` läuft am Ende von `buildWorld`, die Kacheldaten des Dreiländerecks kommen erst danach (`kcWait`); der Baumsatz (`gtForestKit`/`spkInit`) fehlte dort noch, `LL.on` blieb seit 0.337.0 aus: kein Licht im Laub, keine Kronen- und Bodenschatten, Blattkarten als flache Flächen. Jetzt baut `spPack` den Baumsatz vorher (alt `OLD_KWLICHT`). Andere Welten waren nicht betroffen (geprüft: sax, elbe, erz40, dolo). (2) **OSM-Hecken:** Punkte liegen 3–4,5 m auseinander, `hkRowM` verband nur bis 2,6 m, neun von zehn Hecken standen als Einzelsträucher; `hkOsm` füllt bis 5,2 m (alt `OLD_HKOSM`). (3) **Lebensbaumhecken** an Häusern, knapp jede dritte Hecke, Dreiländereck/sax/erz*, Entscheidung je Hecke (`hkThuAt`, `hkThuRow`, alt `OLD_THUJAKW`); im ERZTALER 40 am Start keine getroffen. (4) **3D-Umkreis** der Bäume in allen Kachelwelten 140 statt 100 m wie Insel (`tfAddGT`, alt `OLD_KW3D`). **Gemessen (Cloud, Mittel, iPad-Kennung) alt → neu:** Zittau Stadt Hauptbild 2,34/2,20/1,50/1,78 → 2,36/2,35/1,53/1,86 Mio. Dreiecke, Schatten praktisch gleich, gezählter Grafikspeicher 288 → 285 MB; nur der größere Umkreis (`TF_ADD` 40 → 80): Zittauer Gebirge +3 bis 7 %, sax +1 bis 4 %, ERZTALER bis 5 %, Dolomiten bis 1,5 %. Winter geprüft (nur Dreiländereck). iPad-FPS ungemessen; das Baumlicht rechnet im Dreiländereck jetzt mit wie auf der Insel. Nicht übertragen: uralte Eiche (Einzelstück). Nebenbefund, nicht angefasst: Böschung Bergstraße (`bs_hang`) von der Seite fast schwarz. |
+
+## Versionsnotiz 0.371.1 (aus UEBERGABE.md verschoben am 27.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.371.1** | **Bergauf durch enge Kurven und Abbiegungen weitertreten, alle Fahrer und Welten, fest** (Heiko 27.12. 18:54: „so lassen, nur wenn's bergauf geht … bei engen Kurven und Abbiegungen halt weitertreten“; 18:53: „trotzdem leicht einlenken“). `KUR.rauf` mittelt die Steigung in Fahrtrichtung von jetzt bis hinter die Kurve; über `KUR.STEIG` (2 %, vorher erst ab 5 %) keine Tretpause, eine laufende endet ab 3 %. Gilt auch beim Wenden bergauf. Lenkung, Neigung und Häufigkeit in der Ebene und bergab unverändert (rund 60 % der engen, 35 % der mittleren Kurven). Test `tkurve.js` mit `STEIG=6`, in der Welt `tkurve_snip.js`: Dolomiten 60 enge Kurven bergauf, 0 Pausen; eben und bergab 59 von 62 (mit `KUR_P=1`). |
+
+## Versionsnotiz 0.371.0 (aus UEBERGABE.md verschoben am 27.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.371.0** | **Kurzes Gras und natürlicher Waldboden in allen Welten, fest für alle, Schalter raus** (Heiko 27.12. 17:51 nach der iPad-Fahrt: „läuft echt gut … Können wir also auch so übernehmen, überall hin“; 18:25 nach dem MacBook-Test noch einmal bestätigt). Jetzt auch Dreiländereck, Sächsische Schweiz, alle ERZTALER, Dolomiten und altes Elbsandstein. **Technik:** Halme, Laub und Bodenfoto wie auf der Insel (`BOD`), dazu das neue Modul `BDK` für Welten ohne Inselkarte: Fenster um den Fahrer, 128 m in 1 m (Höhe, freier Platz, Farbe) und 512 m in 2 m (Waldanteil, Nadeln), wird je Bild stückweise nachgeführt (im Mittel 0,1–0,2 ms). Grundfarbe bleibt die Karte (Eckfarben), Farbton über `BDK.K`/`BDK.G`; Waldanteil aus `gnForest` über 27 m geglättet, dahinter läuft er in die alte Farbe aus. Elbsandstein hat eigene Quellen (`BDK.el`: Geländenetz, Wald aus gepflanzten Bäumen, Felder aus `LU`). Kein Gras auf Straßen, Wegen, Äckern, Fels, Wasser. **Sonneninsel:** rund ein Fünftel weniger Halme, keine braunen Flecken mehr unter Einzelbäumen. Dazu: Bachböschungen nach Jahreszeit (im Schnee lag ein grüner Strich). **Geprüft (Cloud):** 5 Weltarten ohne Shaderfehler auf WebGPU, Bilder alt/neu, Frühling, Herbst, Winter, Mitglieder-Ansicht, Netz- und Hüllenschlüssel unverändert; 50.000–200.000 Dreiecke je Blick, 3–5 Zeichenaufrufe. FPS dieser Welten am iPad ungemessen. Alt: `window.OLD_BODKW` (nur andere Welten), `window.OLD_BOD` (alles). |
+
+## Versionsnotiz 0.370.1 (aus UEBERGABE.md verschoben am 27.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.370.1** | **Sonneninsel: keine Bäume mehr im Wasser oder mit Ästen in der Fahrbahn, Bepflanzung bleibt ab jetzt fest, für alle** (Heiko 27.12. 17:51, Seebrücke: „ein Baum, der steht auch im Wasser und ragt über die Brücke mit seinen Ästen … der stand glaube ich vorher nicht“). **Ursache:** Orte, Alleen, Bäume und alles danach ziehen aus einer gemeinsamen Zufallsfolge (`rand`). Seit 0.362.0 verbraucht `buildVerge` davor weniger Zufallswerte, damit standen Häuser und alle drei Alleen woanders; eine Eichenallee endete auf der Brücke (Stamm am Ufer 3 m tiefer, Krone auf Fahrerhöhe). 0.370.0 hat sie durch den Uferweg gleich noch einmal verschoben. Je Grafikstufe war die Insel ohnehin anders bepflanzt. **Neu:** `zufFest` setzt die Zufallsfolge vor Orten, vor Alleen und nach den Bäumen auf feste Werte (`ZUF_FEST`, Stand 0.369.0 Mittel): neue Pflanzen am Straßenrand verschieben nichts mehr, alle Grafikstufen haben dieselben Orte und Alleen (auf Hoch/Ultra stehen sie damit jetzt woanders als bisher). `bfrRaeumen` prüft nach dem Pflanzen jeden Baum nah an Straße, Querstraße, Brücke und Gravelweg mit seiner echten Krone: freie Höhe 3,2 m, Brücke samt Gehweg 4,5 m, Weg 2,4 m (`BFR.H`); Alleebäume drehen sich oder rücken bis 3,2 m weg, sonst fällt der Baum weg, Stämme im Wasser immer. Mittel: 4 am See entfernt, 9 Alleebäume gedreht. Kosten: Weltstart ca. +0,5 bis 1 s (Cloud), kein Bildaufwand. Alt `window.OLD_BFR`, `window.OLD_ZUFFEST`. Test `tests/tbaumfrei_snip.js`. |
+
 ## Versionsnotiz 0.370.0 (aus UEBERGABE.md verschoben am 27.12.2026)
 
 | Version | Inhalt |
