@@ -65,7 +65,7 @@ if os.path.exists(D+'rtex/kleid.png'): rj=rj+'window.RIDER_KLEID='+json.dumps(im
 if os.path.exists(D+'rtex/bot.png') and os.path.exists(D+'rtex/bot_lod.bin'): rj=rj+'window.RIDER_BOT='+json.dumps(imgf(D+'rtex/bot.png','rider_bot.png'))+';window.RIDER_BOTLOD='+json.dumps(glbf(D+'rtex/bot_lod.bin','bot_lod.bin'))+';'   # 0.317.0 Bots wie der eigene Fahrer (werkzeuge/bot_fahrer.py)
 if os.path.exists(D+'rtex/jacke.bin'): rj=rj+'window.JACKE_BIN='+json.dumps(glbf(D+'rtex/jacke.bin','jacke.bin'))+';'   # 0.188.0 Regenjacke Stoffsimulation (werkzeuge/jacke_sim.py)
 rj=rj+'window.TEX_JPG='+json.dumps(tj)+';'
-if os.path.exists(D+'texpfl/pflaster_h.jpg'): rj=rj+'window.PFL_H='+json.dumps(imgf(D+'texpfl/pflaster_h.jpg','pflaster_h.jpg'))+';'   # 0.340.0 Höhenbild Kopfsteinpflaster (werkzeuge/pflaster_hoehe.py), wird erst bei Bedarf geladen
+if os.path.exists(D+'texpfl/pflaster_h.jpg'): rj=rj+'window.PFL_H='+json.dumps(imgf(D+'texpfl/pflaster_h.jpg','pflaster_h.jpg'))+';'   # 0.344.0 Höhenbild Kopfsteinpflaster (werkzeuge/pflaster_hoehe.py), wird erst bei Bedarf geladen
 # 0.192.0 Figuren (liegen nur in webgpu-spiel/figuren) mit Inhalts-Hash laden, damit der Service Worker sie dauerhaft zwischenspeichern darf
 _fd=D+'../webgpu-spiel/figuren/'
 if os.path.isdir(_fd): rj=rj+'window.FIG_H='+json.dumps({f[:-3]:_hl.md5(open(_fd+f,'rb').read()).hexdigest()[:8] for f in sorted(os.listdir(_fd)) if f.endswith('.js')},separators=(',',':'))+';'

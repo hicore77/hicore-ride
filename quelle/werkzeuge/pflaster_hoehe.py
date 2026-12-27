@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""0.340.0 Höhenbild zum Kopfsteinpflaster-Foto (quelle/texjpg/pflaster.jpg) für das erhabene Pflaster (PFL/pflFx in quelle/gpu/src.html).
+"""0.344.0 Höhenbild zum Kopfsteinpflaster-Foto (quelle/texjpg/pflaster.jpg) für das erhabene Pflaster (PFL/pflFx in quelle/gpu/src.html).
 Aufruf: python3 pflaster_hoehe.py        (braucht numpy, Pillow, scipy, scikit-image)
 Ergebnis: quelle/texpfl/pflaster_h.jpg, 512 x 512, nahtlos: R,G = Neigung (0,5 = eben), B = Höhe (1 = Steinkopf, 0 = Fuge).
 Weg: Fugen erkennen (dunkler als die Umgebung, körnig, wärmerer Ton) -> Steine einzeln trennen (Wasserscheide) -> Wölbung aus dem Abstand zur Fuge,
