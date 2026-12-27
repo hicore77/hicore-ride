@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.362.0 (aus UEBERGABE.md verschoben am 27.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.362.0** | **Sechs Gravelwege auf der Sonneninsel, davon ein Plattenweg, vier Gravelrunden, fest für alle** (Heiko 27.12. 12:59: „ein paar Waldwege auf der Sonneninsel … Wald- und Feldwege, die zwischen den Nebenstraßen oder Querstraßen und den Rundweg gehen“, 13:00: „in eine andere Richtung noch ein Plattenweg … bei jedem Absatz zur nächsten Platte immer wieder so ein kurzer Ruckler“, 13:01: leichtes Rütteln auf allem, was Offroad ist). Modul `IW` nach `/*WGN-END*/`: `IW_DEF.insel` (Waldweg 333 m, Wiesenweg 318 m, Feldweg 260 m, Plattenweg 299 m mit 116 Betonplatten 3,0 × 2,5 m, Seeweg 262 m, Küstenweg 661 m). Optik und Material von `WGN` (Waldwege), Wege liegen auf dem Gelände, Straßennetz (`pts`, `XR`) unverändert; im Acker wächst zwischen den Spuren Gras. **Abbiegen:** nur Gravel und MTB (`iwAktiv`), dann fragt das Spiel an allen 16 Einmündungen (`iwGraph`, `iwAbzweig`, `iwNetStep`), auch per Taste und Handy; danach zurück auf die alten Straßenstrecken (`iwStrasse`), erst wenn Lage und Richtung gleich sind. Rennrad: alles wie vorher. **Runden** (`RD_DEF.insel` mit `w`): Wald und Wiese 2,5 km, Platten und See 1,3 km, Große 3,9 km, Große gegenläufig 4,4 km; Küstenrunde, Querungen, Sprint, Berg und Bestenlisten unverändert. **Fahrgefühl:** Rütteln je Wegart `IW_ART`, Stoß je Plattenfuge `iwRuck` (erst Vorder-, dann Hinterrad, tempoabhängig, leises Tock), Rollwiderstand je Belag. Im Dreiländereck rüttelt jede unbefestigte Belagsart schon (gemessen, `WF_ROUGH`), in den übrigen Welten sind keine Wege befahrbar. Autos und Bots bleiben auf der Straße (`iwVerkehr`), Mitfahrer übertragen die Wegstrecke (Schlüssel `99,ein,aus` bzw. `98,Runde`). Bäume, Büsche, Zäune, Felsen, Halme, Sträucher und das hohe Getreide aus 0.361.0 weichen aus (`iwNah(x,z,r)`, `IW_KR`). Wege in Minikarte und großer Karte; die Karte wird nach dem Abbiegen nicht mehr neu gerechnet (`iwKartenMain`). Kosten: 35.500 Dreiecke, ca. 1,5 MB, Weltbau +0,4 s, je Bild 0,03 ms. Tests `tinselweg_snip.js`, `tinselweg_bild_snip.js`, `tbau.js`. Alt: `window.OLD_IW`. |
+
 ## Versionsnotiz 0.361.0 (aus UEBERGABE.md verschoben am 27.12.2026)
 
 | Version | Inhalt |
