@@ -187,7 +187,7 @@ if os.path.exists(RGD+'net.json'):
     if os.path.exists(RGD+'kc.json'):   # 0.149.0 Häuser der Region als 2-km-Pakete (werkzeuge/region_nord.py haeuser)
         import shutil; shutil.rmtree(D+'gpu/data/region/kc',ignore_errors=True); shutil.copytree(RGD+'kc',D+'gpu/data/region/kc'); rf['kc']=json.load(open(RGD+'kc.json'))
     sj+='window.RGNET='+open(RGD+'net.json').read()+';window.RGFILES='+json.dumps(rf)+';'
-    if os.path.exists(RGD+'hf.json'): sj+='window.RGNET.hf='+open(RGD+'hf.json').read()+';'   # 0.394.0 Brücken und Unterführungen (werkzeuge/hoehenfrei.py)
+    if os.path.exists(RGD+'hf.json'): sj+='window.RGNET.hf='+open(RGD+'hf.json').read()+';'   # 0.395.0 Brücken und Unterführungen (werkzeuge/hoehenfrei.py)
     if os.path.exists(RGD+'orte.json'): sj+='window.RGORTE='+open(RGD+'orte.json').read()+';'
     if os.path.exists(RGD+'rad.json'): sj+='window.RGRAD='+open(RGD+'rad.json').read()+';'   # 0.161.0 Radwege, Radrouten, Radwegweiser (werkzeuge/region_rad.py), synchron wegen rgBuildWays/netpre   # 0.160.0 Ortsnamen der Region für die Karten (werkzeuge/region_orte.py)
     if os.path.exists(RGD+'land.json'): sj+='window.RGLAND='+open(RGD+'land.json').read()+';'   # 0.209.0 Länderraster DE/PL/CZ (werkzeuge/region_land.py)
@@ -227,6 +227,8 @@ if os.path.exists(D+'dolo/net.json'):
     elif os.path.exists(D+'gpu/data/huelle_dolo.bin'): os.remove(D+'gpu/data/huelle_dolo.bin')
 # 0.259.0: Runden-Welt Osterzgebirge (ERZTALER RTF 100 km, werkzeuge/erz_overture.py + erz_bau.py erzeugen quelle/erz/), eigene Datei, erst bei Wahl geladen
 # 0.286.0: dazu die Runden 40/60/80 km (RUNDE=40 erz_bau.py -> quelle/erz40/ usw.), je Runde eigene Datei; gleiche Satellitenbilder teilen sich eine Datei
+# 0.394.0: Straßenmöbel und andere Objekte aus OpenStreetMap je Runde (werkzeuge/osm_auszug.py + runden_objekte.py)
+def _zgobj(w): return (',ZGOBJ:'+open(D+w+'/osm_obj.json').read()) if os.path.exists(D+w+'/osm_obj.json') else ''
 _erzimg={}
 _erznad=nadj('erz','nadel_erz.png')
 for _rk in ('', '40', '60', '80', '150'):
@@ -237,12 +239,12 @@ for _rk in ('', '40', '60', '80', '150'):
         if h not in _erzimg: _erzimg[h]=imgf(_ed+f, 'erz'+_rk+'_'+f)
         return _erzimg[h]
     em=json.load(open(_ed+'meta.json'))
-    ed='window.ERDATA'+_rk+'={ZGNET:'+open(_ed+'net.json').read()+',ZGRES:'+open(_ed+'res.json').read()+',ZGSIDE:"'+base64.b64encode(open(_ed+'side.bin','rb').read()).decode()+'",ZGWAYS:"'+base64.b64encode(open(_ed+'ways.bin','rb').read()).decode()+'",ZGBLD:"'+open(_ed+'bld.b64').read().strip()+'",ZGLC:"'+base64.b64encode(open(_ed+'lc.png','rb').read()).decode()+'",ZGLCO:['+str(em['lc'][0])+','+str(em['lc'][1])+'],meta:'+json.dumps(em,ensure_ascii=False)+',satN:'+json.dumps(_eimg('sat_near.jpg'))+',satF:'+json.dumps(_eimg('sat_far.jpg'))+',ZGNAD:'+_erznad+'};'
+    ed='window.ERDATA'+_rk+'={ZGNET:'+open(_ed+'net.json').read()+',ZGRES:'+open(_ed+'res.json').read()+',ZGSIDE:"'+base64.b64encode(open(_ed+'side.bin','rb').read()).decode()+'",ZGWAYS:"'+base64.b64encode(open(_ed+'ways.bin','rb').read()).decode()+'",ZGBLD:"'+open(_ed+'bld.b64').read().strip()+'",ZGLC:"'+base64.b64encode(open(_ed+'lc.png','rb').read()).decode()+'",ZGLCO:['+str(em['lc'][0])+','+str(em['lc'][1])+'],meta:'+json.dumps(em,ensure_ascii=False)+',satN:'+json.dumps(_eimg('sat_near.jpg'))+',satF:'+json.dumps(_eimg('sat_far.jpg'))+',ZGNAD:'+_erznad+_zgobj('erz'+_rk)+'};'
     dlj+='<script>window.ER'+_rk+'_FILE="data/'+wfile('erzgebirge'+_rk+'.js', ed)+'";</script>'
 # 0.268.0: Welt Sächsische Schweiz (Elbsandstein echt, werkzeuge/sax_overture.py + sax_bau.py erzeugen quelle/sax/), gleiches Format wie erz, erst bei Wahl geladen
 if os.path.exists(D+'sax/net.json'):
     sm=json.load(open(D+'sax/meta.json'))
-    sd='window.SXDATA={ZGNET:'+open(D+'sax/net.json').read()+',ZGRES:'+open(D+'sax/res.json').read()+',ZGSIDE:"'+base64.b64encode(open(D+'sax/side.bin','rb').read()).decode()+'",ZGWAYS:"'+base64.b64encode(open(D+'sax/ways.bin','rb').read()).decode()+'",ZGBLD:"'+open(D+'sax/bld.b64').read().strip()+'",ZGLC:"'+base64.b64encode(open(D+'sax/lc.png','rb').read()).decode()+'",ZGLCO:['+str(sm['lc'][0])+','+str(sm['lc'][1])+'],meta:'+json.dumps(sm,ensure_ascii=False)+',satN:'+json.dumps(imgf(D+'sax/sat_near.jpg','sax_sat_near.jpg'))+',satF:'+json.dumps(imgf(D+'sax/sat_far.jpg','sax_sat_far.jpg'))+',ZGNAD:'+nadj('sax','nadel_sax.png')+'};'
+    sd='window.SXDATA={ZGNET:'+open(D+'sax/net.json').read()+',ZGRES:'+open(D+'sax/res.json').read()+',ZGSIDE:"'+base64.b64encode(open(D+'sax/side.bin','rb').read()).decode()+'",ZGWAYS:"'+base64.b64encode(open(D+'sax/ways.bin','rb').read()).decode()+'",ZGBLD:"'+open(D+'sax/bld.b64').read().strip()+'",ZGLC:"'+base64.b64encode(open(D+'sax/lc.png','rb').read()).decode()+'",ZGLCO:['+str(sm['lc'][0])+','+str(sm['lc'][1])+'],meta:'+json.dumps(sm,ensure_ascii=False)+',satN:'+json.dumps(imgf(D+'sax/sat_near.jpg','sax_sat_near.jpg'))+',satF:'+json.dumps(imgf(D+'sax/sat_far.jpg','sax_sat_far.jpg'))+',ZGNAD:'+nadj('sax','nadel_sax.png')+_zgobj('sax')+'};'
     dlj+='<script>window.SX_FILE="data/'+wfile('saechsische.js', sd)+'";</script>'
 # Belag der großen Straßen (werkzeuge/osm_wege.py strassen), ca. 2 KB für alle Welten; die Kantenlänge schützt davor, dass die Liste nach einem neuen Netz auf falsche Straßen zeigt
 if os.path.exists(D+'strassenbelag.json'):

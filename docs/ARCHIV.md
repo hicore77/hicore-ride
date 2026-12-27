@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.391.0 (aus UEBERGABE.md verschoben am 27.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.391.0** | **Schmale Ränder an Feld-, Wald-, Wiesen-, Schotter- und Pflasterwegen, Korn bis fast an den Weg, fest für alle** (Heiko 27.12. 21:36 zum Pflasterweg Ruppersdorf–Oberoderwitz: „die Felder bis fast komplett ran an den Straßenrand oder an den Wegesrand“, 21:39: „ein ganz schmaler Streifen bei Wald, Feld und vielleicht auch Wiesenweg und Kopfsteinpflaster, Schotterwegen“). **Zwei Ursachen:** (1) Grasband und Wegrandpflanzen (`zgStripPt`, `wrwBlock`) lagen auf Wegen genauso breit wie an Straßen (1,3 bis 3,4 m). Jetzt `wegStufe`: Wege und Nebenstraßen unter 4,3 m oder mit Pflaster/Schotter 6 cm bis höchstens 0,8 m, niedrig und lückig (`wegSaum`, Kennzahl 3 im Streifen = halb so große Büschel); Nebenstraßen ab 4,3 m bis ca. 1,5 m; Hauptstraßen wie bisher, neben Korn aber nur bis vor den Bestand (ca. 2,2 m). (2) Die Feldkarten haben 10-m-Zellen, an jedem achten Feldweg endete das Feld 2 bis 8 m davor. `wegGlatt` legt die Feldgrenze genau auf den nächsten Weg oder die nächste Straße (Glättung nur über Zellen derselben Seite), im Ort wird nichts aufgefüllt. Bestand ab 25 cm neben schmalen, 1,1 m neben breiteren Wegen (`WGR`, `wegFeld`, `kbdSeite`), Straßen weiter 2,0 m. Lücken von 1 bis 8 m: Dreiländereck 13 → 6 %, Sächsische Schweiz 21 → 12 % der Wegpunkte (Rest laut Karte meist Wiese oder Wald). Zwischen Häusern 6 von 97.217 Feldpunkten (0.381.0: 3). Rechenzeit je Pflanzenpaket 0,06 → 0,035 ms, Feldraster 0,24 → 0,40 ms je Paket, Weltbau Sächsische Schweiz ca. +0,2 s; das Pflanzenfenster hat jetzt ein eigenes Zeitbudget (`kbdStep`), sonst verhungerte es neben dem Feldraster. Sonneninsel unverändert (Korn stand dort schon am Weg), Dolomiten und Elbsandstein haben nur Straßen. Farne (0.389.0) wachsen weiter dahinter im Wald. Messung `tests/twegrand_snip.js`. Alt: `window.OLD_WEGRAND`. FPS ungemessen |
+
 ## Versionsnotiz 0.390.0 (aus UEBERGABE.md verschoben am 27.12.2026)
 
 | Version | Inhalt |
