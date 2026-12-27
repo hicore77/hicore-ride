@@ -769,7 +769,7 @@ function gqInstall(r){ if (!r || r._gq) return; const go=()=>{ try{ if (r._gq ||
   }catch(e){ console.warn('gq',e); } };
   const i0=r.init; r.init=function(){ const p=i0.apply(r,arguments); try{ Promise.resolve(p).then(go,()=>{}); }catch(_){} return p; }; }
 function gqInfo(){ if (window.OLD_GQ) return 'aus (alt)'; const S=gqS(); return S.n+' Puffer kompakt, '+Math.round(S.saved/1048576)+' MB gespart'+(S.fail?' · Float-Rückfall nach Fehler: '+S.fail:'')+(S.clamp?' · nachträglich abgeschnitten: '+Object.entries(S.clamp).map(([k,v])=>v+' '+k).join(', '):'')+(Object.keys(S.skip).length?' (nicht umgestellt: '+Object.entries(S.skip).map(([k,v])=>v+' '+k).join(', ')+')':''); }
-const HR_VER='0.361.0';   /* 0.137.0: stand seit 0.67.0 still (Ladeprotokoll und Schlüssel der Geländehülle). Bei jeder Version mit „Version 0.x.y Beta“ zusammen ändern */ try{ if (!(Error.stackTraceLimit>=60)) Error.stackTraceLimit=60; }catch(e){}   /* Chrome merkt sonst nur 10 Zeilen */
+const HR_VER='0.362.0';   /* 0.137.0: stand seit 0.67.0 still (Ladeprotokoll und Schlüssel der Geländehülle). Bei jeder Version mit „Version 0.x.y Beta“ zusammen ändern */ try{ if (!(Error.stackTraceLimit>=60)) Error.stackTraceLimit=60; }catch(e){}   /* Chrome merkt sonst nur 10 Zeilen */
 function gfxStackTxt(e){ const L=String(e&&e.stack||'').split('\n').map(l=>l.trim()).filter(l=>l && /:\d+:\d+\)?$|\[native code\]/.test(l)).map(l=>{ const m=l.match(/([^\/\s()@]*):(\d+):(\d+)\)?$/);
     const nm=(/^at /.test(l)?((l.match(/^at (?:async )?(?:new )?(.*?) \(/)||[])[1]||''):(l.indexOf('@')>=0?l.split('@')[0]:'')).slice(0,22); if (!m) return (nm||'?')+'@nativ';
     const f=m[1].split('?')[0]; return (nm||'?')+'@'+(/^index\.html$|^$/.test(f)?'':f.slice(0,10)+':')+m[2]+':'+m[3]; });
@@ -5455,7 +5455,7 @@ function useCourse(c){ pts=c.pts; cum=c.cum; L=c.L; XRW=xrWidths(c);
     ROADW=c.RW; if (c.RM) ROADMARK=c.RM; } }catch(e){ console.warn('roadW',e); } }
 function withCourse(c,fn){ if (!NET || !c || (c===NET.cur && !NET._in)) return fn(); const sv=[pts,cum,L,XRW], was=NET._in; NET._in=true; useCourse(c); try{ return fn(); } finally{ pts=sv[0]; cum=sv[1]; L=sv[2]; XRW=sv[3]; NET._in=was; } }
 /* Strecke eines Mitfahrers aus seinem Schlüssel (genommene Querwege dieser Runde) nachbauen, damit man ihm auf den Querweg folgen kann */
-function routeOfKey(key){ if (!NET) return null; key=key||''; if (NET.rc[key]) return NET.rc[key]; if (NET.graph){ let r=NET.main; try{ r=withCourse(NET.main,()=>gRouteOfKey(key)); }catch(e){} return (NET.rc[key]=r); } let cur=NET.main; try{ withCourse(NET.main,()=>{ for (const ks of key.split(',')){ const j=XR[+ks]; if (!j) break; const rd=routeD(cur,j.d1); if (rd==null) break; cur=buildRoute(cur,rd,j); } }); }catch(e){ cur=NET.main; } return (NET.rc[key]=cur); }
+function routeOfKey(key){ if (!NET) return null; key=key||''; if (NET.rc[key]) return NET.rc[key]; if (NET.graph){ let r=NET.main; try{ r=withCourse(NET.main,()=>gRouteOfKey(key)); }catch(e){} return (NET.rc[key]=r); } let cur=NET.main; if (IW.on && /^9[89],/.test(key)){ try{ cur=iwHaupt(()=>iwVonKey(key))||cur; }catch(e){} return (NET.rc[key]=cur); } try{ withCourse(NET.main,()=>{ for (const ks of key.split(',')){ const j=XR[+ks]; if (!j) break; const rd=routeD(cur,j.d1); if (rd==null) break; cur=buildRoute(cur,rd,j); } }); }catch(e){ cur=NET.main; } return (NET.rc[key]=cur); }
 function withMain(fn){ if (!NET || NET._in || NET.cur===NET.main) return fn(); const c=NET.cur; NET._in=true; useCourse(NET.main); try{ return fn(); } finally{ useCourse(c); NET._in=false; } }
 function routeD(rt,dm){ for (const s of rt.segs) if (s.s0!=null && dm>=s.s0-0.01 && dm<=s.s1+0.01) return s.r0+(dm-s.s0); return null; }
 /* neue Strecke: bisherige Strecke bis zur Kreuzung + Querweg + Hauptrunde ab Einmündung bis zum Ziel */
@@ -5639,7 +5639,7 @@ function* xrGen(grp, tex, rmat, LST, Z){ const MK=Z?zkMat:(k,f)=>f();
     const g=new THREE.CircleGeometry(9.5,36).rotateX(-Math.PI/2), m=new THREE.Mesh(g,dm); m.position.set(T.x+hx/hl*7, T.y+0.04, T.z+hz/hl*7); m.receiveShadow=true; grp.add(m); }); }
 }
 function setRoute(r){ useCourse(r); NET.cur=r; profImg=null; try{ SEG.prev=null; if (window.OLD_SEGPOS) SEG.act.length=0; else SEG.act=SEG.act.filter(a=>a.pos); }catch(e){} }   /* 0.139.0: Wertungen als Linie im Raum laufen über Routenwechsel (Abzweig-Planung) weiter, Abbiegen erkennt stepPos selbst */
-function netStep(){ if (!NET) return; if (NET.graph) return gNetStep(); if (!window.OLD_RD) return rdNetStep(); const C=NET;
+function netStep(){ if (!NET) return; if (NET.graph) return gNetStep(); if (iwAktiv()) return iwNetStep(); if (!window.OLD_RD) return rdNetStep(); const C=NET;
   if (S.dist>=L){ S.dist-=L; if ((S.dir||1)>0){ lastLapDist=S.odo||0; S.lap++; toast('Runde '+(S.lap-1)+' geschafft!'); } C.appl.clear(); if (C.cur!==C.main) setRoute(C.main); }
   if ((S.dir||1)<0 || S.ut || !S.running){ junUI(null); return; }
   let best=null; for (const j of C.junc){ if (C.appl.has(j.k)) continue; const rd=routeD(C.cur,j.d1); if (rd==null) continue; const ah=rd-S.dist; if (ah>-2 && (!best || ah<best.ah)) best={j,ah,rd}; }
@@ -5649,7 +5649,7 @@ function netStep(){ if (!NET) return; if (NET.graph) return gNetStep(); if (!win
   if (best.ah<10){ C.appl.add(best.j.k); if (C.pick==='turn'){ setRoute(buildRoute(C.cur,best.rd,best.j)); toast('Abgebogen: '+best.j.name); } junUI(null); C.pend=null; return; }
   junUI(best.j, best.ah); }
 function junPick(v){ if (!NET || !NET.pend || NET.graph) return; NET.pick=v; const j=NET.pend; junUI(j, null); }
-function junUI(j, ah){ let el=$('junc'); if (!el){ el=document.createElement('div'); el.id='junc'; document.body.appendChild(el);
+function junUI(j, ah){ if (j && j.iw) return iwJunUI(j, ah); let el=$('junc'); if (!el){ el=document.createElement('div'); el.id='junc'; document.body.appendChild(el);
     el.innerHTML='<div class="jt"></div><div class="jb"><button data-v="turn"></button><button data-v="gerade">⬆ Geradeaus<small>Küstenrunde</small></button></div>';
     el.querySelectorAll('button').forEach(b=>b.onclick=()=>junPick(b.dataset.v)); }
   if (!j){ el.style.display='none'; el.dataset.g=''; return; } if (el.dataset.g || !el.querySelector('[data-v=turn]')){ /* 0.24.5: nach Zittau (gJunUI) fehlte sonst der Abbiege-Knopf */ el.dataset.g=''; el.innerHTML='<div class="jt"></div><div class="jb"><button data-v="turn"></button><button data-v="gerade">⬆ Geradeaus<small>Küstenrunde</small></button></div>'; el.querySelectorAll('button').forEach(b=>b.onclick=()=>junPick(b.dataset.v)); } el.style.display=jDisp();
@@ -5761,7 +5761,7 @@ function rdgBuild(wps,b,keep){ const D=gnRG(); if (!D) return null; const ns=wps
   return list.length>2?list:null; }
 function rdgStat(list){ const D=gnRG(); let len=0, up=0; list.forEach(x=>{ const E=D.edges[x.e], P=x.dir?E.P.slice().reverse():E.P; len+=E.len; for (let j=1;j<P.length;j++){ const d=P[j].y-P[j-1].y; if (d>0) up+=d; } }); return {km:+(len/1000).toFixed(1), up:Math.round(up)}; }
 function rdProfil(b,km,up){ const h=up/Math.max(0.1,km), T=b==='mtb'?[22,38]:b==='gravel'?[14,24]:[12,17]; return h<T[0]?'flach':h<T[1]?'hügelig':'bergig'; }
-function rdList(w){ if (window.OLD_RD) return null; const L0=RD_DEF[w]; if (!L0) return null; if (w==='dolo') return window.OLD_RDDL?null:[RD_STD_DL, ...L0]; if (w==='zittau'){ if (window.OLD_RDZ) return null; return window.OLD_RDZUF?[RD_STD, ...L0.filter(r=>r.b===BIKE)]:[RD_STD, ...L0.filter(r=>r.b===BIKE), rdZDef()]; } return L0; }
+function rdList(w){ if (window.OLD_RD) return null; const L0=RD_DEF[w]; if (!L0) return null; if (w==='dolo') return window.OLD_RDDL?null:[RD_STD_DL, ...L0]; if (w==='zittau'){ if (window.OLD_RDZ) return null; return window.OLD_RDZUF?[RD_STD, ...L0.filter(r=>r.b===BIKE)]:[RD_STD, ...L0.filter(r=>r.b===BIKE), rdZDef()]; } if (IW_DEF[w]) return L0.filter(r=>!r.w || iwRad()); return L0; }
 function rdGet(w){ const Ls=rdList(w); if (!Ls) return null; const id=store.get(rdKey(w),null); return Ls.find(r=>r.id===id)||Ls[0]; }
 /* Strecke aus einer Menge Querwege (nach Lage sortiert, die Querwege überlappen nicht) */
 function rdRouteQs(qs){ if (!NET) return null; qs=[...new Set(qs)].filter(k=>XR[k]).sort((a,b)=>XR[a].d1-XR[b].d1); const key='q'+qs.join('.'); NET.rq=NET.rq||{}; if (NET.rq[key]) return NET.rq[key];
@@ -5791,7 +5791,7 @@ function rdNetStep(){ const C=NET, dir=(S.dir||1)>0?1:-1;
   junUI(best.j, best.ah); }
 /* beim Start: Strecke, Richtung, Startpunkt der gewählten Runde */
 function rdApply(def){ RD.act=null; RD.left=false; if (!NET){ const r=rdGet(def.id); if (!r || window.OLD_RDEL) return; RD.act=r; S.dist=((r.s||0)*L)%L; if (r.rev){ S.dir=-1; meP.dir=-1; } snapCam=true; try{ toast('Runde: '+r.n+' · '+(L/1000).toFixed(1).replace('.',',')+' km'); }catch(e){} return; }   /* 0.128.0: Welt ohne Abzweige (Elbsandstein): nur Startpunkt und Richtung */ NET.rdBase=null; NET.lastD=null; const r=rdGet(def.id); if (!r) return; if (NET.graph) return rdApplyG(def,r);
-  const R=rdRouteQs(r.q); if (!R) return; RD.act=r; NET.rdBase=R; const p0=withCourse(NET.main,()=>posAt((r.s||0)*NET.main.L)); setRoute(R); NET.appl.clear(); NET.pend=null; S.dist=rdSnap(p0); NET.lastD=S.dist;
+  if (r.w){ const R=IW.on&&iwRunde(r); if (!R) return; RD.act=r; NET.rdBase=R; NET.iwDone=null; setRoute(R); NET.appl.clear(); NET.pend=null; S.dist=0; S.dir=1; meP.dir=1; NET.lastD=0; snapCam=true; try{ toast('Runde: '+r.n+' · '+(L/1000).toFixed(1).replace('.',',')+' km'); }catch(e){} return; }   /* 0.362.0 Gravelrunde */ const R=rdRouteQs(r.q); if (!R) return; RD.act=r; NET.rdBase=R; const p0=withCourse(NET.main,()=>posAt((r.s||0)*NET.main.L)); setRoute(R); NET.appl.clear(); NET.pend=null; S.dist=rdSnap(p0); NET.lastD=S.dist;
   if (r.rev){ S.dir=-1; meP.dir=-1; } snapCam=true; try{ toast('Runde: '+r.n+' · '+(L/1000).toFixed(1).replace('.',',')+' km'); }catch(e){}
   try{ const k='rdStat_'+def.id, st=store.get(k,{}); let up=0; for (let i=0;i<N;i++){ const a=pts[i], b=pts[(i+1)%N], dy=(b.y-a.y)*(r.rev?-1:1); if (dy>0) up+=dy; } st[r.id]={km:+(L/1000).toFixed(2), up:Math.round(up)}; store.set(k,st); }catch(e){} }
 /* Zittau: feste Runde wird zur Hauptrunde (wie die Startroute bei zgApplyStart), Abbiegen/Wenden/Hinweise laufen wie gewohnt; auf der Runde wählt gMakePend den Plan */
@@ -5858,7 +5858,7 @@ function rdMapGeo(){ const def=WORLDS.find(w=>w.id===selWorld); if (!def || !def
 function rdEst(def,r){ if (r.zuf) return {km:r.km, up:r.up, est:r.est}; const st=(store.get('rdStat_'+def.id,{})||{})[r.id]; if (st) return st; if (r.km) return {km:r.km, up:r.up}; if (r.std){ const w=worldStats(def); return {km:w.km, up:w.up}; } const w=worldStats(def); return {km:w.km*(r.q.length?0.93:1), up:Math.round(w.up*(r.q.length?0.75:1)), est:1}; }
 function rdRender(){ const box=$('rdBox'); if (!box) return; const def=WORLDS.find(w=>w.id===selWorld), Ls=def&&rdList(def.id); if (!Ls){ box.style.display='none'; box.innerHTML=''; return; } box.style.display='';
   const cur=rdGet(def.id), gz=!!def.graph; box.innerHTML='<div class="rdh">Runde'+(gz?(def.id==='zittau'?' <small>'+BIKES[BIKE].n+' · anderes Rad unten bei „Fahrrad“ wählen</small>':'')+'<button class="rdmap">Auf Karte ansehen</button>':'')+'</div><div class="rdl"></div>'; const l=box.querySelector('.rdl');
-  Ls.forEach(r=>{ const st=rdEst(def,r), el=document.createElement('button'); el.className='rdc'+(r.id===cur.id?' sel':'')+(r.zuf?' zuf':''); const prof=gz&&!r.std?' · '+rdProfil(r.b,st.km,st.up):'', dirs=gz?(r.std?'':' · Start '+r.st):' · '+(r.rev?'↺':'↻');
+  Ls.forEach(r=>{ const st=rdEst(def,r), el=document.createElement('button'); el.className='rdc'+(r.id===cur.id?' sel':'')+(r.zuf?' zuf':''); const prof=gz&&!r.std?' · '+rdProfil(r.b,st.km,st.up):'', dirs=gz?(r.std?'':' · Start '+r.st):r.w?' · '+r.wg+' % Wege':' · '+(r.rev?'↺':'↻');
     el.innerHTML='<b>'+r.n+'</b><span>'+(r.zuf&&st.est?'ca. '+r.len+' km · '+r.prof+' · Start '+r.st:(st.est?'ca. ':'')+st.km.toFixed(1).replace('.',',')+' km · '+st.up+' Hm'+prof+dirs)+'</span><small>'+r.d+'</small>';
     el.onclick=()=>{ store.set(rdKey(def.id), r.id); rdRender(); try{ spRender(); }catch(e){} if (r.zuf && !r.w) rdZGo(); }; l.appendChild(el); });
   { const zr=Ls.find(r=>r.zuf); if (zr) rdZPanel(box,zr,!!cur.zuf); }   /* 0.129.0: Zufallsrunde ist die letzte Karte, ihre Einstellungen stehen direkt darunter */
@@ -8822,6 +8822,260 @@ function wgnCol(nm, fx, H, P){ const T=TSL, {float,vec2,vec3,mix,smoothstep,clam
   function vec4n(v){ return T.vec4(v,0.0); }
   return {c, a:max(a,sk)}; }
 /*WGN-END*/
+/*IW-BEGIN*/
+/* 0.362.0 Gravelwege auf der Sonneninsel (Heiko 27.12.2026 12:59: „ein paar Waldwege auf der Sonneninsel … Wald- und Feldwege, die zwischen den Nebenstraßen oder Querstraßen und den Rundweg gehen,
+   damit man die Sonneninsel mit einem Gravelbike abseits der Straße erkunden kann“, 13:00: „in eine andere Richtung noch ein Plattenweg … bei jedem Absatz zur nächsten Platte immer wieder so ein kurzer Ruckler“).
+   Eigenes Modul, das Straßennetz (pts, XR, nearD) bleibt unangetastet: geplant wird erst nach Feldern, See, Villen und Café, das Gelände bekommt keine neue Höhe, die Wege liegen darauf.
+   Weg = {n, art: schotter|erde|wiese|platten, hw (halbe Breite), P (Punkte je ca. 1 m mit Höhe), cl (Länge bis Punkt), len, A/B = Enden {t:'m'|'x', k, s, od}}: Enden sitzen auf der Mittellinie der Runde (m) bzw. eines Querwegs (x).
+   Alt: window.OLD_IW */
+const IW_DEF={ insel:[   /* Enden: ['m',x,z] = Runde, ['x',k,x,z] = Querweg k, jeweils der nächste Punkt der Straße zu (x,z) */
+  {n:'Waldweg',     art:'erde',     w:3.0, A:['x',1,-150,-75],  P:[[-137,-116],[-113,-160],[-90,-206],[-56,-254],[-22,-306]], B:['m',0,-358]},
+  {n:'Wiesenweg',   art:'wiese',    w:2.7, A:['x',1,130,-43],   P:[[127,-92],[122,-142],[134,-177],[160,-192],[190,-195],[218,-209],[252,-224]], B:['m',290,-236]},
+  {n:'Feldweg',     art:'schotter', w:3.2, A:['x',1,-300,-135], P:[[-303,-86],[-292,-44],[-268,0],[-238,44]], B:['x',0,-226,103]},
+  {n:'Plattenweg',  art:'platten',  w:3.0, A:['x',0,-50,90],    P:[[-54,140],[-57,240],[-72,330]], B:['m',-82,386]},
+  {n:'Seeweg',      art:'schotter', w:3.0, A:['x',0,318,118],   P:[[317,160],[352,184],[370,205],[350,226],[314,236],[292,254]], B:['m',306,293]},
+  {n:'Küstenweg',   art:'erde',     w:3.0, A:['m',-168,372],    P:[[-184,420],[-168,470],[-212,512],[-286,506],[-352,480],[-412,430],[-458,362],[-474,296],[-458,240]], B:['m',-418,214]} ] };
+const IW={on:false, W:[], H:null, C:8, mesh:null, st:null};
+function iwOn(def){ return !!(def && IW_DEF[def.id] && !def.graph && !window.OLD_IW && !window.OLD_RD && !window.OLD_XJ); }
+/* Punkt und Richtung auf einer Straße: Runde (Bogenlänge d) oder Querweg k (Bogenlänge s) */
+function iwXAt(k,s){ const r=XR[k]; let c=r._cl; if (!c){ c=r._cl=[0]; for (let i=1;i<r.P.length;i++) c.push(c[i-1]+Math.hypot(r.P[i].x-r.P[i-1].x,r.P[i].z-r.P[i-1].z)); } s=clamp(s,0,c[c.length-1]); let lo=0,hi=c.length-1; while (hi-lo>1){ const m=(lo+hi)>>1; if (c[m]<=s) lo=m; else hi=m; } const a=r.P[lo], b=r.P[hi], f=(s-c[lo])/((c[hi]-c[lo])||1); return {x:a.x+(b.x-a.x)*f, y:a.y+(b.y-a.y)*f, z:a.z+(b.z-a.z)*f}; }
+function iwLAt(t,k,s){ const f=t==='m'?q=>posAt(q):q=>iwXAt(k,q), p=f(s), a=f(s-1.5), b=f(s+1.5), l=Math.hypot(b.x-a.x,b.z-a.z)||1; return {x:p.x, y:p.y, z:p.z, tx:(b.x-a.x)/l, tz:(b.z-a.z)/l}; }
+function iwEnde(e){ const m=e[0]==='m', k=m?0:e[1], x=e[m?1:2], z=e[m?2:3], len=m?L:XR[k].len; let b=1e9, s=0; for (let q=0;q<len;q+=1){ const p=m?posAt(q):iwXAt(k,q), d=Math.hypot(p.x-x,p.z-z); if (d<b){ b=d; s=q; } } return {t:m?'m':'x', k, s}; }
+function iwHw(t){ return t==='m'?(WORLD.roadW||7)/2:XW/2; }
+/* Einmündungstrichter: zusätzliche halbe Breite im Abstand od (m) von der Fahrbahnkante, Ecken mit Radius IW_R ausgerundet */
+const IW_R=5.5; function iwTr(od){ if (od>=IW_R) return 0; const u=IW_R-Math.max(0,od); return IW_R-Math.sqrt(Math.max(0,IW_R*IW_R-u*u)); }
+/* Oberfläche von Runde und Querwegen samt Rand am Punkt: hr = Höhe der Fahrbahn(kante), o = Abstand von der Fahrbahnkante (innen negativ), b = sichtbarer Boden (Gelände, Randprofil, Grünstreifen) */
+function iwBoden(x,z){ let b=-1e9, o=99, hr=0; const cn=courseNear(x,z,24), W=(WORLD.roadW||7)/2;
+  if (cn.i>=0){ const co=cn.d-W; if (co<o){ o=co; hr=cn.y+roadCrown(clamp(0.5+cn.d/(2*W),0,1)); } if (co<CORR.CW && co>0){ const d=cum[cn.i]+cn.t*(cum[cn.i+1]-cum[cn.i]), a=pts[cn.i], q=pts[(cn.i+1)%N], sd=((q.x-a.x)*(z-a.z)-(q.z-a.z)*(x-a.x))<0?1:-1; b=Math.max(b,profileH(d,sd,cn.d)); } if (co>CORR.HOLE-0.5) b=Math.max(b,terrainMeshH(x,z)); } else b=terrainMeshH(x,z);
+  const xn=xrNear(x,z,20); if (xn.k>=0){ const h=XW/2, xo=xn.d-h; b=Math.max(b,terrainMeshH(x,z)); if (xo<o){ o=xo; hr=xn.y+0.03+roadCrown(clamp(0.5+xn.d/(2*h),0,1))*0.8; } if (xo>0 && xo<3.4){ const f=xo/3.2; b=Math.max(b,(xn.y+0.01)*(1-f)+Math.min(xn.y-0.05,terrainMeshH(x,z)+0.02)*f-0.24*f); } }
+  return {b, o, hr}; }
+function iwSpline(K){ const Q=[]; for (let i=0;i<K.length-1;i++){ const a=K[Math.max(0,i-1)], b=K[i], c=K[i+1], d=K[Math.min(K.length-1,i+2)], l=Math.hypot(c[0]-b[0],c[1]-b[1]), n=Math.max(2,Math.ceil(l/0.5));
+    const kn=(p,q)=>Math.pow(Math.max(1e-4,Math.hypot(q[0]-p[0],q[1]-p[1])),0.5), t1=kn(a,b)||1, t2=t1+kn(b,c), t3=t2+(d===c?1:kn(c,d)), A0=a===b?[2*b[0]-c[0],2*b[1]-c[1]]:a, D0=d===c?[2*c[0]-b[0],2*c[1]-b[1]]:d, T1=a===b?kn(b,c):t1, T2=T1+kn(b,c), T3=T2+(d===c?kn(b,c):kn(c,d));
+    for (let j=0;j<n;j++){ const t=T1+(T2-T1)*j/n, P=[0,1].map(q=>{ const L1=(T1-t)/T1*A0[q]+t/T1*b[q], L2=(T2-t)/(T2-T1)*b[q]+(t-T1)/(T2-T1)*c[q], L3=(T3-t)/(T3-T2)*c[q]+(t-T2)/(T3-T2)*D0[q], M1=(T2-t)/T2*L1+t/T2*L2, M2=(T3-t)/(T3-T1)*L2+(t-T1)/(T3-T1)*L3; return (T2-t)/(T2-T1)*M1+(t-T1)/(T2-T1)*M2; }); Q.push(P); } }
+  Q.push(K[K.length-1].slice()); return Q; }
+function iwPlan(def){ IW.on=false; IW.W=[]; IW.H=null; IW.mesh=null; IW.nodes=null; IW.crs={}; if (!iwOn(def) || !XR.length) return; const t0=performance.now();
+  IW_DEF[def.id].forEach((D,q)=>{ const E=[D.A,D.B].map(iwEnde), G=E.map(e=>iwLAt(e.t,e.k,e.s)), Pc=D.P;
+    const aus=(g,p)=>{ let nx=g.tz, nz=-g.tx; if (nx*(p[0]-g.x)+nz*(p[1]-g.z)<0){ nx=-nx; nz=-nz; } return [nx,nz]; }, n0=aus(G[0],Pc[0]), n1=aus(G[1],Pc[Pc.length-1]);
+    const K=[[G[0].x,G[0].z],[G[0].x+n0[0]*9,G[0].z+n0[1]*9],[G[0].x+n0[0]*18,G[0].z+n0[1]*18],...Pc,[G[1].x+n1[0]*18,G[1].z+n1[1]*18],[G[1].x+n1[0]*9,G[1].z+n1[1]*9],[G[1].x,G[1].z]];
+    let Q=iwSpline(K); const c0=[0]; for (let i=1;i<Q.length;i++) c0.push(c0[i-1]+Math.hypot(Q[i][0]-Q[i-1][0],Q[i][1]-Q[i-1][1])); const LL=c0[c0.length-1];
+    /* sanftes Schlängeln (nicht auf den Platten, die liegen gerade), an den Enden null */
+    const an=(s)=>smooth01((Math.min(s,LL-s)-16)/20)*(D.art==='platten'?0:1), wob=s=>(0.9*Math.sin(s/23+q*2.1)+0.5*Math.sin(s/9.7+q*4.7))*an(s);
+    const n=Math.round(LL), P=[]; let a=0; for (let i=0;i<=n;i++){ const s=LL*i/n; while (a<Q.length-2 && c0[a+1]<s) a++; const f=(s-c0[a])/((c0[a+1]-c0[a])||1), dx=Q[a+1][0]-Q[a][0], dz=Q[a+1][1]-Q[a][1], l=Math.hypot(dx,dz)||1, w=wob(s); P.push({x:Q[a][0]+dx*f+dz/l*w, y:0, z:Q[a][1]+dz*f-dx/l*w}); }
+    const cl=[0]; for (let i=1;i<P.length;i++) cl.push(cl[i-1]+Math.hypot(P[i].x-P[i-1].x,P[i].z-P[i-1].z));
+    E.forEach((e,i)=>{ e.hr=iwHw(e.t); const g=G[i], nn=i?n1:n0; e.x=g.x; e.z=g.z; e.nx=nn[0]; e.nz=nn[1]; e.tx=g.tx; e.tz=g.tz; });
+    IW.W.push({k:q, n:D.n, art:D.art, hw:D.w/2, P, cl, len:cl[cl.length-1], A:E[0], B:E[1]}); });
+  /* Suchraster: Zelle 8 m → Abschnitte [Weg, Punkt] im Umkreis von 12 m */
+  const C=IW.C, H=IW.H=new Map(); IW.W.forEach((w,q)=>{ for (let i=0;i<w.P.length-1;i++){ const p=w.P[i]; for (let a=Math.floor((p.x-12)/C);a<=Math.floor((p.x+12)/C);a++) for (let b=Math.floor((p.z-12)/C);b<=Math.floor((p.z+12)/C);b++){ const k=hashKey(a,b); let l=H.get(k); if (!l) H.set(k,l=[]); l.push(q*4096+i); } } });
+  IW.on=true; IW.G=null;
+  /* Runde: an den Einmündungen sanfte Rampe ohne Graben, keine Leitpfosten (wie bei den Querwegen) */
+  if (JUNC) IW.W.forEach(w=>[w.A,w.B].forEach(e=>{ if (e.t!=='m') return; const ci=idxAt(e.s)[0], R=Math.ceil(20/(L/N)); for (let o=-R;o<=R;o++){ const i=(ci+o+N)%N, dd=Math.abs(o)*L/N; JUNC[i]=Math.max(JUNC[i], 1-smooth01((dd-9)/9)); } }));
+  IW.st={ms:Math.round(performance.now()-t0), len:Math.round(IW.W.reduce((s,w)=>s+w.len,0))}; }
+/* nächster Weg: {k, d (Abstand zur Mitte), s, i, f, lat (rechts in Laufrichtung A→B positiv), od (Abstand zur Fahrbahnkante am näheren Ende)} */
+function iwNear(x,z){ if (!IW.on) return null; const l=IW.H.get(hashKey(Math.floor(x/IW.C),Math.floor(z/IW.C))); if (!l) return null; let b=null; for (const e of l){ const q=e>>12, i=e&4095, P=IW.W[q].P, p=P[i], r=P[i+1], dx=r.x-p.x, dz=r.z-p.z, ll=dx*dx+dz*dz||1, t=clamp(((x-p.x)*dx+(z-p.z)*dz)/ll,0,1), d=Math.hypot(x-p.x-dx*t,z-p.z-dz*t); if (!b || d<b.d) b={k:q,i,f:t,d}; }
+  if (!b || b.d>12) return null; const w=IW.W[b.k], p=w.P[b.i], r=w.P[b.i+1]; b.s=w.cl[b.i]+(w.cl[b.i+1]-w.cl[b.i])*b.f; b.lat=((x-p.x)*-(r.z-p.z)+(z-p.z)*(r.x-p.x))>0?b.d:-b.d; b.od=Math.min(b.s-w.A.hr, w.len-b.s-w.B.hr); return b; }
+/* steht (x,z) auf einem Weg oder näher als r an seinem Rand (Trichter an den Straßen eingerechnet)? Außerhalb der Sonneninsel immer false. Genau für r von 0 bis ca. 5 m */
+function iwNah(x,z,r){ if (!IW.on) return false; const b=iwNear(x,z); return !!b && b.d-IW.W[b.k].hw-iwTr(b.od)<(r||0); }
+/* Höhe der Mittellinie: sichtbarer Boden geglättet (±4 m), an den Straßen auf 9 m an die Fahrbahnkante herangeführt */
+function iwHoehe(w){ const n=w.P.length, g=new Float64Array(n), T=(i)=>{ const a=w.P[Math.max(0,i-1)], b=w.P[Math.min(n-1,i+1)], l=Math.hypot(b.x-a.x,b.z-a.z)||1; return [(b.x-a.x)/l,(b.z-a.z)/l]; };
+  for (let i=0;i<n;i++){ const [tx,tz]=T(i); w.P[i].tx=tx; w.P[i].tz=tz; const p=w.P[i]; let m=-1e9; for (const f of [-1,-0.5,0,0.5,1]){ const B=iwBoden(p.x-tz*w.hw*f,p.z+tx*w.hw*f); m=Math.max(m,B.o>0.3?B.b:-1e9); } g[i]=m; }
+  for (let i=0;i<n;i++) if (g[i]<-1e8) g[i]=NaN; let f0=g.findIndex(v=>v===v), f1=n-1; while (!(g[f1]===g[f1])) f1--; for (let i=0;i<f0;i++) g[i]=g[f0]; for (let i=f1+1;i<n;i++) g[i]=g[f1];
+  const gl=new Float64Array(n); for (let i=0;i<n;i++){ let s=0, m=0; for (let o=-4;o<=4;o++){ const j=clamp(i+o,0,n-1), k=5-Math.abs(o); s+=g[j]*k; m+=k; } gl[i]=s/m; }
+  /* Geländestufen (bis 3 m auf wenigen Metern) werden zur Rampe: höchstens 9 % Steigung, unten aufgeschüttet (der Boden selbst wird nicht verändert) */
+  for (let i=0;i<n;i++) gl[i]=Math.max(gl[i],g[i]-0.03); const M9=0.09*w.len/(n-1); for (let i=1;i<n;i++) gl[i]=Math.max(gl[i],gl[i-1]-M9); for (let i=n-2;i>=0;i--) gl[i]=Math.max(gl[i],gl[i+1]-M9);
+  for (let i=0;i<n;i++){ let q=0, m=0; for (let o=-5;o<=5;o++){ const j=clamp(i+o,0,n-1), k=6-Math.abs(o); q+=gl[j]*k; m+=k; } w.P[i].g=Math.max(q/m,g[i]-0.03)+0.07; w.P[i].fu=w.P[i].g-g[i]; }
+  const kante=e=>{ const h=iwBoden(e.x+e.nx*(e.hr-0.05),e.z+e.nz*(e.hr-0.05)).hr-0.012, m=iwLAt(e.t,e.k,e.s).y; return Math.abs(h-m)<0.6?h:m; }, hA=kante(w.A), hB=kante(w.B);
+  for (let i=0;i<n;i++){ const p=w.P[i], oa=w.cl[i]-w.A.hr, ob=w.len-w.cl[i]-w.B.hr; let y=p.g; if (oa<10) y=Math.max(hA+(y-hA)*smooth01(oa/10), oa>0.5?p.g:-1e9); if (ob<10) y=Math.max(hB+(y-hB)*smooth01(ob/10), ob>0.5?p.g:-1e9); p.y=y; } }
+function iwHoehen(){ if (IW.on) IW.W.forEach(iwHoehe); }
+/* Schnitt quer zum Weg an der Stelle s: Mitte, Richtung, Höhe */
+function iwAt(w,s){ s=clamp(s,0,w.len); let i=Math.min(w.P.length-2,Math.floor(s/w.len*(w.P.length-1))); while (i>0 && w.cl[i]>s) i--; while (i<w.P.length-2 && w.cl[i+1]<s) i++; const p=w.P[i], q=w.P[i+1], f=(s-w.cl[i])/((w.cl[i+1]-w.cl[i])||1); let tx=p.tx+(q.tx-p.tx)*f, tz=p.tz+(q.tz-p.tz)*f; const l=Math.hypot(tx,tz)||1; return {x:p.x+(q.x-p.x)*f, y:p.y+(q.y-p.y)*f, z:p.z+(q.z-p.z)*f, tx:tx/l, tz:tz/l}; }
+/* Oberkante des Wegs am Punkt (Querlage la, Rand hq): quer eben auf Höhe der Mitte, an der Straße deren Kante folgend, nie unter dem sichtbaren Boden */
+function iwTop(c,B,od,hrc){ let y=c.y; if (od<10 && B.o<14) y+=clamp(B.hr-hrc,-0.6,0.6)*(1-smooth01(od/10)); return B.o>0.25?Math.max(y,B.b+0.04):y; }
+/* Netz eines Wegs: je Meter ein Schnitt mit 9 Punkten (Mitte, halb, Rand, Saum/Böschungsfuß, Auslauf). Attribute wie bei den Waldwegen im ERZTALER (WGN), gleiches Material */
+function iwNetz(w){ const pos=[], uv=[], wl=[], wg=[], gc=[], idx=[], S=[], K=9, erd=w.art==='erde'?0.85:w.art==='wiese'?0.7:w.art==='platten'?0.75:0.12, dg=w.art==='wiese'?1.45:w.art==='platten'?0.3:0; w.R=[];
+  const o0=w.A.hr-0.3, o1=w.len-w.B.hr+0.3; for (let s=o0;;){ S.push(s); if (s>=o1) break; const m=Math.min(s-o0,o1-s), d=m<4?0.5:1; s=s+d*1.4>=o1?o1:s+d; }
+  const cA=iwLAt(w.A.t,w.A.k,w.A.s), cB=iwLAt(w.B.t,w.B.k,w.B.s), col=new THREE.Color();
+  S.forEach((s,r)=>{ const c=iwAt(w,s), od=Math.min(s-w.A.hr,w.len-s-w.B.hr), nahA=s<w.len/2, e=nahA?w.A:w.B, tr=iwTr(od), hq=w.hw+tr, Bc=iwBoden(c.x,c.z), hrc=Bc.hr, lu=landUse(c.x,c.z), feld=lu.t>=2&&lu.t<=5;
+    let wd=0; for (const [a,b] of [[0,0],[7,0],[-7,0],[0,7],[0,-7]]) if (landUse(c.x+a,c.z+b).t===6) wd+=0.2;
+    const er=clamp(erd+(wrpVn(c.x/60,c.z/60,91)-0.5)*(w.art==='schotter'?0.5:0.6),0,1), di=dg||clamp(wrpVn(c.x/21,c.z/21,93)*0.75+er*0.25,0,0.99), wo=w.art==='platten'?0:(wrpVn(s*0.085,w.k*3.7+1,92)-0.5)*0.45, jw=smooth01((od-1)/5), G=[];
+    const pt=la=>{ let x=c.x-c.tz*la, z=c.z+c.tx*la, B=iwBoden(x,z); if (B.o<-0.3){ const d=(nahA?1:-1)*(-0.3-B.o); x+=c.tx*d; z+=c.tz*d; B=iwBoden(x,z); } return {x,z,B}; };
+    const put=(q,y,la,ee,ab)=>{ const t=clamp((q.B.b-minY+10)/90,0,1), g=WORLD.grass; col.setHSL(g[0]-0.05*t,g[1],0.30+0.12*t); col.r*=0.77; col.g*=0.65; col.b*=0.34; pos.push(q.x,y,q.z); uv.push(0.5+la/8,s); wl.push(er>0.5?5:4,wd,w.hw*2,di); wg.push(clamp(ee,-7.9,7.9)/8*32767,clamp(la+wo,-7.9,7.9)/8*32767,jw*32767,er*32767); gc.push(Math.sqrt(col.r)*255,Math.sqrt(col.g)*255,Math.sqrt(col.b)*255,ab*255); };
+    const row=new Array(K), fa=feld?0.95*clamp((od-0.2)/1.2,0,1):0;   /* im Acker wächst zwischen den Spuren Gras, nicht das Getreide */
+    for (const sg of [-1,1]){ const q=pt(sg*hq), y=iwTop(c,q.B,od,hrc), fu=Math.max(0,y-q.B.b-0.07), saum=(feld?0.75+0.5*wrpVn(s*0.21,sg*7+w.k*13,95):0.5), wb=Math.max(saum,fu*1.7), an=clamp((od-0.2)/1.2,0,1), ab=Math.max(feld?0.95:0,smooth01((fu-0.03)/0.12))*an;
+      const q2=pt(sg*(hq+wb)), y2=q2.B.o>0.25?q2.B.b+0.03:Math.min(y-0.03,q2.B.hr-0.05), q3=pt(sg*(hq+wb+0.6)), y3=q3.B.o>0.25?q3.B.b+(fu>0.05?-0.05:0.02):Math.min(y-0.05,q3.B.hr-0.07);
+      row[sg<0?0:8]=[q3,y3,sg*(hq+wb+0.6),-wb-0.6,0]; row[sg<0?1:7]=[q2,Math.min(y2,y+0.02),sg*(hq+wb),-wb,ab]; row[sg<0?2:6]=[q,y,sg*hq,0,Math.max(ab*0.6,fa)]; const h=pt(sg*hq*0.5); row[sg<0?3:5]=[h,iwTop(c,h.B,od,hrc),sg*hq*0.5,hq*0.5,fa]; }
+    const m=pt(0); row[4]=[m,iwTop(c,m.B,od,hrc),0,hq,fa]; const b0=pos.length/3; row.forEach(q=>put(...q)); w.R.push({s,hq,la:row.map(q=>q[2]),y:row.map(q=>q[1])});
+    if (r) for (let k=0;k<K-1;k++){ const a=b0-K+k; idx.push(a,a+1,a+K, a+K,a+1,a+K+1); } });
+  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); g.setAttribute('wl',new THREE.Float32BufferAttribute(wl,4)); g.setAttribute('wg',new THREE.BufferAttribute(Int16Array.from(wg),4,true)); g.setAttribute('gc',new THREE.BufferAttribute(Uint8Array.from(gc),4,true)); g.setIndex(idx); g.computeVertexNormals();
+  { const n=g.attributes.normal; let neg=0; for (let i=0;i<n.count;i++) if (n.getY(i)<0) neg++; if (neg>n.count/2){ for (let i=0;i<idx.length;i+=3){ const t=idx[i+1]; idx[i+1]=idx[i+2]; idx[i+2]=t; } g.setIndex(idx); g.computeVertexNormals(); } }
+  return g; }
+/* Höhe der gebauten Oberfläche (für Fahrer und Platten), null = nicht auf einem Weg */
+function iwY(x,z){ const b=iwNear(x,z); if (!b) return null; const w=IW.W[b.k], R=w.R; if (!R || !R.length) return null; const s=clamp(b.s,R[0].s,R[R.length-1].s); let lo=0, hi=R.length-1; while (hi-lo>1){ const m=(lo+hi)>>1; if (R[m].s<=s) lo=m; else hi=m; } const f=(s-R[lo].s)/((R[hi].s-R[lo].s)||1);
+  const q=r=>{ const A=r.la; let i=0; while (i<A.length-2 && A[i+1]<b.lat) i++; const t=clamp((b.lat-A[i])/((A[i+1]-A[i])||1),0,1); return r.y[i]+(r.y[i+1]-r.y[i])*t; }; if (b.d>w.hw+iwTr(b.od)+0.6) return null; return {y:q(R[lo])*(1-f)+q(R[hi])*f, b, w}; }
+/* ---------- Plattenweg: Betonplatten 3,0 × 2,5 m, jede minimal anders hoch und gekippt, 4 cm Fuge ---------- */
+const IW_PL=2.5, IW_PF=0.04;
+function iwPlTex(){ if (IW.pt) return IW.pt; const S=1024, c=document.createElement('canvas'); c.width=S; c.height=S; const g=c.getContext('2d'); let sd=77; const R=()=>{ sd=(sd*16807)%2147483647; return (sd-1)/2147483646; }, H=S/2;
+  /* 4 Platten: heller Beton mit Zuschlag, Wasserflecken, Reifenspuren, ausgeschlagenen Kanten, Rissen und Moos am Rand */
+  for (let q=0;q<4;q++){ const ox=(q%2)*H, oy=(q>>1)*H; g.save(); g.beginPath(); g.rect(ox,oy,H,H); g.clip(); const v=[156,148,162,151][q]; g.fillStyle=`rgb(${v},${v-3},${v-12})`; g.fillRect(ox,oy,H,H);
+    const ph=photo('putz_schmutz')||photo('putz_weiss'); if (ph){ g.globalAlpha=0.35; g.globalCompositeOperation='multiply'; g.drawImage(ph,ox,oy,H,H); g.globalAlpha=1; g.globalCompositeOperation='source-over'; } const as=photo('asphalt2')||photo('asphalt'); if (as){ g.globalAlpha=0.32; g.globalCompositeOperation='overlay'; g.drawImage(as,(q%2)*64,(q>>1)*64,Math.min(512,as.naturalWidth-64),Math.min(512,as.naturalHeight-64),ox,oy,H,H); g.globalAlpha=1; g.globalCompositeOperation='source-over'; }
+    for (let i=0;i<26;i++){ const x=ox+R()*H, y=oy+R()*H, r=30+R()*110, d=R()<0.6, gr=g.createRadialGradient(x,y,0,x,y,r); gr.addColorStop(0,d?'rgba(70,64,52,'+(0.10+R()*0.10)+')':'rgba(214,210,196,'+(0.08+R()*0.10)+')'); gr.addColorStop(1,'rgba(0,0,0,0)'); g.fillStyle=gr; g.fillRect(x-r,y-r,2*r,2*r); }
+    for (let i=0;i<5200;i++){ const x=ox+R()*H, y=oy+R()*H, r=0.6+R()*1.7, t=R(), k=t<0.4?70+R()*50:t<0.75?175+R()*50:120+R()*40; g.fillStyle=`rgba(${k|0},${(k*0.96)|0},${(k*0.87)|0},${0.25+R()*0.4})`; g.beginPath(); g.ellipse(x,y,r,r*(0.6+R()*0.4),R()*3,0,7); g.fill(); }   /* Zuschlagkörner */
+    for (const u of [0.27,0.73]){ const x=ox+u*H, gr=g.createLinearGradient(x-58,0,x+58,0); gr.addColorStop(0,'rgba(60,54,44,0)'); gr.addColorStop(0.5,'rgba(60,54,44,0.17)'); gr.addColorStop(1,'rgba(60,54,44,0)'); g.fillStyle=gr; g.fillRect(x-58,oy,116,H); }
+    if (q===1||q===2){ g.lineWidth=2.2; g.strokeStyle='rgba(46,42,36,0.75)'; for (let k=0;k<(q===1?1:2);k++){ let x=ox+R()*H, y=oy, a=1.35+R()*0.5; g.beginPath(); g.moveTo(x,y); while (y<oy+H && x>ox && x<ox+H){ a+=(R()-0.5)*0.7; a=clamp(a,0.8,2.3); x+=Math.cos(a)*16; y+=Math.sin(a)*16; g.lineTo(x,y); } g.stroke(); } }
+    /* Kanten: abgeplatzt und verschmutzt, Moos */
+    for (let i=0;i<150;i++){ const t=R()*4|0, a=R()*H, w=R()*R()*(t<2?34:26), x=t===0?ox+w*0.4:t===1?ox+H-w*0.4:ox+a, y=t<2?oy+a:t===2?oy+w*0.4:oy+H-w*0.4, mo=R()<0.42; g.fillStyle=mo?`rgba(${68+R()*30|0},${84+R()*30|0},${38+R()*14|0},${0.16+R()*0.3})`:`rgba(${74+R()*26|0},${66+R()*22|0},${50+R()*18|0},${0.16+R()*0.3})`; g.beginPath(); g.ellipse(x,y,5+R()*w*0.8,4+R()*w*0.6,R()*3,0,7); g.fill(); }
+    g.strokeStyle='rgba(52,46,36,0.55)'; g.lineWidth=7; g.strokeRect(ox+2,oy+2,H-4,H-4); g.restore(); }
+  const t=new THREE.CanvasTexture(c); t.colorSpace=asphaltTexture().colorSpace; t.anisotropy=8; return (IW.pt=texKompW(t)); }
+function iwPlatten(w){ const n0=w.A.hr+0.35, n=Math.floor((w.len-w.B.hr-0.35-n0)/IW_PL), s0=n0+((w.len-w.B.hr-0.35-n0)-n*IW_PL)/2, pos=[], uv=[], col=[], nor=[], idx=[]; w.pl={s0,n}; const h=w.hw, e=0.02;
+  for (let i=0;i<n;i++){ const a=iwAt(w,s0+i*IW_PL+IW_PF/2), b=iwAt(w,s0+(i+1)*IW_PL-IW_PF/2), r1=wrpZ(i,3,1), r2=wrpZ(i,3,2), r3=wrpZ(i,3,3), q=Math.floor(wrpZ(i,3,4)*3.999), dreh=wrpZ(i,3,5)<0.5, kA=(r1-0.5)*0.022, kB=(r2-0.5)*0.022, kq=(r3-0.5)*0.024, od=Math.min(s0+i*IW_PL-w.A.hr,w.len-s0-(i+1)*IW_PL-w.B.hr), hb=0.055*smooth01((od+0.6)/3), sv=(wrpZ(i,3,6)-0.5)*0.05;
+    const ya=iwRowY(w,s0+i*IW_PL), yb=iwRowY(w,s0+(i+1)*IW_PL), C=[]; for (const [p,y,k] of [[a,ya,kA],[b,yb,kB]]) for (const sg of [-1,1]) C.push([p.x-p.tz*(sg*h+sv), y+hb+k+sg*kq, p.z+p.tx*(sg*h+sv)]);
+    (w.pl.y=w.pl.y||[]).push([C[0][1],C[1][1],C[2][1],C[3][1]]); const u0=(q%2)*0.5+0.004, v0=(q>>1)*0.5+0.004, U=0.492, T=0.94+0.12*wrpZ(i,3,7), wa=1-0.03*wrpZ(i,3,8), F=(u,v)=>dreh?[u0+(1-u)*U,1-(v0+(1-v)*U)]:[u0+u*U,1-(v0+v*U)];
+    const quad=(A,UV,f)=>{ const o=pos.length/3, ax=A[1][0]-A[0][0], ay=A[1][1]-A[0][1], az=A[1][2]-A[0][2], bx=A[2][0]-A[0][0], by=A[2][1]-A[0][1], bz=A[2][2]-A[0][2]; let nx=ay*bz-az*by, ny=az*bx-ax*bz, nz=ax*by-ay*bx; const l=Math.hypot(nx,ny,nz)||1; nx/=l; ny/=l; nz/=l; const fl=f?(nx*f[0]+nz*f[1]<0):ny<0; if (fl){ nx=-nx; ny=-ny; nz=-nz; } A.forEach((p,j)=>{ pos.push(...p); uv.push(...UV[j]); nor.push(nx,ny,nz); const m=T*(f?0.72:1.32); col.push(m,m*wa*0.985,m*wa*wa*0.92); }); if (fl) idx.push(o,o+2,o+1,o+1,o+2,o+3); else idx.push(o,o+1,o+2,o+1,o+3,o+2); };
+    quad(C,[F(0,0),F(1,0),F(0,1),F(1,1)],null); const dn=p=>[p[0],p[1]-0.13,p[2]], sd=(P,Q,f)=>quad([P,Q,dn(P),dn(Q)],[F(0,0.02),F(1,0.02),F(0,0.07),F(1,0.07)],f); sd(C[0],C[1],[-a.tx,-a.tz]); sd(C[2],C[3],[b.tx,b.tz]); sd(C[0],C[2],[a.tz,-a.tx]); sd(C[1],C[3],[-a.tz,a.tx]); }
+  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); g.setAttribute('color',new THREE.Float32BufferAttribute(col,3)); g.setIndex(idx); return g; }
+function iwRowY(w,s){ const R=w.R; let lo=0, hi=R.length-1; while (hi-lo>1){ const m=(lo+hi)>>1; if (R[m].s<=s) lo=m; else hi=m; } const f=clamp((s-R[lo].s)/((R[hi].s-R[lo].s)||1),0,1); return R[lo].y[4]*(1-f)+R[hi].y[4]*f; }
+/* Pflanzen an den Wegrändern (und Büschel in den Plattenfugen): in die Pflanzenliste der Straßenränder, gleicher Zeichenaufruf. Was dort bisher auf einem Weg stand, entfällt */
+function iwPflanzen(){ const RW=WRP.raw; if (!RW) return; for (let i=RW.length-1;i>=0;i--) if (iwNah(RW[i][0],RW[i][2],0.05)) RW.splice(i,1); let n=0;
+  IW.W.forEach((w,q)=>{ for (let m=0;m*0.34<w.len;m++){ const s=m*0.34, od=Math.min(s-w.A.hr,w.len-s-w.B.hr); if (od<1.2) continue; const c=iwAt(w,s); for (const sg of [-1,1]){ const r1=wrpZ(q+40,m,sg*5+11), r2=wrpZ(q+40,m,sg*5+12); if (r1>(wrpVn(c.x/7+sg*40,c.z/7,94)*0.95+0.12)*(w.art==='wiese'?0.8:1)) continue; const la=sg*(w.hw+iwTr(od)-0.06+1.15*r2*r2), x=c.x-c.tz*la, z=c.z+c.tx*la, B=iwBoden(x,z); if (B.o<1.2) continue; const t=iwY(x,z), y=Math.max(B.b,t?t.y-0.02:-1e9); RW.push([x,y-0.03,z,Math.max(0.02,r2*r2*1.3),0]); n++; }
+      if (w.pl){ const k=Math.round((s-w.pl.s0)/IW_PL), ds=s-w.pl.s0-k*IW_PL; if (Math.abs(ds)<0.17 && k>0 && k<w.pl.n){ const r=wrpZ(q+90,m,3); if (r<0.75){ const la=(wrpZ(q+90,m,4)-0.5)*2*w.hw, a=iwAt(w,w.pl.s0+k*IW_PL); if (Math.abs(Math.abs(la)-0.7)>0.3){ RW.push([a.x-a.tz*la,iwRowY(w,w.pl.s0+k*IW_PL)-0.02,a.z+a.tx*la,0.02,1]); n++; } } } }
+      else if (w.art==='wiese' || w.art==='erde' && wrpVn(c.x/21,c.z/21,93)>0.45){ const r=wrpZ(q+60,m,3); if (r<0.4){ const la=(wrpZ(q+60,m,4)-0.5)*0.5, x=c.x-c.tz*la, z=c.z+c.tx*la, t=iwY(x,z); if (t){ RW.push([x,t.y-0.05,z,0.02,1]); n++; } } } } });
+  IW.st.pfl=n; }
+function iwBuild(grp){ if (!IW.on) return; const t0=performance.now(); if (!WGN.mat){ const q=waysMat(); if (q){ const t=q.userData.fx.ways.t; WGN.mat=new THREE.MeshStandardMaterial({map:t, roughness:0.95, transparent:true, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-2, polygonOffsetUnits:-2}); WGN.mat.userData.fx={ways:{t,neu:1}}; } }
+  if (!WGN.mat){ IW.on=false; console.warn('inselwege: kein Wegebild'); return; } let v=0; IW.mesh=[];
+  IW.W.forEach(w=>{ const m=new THREE.Mesh(iwNetz(w),WGN.mat); m.receiveShadow=true; m.renderOrder=-1; m.name='inselweg'; grp.add(m); IW.mesh.push(m); v+=m.geometry.attributes.position.count;
+    if (w.art==='platten'){ const p=new THREE.Mesh(iwPlatten(w),new THREE.MeshLambertMaterial({map:iwPlTex(), vertexColors:true})); p.material.userData.snowWalk=true; p.receiveShadow=true; p.name='plattenweg'; grp.add(p); IW.mesh.push(p); v+=p.geometry.attributes.position.count; } });
+  iwPflanzen(); IW.st.v=v; IW.st.bau=Math.round(performance.now()-t0); }
+/* ---- Fahren auf den Wegen: Streckennetz aus Runde, Querwegen und Wegen (nur Gravel und MTB) ----
+   Linien: 0 = Runde, 1..n = Querwege, danach die Wege. An jeder Einmündung treffen sich genau drei Kanten; gerichtete Kante de = 2*Kante + (1 = gegen die Zählrichtung der Linie).
+   Eine Strecke mit Wegen (iwKurs) ist eine geschlossene Folge gerichteter Kanten, immer in Fahrtrichtung ausgelegt (S.dir = 1); auf Runde und Querwegen allein gelten weiter die alten Strecken (rdRouteQs), damit Wertungen, Bots und Verkehr unverändert laufen.
+   Wer abbiegt, bekommt: jetzige Kante, gewählte Kante, kürzester Weg zurück; die nächste Kreuzung fragt wieder. */
+const IW_T=9;   /* Bogen an den Wegen: beginnt 9 m vor der Einmündung (Querwege: XJ_T) */
+const iwRad=()=>BIKE!=='road' && !window.OLD_IW && !window.OLD_RD && !window.OLD_XJ;
+const iwAktiv=()=>IW.on && !!NET && !NET.graph && (iwRad() || !!NET.cur.iw);
+function iwGraph(){ if (IW.G) return IW.G; const M=NET.main, LN=[{l:0, n:'Küste', P:M.pts.concat([M.pts[0]]), cl:M.cum, len:M.L, w:WORLD.roadW||7}], ND=[], ED=[];
+  XR.forEach(r=>{ iwXAt(r.k,0); LN.push({l:LN.length, n:r.name, k:r.k, P:r.P, cl:r._cl, len:r._cl[r._cl.length-1], w:XW}); }); IW.W.forEach(w=>{ w.l=LN.length; LN.push({l:w.l, n:w.n, W:w, P:w.P, cl:w.cl, len:w.len, w:w.hw*2}); });
+  const auf=LN.map(()=>[]), add=(l,s,b,bs,T)=>{ const id=ND.length, p=iwAuf(LN[l],s); ND.push({id, l, s, b, bs, T, x:p.x, z:p.z}); auf[l].push([s,id]); auf[b].push([bs,id]); };
+  XR.forEach((r,i)=>{ add(0,r.d1,1+i,0,XJ_T); add(0,r.d2,1+i,LN[1+i].len,XJ_T); }); IW.W.forEach(w=>[[w.A,0],[w.B,w.len]].forEach(([e,bs])=>add(e.t==='m'?0:1+e.k, e.s, w.l, bs, IW_T)));
+  auf.forEach((A,l)=>{ A.sort((a,b)=>a[0]-b[0]); for (let i=0;i<A.length-1;i++) ED.push({l, a:A[i][1], b:A[i+1][1], s0:A[i][0], s1:A[i+1][0]}); if (l===0 && A.length) ED.push({l, a:A[A.length-1][1], b:A[0][1], s0:A[A.length-1][0], s1:A[0][0]+LN[0].len}); });
+  const out=ND.map(()=>[]); ED.forEach((e,i)=>{ e.i=i; e.len=e.s1-e.s0; out[e.a].push(2*i); out[e.b].push(2*i+1); });
+  return (IW.G={LN, ND, ED, out}); }
+/* Punkt einer Linie bei Bogenlänge s (die Runde ist geschlossen) */
+function iwAuf(Q,s){ if (Q.l===0) s=((s%Q.len)+Q.len)%Q.len; const c=Q.cl, P=Q.P; let lo=0, hi=P.length-1; while (hi-lo>1){ const m=(lo+hi)>>1; if (c[m]<=s) lo=m; else hi=m; } const a=P[lo], b=P[hi], f=clamp((s-c[lo])/((c[hi]-c[lo])||1),0,1); return new THREE.Vector3(a.x+(b.x-a.x)*f, a.y+(b.y-a.y)*f, a.z+(b.z-a.z)*f); }
+const iwE=de=>iwGraph().ED[de>>1], iwZiel=de=>de&1?iwE(de).a:iwE(de).b, iwS=(de,u)=>de&1?iwE(de).s1-u:iwE(de).s0+u;   /* u = Meter ab Beginn der Kante in Fahrtrichtung */
+const iwP=(de,u)=>iwAuf(iwGraph().LN[iwE(de).l], iwS(de,u));
+const iwWahl=de=>iwGraph().out[iwZiel(de)].filter(q=>q!==(de^1));
+const iwIstWeg=de=>!!iwGraph().LN[iwE(de).l].W;
+/* kürzester Weg von Kante a bis einschließlich Kante b, ohne Kehrtwende (a selbst nicht dabei) */
+function iwSuche(a,b){ const G=iwGraph(), D=new Map([[a,0]]), V=new Map(), Q=[a], fest=new Set(); while (Q.length){ let k=0; for (let i=1;i<Q.length;i++) if (D.get(Q[i])<D.get(Q[k])) k=i; const q=Q.splice(k,1)[0]; if (fest.has(q)) continue; fest.add(q);
+    for (const n of iwWahl(q)){ if (n===b){ const o=[n]; let x=q; while (x!==a){ o.unshift(x); x=V.get(x); } return o; } const d=D.get(q)+iwE(n).len+(iwE(n).l!==iwE(q).l?6:0); if (!(D.get(n)<=d)){ D.set(n,d); V.set(n,q); Q.push(n); } } } return null; }
+/* Strecke aus einer geschlossenen Kantenfolge; ab = Beginn auf der ersten Kante (m ab ihrem Anfang) */
+function iwKurs(list, ab, key){ if (IW.crs[key]) return IW.crs[key]; const G=iwGraph(), M=list.length, D=[], ev=[], pc=[]; let bogen=0;
+  const Ti=i=>{ const a=list[i], b=list[(i+1)%M]; return iwE(a).l===iwE(b).l?0:Math.min(G.ND[iwZiel(a)].T, 0.45*iwE(a).len, 0.45*iwE(b).len); };
+  const push=(p,w,k)=>{ const l=D[D.length-1]; if (l && Math.hypot(l.p.x-p.x,l.p.z-p.z)<0.02) return; D.push({p,w,k}); };
+  const strecke=(de,u0,u1)=>{ const Q=G.LN[iwE(de).l], a=iwS(de,u0), b=iwS(de,u1), lo=Math.min(a,b), hi=Math.max(a,b), L2=[]; const nimm=(o)=>{ for (let i=0;i<Q.cl.length && i<Q.P.length;i++){ const s=Q.cl[i]+o; if (s>lo+0.05 && s<hi-0.05) L2.push([s,Q.P[i]]); } }; nimm(0); if (Q.l===0 && hi>Q.len) nimm(Q.len);
+    if (de&1) L2.reverse(); const V=THREE.Vector3; pc.push({de, l:Q.l, i0:D.length, u0}); push(iwAuf(Q,a),Q.w,Q.W?1.6:1); L2.forEach(q=>push(new V(q[1].x,q[1].y,q[1].z),Q.w,Q.W?1.6:1)); push(iwAuf(Q,b),Q.w,Q.W?1.6:1); pc[pc.length-1].i1=D.length-1; pc[pc.length-1].u1=u1; };
+  for (let i=0;i<=M;i++){ const de=list[i%M], T0=i?Ti(i-1):0, T1=i<M?Ti(i):0; if (i<M) strecke(de, i?T0:ab, iwE(de).len-T1); else { strecke(de, T0, ab); break; }
+    const nx=list[(i+1)%M]; if (!T1){ ev.push({i:D.length-1, nd:iwZiel(de), ein:de, aus:nx, T:0}); continue; }
+    const a=iwP(de,iwE(de).len-T1), a0=iwP(de,iwE(de).len-T1-1), b=iwP(nx,T1), b1=iwP(nx,T1+1), ta=a.clone().sub(a0).setY(0).normalize(), tb=b1.sub(b).setY(0).normalize(), k=0.56*T1, wa=G.LN[iwE(de).l].w, wb=G.LN[iwE(nx).l].w;
+    for (let q=1;q<24;q++){ const t=q/24, u=1-t, w0=u*u*u, w1=3*u*u*t, w2=3*u*t*t, w3=t*t*t; push(new THREE.Vector3(w0*a.x+w1*(a.x+ta.x*k)+w2*(b.x-tb.x*k)+w3*b.x, a.y+(b.y-a.y)*t, w0*a.z+w1*(a.z+ta.z*k)+w2*(b.z-tb.z*k)+w3*b.z), wa+(wb-wa)*smooth01(t), 3); if (q===12) ev.push({i:D.length-1, nd:iwZiel(de), ein:de, aus:nx, T:T1}); } }
+  /* auf N Punkte verteilen: in den Bögen dichter */
+  const n=D.length, dl=new Float64Array(n), gw=new Float64Array(n); for (let i=1;i<n;i++){ const l=Math.hypot(D[i].p.x-D[i-1].p.x,D[i].p.z-D[i-1].p.z); dl[i]=dl[i-1]+l; gw[i]=gw[i-1]+l*Math.max(D[i].k,D[i-1].k); }
+  const np=[], XWd=new Float32Array(N), pos=new Float64Array(N); let a=0; for (let i=0;i<N;i++){ const g=i/N*gw[n-1]; while (a<n-2 && gw[a+1]<g) a++; const f=clamp((g-gw[a])/((gw[a+1]-gw[a])||1),0,1); np.push(D[a].p.clone().lerp(D[a+1].p,f)); XWd[i]=D[a].w+(D[a+1].w-D[a].w)*f; pos[i]=dl[a]+(dl[a+1]-dl[a])*f; }
+  const c2=new Float64Array(N+1); for (let i=1;i<=N;i++){ const p=np[i-1], q=np[i%N]; c2[i]=c2[i-1]+Math.hypot(q.x-p.x,q.z-p.z); }
+  const r=i=>{ const s=dl[i]; let lo=0, hi=N; while (hi-lo>1){ const m=(lo+hi)>>1; if (pos[m]<=s) lo=m; else hi=m; } const p1=lo+1<N?pos[lo+1]:dl[n-1]; return c2[lo]+(c2[lo+1]-c2[lo])*clamp((s-pos[lo])/((p1-pos[lo])||1),0,1); };
+  ev.forEach(e=>{ e.r=r(e.i); }); pc.forEach(p=>{ p.r0=r(p.i0); p.r1=r(p.i1); });
+  XWd.iw=1; return (IW.crs[key]={pts:np, cum:c2, L:c2[N], segs:[], XW:XWd, iw:true, list, ev, pc, key}); }
+/* Kante a fahren, dann b nehmen, danach auf kürzestem Weg zurück; key macht die Strecke für Mitfahrer nachbaubar */
+function iwAbzweig(a,b){ const z=iwSuche(b,a); if (!z) return null; z.pop(); const l=iwE(a).len; return iwKurs([a,b,...z], l>150?l-90:l*0.5, '99,'+a+','+b); }
+/* Gravelrunde: Folge von Wegen [Nummer, Richtung]; dazwischen kürzeste Verbindung. Beginn auf der Straße vor dem ersten Weg */
+function iwRunde(r){ const G=iwGraph(), W=r.w.map(([q,d])=>2*G.ED.findIndex(e=>e.l===IW.W[q].l)+(d<0?1:0)); let o=[]; for (let i=0;i<W.length;i++){ const z=iwSuche(W[i], W[(i+1)%W.length]); if (!z) return null; o.push(...z); }
+  /* Beginn auf der letzten Küstenstraße vor dem ersten Weg (o endet mit W[0]) */
+  let v=o.length-2; while (v>0 && !(iwE(o[v]).l===0 && iwE(o[v]).len>=90)) v--; o=[...o.slice(v),...o.slice(0,v)]; const l=iwE(o[0]).len; return iwKurs(o, Math.max(0.45*l,l-160), '98,'+RD_DEF[WORLD.id].indexOf(r)); }
+function iwVonKey(key){ const a=key.split(',').map(Number); if (a[0]===99){ const n=2*iwGraph().ED.length; return a[1]<n && a[2]<n?iwAbzweig(a[1],a[2]):null; } const r=RD_DEF[WORLD.id][a[1]]; return r&&r.w?iwRunde(r):null; }
+/* Ereignisse (Einmündungen in Zählrichtung) auch für die reinen Straßenstrecken */
+function iwEv(c){ if (c.ev) return c.ev; const G=iwGraph(), qs=c.qs||[], out=[]; const A=G.ED.filter(e=>e.l===0).sort((a,b)=>a.s0-b.s0); let de=2*A[A.length-1].i; const start=de; let n=0; do { const nd=G.ND[iwZiel(de)], w=iwWahl(de); let aus=w.find(q=>iwE(q).l===iwE(de).l); const x=nd.T===XJ_T?nd.b-1:-1;
+      if (iwE(de).l===0 && x>=0 && nd.bs===0 && qs.includes(XR[x].k)) aus=w.find(q=>iwE(q).l===nd.b); else if (aus==null) aus=w.find(q=>iwE(q).l===0 && !(q&1));
+      const l=iwE(de).l, sg=l?c.segs.find(s=>s.k===XR[l-1].k):null, r=l?sg.r0+iwE(de).s1:c.main?nd.s:x>=0&&nd.bs===0&&iwE(aus).l?c.segs.find(s=>s.k===XR[x].k).r0:routeD(c,nd.s); out.push({nd:nd.id, ein:de, aus, r, T:iwE(aus).l===l?0:nd.T}); de=aus; } while (de!==start && ++n<60); return (c.ev=out); }
+/* Kante, auf der man bei d fährt (Fahrtrichtung dir), und das nächste Ereignis */
+function iwVor(c,d,dir){ const E=iwEv(c); let b=null; E.forEach((e,i)=>{ let ah=(e.r-d)*dir; if (ah<-2) ah+=c.L; if (!b || ah<b.ah) b={ah, i, nd:e.nd, T:e.T, ein:dir>0?e.ein:e.aus^1, aus:dir>0?e.aus:e.ein^1}; }); return b; }
+/* zurück auf die alten Straßenstrecken, sobald man genau auf ihrer Linie fährt */
+const iwWinkel=(a,b)=>Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)));
+function iwStrasse(de){ const G=iwGraph(), Q=G.LN[iwE(de).l]; if (Q.W) return false; const R=Q.l?rdRouteQs([Q.k]):NET.main, old=posAt(S.dist); if (!R) return false; let bd=1e9, bs=0, hd=0; const s0=iwE(de).s0-2, s1=iwE(de).s1+2, sg=Q.l?R.segs.find(s=>s.k===Q.k):null;
+  withCourse(R,()=>{ const f=s=>{ const p=posAt(s); return Math.hypot(p.x-old.x,p.z-old.z); }; for (let s=s0;s<=s1;s+=0.5){ const q=f(sg?sg.r0+s:s); if (q<bd){ bd=q; bs=sg?sg.r0+s:s; } } for (let st=0.25;st>0.004;st*=0.5) for (const o of [-st,st]){ const q=f(bs+o); if (q<bd){ bd=q; bs+=o; } } hd=headingAt(bs)+(de&1?Math.PI:0); });
+  if (bd>0.06 || iwWinkel(hd,headingAt(S.dist)+(S.dir<0?Math.PI:0))>0.02) return false;   /* erst wenn auch die Richtung gleich ist, sonst rückt der Fahrer auf seiner Spur zur Seite */
+  setRoute(R); S.dist=((bs%L)+L)%L; S.dir=de&1?-1:1; meP.dir=S.dir; prevY=null; NET.iwDone=null; NET.lastD=S.dist; NET.appl.clear(); return true; }
+/* Strecke wechseln, an derselben Stelle weiterfahren: d0 = geschätzte Lage auf der neuen Strecke */
+function iwSetz(R,d0){ const old=posAt(S.dist); setRoute(R); let bd=1e9, bs=d0; for (let s=d0-25;s<=d0+25;s+=0.25){ const q=posAt(s), d=Math.hypot(q.x-old.x,q.z-old.z); if (d<bd){ bd=d; bs=s; } } for (let st=0.125;st>0.004;st*=0.5) for (const o of [-st,st]){ const q=posAt(bs+o), d=Math.hypot(q.x-old.x,q.z-old.z); if (d<bd){ bd=d; bs+=o; } } S.dist=((bs%L)+L)%L; S.dir=1; meP.dir=1; prevY=null; NET.lastD=S.dist; NET.iwSprung=bd; }
+function iwSeite(ein,aus){ const l=iwE(ein).len, a=iwP(ein,l-4), b=iwP(ein,l), c=iwP(aus,4), d=iwP(aus,8), fx=b.x-a.x, fz=b.z-a.z; return (fx*(d.z-c.z)-fz*(d.x-c.x))<0?'links':'rechts'; }
+/* Frage an der Einmündung: 'turn' = Seite p.turn, 'gerade' = die andere Möglichkeit (geradeaus oder Gegenseite), so passen Tasten und Handy-Fernbedienung */
+function iwFrage(v){ const G=iwGraph(), W=iwWahl(v.ein), ger=W.find(q=>iwE(q).l===iwE(v.ein).l), nam=q=>G.LN[iwE(q).l], rest=q=>{ const Q=nam(q), e=iwE(q); return q&1?e.s1:Q.len-e.s0; }, lg=(q,bd)=>{ const Q=nam(q); return Q.l?' · '+(rest(q)/1000).toFixed(1).replace('.',',')+' km':bd?(q&1?' ↺':' ↻'):''; };   /* Länge bis zum Ende des Weges, auf der Küste die Richtung */
+  let turn, and; if (ger!=null){ and=ger; turn=W.find(q=>q!==ger); } else { turn=W.find(q=>iwSeite(v.ein,q)==='rechts')??W[0]; and=W.find(q=>q!==turn); } const sd=ger!=null?iwSeite(v.ein,turn):'rechts';
+  return {iw:1, T:ger==null, k:'iw'+v.nd+':'+v.ein, tag:'iw'+v.nd+':'+v.ein, name:nam(turn).n, turn:sd, len:nam(turn).len, opt:{turn, gerade:and}, txt:{turn:[sd==='links'?'⬅ Links':'Rechts ➡', nam(turn).n+lg(turn,ger==null)], gerade:[ger!=null?'⬆ Geradeaus':'⬅ Links', nam(and).n+(ger!=null?'':lg(and,true))]}, plan:v.aus===turn?'turn':'gerade'}; }
+function iwJunUI(j, ah){ let el=$('junc'); if (!el){ junUI(null); el=$('junc'); } const rd=RD.act&&!RD.left&&NET.rdBase, key=j.k+NET.pick+(rd?1:0); if (el.dataset.g!=='iw' || !el.querySelector('[data-v=gerade]')){ el.dataset.g='iw'; el.dataset.k=''; el.innerHTML='<div class="jt"></div><div class="jb"><button data-v="turn"></button><button data-v="gerade"></button></div>'; el.querySelectorAll('button').forEach(b=>b.onclick=()=>junPick(b.dataset.v)); } el.style.display=jDisp();
+  if (el.dataset.k!==key){ el.dataset.k=key; el.querySelectorAll('button').forEach(b=>{ const v=b.dataset.v, t=j.txt[v]; b.innerHTML=t[0]+'<small>'+t[1]+(rd?(v===j.plan?' · Runde':' · verlässt Runde'):'')+'</small>'; b.classList.toggle('on', v===NET.pick); }); el.querySelector('.jb').style.flexDirection=j.turn==='links'?'row':'row-reverse'; }
+  if (ah!=null) el.querySelector('.jt').textContent='Abzweig in '+Math.max(0,Math.round(ah))+' m'; }
+/* ersetzt rdNetStep für Gravel und MTB auf der Sonneninsel */
+function iwRaus(){ if (!RD.act || RD.left) return; RD.left=true; NET.rdBase=null; toast('Runde „'+RD.act.n+'“ verlassen. Freie Fahrt, neue Runde im Menü wählen.'); }
+function iwNetStep(){ const C=NET, dir=(S.dir||1)>0?1:-1, base=C.rdBase||C.main;
+  if (S.dist>=L){ S.dist-=L; if ((!C.cur.iw || C.cur===base) && dir>0){ lastLapDist=S.odo||0; S.lap++; toast('Runde '+(S.lap-1)+' geschafft!'); } C.appl.clear(); if (!C.cur.iw && C.cur!==base && !base.iw){ const old=posAt(S.dist); setRoute(base); S.dist=rdSnap(old); } } C.lastD=S.dist;
+  if (S.ut || !S.running){ junUI(null); return; }
+  if (!iwRad() && RD.act && RD.act.w) iwRaus();   /* aufs Rennrad gewechselt */
+  let c=C.cur, v=iwVor(c,S.dist,dir); if (C.iwDone && (C.iwDone.c!==c || C.iwDone.i!==v.i)) C.iwDone=null;
+  if (c.iw && !C.iwDone && (dir<0 || c!==C.rdBase)){ const p=posAt(S.dist), Q=iwGraph().LN[iwE(v.ein).l];
+    if (!Q.W && iwStrasse(v.ein)){ if (dir<0) iwRaus(); C.pend=null; junUI(null); return; }
+    /* gewendet: Strecke in die neue Fahrtrichtung legen, sobald man wieder genau auf der Linie ist (in einem Bogen erst ein Stück zurück) */
+    if (dir<0 && Q.W && v.ah>v.T+2){ const u=iwE(v.ein).len-v.ah, q=iwP(v.ein,u), q0=iwP(v.ein,Math.max(0,u-5)), q1=iwP(v.ein,u+5); if (Math.hypot(q.x-p.x,q.z-p.z)<0.1 && iwWinkel(Math.atan2(q1.x-q0.x,q1.z-q0.z),headingAt(S.dist)+Math.PI)<0.03){ iwRaus(); const aus=iwWahl(v.ein).find(x=>x===v.aus)??iwWahl(v.ein)[0], R=iwAbzweig(v.ein,aus); if (R){ iwSetz(R, R.ev[0].r-v.ah); C.pend=null; junUI(null); return; } } } }
+  /* geht die Runde hier geradeaus weiter, kommt die Frage erst kurz vorher, sonst stünde sie bei zehn Einmündungen fast dauernd im Bild */
+  const vor=RD.act && !RD.left && v.aus!=null && iwE(v.aus).l===iwE(v.ein).l?Math.max(80,S.speed*8):Math.max(140,S.speed*12); if (C.iwDone || v.ah>vor || (c.iw && dir<0)){ junUI(null); C.pend=null; return; }
+  if (!C.pend || C.pend.k!=='iw'+v.nd+':'+v.ein){ C.pend=iwFrage(v); C.pendRev=false; C.pick=C.pend.plan; }
+  const j=C.pend, aus=j.opt[C.pick]; if (v.ah<XJ_T+8){ C.iwDone={c, i:v.i}; if (aus!==v.aus){ const R=iwAbzweig(v.ein,aus); if (R){ iwSetz(R, R.ev[0].r-v.ah); C.iwDone={c:R, i:0}; } iwRaus(); }
+    if (iwE(aus).l!==iwE(v.ein).l && !(RD.act&&!RD.left)) toast('Abgebogen: '+iwGraph().LN[iwE(aus).l].n); junUI(null); C.pend=null; return; }
+  iwJunUI(j, v.ah); }
+/* Handy-Fernbedienung: gleiche Auswahl wie auf dem Bild (am Ende eines Wegs links oder rechts statt „geradeaus“) */
+function iwHandy(p){ const t={x:'turn', ic:p.turn==='links'?'⬅':'➡', l:p.turn==='links'?'Links':'Rechts', n:p.txt.turn[1], on:NET.pick==='turn'?1:0}, g={x:'gerade', ic:p.T?'⬅':'⬆', l:p.T?'Links':'Geradeaus', n:p.txt.gerade[1], on:NET.pick!=='turn'?1:0}; return {ah:null, o:p.turn==='links'?[t,g]:[g,t]}; }
+function iwHandyWahl(p,a){ const v=a==='S'?(p.T?null:'gerade'):p.turn===(a==='L'?'links':'rechts')?'turn':p.T?'gerade':null; if (!v) return [false,'Kein Abzweig '+({L:'nach links',R:'nach rechts',S:'geradeaus'})[a]]; junPick(v); return [true,({L:'Links',R:'Rechts',S:'Geradeaus'})[a]+': '+p.txt[v][1]]; }
+/* ---- Fahrer, Fahrgefühl und Verkehr auf den Wegen ---- */
+/* Rechnen auf der Runde (Punktliste der Hauptstrecke), auch mitten in der Strecke eines Mitfahrers */
+function iwHaupt(fn){ const M=NET.main; if (pts===M.pts) return fn(); const sv=[pts,cum,L,XRW]; pts=M.pts; cum=M.cum; L=M.L; XRW=null; try{ return fn(); } finally{ pts=sv[0]; cum=sv[1]; L=sv[2]; XRW=sv[3]; } }
+/* Fahrbahnhöhe unter dem Rad: auf der Straße deren Oberfläche, daneben der gebaute Weg bzw. die Platte; y = bisherige Höhe */
+function iwFahrY(x,z,y){ const n=iwNear(x,z); if (!n) return y; const w=IW.W[n.k], ke=smooth01((w.hw+iwTr(n.od)+2.5-n.d)/3), y0=y; if (ke<=0) return y; let o=99, hr=y; if (n.od<8){ const B=iwHaupt(()=>iwBoden(x,z)); o=B.o; if (o<0.35) hr=B.hr+0.009; } if (o<-0.3) return y0+(hr-y0)*ke;
+  const t=iwY(x,z); let h=t?t.y:iwAt(w,n.s).y; if (w.pl){ const u=(n.s-w.pl.s0)/IW_PL, i=Math.floor(u); if (i>=0 && i<w.pl.n){ const C=w.pl.y[i], f=u-i, q=clamp(n.lat/(2*w.hw)+0.5,0,1), r=smooth01((w.hw+0.12-n.d)/0.24)*smooth01(Math.min(u,w.pl.n-u)*IW_PL/0.2+0.5); h+=((C[0]*(1-q)+C[1]*q)*(1-f)+(C[2]*(1-q)+C[3]*q)*f-h)*r; } }
+  const k=smooth01((o+0.3)/0.6); return y0+(hr*(1-k)+(h+0.012)*k-y0)*ke; }
+/* fährt der eigene Fahrer gerade auf einem Weg? {w, s, od} oder null */
+function iwIch(){ const c=NET&&NET.cur; if (!c || !c.iw || !me || !me.g) return null; const p=me.g.position, n=iwNear(p.x,p.z); return n && n.od>-0.3 && n.d<IW.W[n.k].hw+iwTr(n.od)+0.4?{w:IW.W[n.k], s:n.s, d:n.d, od:n.od, tx:IW.W[n.k].P[n.i].tx, tz:IW.W[n.k].P[n.i].tz}:null; }
+/* Untergrund je Wegart: [Stärke des zufälligen Rüttelns, Matsch bei Nässe, Rollwiderstand wie WAY_SURF] */
+const IW_ART={schotter:[0.7,0.15,4], erde:[0.75,0.9,7], wiese:[0.8,0.7,8], platten:[0.14,0,13]};
+/* Plattenfugen: an jeder Fuge ein kurzer, gedämpfter Stoß, erst am Vorderrad, dann am Hinterrad (Radstand 1,02 m). Jede Fuge ist etwas anders hoch, langsam gefahren ist es ein leichtes Klopfen */
+const IW_RU={v:{k:null,t:9,a:0}, h:{k:null,t:9,a:0}};
+function iwRuck(ich, dt, v){ const R=IW_RU; for (const q of [R.v,R.h]) q.t+=dt; const w=ich&&ich.w; if (w && w.pl && ich.d<w.hw+0.1){ const p=me.g.position, h=me._hd!=null?me._hd:headingAt(S.dist), ri=Math.sin(h)*ich.tx+Math.cos(h)*ich.tz>=0?1:-1;
+    for (const [q,o] of [[R.v,0.6],[R.h,-0.42]]){ const k=Math.floor((ich.s+ri*o-w.pl.s0)/IW_PL); if (q.k!=null && k!==q.k && Math.abs(k-q.k)<3 && v>0.4){ const f=Math.max(k,q.k), z=wrpZ(f,w.k,17); if (f>=0 && f<=w.pl.n){ q.t=0; q.a=(0.55+0.75*z)*clamp(v/6.5,0.25,1.25); iwKlopf(q.a, o>0); } } q.k=k; } } else R.v.k=R.h.k=null;
+  const A=0.030*[1,0.92,0.5][bikeIx()]*(window.IW_RUCK!=null?+window.IW_RUCK:1), y=q=>q.t<0.45?A*q.a*Math.sin(q.t*52)*Math.exp(-q.t/0.062):0, a=y(R.v), b=y(R.h); return {y:(a+b)/2, p:(a-b)/1.02}; }
+/* dumpfes „Tock“ je Rad und Fuge, leise, mit der Lautstärke der Fahrgeräusche */
+function iwKlopf(a, vorn){ try{ const c=AMB.ctx; if (!c || c.state!=='running' || !AMB.noise || !AMB.on) return; const v=(AMB.vol.sndRide??0.5)*0.55*a; if (v<0.01) return; const s=c.createBufferSource(), f=c.createBiquadFilter(), g=c.createGain(), t=c.currentTime; s.buffer=AMB.noise; f.type='lowpass'; f.frequency.value=vorn?210:165; f.Q.value=2.2; g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(v,t+0.006); g.gain.exponentialRampToValueAtTime(0.0008,t+0.11); s.connect(f); f.connect(g); g.connect(AMB.master); s.start(t,Math.random()*5,0.13); }catch(e){} }
+/* Lage auf der Runde für den Verkehr: d Meter, s Richtung, weg Abstand zur Mitte */
+function iwOrt(){ const M=NET.main, p=posAt(S.dist), h=headingAt(S.dist)+((S.dir||1)<0?Math.PI:0), n=M.pts.length, D=i=>{ const q=M.pts[(i+n)%n]; return (q.x-p.x)**2+(q.z-p.z)**2; }; let bi=0, bd=1e18; for (let i=0;i<n;i+=6){ const d=D(i); if (d<bd){ bd=d; bi=i; } }
+  const V=IW.vk; if (V){ let ci=V.i, cd=1e18; for (let i=V.i-60;i<=V.i+60;i+=3){ const d=D(i); if (d<cd){ cd=d; ci=i; } } if (Math.sqrt(cd)<Math.sqrt(bd)+45){ bi=(ci+n)%n; bd=cd; } } for (let i=bi-6, e=bi+6, c=bi;i<=e;i++){ const d=D(i); if (d<bd){ bd=d; bi=(i+n)%n; } }
+  const a=M.pts[(bi-1+n)%n], b=M.pts[(bi+1)%n], tx=b.x-a.x, tz=b.z-a.z, l=Math.hypot(tx,tz)||1, q=M.pts[bi], u=((p.x-q.x)*tx+(p.z-q.z)*tz)/l, lat=Math.abs((p.x-q.x)*tz-(p.z-q.z)*tx)/l, c=(Math.sin(h)*tx+Math.cos(h)*tz)/l, s=Math.abs(c)>0.5||!V?(c<0?-1:1):V.s; return (IW.vk={i:bi, d:((M.cum[bi]+clamp(u,-2,2))%M.L+M.L)%M.L, s, weg:Math.sqrt(bd)<3?lat:Math.sqrt(bd), c}); }
+const iwKam=p=>Math.hypot(p.x-camera.position.x,p.z-camera.position.z);
+/* Autos bleiben auf der Runde, wenn der Fahrer auf einem Weg ist (kein Hindernis, kein Überholen, kein Windschatten); seine Spur führt dann dieser Teil */
+function iwVerkehr(dt){ const c=NET&&NET.cur; if (!c || !c.iw){ IW.vk=null; return TRAFFIC.step(dt,S.running); } const o=iwOrt(), auf=o.weg<0.5 && Math.abs(o.c)>0.985, d0=S.dist, s0=S.dir, w0=RAST.weg, v0=meP.v, ln0=TRAFFIC.rLane, W=roadWAt(d0), dr0=meP.dir;
+  RAST.weg=w0||!auf; try{ withMain(()=>{ S.dist=o.d; S.dir=o.s; TRAFFIC.step(dt,S.running); }); } finally{ S.dist=d0; S.dir=s0; meP.dir=dr0; RAST.weg=w0; } if (auf) return;
+  meP.v=v0; TRAFFIC.draft=1; TRAFFIC.altHold=0; if (!TRAFFIC.polBusy) TRAFFIC.hold=0; TRAFFIC.hornCd=Math.max(TRAFFIC.hornCd||0,1.5);
+  let zl=-Math.max(0.3, W/2-0.5-0.3*(1-smooth01((W-3.4)/1.2))); if (MP.peers.size && !window.OLD_MPSYNC) try{ if (MP.passFor(posAt(d0), headingAt(d0)+(s0<0?Math.PI:0), ln0+(WF.add||0), zl, v0)) zl=W<3.6?0.55:Math.min(W/4,W/2-0.9); }catch(e){}
+  TRAFFIC.rLaneT=zl; TRAFFIC.rLane=ln0==null?zl:ln0+Math.sign(zl-ln0)*Math.min(Math.abs(zl-ln0), Math.max(0.9,0.3*v0)*dt); TRAFFIC._lnGo=0; TRAFFIC._lnF=0; }
+/* Gravelrunden im Reiter Welt (nur bei Gravel und Mountainbike in der Liste); w = Wege in Fahrfolge [Nummer in IW_DEF, Richtung], die Straßenstücke dazwischen sucht iwRunde. km, up, wg (Anteil Wege in %) gemessen mit tests/tinselweg_snip.js */
+RD_DEF.insel.push(
+  {id:'gravel_wald', n:'Gravelrunde Wald und Wiese', b:'gravel', w:[[2,-1],[0,1],[1,-1]], q:[], rev:false, s:0, km:2.47, up:23, wg:37, d:'Über den Feldweg nach Süden, durch den Wald ans Meer und über die Wiesen zurück'},
+  {id:'gravel_see',  n:'Gravelrunde Platten und See', b:'gravel', w:[[4,1],[3,-1]], q:[], rev:false, s:0, km:1.34, up:13, wg:42, d:'Am See entlang zur Küste und über den alten Plattenweg zurück'},
+  {id:'gravel_gr',   n:'Große Gravelrunde', b:'gravel', w:[[4,1],[5,1],[2,-1],[0,1],[1,-1]], q:[], rev:false, s:0, km:3.89, up:43, wg:47, d:'Fast alle Wege der Insel: See, Küstenpfad, Felder, Wald und Wiesen'},
+  {id:'gravel_gr_g', n:'Große Gravelrunde gegenläufig', b:'gravel', w:[[1,1],[0,-1],[2,1],[3,1],[5,1],[4,-1]], q:[], rev:false, s:0, km:4.45, up:50, wg:48, d:'Andersherum, mit dem Plattenweg'} );
+/* ---- Umfeld: Bäume und Büsche weichen den Wegen: Abstand des Stamms zum Wegrand nach der Breite der Äste unter 2,4 m Höhe (Fichten und Obst bis zum Boden, Laubbäume meist nur der Stamm) ---- */
+const IW_KR=[[/^spruce/,2.6],[/^(oak3|oak4|linden)$/,3.0],[/^maple4/,2.1],[/^obst(Apfel|Pflaume|Kirsche)/,2.4],[/^bushC/,1.9],[/^bush/,1.4],[/^uralt/,4]];
+function iwTrees(sets){ let weg=0; Object.values(sets).forEach(st=>{ if (!st || !st.mats || !st.mats.length) return; const kr=(IW_KR.find(q=>q[0].test(st.k||''))||[0,1.0])[1], sv=new THREE.Vector3(), nm=[], nc=[], nr={}, na={}; st.mats.forEach((mm,i)=>{ if (iwNah(mm.elements[12],mm.elements[14],kr*Math.max(0.8,sv.setFromMatrixScale(mm).x))){ weg++; return; } if (st.rf && st.rf[i]!=null) nr[nm.length]=st.rf[i]; if (st.al && st.al[i]) na[nm.length]=1; nm.push(mm); nc.push(st.cols[i]); });
+    if (nm.length===st.mats.length) return; st.mats=nm; st.cols=nc; if (st.rf) st.rf=nr; if (st.al) st.al=na; st.c=nm.length; }); IW.st.baum=weg; }
+/* Wege für Minikarte und große Karte */
+function iwPfad(){ if (!IW.on) return null; const P=new Path2D(); IW.W.forEach(w=>w.P.forEach((q,i)=>i?P.lineTo(q.x,q.z):P.moveTo(q.x,q.z))); return P; }
+const iwKartenMain=()=>!window.OLD_IW && NET && !NET.graph && !NET._in && NET.main && NET.cur!==NET.main;   /* Kartengrund und Straßen immer aus der Runde, nicht aus der gerade gefahrenen Strecke (sonst neu gerechnet nach jedem Abbiegen) */
+/*IW-END*/
 /* 0.273.0 (Heiko 20.12. 20:26-20:29, iPad-Fotos: Wege am Hang weiter sehr komisch, graue Platten und Dreiecke ragen schräg aus dem Hang): die Quer-Ebnung aus 0.270.0 schnitt den bergseitigen Rand bis 0,2 m
    ins Gelände, das 10-m-Gelände stach dann in Zacken durch den Weg. Quer eben geht auf dem 10-m-Gelände nicht ohne Wall oder Einschnitt. Jetzt liegt der Weg wieder genau auf dem sichtbaren Gelände
    (wie in allen Welten), mit Punkten alle 2,5 m statt 6 m, damit er den Geländedreiecken folgt statt sie zu schneiden. Alt: window.OLD_SAXWEG2 (Ebnung aus 0.270.0) */
@@ -11430,7 +11684,7 @@ function halmeStripTex(def){ const RRH=rrOn() && !window.OLD_RRHALM;   /* 0.249.
     for (let side=0; side<2; side++){ const sg=side?-1:1, Ei=RRH?rrHalmE(d,side):E, Wi2=HALME_W-Ei; for (let k=0;k<4;k++){ const off=Wr/2+Ei+Wi2*k/3, x=pp.x+c*off*sg, z=pp.z-s*off*sg; let y=0, ok=!bad;
         if (ok){ try{ y=profileH(d,sg,off); }catch(e){ ok=false; } }
         if (ok && XH){ const xc=xrNear(x,z,8); if (xc.d<((xc.k>=0&&XR[xc.k].w)||XW)/2+0.6) ok=false; }
-        if (ok && inPond(x,z,1.0)) ok=false; if (ok && typeof VLA!=='undefined' && VLA.on && vlaDrv(x,z,0.6)) ok=false;
+        if (ok && inPond(x,z,1.0)) ok=false; if (ok && typeof VLA!=='undefined' && VLA.on && vlaDrv(x,z,0.6)) ok=false; if (ok && iwNah(x,z,0.35)) ok=false;
         if (ok && def.water && typeof waterLevel!=='undefined' && y<waterLevel+0.5) ok=false;
         const o=((side*4+k)*Ns+i)*4; a[o]=x; a[o+1]=y; a[o+2]=z; a[o+3]=ok?1:0; } } }
   const t=new THREE.DataTexture(a,Ns,8,THREE.RGBAFormat,THREE.FloatType); t.colorSpace=THREE.NoColorSpace; t.magFilter=t.minFilter=THREE.NearestFilter; t.generateMipmaps=false; t.flipY=false; t.wrapS=THREE.RepeatWrapping; t.needsUpdate=true; H.t=t; return t; }
@@ -11520,7 +11774,7 @@ function xrRandPt(sm, sg, off, mg){ const nx=sm.tz, nz=-sm.tx, x=sm.x+nx*off*sg,
   const yOut=Math.min(sm.y-0.05, terrainMeshH(xo,zo)+0.02)-0.24, f=clamp((off-(w/2-0.6))/3.8,0,1), y=Math.max(yIn+(yOut-yIn)*f, terrainMeshH(x,z)); let ok=true; mg=mg||0;
   if (CHASH){ const cc=courseNear(x,z,16); if (cc.d<((ROADW&&ROADW[cc.i])||WORLD.roadW||7)/2+0.8+mg) ok=false; }   /* Runde / Einmündung */
   if (ok && XH){ const xc=xrNear(x,z,8); if (xc.k>=0 && xc.k!==sm.k && xc.d<((XR[xc.k]&&XR[xc.k].w)||XW)/2+0.6) ok=false; }   /* andere Querstraße */
-  if (ok && inPond(x,z,1.0)) ok=false; if (ok && typeof VLA!=='undefined' && VLA.on && vlaDrv(x,z,0.6)) ok=false;
+  if (ok && inPond(x,z,1.0)) ok=false; if (ok && typeof VLA!=='undefined' && VLA.on && vlaDrv(x,z,0.6)) ok=false; if (ok && iwNah(x,z,0.35)) ok=false;
   if (ok && WORLD.water && typeof waterLevel!=='undefined' && y<waterLevel+0.5) ok=false;
   return {x, y, z, ok}; }
 function xrVergeAdd(tufts){ const smp=xrRandSamples(), n=smp.length; if (!n) return; let sd=917; const rr=()=>{ sd=(sd*16807)%2147483647; return (sd-1)/2147483646; };
@@ -11859,7 +12113,7 @@ function buildWorld(def){ XRW=null; try{ tfSet(def); }catch(e){} try{ fastSet(de
   // Gelände
   {
     const geo = new THREE.PlaneGeometry(EXT, EXT, G, G); geo.rotateX(-Math.PI/2);
-    buildLandUse(def); try{ cafPlan(def); }catch(e){ CAF.on=false; console.warn('cafe-plan',e); }
+    buildLandUse(def); try{ cafPlan(def); }catch(e){ CAF.on=false; console.warn('cafe-plan',e); } try{ iwPlan(def); }catch(e){ IW.on=false; console.warn('inselwege',e); }   /* 0.362.0 */
     const pos = geo.attributes.position, col=[], luk=[]; const c=new THREE.Color();
     const rD=def.id==='dolo'&&!window.NO_ROCKD; for (let i=0;i<pos.count;i++){ const x=pos.getX(i), z=pos.getZ(i); const h=terrainH(x,z)-(def.graph?1.5:0)+(rD?dlRockD(x,z):0); pos.setY(i,h);
       const t=clamp((h-minY+10)/90,0,1);
@@ -11883,7 +12137,7 @@ function buildWorld(def){ XRW=null; try{ tfSet(def); }catch(e){} try{ fastSet(de
     const gt=grassDetailTexture(); const gr7=photo('rasen')?3.5:7; gt.repeat.set(EXT/gr7, EXT/gr7); TERR_MAP=gt;
     const tmat=new THREE.MeshLambertMaterial({vertexColors:true, map:gt}); if (LU && !def.graph){ const pt=k=>{ const t=photoTex(k,512); if (t){ t.encoding=gt.encoding; t.anisotropy=gt.anisotropy; } return t; }; tmat.userData.lu={wz:pt('weizen'), wb:pt('waldboden'), bw:pt('blumenwiese'), fw:pt('feldweg')}; if (!tmat.userData.lu.wz) tmat.userData.lu={}; }
     const m = new THREE.Mesh(geo, terrainHoleMaterial(tmat, def.roadW||7, def.graph?{S:1024, keep:true, m8:!window.OLD_GTMASK}:def.id==='insel'&&!window.OLD_SPAR?{m8:true}:null)); m.material.userData.worldAO=true; m.material.userData.pbr={n:1.2, r:0.95, e:0.7}; m.receiveShadow = true; worldGroup.add(m); if (def.graph) gtInit(def, m, gt);
-    GTX.on=false; if (!def.graph) gtxBuild(def, waterY, m, worldGroup); try{ fbsInit(def); }catch(e){ console.warn('feldbestand',e); FBS.on=false; }
+    GTX.on=false; if (!def.graph) gtxBuild(def, waterY, m, worldGroup); if (IW.on) try{ iwHoehen(); }catch(e){ IW.on=false; console.warn('inselwege höhe',e); } try{ fbsInit(def); }catch(e){ console.warn('feldbestand',e); FBS.on=false; }
     HALME.on=false; if (!def.graph || zgIns(def,'GRAS')) try{ halmeBuild(def, worldGroup); }catch(e){ console.warn('grashalme',e); }   /* 0.100.0 */   /* 0.37.0 Versuch Sonneninsel: Gelände auf dem Grafikchip (VERS.gter) */
     if (def.id==='dolo'||ERZL(def.id)) try{ buildDoloPano(worldGroup); }catch(e){ console.warn('panorama',e); }
     if (def.id==='zittau' && rgOn()) try{ buildRgPano(worldGroup); }catch(e){ console.warn('region fernsicht',e); }
@@ -11934,7 +12188,7 @@ function buildWorld(def){ XRW=null; try{ tfSet(def); }catch(e){} try{ fastSet(de
     if ((def.real||def.graph) && idxM.length && idxP.length){ const g2=geoTeil(geo); g2.setIndex(idxP); const r2=new THREE.Mesh(g2,rmat(asphaltTexture('plain'))); r2.material.userData.rEdge={u0:0, dw:0.09, aw:!window.OLD_WEGRAND, pv:!!pvA}; r2.receiveShadow=true; worldGroup.add(r2); }
     buildRoadDecals(def, worldGroup, W); buildCrossRoads(worldGroup, tex, rmat);
     // Bankett, Graben, Böschung, Grasbüschel, Steinchen
-    buildCorridor(def, worldGroup, W); buildVerge(def, worldGroup, W); buildGrassField(def, worldGroup, waterY); buildFauna(def, worldGroup);
+    buildCorridor(def, worldGroup, W); buildVerge(def, worldGroup, W); if (IW.on) try{ iwBuild(worldGroup); }catch(e){ IW.on=false; console.warn('inselwege bauen',e); } buildGrassField(def, worldGroup, waterY); buildFauna(def, worldGroup);
     // Leitpfosten alle 50 m, beidseitig
     const pc=document.createElement('canvas'); pc.width=16; pc.height=64; const pg=pc.getContext('2d'); pg.fillStyle='#f4f4f0'; pg.fillRect(0,0,16,64); pg.fillStyle='#111'; pg.fillRect(0,6,16,14); pg.fillStyle=window.OLD_REFLEKTOR||def.id==='dolo'?'#ff9a1a':'#dfe3e4'; pg.fillRect(4,9,8,8);   /* 0.319.0 Reflektor weiß (Deutschland), Dolomiten gelb */
     const postM=new THREE.MeshLambertMaterial({map:new THREE.CanvasTexture(pc)}); const nP=Math.floor(L/50)*2;
@@ -12011,13 +12265,14 @@ function buildWorld(def){ XRW=null; try{ tfSet(def); }catch(e){} try{ fastSet(de
     try{ if (inselW(def,'WINTER')) wszTrees(sets); else WSZ.tg=null; }catch(e){ console.warn('winter-baeume',e); }   /* 0.181.0 */
     try{ ngLitter(sets, worldGroup, def); }catch(e){ console.warn('zapfen/obst',e); }   /* 0.196.0 */
     try{ vlaHedges(sets, def); waHedges(sets, def); }catch(e){ console.warn('hecken',e); }   /* 0.301.0, 0.307.0 Weinauallee */
+    if (IW.on) try{ iwTrees(sets); }catch(e){ console.warn('inselwege bäume',e); }
     setupTreeLOD(sets, kit, worldGroup, def);
     if (!def.real) try{ buildEdgeDecals(def, worldGroup); }catch(e){ console.warn('Randdetails',e); }
     // Felsen
     const rockN = def.real?30:def.terrain==='mountains'?500:(def.terrain==='island'?120:300);
     const rocks=mkIM(new THREE.DodecahedronGeometry(1,0),lam(0x8a8a8a,true),rockN); let ri=0; const flsPre=flsOn(def)?[]:null; FLS.pre=null;   /* 0.118.0: Sonneninsel = prozedurale Felsen (in addProps gesetzt), alt window.OLD_RK2 */
     for (let k=0;k<3000 && ri<rockN;k++){ const x=OFF+rand()*EXT, z=OFF+rand()*EXT, d=roadD(x,z); if(d<9 || inPond(x,z,2)) continue;
-      const sc=0.5+rand()*2.2; q.setFromEuler(new THREE.Euler(rand()*3,rand()*3,rand()*3)); s.set(sc,sc*0.7,sc); p.set(x,terrainH(x,z)+sc*0.2,z); m.compose(p,q,s); if (VLA.on && (vlaIn(x,z,2.5) || vlaDrv(x,z,2))) continue; if (flsPre && !window.OLD_RK2){ flsPre.push(m.clone()); ri++; continue; } rocks.setMatrixAt(ri++,m); }
+      const sc=0.5+rand()*2.2; q.setFromEuler(new THREE.Euler(rand()*3,rand()*3,rand()*3)); s.set(sc,sc*0.7,sc); p.set(x,terrainH(x,z)+sc*0.2,z); m.compose(p,q,s); if (VLA.on && (vlaIn(x,z,2.5) || vlaDrv(x,z,2)) || iwNah(x,z,1+sc)) continue; if (flsPre && !window.OLD_RK2){ flsPre.push(m.clone()); ri++; continue; } rocks.setMatrixAt(ri++,m); }
     if (flsPre && !window.OLD_RK2){ FLS.pre=flsPre; rocks.count=0; rocks.geometry.dispose(); } else { rocks.count=ri; worldGroup.add(rocks); }
     // Wolken: weiche Billboards, je weiter weg desto blasser und dunstiger (bewegen sich mit der Kamera wie der Himmel)
     const puffs=[puffTexture(),puffTexture(),puffTexture(),puffTexture()];
@@ -17066,7 +17321,7 @@ function addProps(def){ RAST.clear(); try{ ani2Warm(); }catch(e){ console.warn('
   { const mats=[], hzS=hzOn(def)?[]:null, nF=plan.saxOnly?0:cnt(plan.fence);   /* 0.276.0: sax keine erfundenen Zäune (cnt rundet 0 auf 1) */ for (let k=0;k<nF;k++){ const start=rand()*L, side=rand()<0.5?1:-1, len=60+rand()*120;
       pastures.push({d:start+len/2, side});
       for (let s=0; s<len; s+=3.05){ const d=start+s, p=posAt(d), hd=headingAt(d); const x=p.x+Math.cos(hd)*7.5*side, z=p.z-Math.sin(hd)*7.5*side;
-        if (roadD(x,z)<5 || (VLA.on && (vlaIn(x,z,2) || vlaDrv(x,z,2)))) continue; { const tx=Math.sin(hd)*1.55, tz=Math.cos(hd)*1.55; const PW=window.__PW||(window.__PW={all:0,hit:0}); PW.all++; if (propOnWay(x,z,1.2)||propOnWay(x+tx,z+tz,1.2)||propOnWay(x-tx,z-tz,1.2)||fenceHit(x-tx,z-tz,x+tx,z+tz,2.6)){ PW.hit++; continue; } fenceLog('zaun',x-tx,z-tz,x+tx,z+tz); }   /* 0.19.2: Zaunfeld (3 m) nicht quer über Weg/Treppe */ if (hzS){ hzS.push({d, side, run:k}); continue; } _pq.setFromAxisAngle(UPV, hd+Math.PI/2); _pp.set(x,profileH(d,side,7.5),z); mats.push(new THREE.Matrix4().compose(_pp.clone(),_pq.clone(),new THREE.Vector3(1,1,1))); } }
+        if (roadD(x,z)<5 || iwNah(x,z,1.9) || (VLA.on && (vlaIn(x,z,2) || vlaDrv(x,z,2)))) continue; { const tx=Math.sin(hd)*1.55, tz=Math.cos(hd)*1.55; const PW=window.__PW||(window.__PW={all:0,hit:0}); PW.all++; if (propOnWay(x,z,1.2)||propOnWay(x+tx,z+tz,1.2)||propOnWay(x-tx,z-tz,1.2)||fenceHit(x-tx,z-tz,x+tx,z+tz,2.6)){ PW.hit++; continue; } fenceLog('zaun',x-tx,z-tz,x+tx,z+tz); }   /* 0.19.2: Zaunfeld (3 m) nicht quer über Weg/Treppe */ if (hzS){ hzS.push({d, side, run:k}); continue; } _pq.setFromAxisAngle(UPV, hd+Math.PI/2); _pp.set(x,profileH(d,side,7.5),z); mats.push(new THREE.Matrix4().compose(_pp.clone(),_pq.clone(),new THREE.Vector3(1,1,1))); } }
     if (hzS && hzS.length){ try{ hzPlace(g, hzS, def); }catch(e){ console.warn('holzzaun',e); HZ.on=false; } }   /* 0.108.0 Holzzaun Sonneninsel */
     placeInstanced(g,'zaun',mats); }
   // Tiere in Gruppen (animiert): Hasen hoppeln, Möwen kreisen, Kühe/Schafe grasen
@@ -17160,7 +17415,7 @@ function luBlockField1(b, W, E, maxL, maxN, m, hMax, maxRd, oo){ const B=LU.B[b]
   const G=new Uint8Array((NS+1)*(NL+1)), RD=new Float32Array((NS+1)*(NL+1)), why={};
   for (let i=0;i<=NS;i++) for (let j=0;j<=NL;j++){ const q=P(i,j); let ok=okP(q[0],q[1]) && okP(q[0]+e[0]*m,q[1]+e[1]*m) && okP(q[0]-e[0]*m,q[1]-e[1]*m) && okP(q[0]+nn[0]*(m+W/2),q[1]+nn[1]*(m+W/2)) && okP(q[0]-nn[0]*(m+W/2),q[1]-nn[1]*(m+W/2));
     if (!ok){ why.rand=(why.rand||0)+1; continue; } const rd=roadD(q[0],q[1]); RD[i*(NL+1)+j]=rd; if (rd<14+W/2){ why.strasse=(why.strasse||0)+1; continue; }
-    if (inPond(q[0],q[1],3+W/2) || (VLA.on && vlaIn(q[0],q[1],4+W/2)) || (def.water && terrainH(q[0],q[1])<minY-1.2)){ why.wasser=(why.wasser||0)+1; continue; }
+    if (inPond(q[0],q[1],3+W/2) || iwNah(q[0],q[1],W/2+2) || (VLA.on && vlaIn(q[0],q[1],4+W/2)) || (def.water && terrainH(q[0],q[1])<minY-1.2)){ why.wasser=(why.wasser||0)+1; continue; }
     if (!HP.every(([hx,hz])=>Math.abs(hx-q[0])+Math.abs(hz-q[1])>26)){ why.haus=(why.haus||0)+1; continue; } G[i*(NL+1)+j]=1; }
   /* größtes Rechteck: Höhe = Anzahl freier Proben in Folge entlang s, je Bahn; dann über Bahnen (Histogramm-Verfahren), Länge/Bahnen begrenzt */
   const kMax=Math.floor((maxL+2*E)/ds)+1, H=new Int32Array(NL+1); let best=null;
@@ -23158,7 +23413,7 @@ const TRAFFIC={ rRight(W0){ return W0<3.4 ? -Math.max(0, Math.min(0.3, W0/2-0.6)
     let noPark=false; if (!window.OLD_OWCARS && cd===-s && !this.owFree(S.dist-s*80, d)){ d=S.dist+s*(450+Math.random()*450); cd=s; kind=0.9; noPark=true; }   /* Einbahnstraße: kein Gegenverkehr, stattdessen vorausfahrend */
     if (L<2600 && Math.abs(d-S.dist)>L/2-80) return;
     if (!window.OLD_OVCAR && this.act.some(o=>Math.abs((((o.d-d)%L)+L+L/2)%L-L/2)<35)) return;   /* 0.151.0: nicht auf/dicht vor ein anderes Fahrzeug setzen (Raser kam von hinten und fuhr auf) */
-    const p=posAt(d); if (BOTF.nah(p,50)) return; const tw=this.town(p.x,p.z); v=T.slow?pick.vS:(tw?pick.vU:pick.vR);
+    const p=posAt(d); if (BOTF.nah(p,50) || IW.vk && iwKam(p)<280) return; const tw=this.town(p.x,p.z); v=T.slow?pick.vS:(tw?pick.vU:pick.vR);
     const W=roadWAt(d); if (W<3.6 && !T.slow) return;   /* Feldweg: keine Autos */
     const stop=!T.slow && !pick.rare && kind>=0.82 && Math.random()<0.5 && !noPark && (window.OLD_OWCARS || !this.owAt(d));
     if (pick.police) this.polCd=75;
@@ -23166,7 +23421,7 @@ const TRAFFIC={ rRight(W0){ return W0<3.4 ? -Math.max(0, Math.min(0.3, W0/2-0.6)
     if (stop) c.lat=c.latT=-(W/2+0.4);   /* parkt halb neben der Fahrbahn */
     { const oE=window.OLD_OWCARS?null:this.owAt(d); if (oE && (oE.lanes||1)>=2 && !stop && W>=6 && Math.random()<0.45){ c.lane=1; c.lat=c.latT=W/4; } }
     c.o=this.make(c); if (!c.o) return; pick.busy=true; this.rareUsed(pick); scene.add(c.o); this.act.push(c); },
-  spawnRas(pick){ const s=S.dir||1, T=this.types[pick.ti]; for (let t=0;t<4;t++){ const d=S.dist-s*(320+Math.random()*120); if (L<2600) { this.rasUsed(); return false; } const p=posAt(d), W=roadWAt(d); if (this.town(p.x,p.z) || W<5.4) continue;
+  spawnRas(pick){ const s=S.dir||1, T=this.types[pick.ti]; for (let t=0;t<4;t++){ const d=S.dist-s*(320+Math.random()*120); if (L<2600) { this.rasUsed(); return false; } const p=posAt(d), W=roadWAt(d); if (IW.vk && iwKam(p)<280) continue; if (this.town(p.x,p.z) || W<5.4) continue;
       if (this.act.some(o=>Math.abs(this.rel(o.d)-this.rel(d))<40)) continue; const vr=this.rasV(T), c={...pick, pick, d, cd:s, v:vr*0.85, lat:-W/4, latT:-W/4, mode:'drive', stopT:0, o:null, ras:vr};
       c.o=this.make(c); if (!c.o) return false; pick.busy=true; this.rareUsed(pick); this.rasUsed(); scene.add(c.o); this.act.push(c); return true; } this.rasAt=(this.clk||0)+8; return false; },
   kill(c){ this.auOff(c); if (c.police && c.mode!=='drive') this.polEnd(); if (c.o&&c.o.parent) c.o.parent.remove(c.o); c.pick.busy=false; this.act.splice(this.act.indexOf(c),1); },
@@ -23191,7 +23446,7 @@ const TRAFFIC={ rRight(W0){ return W0<3.4 ? -Math.max(0, Math.min(0.3, W0/2-0.6)
     let near=0, drf=1, rTgt=-0.3, pass=false, snd=0, sndV=0;
     for (const c of [...this.act]){ if (nvm && c.mode==='drive' && !this.polBusy){ if (this.nvFromAct(c)) continue; if (!c.police){ this.kill(c); continue; } } const T=this.types[c.ti], r=this.rel(c.d), same=c.cd===s, W=roadWAt(c.d), half=W/2;
       if (onW || (NET && NET.graph && offR(gEdgeAt(c.d)))){ try{ this.kill(c); }catch(e){} continue; }
-      if ((r<-450 || r>1700 || (L<2600 && Math.abs(r)>L/2-40)) && !(c.police && c.mode!=='drive' && Math.abs(r)<600)){ this.kill(c); continue; }
+      if ((r<-450 || r>1700 || (L<2600 && Math.abs(r)>L/2-40)) && !(c.police && c.mode!=='drive' && Math.abs(r)<600) && !(IW.vk && c.o && iwKam(c.o.position)<320)){ this.kill(c); continue; }
       if (!window.OLD_OWCARS && NET && NET.graph){ const oE=this.owAt(c.d); if (!same && oE && !(c.police && c.mode!=='drive')){ this.kill(c); continue; } if (c.lane && !(oE && (oE.lanes||1)>=2)){ c.lane=0; if (c.mode==='drive') c.latT=this.bLat(c,W); } }
       const p=posAt(c.d), tw=this.town(p.x,p.z); let vt=T.slow?c.vS:(tw?c.vU:c.vR);
       if (c.lights){ const on=ATMO.dark(); if (c.lights.visible!==on) c.lights.visible=on; }
@@ -25835,7 +26090,7 @@ const BM={on:false, pick:false, cx:0, cz:0, sc:0.06, sel:null, drag:null, pin:nu
 let START_PICK=store.get('zgStart',null), DL_PICK=store.get('dlStart',null);
 /* 0.25.10 (Hicore): Startpunkt auch in den Dolomiten wählbar. Im Menü sind die Dolomiten-Daten noch nicht die aktive Welt, daher eigene Quelle für die Karte: Kanten direkt aus DLDATA. */
 function bmDolo(){ return !!(BM.pick && selWorld==='dolo' && window.DLDATA && window.DLDATA.ZGNET); }
-function bmSrc(){ if (wmapOn()){ const k='p'+WORLD.id+'|'+L.toFixed(1)+'|'+XR.length; if (!BM.pw || BM.pw.key!==k) BM.pw={key:k, E:wmapRoads(), pois:[], sat:null}; BM.pw.img=wmapBase(); return BM.pw; }   /* 0.127.0: Welt ohne Straßennetz zeigt ihre eigene Karte */
+function bmSrc(){ if (wmapOn()){ const k='p'+WORLD.id+'|'+L.toFixed(1)+'|'+XR.length; if (!BM.pw || BM.pw.key!==k) BM.pw={key:k, E:wmapRoads(), pois:[], sat:null, weg:iwPfad()}; BM.pw.img=wmapBase(); return BM.pw; }   /* 0.127.0: Welt ohne Straßennetz zeigt ihre eigene Karte */
   if (bmDolo()){ if (!BM.dl){ const N=window.DLDATA.ZGNET; BM.dl=N.edges.map(e=>{ const a=b64i16(e[5]), o=[]; let x=e[7]||0, z=e[8]||0; for (let i=0;i<a.length;i+=3){ x+=a[i]; z+=a[i+1]; o.push({x:x/4,z:z/4}); } return o; }); } return {key:'dl', E:BM.dl, pois:window.DLDATA.ZGNET.pois||[], sat:window.DLDATA.DLSAT}; }
   const D=gnData(); if (!D) return null; return {key:'w'+(DATA.cur||''), E:D.edges.map(E=>E.P), pois:(window.ZGNET&&ZGNET.pois)||[], sat:(WORLD&&WORLD.id==='dolo')?window.DLSAT:null, D}; }
 function bmNet(){ const SRC=bmSrc(); if (!SRC) return null; const D=SRC; if (BM.nk!==SRC.key){ BM.nk=SRC.key; BM.net=null; BM.cl=null; } if (!BM.net){ const P=new Path2D(); let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9; SRC.E.forEach(EP=>EP.forEach((q,i)=>{ i?P.lineTo(q.x,q.z):P.moveTo(q.x,q.z); x0=Math.min(x0,q.x); x1=Math.max(x1,q.x); z0=Math.min(z0,q.z); z1=Math.max(z1,q.z); })); BM.net=P; BM.bb=[x0,x1,z0,z1];
@@ -25901,6 +26156,7 @@ function bmDraw(){ if (!BM.on) return; const cv=$('bmCv'), dpr=Math.min(2,device
   if (SRCd.sat){ const S2=SRCd.sat; [S2.f,S2.n].forEach(I=>{ if (I&&I.im) try{ g.drawImage(I.im, I.x0, I.z0, I.w*I.c, I.h*I.c); }catch(e){} }); }   /* 0.25.0: Satellitenbild als Kartengrund */
   if (ML) mapPaint(g, ML, sc, [BM.cx-W/2/sc, BM.cx+W/2/sc, BM.cz-H/2/sc, BM.cz+H/2/sc], false, !!RL);
   if (RL) bmRgPaint(g, RL, sc, [BM.cx-W/2/sc, BM.cx+W/2/sc, BM.cz-H/2/sc, BM.cz+H/2/sc]);
+  if (SRCd.weg){ g.strokeStyle='rgba(222,196,140,.9)'; g.lineWidth=Math.max(1.5/sc,3.5); g.stroke(SRCd.weg); }   /* 0.362.0 Gravelwege Sonneninsel */
   g.strokeStyle='rgba(235,238,240,.75)'; g.lineWidth=Math.max(2.2/sc,6); g.stroke(BM.net);
   if (BM.cl){ g.strokeStyle='rgba(255,70,70,.85)'; g.lineWidth=Math.max(3.2/sc,8); g.stroke(BM.cl); }
   g.restore();
@@ -26000,7 +26256,7 @@ function mapPaint(g, L, sc, bb, mini, noWays){ if (!L) return; if (L.wat){ g.fil
 const MM_ORTE_ST=[['bold 24px system-ui','#fff',0],['bold 22px system-ui','#fff',0],['600 20px system-ui','#f2f2f2',0],['500 18px system-ui','rgba(225,230,225,.92)',0],null];   /* Orts-/Stadtteile nicht auf der kleinen Minikarte */
 function mmDraw(){ const cv=$('mmap'); if (!cv) return; const on=!!(S.running && builtWorld && pts.length>1); document.body.classList.toggle('mmOn',on); if (!on || !cv.getClientRects().length) return;
   const g=cv.getContext('2d'), W=cv.width, H=cv.height, R=900, sc=W/(2*R), dir=(S.dir||1)<0?-1:1, a=posAt(S.dist), b=posAt(S.dist+6*dir); let hx=b.x-a.x, hz=b.z-a.z; const hl=Math.hypot(hx,hz)||1; hx/=hl; hz/=hl;
-  const PW=wmapOn()?wmapBase():null, D=(typeof GN!=='undefined' && GN.d && (window.OLD_WMAP || WORLD.graph))?GN.d:null, nk=builtWorld+'|'+(D?D.edges.length:0)+'|'+(PW?XR.length:-1); if (MM.key!==nk){ MM.key=nk; MM.net=null; if (D){ const P=new Path2D(); D.edges.forEach(E=>{ E.P.forEach((q,i)=>i?P.lineTo(q.x,q.z):P.moveTo(q.x,q.z)); }); MM.net=P; } else if (PW){ const P=new Path2D(); XR.forEach(r=>(r.P||[]).forEach((q,i)=>i?P.lineTo(q.x,q.z):P.moveTo(q.x,q.z))); MM.net=P; } }
+  const PW=wmapOn()?wmapBase():null, D=(typeof GN!=='undefined' && GN.d && (window.OLD_WMAP || WORLD.graph))?GN.d:null, nk=builtWorld+'|'+(D?D.edges.length:0)+'|'+(PW?XR.length+'|'+IW.W.length:-1); if (MM.key!==nk){ MM.key=nk; MM.net=null; MM.weg=PW?iwPfad():null; if (D){ const P=new Path2D(); D.edges.forEach(E=>{ E.P.forEach((q,i)=>i?P.lineTo(q.x,q.z):P.moveTo(q.x,q.z)); }); MM.net=P; } else if (PW){ const P=new Path2D(); XR.forEach(r=>(r.P||[]).forEach((q,i)=>i?P.lineTo(q.x,q.z):P.moveTo(q.x,q.z))); if (IW.on) NET.main.pts.forEach((q,i)=>i?P.lineTo(q.x,q.z):P.moveTo(q.x,q.z)); MM.net=P; } }
   if (MM.rk!==L+'|'+pts.length+'|'+pts[0].x){ MM.rk=L+'|'+pts.length+'|'+pts[0].x; const P=new Path2D(); for (let i=0;i<pts.length;i+=2) i?P.lineTo(pts[i].x,pts[i].z):P.moveTo(pts[i].x,pts[i].z); MM.rt=P; }
   g.setTransform(1,0,0,1,0,0); g.clearRect(0,0,W,H); g.save(); g.beginPath(); g.arc(W/2,H/2,W/2-2,0,7); g.clip(); g.fillStyle='rgba(30,38,30,.55)'; g.fillRect(0,0,W,H);
   g.setTransform(sc,0,0,sc,W/2-a.x*sc,H/2-a.z*sc); g.lineJoin='round'; g.lineCap='round';
@@ -26010,7 +26266,7 @@ function mmDraw(){ const cv=$('mmap'); if (!cv) return; const on=!!(S.running &&
       q.setTransform(sc,0,0,sc,BW/2-MM.bx*sc,BW/2-MM.bz*sc); q.lineJoin='round'; q.lineCap='round'; const hw=BW/2/sc; mapPaint(q, ML, sc, [MM.bx-hw,MM.bx+hw,MM.bz-hw,MM.bz+hw], true);
       if (MM.net){ q.strokeStyle='rgba(225,230,234,.7)'; q.lineWidth=5/sc*0.5; q.stroke(MM.net); } MM.nbg=(MM.nbg||0)+1; }
     g.setTransform(1,0,0,1,0,0); g.drawImage(MM.bg, W/2-(a.x-MM.bx)*sc-BW/2, H/2-(a.z-MM.bz)*sc-BW/2); g.setTransform(sc,0,0,sc,W/2-a.x*sc,H/2-a.z*sc); }
-  else { if (PW){ g.globalAlpha=0.8; g.drawImage(PW.cv, PW.x0-PW.c/2, PW.z0-PW.c/2, PW.w+PW.c, PW.h+PW.c); g.globalAlpha=1; } if (MM.net){ g.strokeStyle='rgba(220,225,230,.55)'; g.lineWidth=5/sc*0.5; g.stroke(MM.net); } }
+  else { if (PW){ g.globalAlpha=0.8; g.drawImage(PW.cv, PW.x0-PW.c/2, PW.z0-PW.c/2, PW.w+PW.c, PW.h+PW.c); g.globalAlpha=1; } if (MM.weg){ g.strokeStyle='rgba(226,200,146,.9)'; g.lineWidth=3.4/sc*0.5; g.stroke(MM.weg); } if (MM.net){ g.strokeStyle='rgba(220,225,230,.55)'; g.lineWidth=5/sc*0.5; g.stroke(MM.net); } }
   if (MM.rt){ g.strokeStyle='#ff8a1f'; g.lineWidth=9/sc*0.5; g.stroke(MM.rt); }
   g.setTransform(1,0,0,1,0,0); { const OR=WORLD.graph?mapOrte():null; if (OR){ const r0=W/2, bx=[[W/2-34,H/2-34,W/2+34,H/2+34],[W/2-14,8,W/2+14,40]]; MM.orN=mapOrtePaint(g, OR, x=>W/2+(x-a.x)*sc, z=>H/2+(z-a.z)*sc, 1, W, H, bx, {st:MM_ORTE_ST, clip:r0-6, max:4}); g.textBaseline='alphabetic'; } }   /* 0.160.0 Ortsnamen auch auf der Minikarte */
   g.translate(W/2,H/2); g.rotate(Math.atan2(hx,-hz)); g.fillStyle='#fff'; g.strokeStyle='#111'; g.lineWidth=3; g.beginPath(); g.moveTo(0,-20); g.lineTo(13,14); g.lineTo(0,7); g.lineTo(-13,14); g.closePath(); g.fill(); g.stroke(); g.restore();
@@ -26193,6 +26449,7 @@ const CMP={ sb:null, ch:null, on:false, code:'', phone:0, sendT:0, want:null, wa
       else { const side=o.filter(x=>a==='L'?x.a<=-28:x.a>=28).sort((x,y)=>Math.abs(x.a)-Math.abs(y.a)); const i=cur?side.indexOf(cur):-1; c=side.length?side[(i+1)%side.length]:null; }
       if (!c) return [false,'Kein Abzweig '+({L:'nach links',R:'nach rechts',S:'geradeaus'})[a]];
       NET.pend2v=null; NET.pick=c.e; gJunUI(p,null); return [true, c.label+': '+(c.dest||c.name||'Straße')]; }
+    if (p.iw) return iwHandyWahl(p,a);
     if (a==='S'){ junPick('gerade'); return [true,'Geradeaus']; }
     if (jSide(p)===(a==='L'?'links':'rechts')){ junPick('turn'); return [true,(a==='L'?'Links':'Rechts')+': '+p.name]; }
     return [false,'Kein Abzweig '+(a==='L'?'nach links':'nach rechts')]; },
@@ -26211,7 +26468,7 @@ const CMP={ sb:null, ch:null, on:false, code:'', phone:0, sendT:0, want:null, wa
       else if (a==='ping') r=[true,''];
     }catch(e){ console.warn('CMP',e); r=[false,'Fehler: '+e.message]; }
     this.ack(p.id, r[0], r[0]?(a==='L'||a==='R'||a==='S'||a==='J'||a==='X'||a==='Y'?r[1]:''):r[1]); this.sendT=0; },
-  jun(){ if (!NET || !NET.pend || (S.dir||1)<0) return null; const p=NET.pend;
+  jun(){ if (!NET || !NET.pend || (S.dir||1)<0) return null; const p=NET.pend; if (p.iw) return iwHandy(p);
     if (NET.graph) return {ah:Math.round(p.ah||0), o:p.opts.map(o=>({x:o.e, ic:o.icon, l:o.label, n:o.dest||o.name||'', on:o.e===NET.pick?1:0}))};
     const left=p.turn==='links', t={x:'turn', ic:left?'⬅':'➡', l:left?'Links':'Rechts', n:p.name||'', on:NET.pick==='turn'?1:0}, g={x:'gerade', ic:'⬆', l:'Geradeaus', n:'', on:NET.pick!=='turn'?1:0};
     return {ah:null, o:left?[t,g]:[g,t]}; },
@@ -26345,7 +26602,7 @@ const WTHUMB_FILES_HAS=id=>!window.OLD_WMAP && !!(window.WTHUMB_FILES && window.
 function wmapWaterY(def){ if (def.terrain==='island') return minY-2.2; if (def.terrain==='sandstone') return def._rY!=null?def._rY:minY-4; return def.water?minY-14:-1e9; }
 function wmapOn(){ return !window.OLD_WMAP && WORLD && !WORLD.graph && !WORLD.real && builtWorld===WORLD.id && pts.length>1 && (S.running || selWorld===WORLD.id); }
 /* gebaute Nicht-Graph-Welt von oben: {cv, x0, z0, w, h} in Weltmetern */
-function wmapBase(){ if (!wmapOn()) return null; const def=WORLD, key=def.id+'|'+L.toFixed(1)+'|'+pts[0].x.toFixed(2)+'|'+XR.length; if (WMAP.k===key) return WMAP.B;
+function wmapBase(){ if (!wmapOn()) return null; if (iwKartenMain()) return withMain(wmapBase); const def=WORLD, key=def.id+'|'+L.toFixed(1)+'|'+pts[0].x.toFixed(2)+'|'+XR.length; if (WMAP.k===key) return WMAP.B;
   let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9; const ext=(x,z)=>{ if (x<x0) x0=x; if (x>x1) x1=x; if (z<z0) z0=z; if (z>z1) z1=z; }; pts.forEach(p=>ext(p.x,p.z)); XR.forEach(r=>(r.P||[]).forEach(p=>ext(p.x,p.z)));
   const m=Math.max(x1-x0,z1-z0)*0.8+150; x0-=m; x1+=m; z0-=m; z1+=m; const n=480, c=Math.max(x1-x0,z1-z0)/n, nx=Math.ceil((x1-x0)/c)+1, nz=Math.ceil((z1-z0)/c)+1;
   const H=new Float32Array(nx*nz); let lo=1e9, hi=-1e9; const wy=wmapWaterY(def), see=SEE&&SEE.w===def?SEE:null;
@@ -26364,7 +26621,7 @@ function wmapBase(){ if (!wmapOn()) return null; const def=WORLD, key=def.id+'|'
   if (typeof SANDR!=='undefined' && def.terrain==='sandstone'){ SANDR.forEach(s=>{ g.save(); g.translate((s.x-x0)/c,(s.z-z0)/c); g.rotate(-(s.hd||0)); g.beginPath(); g.ellipse(0,0,Math.max(1.2,s.r*(s.e||1)/c),Math.max(1.2,s.r/c),0,0,7); g.fillStyle=s.kind==='tafel'?'#b9a789':'#c8b393'; g.fill(); g.strokeStyle='rgba(60,45,30,.55)'; g.lineWidth=1; g.stroke(); g.restore(); }); }   /* Sandsteinfelsen */
   return (WMAP.k=key, WMAP.B={cv, x0, z0, w:(nx-1)*c, h:(nz-1)*c, c}); }
 /* Wege der Nicht-Graph-Welt als Punktlisten {x,z} (Hauptrunde + Querwege) */
-function wmapRoads(){ const E=[[]]; for (let i=0;i<pts.length;i+=2) E[0].push({x:pts[i].x,z:pts[i].z}); E[0].push({x:pts[0].x,z:pts[0].z}); XR.forEach(r=>{ if (r.P && r.P.length>1) E.push(r.P.map(p=>({x:p.x,z:p.z}))); }); return E; }
+function wmapRoads(){ if (iwKartenMain()) return withMain(wmapRoads); const E=[[]]; for (let i=0;i<pts.length;i+=2) E[0].push({x:pts[i].x,z:pts[i].z}); E[0].push({x:pts[0].x,z:pts[0].z}); XR.forEach(r=>{ if (r.P && r.P.length>1) E.push(r.P.map(p=>({x:p.x,z:p.z}))); }); return E; }
 function wmapImg(id){ const F=window.WTHUMB_FILES; if (window.OLD_WMAP || !F || !F[id]) return null; let I=WMAP.img[id]; if (!I){ I=WMAP.img[id]=new Image(); I.onload=()=>{ try{ renderWorlds(); }catch(e){} }; I.src=F[id]; } return I.complete&&I.naturalWidth?I:null; }
 function worldThumb(cv, def){
   if (!def.real && WTHUMB_FILES_HAS(def.id)){   /* 0.129.1 (Heiko 08.12.: alle gezeichnet wie Zittau, mit Höhenprofil): auch Zittau als Bild im selben Stil */ const w=cv.width=220, h=cv.height=112, g=cv.getContext('2d'); g.fillStyle='#2b3a2e'; g.fillRect(0,0,w,h); const I=wmapImg(def.id); if (I) g.drawImage(I,0,0,w,h); return; }
@@ -26411,7 +26668,7 @@ function rwCard(box){ if (window.OLD_RWMENU) return; const L=WORLDS.filter(w=>w.
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){} try{ if (!window.OLD_ZGKOPF) zgVorab(); }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
   try{ SZN.menu(); }catch(e){}   /* 0.163.0 */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.361.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.362.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();
@@ -27075,11 +27332,11 @@ function fmtTime(s){ s=Math.floor(s); const h=Math.floor(s/3600), m=Math.floor(s
 function uturnPath(e){ const sm=t=>t*t*(3-2*t); if (e<0.22){ const s=e/0.22; return [3*s, -0.3-1.3*sm(s)]; } if (e<0.8){ const th=Math.PI*(e-0.22)/0.58; return [3+1.6*Math.sin(th), -1.6*Math.cos(th)]; } const s=(e-0.8)/0.2; return [3-3*s, 1.6-1.3*sm(s)]; }
 function placeTurn(r, U){ const e=Math.min(1,U.t/U.D), sg=U.od, [f,l]=uturnPath(e), [f2,l2]=uturnPath(Math.min(1,e+0.01)), yaw=Math.atan2(l2-l, f2-f);
   const fr=f*sg, lr=l*sg, d=U.d0+fr, p=posAt(d,tmp), hr=headingAt(d), Wr=roadWAt(d);
-  r.g.position.set(p.x+Math.cos(hr)*lr, p.y+roadCrown(clamp(0.5-lr/Wr,0,1))+0.009, p.z-Math.sin(hr)*lr);
+  r.g.position.set(p.x+Math.cos(hr)*lr, p.y+roadCrown(clamp(0.5-lr/Wr,0,1))+0.009, p.z-Math.sin(hr)*lr); if (XRW && XRW.iw){ const q=r.g.position; q.y=iwFahrY(q.x,q.z,q.y); }
   const hd=hr+(sg<0?Math.PI:0)+yaw; r._uhd=hd; r.g.rotation.set(0,hd,0); const k=e>0.22&&e<0.8?Math.sin(Math.PI*(e-0.22)/0.58):0; r.g.rotateZ(-0.16*k); }
 function placeRider(r, d, lane, rev){
   const p=posAt(d,tmp), hd=headingAt(d)+(rev?Math.PI:0); const gr=gradeAt(d)*(rev?-1:1); r.gr=gr;
-  const Wr=roadWAt(d); const hd0=hd-(rev?Math.PI:0), ln=rev?-lane:lane; r.g.position.set(p.x+Math.cos(hd0)*ln, p.y+roadCrown(clamp(0.5-ln/Wr,0,1))+0.009, p.z-Math.sin(hd0)*ln); if (XJ.length){ const q=r.g.position, o=xjY(q.x,q.z); if (o) q.y+=(o.h+0.021-q.y)*o.w; }   /* 0.305.0 */
+  const Wr=roadWAt(d); const hd0=hd-(rev?Math.PI:0), ln=rev?-lane:lane; r.g.position.set(p.x+Math.cos(hd0)*ln, p.y+roadCrown(clamp(0.5-ln/Wr,0,1))+0.009, p.z-Math.sin(hd0)*ln); if (XJ.length){ const q=r.g.position, o=xjY(q.x,q.z); if (o) q.y+=(o.h+0.021-q.y)*o.w; }   /* 0.305.0 */ if (XRW && XRW.iw){ const q=r.g.position; q.y=iwFahrY(q.x,q.z,q.y); }
   if (r===me && !S.ut){ const wf=WF, a=wf.slipA||0, fa=0.6; r.g.position.y+=wf.y; if (a){ const sx=-fa*Math.sin(a); r.g.position.x+=Math.cos(hd)*sx; r.g.position.z-=Math.sin(hd)*sx; }
     if (r.fork) forkStep(r);
     const ck=(r.stairM && r.stairM!=='ride')?(r.stairK||0):0; r.g.position.y+=STAIR.bump||0; r.g.rotation.set(0,hd+wf.yaw+a,0); r.g.rotateX((-Math.atan(gr)-wf.pitch)*(1-ck)); curveLean(r, d, rev); r.g.rotateZ(((r.lean||0)+(r.cl||0)+wf.roll)*(1-ck)); if (r.wF) r.wF.rotation.y=(r.cst||0)-a*0.8; return; }
@@ -27549,8 +27806,10 @@ function wayPudHit(x,z,unp,PU,m){ const cx=Math.floor(x/6), cz=Math.floor(z/6), 
 function wfLanePos(d,lane,rev,out){ const p=posAt(d,out||tmp2), h=headingAt(d), ln=rev?-lane:lane; p.x+=Math.cos(h)*ln; p.z-=Math.sin(h)*ln; return p; }
 function wayFeelStep(dt){ WF.add=0; WF.lat=WF.yaw=WF.roll=WF.pitch=WF.y=0; if (!(dt>0)) return; dt=Math.min(dt,0.1);
   let E=null; const on=S.running && !S.ut && NET && NET.graph && GN.rg; try{ if (on) E=gEdgeAt(S.dist); }catch(e){} if (E && (E.c===15 || STAIR.k>0.01)) E=null;
+  const ich=IW.on && S.running && !S.ut && !RAST.my?iwIch():null;   /* 0.362.0 Gravelwege Sonneninsel */
   const bk=bikeIx(), v=Math.max(0,meP.v||0), rev=(S.dir||1)<0, PU=WET.p.value; let rough=0, mud=0, unp=false;
-  if (E && E.kind!=='r'){ const sf=E.sf==null?12:E.sf; const q=posAt(S.dist,tmp2);
+  if (ich){ const A=IW_ART[ich.w.art]; rough=A[0]; unp=A[1]>0; mud=A[1]*clamp(0.03+WET.w.value*0.5+PU*0.7,0,1); if (unp) E={kind:'w', iw:1}; }
+  else if (E && E.kind!=='r'){ const sf=E.sf==null?12:E.sf; const q=posAt(S.dist,tmp2);
     const ly=E.kind==='s'?([0,1,4][sf]||0):waysLayer(sf,E.c,q.x,q.z); unp=ly>3.5;
     if (E.fo==null){ const xz=E.xz||[], m=(xz.length/4|0)*2; E.fo=xz.length?(gnForest(xz[m],xz[m+1])?1:0):0; }
     rough=(WF_ROUGH[sf]!=null?WF_ROUGH[sf]:0.6)*(E.kind==='w'&&(E.c===11||E.c===14)?1.2:1)*(E.fo?1.15:1);
@@ -27571,6 +27830,7 @@ function wayFeelStep(dt){ WF.add=0; WF.lat=WF.yaw=WF.roll=WF.pitch=WF.y=0; if (!
     let by=0.013*hf*a*on2*Math.sin(Math.PI*u/0.4), bp=0.014*hf*a*on2*Math.cos(Math.PI*u/0.4), br=0.02*hf*a*on2*Math.sin(Math.PI*u/0.4)*sg;
     const hu=(s-WF.hkS)/0.5; if (hu>=0 && hu<1){ const g=0.8+0.5*WF.rough; by+=0.018*g*sp*Math.sin(Math.PI*hu); bp+=0.02*g*sp*Math.cos(Math.PI*hu); br+=0.012*g*sp*Math.sin(Math.PI*hu)*(WF.hkS%1<0.5?-1:1); }
     WF.y=by; WF.pitch=bp; WF.roll=0.006*hf*I*(Math.sin(s*2.1)+0.5*Math.sin(s*3.7+1.3))+br; }
+  if (IW.on){ const q=iwRuck(ich, dt, v); WF.y+=q.y; WF.pitch+=q.p; }
   /* 2. Pfützen: alle 0,1 s die nächsten 14 m prüfen */
   const W=roadWAt(S.dist)||3, maxL=Math.max(0,W/2-0.35), base=TRAFFIC.rLane||0;
   if (!window.NO_PUDDLE && E && E.kind!=='r' && PU>0.03 && v>0.5){ WF.pAcc+=dt; if (WF.pAcc>=0.1){ WF.pAcc=0; const dir=rev?-1:1;
@@ -28415,7 +28675,7 @@ function frame(now, wd){
     meP.draft=Math.min(draft, TRAFFIC.draft||1);
     /* 0.15.0: Rollwiderstand nach Untergrund und Rad, Wurzelstellen auf Waldpfaden; beim Wechsel des Untergrunds kurzer Hinweis */
     try{ meP.cda=(BIKES[BIKE]||BIKES.road).cda; let crr=CRR; if (NET && NET.graph && GN.rg){ const E=gEdgeAt(S.dist); crr=gEdgeCrr(E); const p=posAt(S.dist); const rt=E && E.kind==='w' && gRootAt(p.x,p.z); if (rt) crr=ROOT_CRR[bikeIx()];
-        const sk=E?(E.kind==='r'?'r':gWayName(E)):'r'; if (sk!==S.surfK){ if (S.surfK!=null && sk!=='r' && S.running) toast(sk.replace(' · ',' – ')); S.surfK=sk; } } else crr=BIKE_CRR[0][bikeIx()]; meP.crr=crr; }catch(e){ meP.crr=CRR; }
+        const sk=E?(E.kind==='r'?'r':gWayName(E)):'r'; if (sk!==S.surfK){ if (S.surfK!=null && sk!=='r' && S.running) toast(sk.replace(' · ',' – ')); S.surfK=sk; } } else { const iw=IW.on&&iwIch(); crr=BIKE_CRR[iw?IW_ART[iw.w.art][2]:0][bikeIx()]; } meP.crr=crr; }catch(e){ meP.crr=CRR; }
     S.grade = stepPhysics(meP, S.power, S.dist, dt);
     if (!S.ut){ const vm=curveVmax(); if (meP.v>vm) meP.v=Math.max(vm, meP.v-5*dt); }
     try{ stairStep(dt); }catch(e){ if (!STAIR._e){ STAIR._e=1; console.warn('treppe',e); } }   /* 0.9.5: vor engen Kurven/Abbiegungen von selbst bremsen */
@@ -28432,7 +28692,7 @@ function frame(now, wd){
     if (S.dist<0) S.dist+=L;
     netStep();
     const y=posAt(S.dist).y; if (prevY!==null && y>prevY) S.climb += y-prevY; prevY=y;
-    if ((S.odo||0)-lastLapDist >= L){ lastLapDist+=L; S.lap++; toast('Runde '+(S.lap-1)+' geschafft!'); }
+    if ((S.odo||0)-lastLapDist >= L && !(NET && NET.cur.iw && NET.cur!==NET.rdBase)){ lastLapDist+=L; S.lap++; toast('Runde '+(S.lap-1)+' geschafft!'); }
     sendGrade(S.grade);
     recordSample(dt);
     SEG.step(dt); try{ LEAD.step(dt); }catch(e){}
@@ -28450,7 +28710,7 @@ function frame(now, wd){
   try{ TRAM.step(dt); }catch(e){ if (!window._tramErr){ window._tramErr=1; console.warn('tram',e); } }
   try{ RBN.step(dt); }catch(e){ if (!window._rbErr){ window._rbErr=1; console.warn('rbahn',e); } }
   try{ ZFP.step(dt); }catch(e){ if (!window._zfpErr){ window._zfpErr=1; console.warn('zugfahrplan',e); } }   /* 0.206.0 */
-  let rk0=performance.now(); try{ TRAFFIC.step(dt, S.running); }   /* 0.10.6 (Hicore): auch in der Pause fährt der Verkehr weiter, nur der Fahrer steht */catch(e){ if (!TRAFFIC._err){ TRAFFIC._err=1; console.warn('verkehr',e); } }
+  let rk0=performance.now(); try{ iwVerkehr(dt); }   /* 0.10.6 (Hicore): auch in der Pause fährt der Verkehr weiter, nur der Fahrer steht */catch(e){ if (!TRAFFIC._err){ TRAFFIC._err=1; console.warn('verkehr',e); } }
   RK.c.Verkehr=performance.now()-rk0; try{ wayFeelStep(dt); }catch(e){ WF.add=0; if (!WF._e){ WF._e=1; console.warn('wayfeel',e); } }
   const rast=RAST.run(dt); if (rast){} else if (S.ut) placeTurn(me, S.ut); else placeRider(me, S.dist, (TRAFFIC.rLane+WF.add)*(1-(STAIR.lc||0)), (S.dir||1)<0);
   try{ wayFeelFx(dt); }catch(e){ if (!WF._e2){ WF._e2=1; console.warn('wayfx',e); } }

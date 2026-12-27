@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.360.0 (aus UEBERGABE.md verschoben am 27.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.360.0** | **Ruhige Feldkanten in den anderen Welten, fest** (Heiko 27.12. 12:57 zur Kante aus 0.354.0: „sieht auf jeden Fall besser aus“). (1) Sächsische Schweiz + ERZTALER: Feldgrenzen kamen aus dem 10-m-Raster mit Zufallsversatz (Zacken); `saxFeldTex` glättet jetzt bis 500 m neben den Straßen (Nummer + Anteil, RG statt R), der Shader-Block SAXFELD mittelt 4 Zellen (4 statt 5 Rasterzugriffe, kein Rauschen). Speicher +2 bis +9 MB, Ladezeit Cloud ERZTALER 40 +0,4 s. Alt: `OLD_FELDZACK`. (2) Dreiländereck, Sächsische Schweiz, Dolomiten: Grünstreifen war schnurgerade, jetzt `xrWelle` (alt `OLD_XRWELLEW`). |
+
 ## Versionsnotiz 0.359.1 (aus UEBERGABE.md verschoben am 27.12.2026)
 
 | Version | Inhalt |
