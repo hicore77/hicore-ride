@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.382.0 (aus UEBERGABE.md verschoben am 27.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.382.0** | **Straßenmöbel, Wartehäuser und Schutzhütten neu gebaut, Dreiländereck und Dolomiten, fest für alle** (Heiko 27.12. 20:12: „in allen Welten schauen, wo noch Objekte sind, die noch wie ein 3D-Objekt aussehen“, 20:37 Entscheidung „Alle zehn der Reihe nach“, dies ist Paket 2; Liste: https://claude.ai/artifact/QgcomNknUNTSw95fzRg1dr). Modul `SMB` in `src.html`: 26 Arten (Haltestellenmast D/CZ/PL/IT mit echtem Namen, fünf Laternenarten (in Jonsdorf dunkelrote Glockenleuchte nach Heikos Fotos, Altstadt Zittau historisch), Papierkorb, Briefkasten, Infotafel, Wegweiser mit echten Zielen und Kilometern, Weidetor, Schranke, Umlaufsperre, Container, Hydrant, Trafohaus, Automat, Ladesäule, Picknicktisch …), je drei Entfernungsstufen, eine gemeinsame Bildtafel `quelle/smb/` (gemalt von `werkzeuge/smb_bilder.py`, keine Fremdbilder). `smbHaus`: 0 Glas, 1 Holz mit Ziegeldach, 2 gemauert, Schutzhütten 3 Bohlen, 4 offener Rastplatz, 5 Blockhütte; Maße aus der OSM-Fläche, offene Seite zum Weg, näher als 25 m an einer Haltestelle = Wartehaus. **Daten eintragen:** `p.shelter [x,z,"Name"]` oder Fläche `a ["shelter",[x,z,…]]`, `p.picnic`, `p.bench`, `p.waste`, `p.info`, `p.wegweiser` (zg2/osm_obj.json bzw. RGOBJ), rückt selbst an den Wegrand und an schon Gesetztem vorbei (`smbPlatz`). **Dabei behoben:** Weidetore schwebten quer im Weg (Pfosten standen längs statt links und rechts), Wartehäuser standen doppelt (Garage aus der Gebäudeliste, jetzt `smbSchutz`), Containerreihen mehrfach. Lichtkegel folgen der Laternenart. Im Wald halten Bäume Abstand zu Hütten (`smbBaum`). Biwaks und Almen in den Dolomiten bleiben geschlossene Häuser. Kosten: 6 bis 11 Zeichenaufrufe, ca. 8 MB Grafikspeicher (ASTC), Auswahl 0,3 ms alle 0,4 s, 1,2 MB Dateien, Sonneninsel nur neue Villenlaterne. Alt `window.OLD_SMB`. Test `tsmb_snip.js`. **Falle:** `bldDecode` steckt im Schlüssel der Geländehülle, Haus-Filter gehören in `kcApply`. |
+
 ## Versionsnotiz 0.381.0 (aus UEBERGABE.md verschoben am 27.12.2026)
 
 | Version | Inhalt |
