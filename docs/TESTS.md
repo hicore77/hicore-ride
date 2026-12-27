@@ -134,4 +134,5 @@ DIR=/tmp/h1 REC=1 W=insel node thalt.js   # 0.352.0 danach tkzf_snip.js: doppelt
 ESBUILD=/pfad/esbuild python3 ../js_klein.py ../gpu/src.html   # 0.352.0 Programmdatei ohne Kommentare: vergleicht vor und nach dem Verkleinern über esbuild, muss „Programm GLEICH“ melden (nach Änderungen an js_klein.py oder ungewöhnlicher Syntax)
 # 0.352.0 ZGS=0|1: Zittau-Daten kommen im Spiel erst mit der Wahl der Welt. serve.js setzt window.ZG_SOFORT=1 von selbst, wenn ein Test buildWorld direkt aufruft oder Zittau-Daten im Menü liest
 DIR=/tmp/h1 W=sax node thalt.js   # 0.355.0 danach tstrassenhoehe_snip.js (alle Straßennetz-Welten): Gelände 1/3/5 m neben jedem Straßenpunkt gegen die Fahrbahn (tief = über 1,3 m zu tief), alt PRE='window.OLD_SAXBACH=1'
+W=dolo AFTER=tschluessel_snip.js node tstartprobe.js   # 0.359.1 (danach W=zittau): passen huelle_dolo.bin und netpre.bin noch zum Spielcode? Vor jedem Veröffentlichen mit Gelände-, Gewässer- oder Netzänderung
 ```

@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.357.0 (aus UEBERGABE.md verschoben am 27.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.357.0** | **Handy aus der Trikottasche auf der Bank und am Cafétisch (Überraschung, nicht verraten), alle Welten mit Bank/Café, fest** (Heiko 27.12. 12:48: „Das Handy kann man zum Beispiel, wenn er irgendwo auf der Gartenbank sitzt, mal rausholen und drauf gucken oder, wenn er im Café sitzt … und wieder reinstecken“, „die anderen Bots, das bitte genauso machen“). Modul `HDY` vor `RASTA`: rechte Hand greift in die rechte Rückentasche, holt es an der Hüfte vorbei nach vorn (3,2 s), liest (Bank: Unterarm auf dem Knie oder hoch vor der Brust; Tisch: neben der Tasse), Daumen wischt, Bildschirm rollt mit, manchmal ein Blick hoch, dann zurück in die Tasche. Bank zuerst nach 9–20 s, Café nach 22–50 s, danach alle 45–120 s, 6,5–12,5 s lang. Pause/weiterfahren: steckt es zuerst weg (höchstens gut 2 s). Nicht mit Regenjacke, beim Trinken oder Zahlen; kommt der Kaffee, steckt er es weg. **Geld** am Café kommt aus derselben Tasche. Bots nur mit eigener Netzkopie (am Tisch). Nebenbei: ruhende rechte Hand lag auf zwei Plätzen in der Tasse. Taschenöffnung über `TASCHE.ort/handy/auf`, sobald das Modul da ist, bis dahin aus dem Lendenwirbel geschätzt. Alt: `window.OLD_HANDY`. Tests: `trasthandy.js`, `tcafe.js HANDY=`. |
+
 ## Versionsnotiz 0.356.0 (aus UEBERGABE.md verschoben am 27.12.2026)
 
 | Version | Inhalt |
