@@ -43,7 +43,7 @@ function wa(j){ const o=JSON.parse(j);
  ok('Besucher: Trikot, Welt, Grafikstufe usw. sichtbar (im jeweiligen Reiter)', u.shown.length===0, u.shown);
  ok('Besucher: Standardwerte (komprimiert an, neue Technik, Poly Haven, Bloom aus, nicht alles freigeschaltet)', u.kz===true && u.ktx==='uastc' && u.tex===true && u.post===false && u.ua===false && u.bl==='0', u);
  ok('Besucher: FPS-Anzeige standardmäßig aus', u.fps==='0', u.fps);
- ok('Besucher: gespeicherte Werte unangetastet', u.lsKz==='0' && u.lsBl==='0' && u.lsUa==='true', u);
+ ok('Besucher: gespeicherte Werte unangetastet, Werte entfernter Schalter gelöscht', u.lsKz===null && u.lsTx===null && u.lsBl==='0' && u.lsUa==='true', u);
  ok('Besucher: Kopfzeile ohne Technik', /Version 0\.\d+\.\d+ Beta$/.test(u.prog), u.prog);
  const fpsTxt=await p1.evaluate(()=>{ S.running=true; return new Promise(r=>setTimeout(()=>r($('fps').title+'|'+getComputedStyle($('fps')).display),1300)); });
  ok('Besucher: keine FPS-Anzeige', fpsTxt==='|none', fpsTxt);
