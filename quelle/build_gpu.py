@@ -159,7 +159,9 @@ sj='window.ZGSTEPS="'+(base64.b64encode(open(D+'zg2/steps.bin','rb').read()).dec
 # 0.11.0: Weltdaten und Medien als eigene Dateien (vom Browser einzeln zwischengespeichert, index.html bleibt klein)
 import hashlib
 os.makedirs(D+'gpu/data',exist_ok=True)
+import sys; sys.path.insert(0,D); import js_klein as _jk   # 0.352.0 Kommentare raus, Zeichen über 0xFF als \uXXXX (sonst hält der Browser den ganzen Quelltext doppelt so groß)
 def wfile(name, js):
+    js=_jk.ascii_js(js)
     open(D+'gpu/data/'+name,'w').write(js); return name+'?h='+hashlib.md5(js.encode()).hexdigest()[:8]
 sj+=('window.ZGOBJ='+open(D+'zg2/osm_obj.json').read()+';') if os.path.exists(D+'zg2/osm_obj.json') else ''
 sj+=('window.ZGSPORT='+open(D+'zg2/sport.json').read()+';') if os.path.exists(D+'zg2/sport.json') else ''   # 0.82.0 Laufbahnen (werkzeuge/osm_sport.py)
@@ -184,7 +186,8 @@ if os.path.exists(RGD+'net.json'):
 sj+=('window.BUSL='+open(D+'bus/bus.json').read()+';') if os.path.exists(D+'bus/bus.json') else ''   # 0.164.0 Buslinien (werkzeuge/osm_busse.py)
 sj+=('window.BUSFP='+open(D+'bus/fahrplan.json').read()+';') if os.path.exists(D+'bus/fahrplan.json') else ''   # 0.201.0 Busfahrplan (werkzeuge/gtfs_busse.py, DELFI/gtfs.de CC BY 4.0)
 sj+=('window.ZUGFP='+open(D+'bahn/fahrplan.json').read()+';') if os.path.exists(D+'bahn/fahrplan.json') else ''   # 0.206.0 Zug-/Straßenbahnfahrplan (werkzeuge/gtfs_zuege.py, DELFI/gtfs.de CC BY 4.0)
-zs=wfile('zittau.js', sj)
+# 0.352.0: Zittau-Daten nicht mehr im Seitenkopf, sondern erst bei Wahl/Start des Dreiländerecks (dataLoadZg). Alle window.X=... der Datei landen in window.ZGDATA, das Spiel setzt sie ein (zgAktiv).
+zs=wfile('zittau.js', '(function(window){'+sj+'})(window.ZGDATA={});')
 # 0.137.0 Ladeumbau Zittau Schritt 2: vorberechnetes Wegenetz (quelle/zg2/netpre.bin, gzip, erzeugt von tests/tnetpre_bau.js nach einem Bau). Fehlt oder veraltet: Spiel rechnet live.
 NPJS=''
 if os.path.exists(D+'zg2/netpre.bin'):
@@ -226,9 +229,10 @@ if os.path.exists(D+'sax/net.json'):
     sd='window.SXDATA={ZGNET:'+open(D+'sax/net.json').read()+',ZGRES:'+open(D+'sax/res.json').read()+',ZGSIDE:"'+base64.b64encode(open(D+'sax/side.bin','rb').read()).decode()+'",ZGBLD:"'+open(D+'sax/bld.b64').read().strip()+'",ZGLC:"'+base64.b64encode(open(D+'sax/lc.png','rb').read()).decode()+'",ZGLCO:['+str(sm['lc'][0])+','+str(sm['lc'][1])+'],meta:'+json.dumps(sm,ensure_ascii=False)+',satN:'+json.dumps(imgf(D+'sax/sat_near.jpg','sax_sat_near.jpg'))+',satF:'+json.dumps(imgf(D+'sax/sat_far.jpg','sax_sat_far.jpg'))+'};'
     dlj+='<script>window.SX_FILE="data/'+wfile('saechsische.js', sd)+'";</script>'
 t=t.replace('<script>/*SPK*/</script>',dlj+'<script>/*SPK*/</script>',1)
-t=t.replace('<script>/*SPK*/</script>',NPJS+'<script src="data/'+zs+'"></script>',1)
+t=t.replace('<script>/*SPK*/</script>',NPJS+'<script>window.ZG_FILE="data/'+zs+'";if(window.OLD_ZGKOPF||window.ZG_SOFORT)document.write(\'<script src="\'+ZG_FILE+\'"><\\/script>\');</script>',1)
 supa=open(D+'sbtest/package/dist/umd/supabase.js').read().replace('</script','<\\/script')
-full=t.replace('<script>/*SUPA*/</script>','<script>'+supa+'</script>',1).replace('<script>/*THREE*/</script>','<script>'+three+'</script>',1).replace('<script>/*GLTF*/</script>','<script>'+gltf+'</script>',1).replace('<script>/*PROPS*/</script>','<script>'+pj+'</script>',1).replace('<script>/*RIDER*/</script>','<script src="data/'+wfile('media.js',rj)+'"></script>',1)
+_a=t.index('<script>\n"use strict";')+8; _e=t.index('</script>',_a); t=t[:_a]+_jk.ascii_js(_jk.js_klein(t[_a:_e]))+t[_e:]   # nur das Hauptskript; die Bausteine sind schon klein
+full=t.replace('<script>/*SUPA*/</script>','<script>'+_jk.ascii_js(supa)+'</script>',1).replace('<script>/*THREE*/</script>','<script>'+_jk.ascii_js(three)+'</script>',1).replace('<script>/*GLTF*/</script>','<script>'+_jk.ascii_js(gltf)+'</script>',1).replace('<script>/*PROPS*/</script>','<script>'+pj+'</script>',1).replace('<script>/*RIDER*/</script>','<script src="data/'+wfile('media.js',rj)+'"></script>',1)
 # 0.237.0: Kennung des Spielstands (md5 der fertigen Seite) für gemerkte Quelltext-Schlüssel (BAUPRE, localStorage)
 full=full.replace('<head>','<head><script>window.BUILD_H="'+hashlib.md5(full.encode()).hexdigest()[:12]+'";</script>',1)
 open(D+'gpu/index.html','w').write(full)
