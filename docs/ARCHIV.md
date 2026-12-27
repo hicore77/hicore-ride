@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.387.0 (aus UEBERGABE.md verschoben am 27.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.387.0** | **60 weitere Bahnbrücken im Stil von Hainewalde und die Dorfseite dort, Dreiländereck, fest für alle** (Heiko 27.12. 20:09: „andere Bahnbrücken kannst du auch ähnlich machen, die von der Größe her so sind“ und „Ich hoffe, von der anderen Seite sieht er genauso gut aus“). Modul `BBR` in `src.html` (Baukasten: `bbrNeu` Lage, `bbrGeo` Öffnungen/Flügel/Damm, `bbrBau` Netze), Planung `bbrPlan` für die Zittauer Gleise (25, vor `ufBuild`) und `bbrPlanR` für die Region (35, nach `RBN.plan`; parallele Gleise bis 10,5 m werden ein Bauwerk). Gebaut je 500-m-Kachel (`ZK`-Art `bahnbruecken`). Im Umkreis geändert: Einschnitte `ufBuild` (Mauern mit Gehrung `wallZ`, Erdinseln geschlossen, kleine Trogbrücke `UF.trog` für die Schmalspur neben der Bergstraße), Gelände neben Regionsbrücken bleibt unten (`bbrOffen`, `bbrTief` in `rbH`), Nebengleise auf gleicher Höhe (`bbrEben`), zweites Gleis ohne Brücke in den Kartendaten bekommt eine (`RBN.wayUnder`, `st.neben`). Ausgelassen: Viadukte und Brücken über 48 m, die nach Fotos gebauten in Zittau, zwei ebenerdige Stellen, 115 Durchlässe ohne Weg, zwei Stellen mit Bach im Rohr (`BBR_BACH`); Gründe in `BBR.stat.aus`, Liste `docs/BAHNBRUECKEN.md`. Kosten an einer Brücke: 8 bis 17 % mehr Dreiecke, Schattenkarte fast gleich, rund 4 MB Texturen, Planung unter 0,2 s. Alt: `window.OLD_BBR`, ohne Bewuchs `NO_BBRVEG`. **Falle:** `bbrOffen`/`bbrTief` stecken über `terrainH` im Schlüssel von `netpre.bin` und `huelle_dolo.bin`. |
+
 ## Versionsnotiz 0.386.0 (aus UEBERGABE.md verschoben am 27.12.2026)
 
 | Version | Inhalt |
