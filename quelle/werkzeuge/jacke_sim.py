@@ -4,6 +4,8 @@
 #   Ärmel gleiten am Arm entlang: dA/dC = wie weit Armloch/Bündchen Richtung Fingerspitze verschoben sind (0 = angezogen, 0,65 = Arm draußen)
 #   Hände halten Stoffstellen (Kragen, Revers, Saum, Bündchen), Rumpfteile werden bereichsweise angelegt oder gelöst, Reißverschluss folgt der rechten Hand
 #   Knäuel: Stoff wird in eine schrumpfende Kugel an den Händen gedrückt
+#   Trikottasche (0.359.0): Knäuel wird durch die Öffnung geschoben und zwischen Haut und Taschenstoff flach gedrückt (Netz der Tasche je Bild aus tjkcap.js, Feld ta)
+#   Zweiter Ärmel (0.359.0): Armloch wartet hinter dem Rücken, der Arm fährt hinein, der Ärmel rutscht nach JK2.AN.S den Arm hoch (Feld sl)
 # Aufruf: /tmp/bv/bin/python jacke_sim.py an|aus /tmp/jkcap /tmp/jk/mesh.npz /tmp/jk/an.npz [../rtex/jacke_an.bin]
 import sys, json, time, numpy as np
 from numba import njit
@@ -32,7 +34,8 @@ M = np.load(meshf); be, F = np.unique(M['F'].astype(np.int64), return_inverse=Tr
 E = np.sort(np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]), 1); Eu, iv = np.unique(E, axis=0, return_inverse=True); iv = iv.ravel()
 opp = np.concatenate([F[:, 2], F[:, 0], F[:, 1]]); od = np.argsort(iv, kind='stable'); same = np.where(iv[od][1:] == iv[od][:-1])[0]; Bend = np.stack([opp[od][same], opp[od][same + 1]], 1)
 WEIT = 1.06   # Schnitt etwas weiter als der Körper
-L0 = np.linalg.norm(V0[Eu[:, 0]] - V0[Eu[:, 1]], axis=1) * WEIT; LB = np.linalg.norm(V0[Bend[:, 0]] - V0[Bend[:, 1]], axis=1) * WEIT
+FS = abs(np.linalg.det(MA[0, ji['Hips'], :3, :3])) ** (1 / 3)   # Maßstab der Figur (Radfahrerin 0,965)
+L0 = np.linalg.norm(V0[Eu[:, 0]] - V0[Eu[:, 1]], axis=1) * WEIT * FS; LB = np.linalg.norm(V0[Bend[:, 0]] - V0[Bend[:, 1]], axis=1) * WEIT * FS
 x, y, z = V0.T; ax = np.abs(x)
 domw = np.zeros((N, len(B)))
 for c in range(3):
@@ -49,7 +52,7 @@ shL = ~sleeve & (x > 0.06) & (y > 1.36); shR = ~sleeve & (x < -0.06) & (y > 1.36
 def patch(p, r): d = np.linalg.norm(V0 - np.array(p), axis=1); m = d < r; return m if m.sum() > 3 else d <= np.sort(d)[5]
 PT = dict(colL=patch((0.055, 1.50, 0.0), 0.04), colR=patch((-0.055, 1.50, 0.0), 0.04), lapL=patch((0.02, 1.36, 0.10), 0.045), lapR=patch((-0.02, 1.36, 0.10), 0.045), hemL=patch((0.02, 0.99, 0.12), 0.04), hemR=patch((-0.02, 0.99, 0.12), 0.04),
           cuffR=ARM[-1]['slv'] & (ARM[-1]['s'] > ARM[-1]['Ls'] - 0.035), cuffL=ARM[1]['slv'] & (ARM[1]['s'] > ARM[1]['Ls'] - 0.035), schL=patch((0.13, 1.47, -0.05), 0.045), schR=patch((-0.13, 1.47, -0.05), 0.045), mitL=patch((0.02, 1.15, 0.11), 0.045))
-print(ID, 'Punkte', N, 'Dreiecke', len(F), 'Ärmel', ARM[1]['slv'].sum(), ARM[-1]['slv'].sum(), 'Armlänge', round(ARM[1]['L'], 3), 'Ärmellänge', round(ARM[1]['Ls'], 3), {k: int(v.sum()) for k, v in PT.items()})
+print(ID, 'Maßstab %.3f' % FS, 'Punkte', N, 'Dreiecke', len(F), 'Ärmel', ARM[1]['slv'].sum(), ARM[-1]['slv'].sum(), 'Armlänge', round(ARM[1]['L'], 3), 'Ärmellänge', round(ARM[1]['Ls'], 3), {k: int(v.sum()) for k, v in PT.items()})
 
 def sst(a, b, t): u = min(1.0, max(0.0, (t - a) / (b - a))); return u * u * (3 - 2 * u)
 def pw(t, *k):   # stückweise glatt: (Zeit, Wert), …
@@ -62,13 +65,13 @@ HART = 3000.0
 def worn(P, NR, off):
     A, Bb, C = P[bT[:, 0]], P[bT[:, 1]], P[bT[:, 2]]; n = NR[bT[:, 0]] * bary[:, :1] + NR[bT[:, 1]] * bary[:, 1:2] + NR[bT[:, 2]] * bary[:, 2:3]; n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-12
     return A * bary[:, :1] + Bb * bary[:, 1:2] + C * bary[:, 2:3] + n * off, n
-def armpose(f, sd, dA, dC):
+def armpose(f, sd, dA, dC, gr=0.10):
     """Ärmelpunkte am Arm verschoben: Ziel und Anteil am Arm (0 hinter den Fingerspitzen)"""
     A = ARM[sd]; m = A['slv']; s = np.clip(A['s'][m], 0, None); q = s / A['Ls']; s2 = s + dA * (1 - q) + dC * q; of = A['off'][m].copy(); r = np.linalg.norm(of, axis=1, keepdims=True)
-    hd = np.clip((s2 - A['L'] + 0.05) / 0.06, 0, 1)[:, None]; rz = np.maximum(r * (1.12 if dA > 0.01 else 1.0), hd * 0.05); of *= rz / np.maximum(r, 1e-6)
+    hd = np.clip((s2 - A['L'] + 0.05) / 0.06, 0, 1)[:, None]; rz = np.maximum(r * (1.12 if dA > 0.01 else 1.0), hd * 0.056); of *= rz / np.maximum(r, 1e-6)
     p1 = A['a'] + s2[:, None] * A['u1'] + of; p2 = A['b'] + (s2 - A['l1'])[:, None] * A['u2'] + of; w = np.clip((s2 - A['l1']) / 0.08 + 0.5, 0, 1); w = (w * w * (3 - 2 * w))[:, None]
     M1, M2 = MA[f][A['i1']], MA[f][A['i2']]; q1 = p1 @ M1[:3, :3].T + M1[:3, 3]; q2 = p2 @ M2[:3, :3].T + M2[:3, 3]
-    return q1 * (1 - w) + q2 * w, np.clip((A['L'] + 0.10 - s2) / 0.05, 0, 1)
+    return q1 * (1 - w) + q2 * w, np.clip((A['L'] + gr - s2) / 0.05, 0, 1)
 
 @njit(cache=True, fastmath=True)
 def edges(X, I, L, k, lo):
@@ -101,6 +104,10 @@ rng = np.random.default_rng(3)
 knit = 0.62 + 0.38 * (0.5 + 0.5 * np.sin(x * 41 + y * 23 + 1.3) * np.sin(y * 37 - z * 29 + 0.7) * np.sin(z * 47 + x * 17))   # Knäuel unregelmäßig statt Kugel
 
 # ---- Ablaufplan: Ziel g, Rate r je Punkt; Knäuel (Mitte, Radius); Wandstärke der getragenen Jacke
+OV = np.array([0.062, 0.078, 0.013])   # Halbmaße des Bündels in der Tasche: quer, hoch, dick
+def hinein(k, H, c0):   # k 0 = in der Hand, 1 = unten in der mittleren Tasche; dazwischen über die Öffnung und von oben hinein, dabei flach gedrückt
+    o, a, n = H['or'], H['oa'], H['on']; ob, un = o + a * 0.055 + n * 0.030, o - a * 0.070 + n * 0.004; k1, k2 = sst(0.0, 0.35, k), sst(0.3, 1.0, k); c = c0 * (1 - k1) + (ob * (1 - k2) + un * k2) * k1; w = sst(0.15, 0.6, k)
+    return c, (np.stack([np.cross(a, n), a, n]), 1 - w + w * OV / 0.075)
 def plan(t, f, W, WN, H, Cc):
     g = W.copy(); r = np.zeros(N); kug = None
     def halt(p, h, a, b, an=0.35, weich=0.6):   # Hand h hält Stelle p von a bis b, vorher zieht der Stoff heran
@@ -109,32 +116,35 @@ def plan(t, f, W, WN, H, Cc):
         m = PT[p]; c = H[h]; g[m] = c + (W[m] - W[m].mean(0)) * weich if t < 0 else c + (V0[m] - V0[m].mean(0)) * weich; r[m] = np.maximum(r[m], HART * k ** 3)
     def fest(m, k, rate=60.0):   # Bereich an den Körper legen (k 0..1)
         k = np.asarray(k) * np.ones(m.sum()); rr = np.where(k >= 0.999, HART, rate * k ** 2); q = rr > r[m]; i = np.where(m)[0][q]; r[i] = rr[q]; g[i] = W[i]
-    def aermel(sd, dA, dC, rate):
-        A = ARM[sd]; p, a = armpose(f, sd, dA, dC); i = np.where(A['slv'])[0]; k0 = 1 - sst(0.0, 0.05, max(dA, dC)); g[i] = p * (1 - k0) + W[i] * k0; rr = np.where(k0 > 0.99, HART, rate) * a; r[i] = np.maximum(r[i], rr)
+    def aermel(sd, dA, dC, rate, gr=0.10):
+        A = ARM[sd]; p, a = armpose(f, sd, dA, dC, gr); i = np.where(A['slv'])[0]; k0 = 1 - sst(0.0, 0.05, max(dA, dC)); g[i] = p * (1 - k0) + W[i] * k0; rr = np.where(k0 > 0.99, HART, rate) * a; r[i] = np.maximum(r[i], rr)
     top = (ytop - y) / 0.62
     if AN:
         if t < 5.0:
-            c = H['tasche'] * (1 - sst(2.22, 2.6, t)) + (H['R'] + np.array([0, -0.015, 0.01])) * sst(2.22, 2.6, t); c = c * (1 - 0.5 * sst(3.6, 4.0, t)) + (H['L'] + np.array([0, -0.015, 0.01])) * 0.5 * sst(3.6, 4.0, t); kug = (c, pw(t, (2.2, 0.075), (2.6, 0.085), (4.2, 0.095), (4.5, 0.2), (4.95, 0.9)))
+            c, ell = hinein(1 - sst(2.25, 2.62, t), H, H['R'] + np.array([0, -0.015, 0.01])); c = c * (1 - 0.5 * sst(3.6, 4.0, t)) + (H['L'] + np.array([0, -0.015, 0.01])) * 0.5 * sst(3.6, 4.0, t); kug = (c, pw(t, (2.2, 0.075), (2.6, 0.085), (4.2, 0.095), (4.5, 0.2), (4.95, 0.9)), ell)
         halt('colL', 'L', 4.5, 6.3); halt('colR', 'R', 4.5, 8.3)
-        if t > 6.7: aermel(1, pw(t, (6.7, 0.64), (8.1, 0.0)), pw(t, (6.7, 0.64), (8.2, 0.0)), 45)
-        fest(shL, sst(7.7, 8.3, t))
+        nach = sst(11.0, 11.9, t) * (1 - sst(12.8, 13.5, t))   # der rechte Arm sucht hinten den Ärmel: die Jacke gibt links nach und rutscht ein Stück von der Schulter
+        if t > 6.7: aermel(1, pw(t, (6.7, 0.64), (8.1, 0.0)) + 0.07 * nach, pw(t, (6.7, 0.64), (8.2, 0.0)) + 0.05 * nach, 45)
+        fest(shL, sst(7.7, 8.3, t) * (1 - 0.8 * nach))
         frei = ~(ARM[1]['slv'] | shL) & (r < HART * 0.5)
-        if 8.2 < t < 13.2:   # Tür-Schwung um die linke Schulter: vorn → außen → hinter den Rücken, danach locker hinter dem Rücken im Wind
+        if 8.2 < t < 13.8:   # Tür-Schwung um die linke Schulter: vorn → außen → hinter den Rücken, danach locker hinter dem Rücken im Wind
             ps = np.radians(pw(t, (8.2, -265), (9.6, -35), (10.5, 0))); pv = H['SL'] + np.array([0.02, 0, 0]); rs = np.clip((0.18 - x) / 0.36, 0, 1)   # 0 linke Schulter … 1 rechte Schulter
             hae = 1 - sst(9.9, 10.8, t) * 0.75; d2 = W - pv + WN * (0.03 + 0.05 * rs * hae)[:, None] + np.stack([0 * x, -0.13 * rs * hae, -0.05 * rs * hae], 1)   # solange die rechte Schulter frei ist, hängt die rechte Hälfte tiefer und weiter hinten
-            tg = pv + np.stack([d2[:, 0] * np.cos(ps) + d2[:, 2] * np.sin(ps), d2[:, 1], -d2[:, 0] * np.sin(ps) + d2[:, 2] * np.cos(ps)], 1); rt = pw(t, (8.2, 0), (8.6, 7), (9.5, 6), (10.2, 1.6), (12.6, 1.6), (13.2, 0)); oben = 0.12 + 0.88 * np.clip((0.42 - top) / 0.3, 0, 1)   # geführt wird vor allem der obere Rücken, der Rest hängt und weht
+            tg = pv + np.stack([d2[:, 0] * np.cos(ps) + d2[:, 2] * np.sin(ps), d2[:, 1], -d2[:, 0] * np.sin(ps) + d2[:, 2] * np.cos(ps)], 1); rt = pw(t, (8.2, 0), (8.6, 7), (9.5, 6), (10.2, 1.6), (11.0, 1.6), (11.5, 0.7), (13.3, 0.7), (13.8, 0)); oben = 0.12 + 0.88 * np.clip((0.42 - top) / 0.3, 0, 1)   # geführt wird vor allem der obere Rücken, der Rest hängt und weht
             m = frei & ~(ARM[-1]['slv']); g[m] = tg[m]; r[m] = np.maximum(r[m], (rt * oben)[m]); m = frei & ARM[-1]['slv']; g[m] = tg[m]; r[m] = np.maximum(r[m], rt * (0.12 if t < 9.6 else 0.0))
         halt('colR', 'R', 9.8, 10.7, 0.3)
-        kb = collar & back; fest(kb, np.clip((x[kb] + 0.14) / 0.28 + sst(9.3, 10.6, t) * 1.4 - 1.0 + 0.4 * sst(10.4, 10.7, t), 0, 1))
-        fest(shR & (x > -0.13), sst(10.4, 10.9, t))
-        halt('mitL', 'L', 9.3, 12.7, 0.5)
-        if t > 11.6: aermel(-1, pw(t, (11.6, 0.64), (12.9, 0.0)), pw(t, (11.6, 0.64), (13.0, 0.0)), 45)
-        fest(shR, sst(12.5, 13.0, t)); fest(back, np.clip(sst(12.7, 13.9, t) * 2.0 - top[back], 0, 1))
-        halt('lapL', 'L', 13.3, 13.9); halt('lapR', 'R', 13.3, 13.9); halt('hemL', 'L', 14.2, 16.2); halt('hemR', 'R', 14.2, 14.95)
-        yz = 0.95 + (y[front].max() - 0.95) * pw(t, (14.95, 0.0), (16.25, 1.0)) if t < 16.25 else 9
-        seite = np.clip((ax[front] - 0.05) / 0.06, 0, 1); k = sst(13.7, 14.4, t) * seite; k = np.where(y[front] < yz, np.maximum(k, sst(14.6, 14.95, t)), k * (0.55 + 0.45 * seite)); fest(front, np.where(t > 16.3, 1.0, k), 90)
-        off = pw(t, (13.0, 0.02), (16.3, 0.014), (17.3, 0.004))
-        if t >= 16.3: r[:] = HART
+        kb = collar & back; fest(kb, np.clip((x[kb] + 0.14) / 0.28 + sst(9.3, 10.6, t) * 1.4 - 1.0 + 0.4 * sst(10.4, 10.7, t) - 1.5 * sst(10.9, 11.6, t) * (1 - sst(12.9, 13.6, t)), 0, 1))   # rechts gibt der Kragen nach, solange die Jacke schräg hinter dem Rücken hängt
+        halt('mitL', 'L', 9.3, 13.85, 0.5)
+        A = ARM[-1]
+        if 11.1 < t < 12.35:   # Armloch wartet dort, wo die Hand gleich ankommt: hinter der rechten Hüfte, offen nach oben
+            p, a = armpose(int(12.35 * FPS), -1, 0.58, 0.58); i = np.where(A['slv'] & (A['s'] < 0.09))[0]; q = A['s'][A['slv']] < 0.09; g[i] = p[q]; r[i] = np.maximum(r[i], 22.0 * sst(11.1, 11.8, t))
+        if t > 12.1: aermel(-1, H['sl'][0], H['sl'][1], 60 * sst(12.1, 12.3, t), 0.17)
+        fest(shR, sst(13.2, 13.9, t)); fest(back, np.clip(sst(13.6, 15.0, t) * 2.0 - top[back], 0, 1))
+        halt('lapL', 'L', 14.45, 15.05); halt('lapR', 'R', 14.45, 15.05); halt('hemL', 'L', 15.35, 17.35); halt('hemR', 'R', 15.35, 16.1)
+        yz = 0.95 + (y[front].max() - 0.95) * pw(t, (16.1, 0.0), (17.4, 1.0)) if t < 17.4 else 9
+        seite = np.clip((ax[front] - 0.05) / 0.06, 0, 1); k = sst(14.85, 15.55, t) * seite; k = np.where(y[front] < yz, np.maximum(k, sst(15.75, 16.1, t)), k * (0.55 + 0.45 * seite)); fest(front, np.where(t > 17.45, 1.0, k), 90)
+        off = pw(t, (13.9, 0.02), (17.45, 0.014), (18.45, 0.004))
+        if t >= 17.45: r[:] = HART
     else:
         off = pw(t, (0.7, 0.004), (1.6, 0.012), (3.0, 0.016))
         yz = 0.93 + (y[front].max() + 0.02 - 0.93) * (1 - pw(t, (1.6, 0.0), (2.8, 1.0)))
@@ -152,18 +162,26 @@ def plan(t, f, W, WN, H, Cc):
             pass
         halt('schL', 'R', 9.3, 13.4, 0.35); halt('schR', 'L', 10.85, 11.0, 0.35)
         if t > 11.0:
-            c = (H['R'] * 0.5 + np.array([H['R'][0] + 0.09, H['R'][1] - 0.01, H['R'][2]]) * 0.5) + np.array([0, -0.05, 0.0]); k = sst(13.4, 13.9, t); c = c * (1 - k) + (H['R'] + np.array([0.03 * (1 - sst(14.0, 14.4, t)), -0.02, 0.01])) * k; e = sst(15.5, 15.9, t); c = c * (1 - e) + H['tasche'] * e
-            kug = (c, pw(t, (11.2, 0.85), (11.85, 0.42), (12.2, 0.40), (12.65, 0.24), (13.0, 0.23), (13.45, 0.135), (14.0, 0.092), (15.4, 0.088), (15.8, 0.072)))
+            c = (H['R'] * 0.5 + np.array([H['R'][0] + 0.09, H['R'][1] - 0.01, H['R'][2]]) * 0.5) + np.array([0, -0.05, 0.0]); k = sst(13.4, 13.9, t); c = c * (1 - k) + (H['R'] + np.array([0.03 * (1 - sst(14.0, 14.4, t)), -0.02, 0.01])) * k; c, ell = hinein(sst(15.3, 16.0, t), H, c)
+            kug = (c, pw(t, (11.2, 0.85), (11.85, 0.42), (12.2, 0.40), (12.65, 0.24), (13.0, 0.23), (13.45, 0.135), (14.0, 0.092), (15.3, 0.085), (15.9, 0.075)), ell)
     return g, r, kug, off
 
 # ---- Lauf
-t0, t1 = (2.2, 17.4) if AN else (0.7, 16.0); fA, fB = int(round(t0 * FPS)), int(round(t1 * FPS)); SUB, IT = 14, 5
+t0, t1 = (2.2, 18.55) if AN else (0.7, 16.3); fA, fB = int(round(t0 * FPS)), int(round(t1 * FPS)); SUB, IT = 14, 5
 def H_(f):
     q = FR[f]; C, d, n = np.array(q['C']), np.array(q['d']), np.array(q['n']); h = {}
     for s in 'LR': h[s] = np.array(q[s]['c']) if q[s] else np.array(q['w' + s])
-    h['tasche'] = C + np.array([-0.085, 0, 0]) + d * -0.335 + n * 0.055; P = MA[f][ARM[1]['i1']]; h['SL'] = P[:3, :3] @ ARM[1]['a'] + P[:3, 3]; return h
+    for a, b in (('or', 'p'), ('oa', 'a'), ('on', 'n')): h[a] = np.array(q['or'][b])
+    h['sl'] = np.array(q.get('sl', [0, 0])); P = MA[f][ARM[1]['i1']]; h['SL'] = P[:3, :3] @ ARM[1]['a'] + P[:3, 3]; return h
 P1 = body(fA); N1 = bnorm(P1); W1, WN1 = worn(P1, N1, 0.012); H1 = H_(fA); X = W1.copy(); V = np.zeros_like(X); gust = np.zeros(3); out = []; tst = time.time()
-def lauf(X, V, gfun, n, dt, wind, tree, Pb, NB_, Vb):
+def innen(X, H, ta, bt, Pb, NB_):   # in der Tasche: Stoff unterhalb der Öffnung zwischen Haut und Taschenstoff halten
+    o, a, n = H['or'], H['oa'], H['on']; q = X - o; u, v, w = q @ np.cross(a, n), q @ a, q @ n; m = np.where((v < 0.004) & (v > -0.2) & (np.abs(u) < 0.09))[0]
+    if len(m) == 0: return X
+    X = X.copy(); dd, ii = bt.query(X[m]); pe = np.sum((X[m] - Pb[ii]) * NB_[ii], 1); X[m] += NB_[ii] * np.maximum(0, 0.0015 - pe)[:, None]
+    if ta is not None:
+        T = ta - o; tu, tv, tw = T @ np.cross(a, n), T @ a, T @ n; k = cKDTree(np.stack([tu, tv], 1)); q = X[m] - o; d3, i3 = k.query(np.stack([q @ np.cross(a, n), q @ a], 1), k=4); g = 1 / (d3 + 1e-4); lim = (tw[i3] * g).sum(1) / g.sum(1) - 0.0025; X[m] -= n * np.maximum(0, q @ n - lim)[:, None]
+    return X
+def lauf(X, V, gfun, n, dt, wind, tree, Pb, NB_, Vb, tas=None):
     global gust
     for s in range(n):
         g, r, kug, u = gfun((s + 1) / n); nX = vnorm(X); gust = gust * np.exp(-dt / 0.22) + rng.normal(0, 1, 3) * np.array([1.5, 0.9, 1.6]) * (2 * dt / 0.22) ** 0.5
@@ -174,7 +192,8 @@ def lauf(X, V, gfun, n, dt, wind, tree, Pb, NB_, Vb):
         for it in range(IT):
             edges(X, Eu, L0, 1.0, 0.75); edges(X, Bend, LB, 0.14, 0.6); q = (g - X) * wi[:, None]; l = np.linalg.norm(q, axis=1, keepdims=True); X += q * np.minimum(1, 5.0 * dt / IT / np.maximum(l, 1e-9)) if s >= 0 else q
             if kug is not None:
-                c, Rb = kug; d = X - c; l = np.linalg.norm(d, axis=1); Ri = Rb * knit if Rb < 0.3 else Rb * (knit * max(0.0, (0.5 - Rb) / 0.2) + 1 - max(0.0, (0.5 - Rb) / 0.2)) if Rb < 0.5 else np.full(N, Rb); m = l > Ri; X[m] = X[m] + (c + d[m] * (Ri[m] / l[m])[:, None] - X[m]) * 0.35
+                c, Rb, ell = kug; d = X - c; l = np.linalg.norm(d if ell is None else d @ ell[0].T / ell[1], axis=1); Ri = Rb * knit if Rb < 0.3 else Rb * (knit * max(0.0, (0.5 - Rb) / 0.2) + 1 - max(0.0, (0.5 - Rb) / 0.2)) if Rb < 0.5 else np.full(N, Rb); m = l > Ri; X[m] = X[m] + (c + d[m] * (Ri[m] / l[m])[:, None] - X[m]) * 0.35
+            if tas is not None: X = innen(X, *tas)
         selfcol(X, V0, 0.0105 if kug is None or kug[1] > 0.3 else 0.007, 0.6)
         frei = r < HART * 0.9
         if tree is not None:
@@ -189,8 +208,10 @@ if AN:   # Knäuel vorab zusammendrücken: von der hängenden Jacke in eine schr
     c0 = W1.mean(0); X = W1.copy()
     for q in range(75):
         Rb = 0.5 * (1 - q / 60) + 0.075 if q < 60 else 0.075
-        X, V = lauf(X, V, lambda u: (X, np.zeros(N), (c0, Rb), u), 10, 1 / 300, 0.0, None, None, None, None)
-    X = X - c0 + H1['tasche']; V[:] = 0; print('Knäuel', np.linalg.norm(X - X.mean(0), axis=1).max().round(3))
+        X, V = lauf(X, V, lambda u: (X, np.zeros(N), (c0, Rb, None), u), 10, 1 / 300, 0.0, None, None, None, None)
+    c1, el1 = hinein(1.0, H1, c0); X = X - c0 + c1; bt = cKDTree(P1[colv]); ta1 = np.array(FR[fA]['ta']).reshape(-1, 3)
+    for q in range(30): X, V = lauf(X, V * 0.5, lambda u: (X, np.zeros(N), (c1, 0.075, (el1[0], 1 + (el1[1] - 1) * min(1, q / 20))), u), 6, 1 / 300, 0.0, None, None, None, None, (H1, ta1, bt, P1[colv], N1[colv]))
+    V[:] = 0; print('Knäuel', np.linalg.norm(X - X.mean(0), axis=1).max().round(3))
 deg = np.bincount(Eu.ravel(), minlength=N)[:, None]
 def glatt(X, kug):   # Knäuel für die Ausgabe glätten, sonst stachelig (die Netzpunkte springen von Lage zu Lage)
     if kug is None or kug[1] > 0.45: return X.copy()
@@ -199,6 +220,7 @@ def glatt(X, kug):   # Knäuel für die Ausgabe glätten, sonst stachelig (die N
         m = np.zeros_like(Y)
         for c in range(3): m[:, c] = np.bincount(Eu[:, 0], Y[Eu[:, 1], c], N) + np.bincount(Eu[:, 1], Y[Eu[:, 0], c], N)
         Y = Y * (1 - 0.55 * k) + m / deg * 0.55 * k
+    if kug[2] is not None and kug[2][1].min() < 0.99: return Y
     c = X.mean(0); f = np.linalg.norm(X - c, axis=1).mean() / max(1e-6, np.linalg.norm(Y - c, axis=1).mean()); return c + (Y - c) * (1 + (f - 1) * 0.85)
 kl = None
 for f in range(fA, fB + 1):
@@ -213,7 +235,8 @@ for f in range(fA, fB + 1):
     if cc is not None and cc[1] < 0.2: k1 = plan(ta + 1 / FPS, f + 1, W1, WN1, H1, None)[2]; gl = (k1[0] - cc[0]) / SUB   # Knäuel starr mit der Hand mitnehmen, kein Nachziehen
     else: gl = None
     if gl is not None:
-        for s in range(SUB): X = X + gl; X, V = lauf(X, V * 0.5, lambda u, s=s: gf((s + 1) / SUB), 1, 1 / FPS / SUB, 0.5, tree, Pc, N0[colv], Vb)
+        tn = FR[f + 1].get('ta'); tas = (H1, np.array(tn).reshape(-1, 3) if tn else None, cKDTree(P1[colv]), P1[colv], N1[colv]) if cc[2] is not None and cc[2][1].min() < 0.99 else None
+        for s in range(SUB): X = X + gl; X, V = lauf(X, V * 0.5, lambda u, s=s: gf((s + 1) / SUB), 1, 1 / FPS / SUB, 0.5, tree, Pc, N0[colv], Vb, tas)
     else: X, V = lauf(X, V, gf, SUB, 1 / FPS / SUB, 1.0, tree, Pc, N0[colv], Vb)
     kl = gf.off
     if (f - fA) % 45 == 0:
