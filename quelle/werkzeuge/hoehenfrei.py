@@ -224,7 +224,7 @@ def profil(sitzung):   # Höhen rechnen lassen: laufende tbau.js-Sitzung (W=zitt
     time.sleep(0.5); r = json.load(open(aus))
     if 'fehler' in r: sys.exit(r['fehler'])
     ziel = os.path.join(os.path.dirname(OUT), 'hf.json'); hf = r['hf']
-    if os.path.exists(ziel): hf['r'] = json.load(open(ziel)).get('r', [])   # Rampen einmündender Wege (thf_rampen_snip.js) behalten
+    if os.path.exists(ziel): alt = json.load(open(ziel)); hf['r'] = alt.get('r', []); hf['g'] = alt.get('g', [])   # Rampen einmündender Wege und Belaglücken behalten
     json.dump(hf, open(ziel, 'w'), separators=(',', ':'), ensure_ascii=False)
     tief = [b for b in r['B'] if b['nach'] < b['h'] - 0.25]
     print('Kreuzungen', len(r['B']), 'ausgelassen', r['aus'], 'zu niedrig', tief, 'steil', r['steil'], os.path.getsize(ziel), 'Bytes')
@@ -239,3 +239,22 @@ def rampen(ergebnis):   # Ausgabe von tests/thf_rampen_snip.js (Bau mit hf.json)
 
 
 if __name__ == '__main__' and sys.argv[1:2] == ['rampen']: rampen(sys.argv[2])
+
+
+def luecken(*ergebnisse):   # Ausgaben von tests/tfrei_luecke_snip.js (liste:1, ein Bau OHNE g): befahrbare Strecken ohne gezeichneten Belag
+    ziel = os.path.join(os.path.dirname(OUT), 'hf.json'); hf = json.load(open(ziel)); g = []; m = 0
+    for e in ergebnisse:
+        for w, sf, c, kind, L, inf, wid, P in json.load(open(e))['G']:
+            Q = [P[0:2]]   # Punkte auf der Geraden weglassen, Stücke höchstens 6 m
+            for i in range(2, len(P) - 2, 2):
+                a, b, n = Q[-1], P[i:i + 2], P[i + 2:i + 4]; l1 = math.hypot(b[0] - a[0], b[1] - a[1]); l2 = math.hypot(n[0] - a[0], n[1] - a[1])
+                if l1 < 0.3: continue
+                ab = abs((n[0] - a[0]) * (b[1] - a[1]) - (n[1] - a[1]) * (b[0] - a[0])) / (l2 or 1)
+                if l2 > 6 or ab > 0.05: Q.append(b)
+            if math.hypot(P[-2] - Q[-1][0], P[-1] - Q[-1][1]) > 0.2: Q.append(P[-2:])
+            if len(Q) < 2: continue
+            g.append([kind, c, w, sf, 0, [v for q in Q for v in q]]); m += L
+    hf['g'] = g; json.dump(hf, open(ziel, 'w'), separators=(',', ':'), ensure_ascii=False); print(len(g), 'Stellen', round(m), 'm', os.path.getsize(ziel), 'Bytes')
+
+
+if __name__ == '__main__' and sys.argv[1:2] == ['luecken']: luecken(*sys.argv[2:])
