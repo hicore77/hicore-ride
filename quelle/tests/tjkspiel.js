@@ -1,6 +1,6 @@
 // 0.353.0 Regenjacke im laufenden Spiel, ohne Zeichnen: Regen an → Jacke an, Regen aus → Jacke aus, für den Fahrer. Prüft Auslösezeiten, geladenen Stoff,
 // größte Sprünge der Hände und des Stoffs (m je 1/30 s, mit Zeitpunkt), Sprung der Figur am Anfang und Ende (rand), Zustand danach. Soll: nach REGEN s Regen wieder aus, spätestens 40 s nach dem letzten Tropfen; keine Fehler.
-// 0.359.0: dazu Tempo beim Beginn und das höchste Tempo während der Bewegung (Soll: nie über 35 km/h, bergab nie über 30), Gefälle; BOTS=6 setzt Mitfahrer dicht vor den Fahrer (An/Aus je Bot, gleichzeitige Abläufe, Rechenzeit je Bild); KM=12.5 Startpunkt; WATT=200; TROCKEN=110 s nach dem Regen
+// 0.359.0: dazu Tempo beim Beginn und das höchste Tempo während der Bewegung (Soll: nie über 45 km/h, bergab nie über 30), Gefälle; BOTS=6 setzt Mitfahrer dicht vor den Fahrer (An/Aus je Bot, gleichzeitige Abläufe, Rechenzeit je Bild); KM=12.5 Startpunkt; WATT=200; TROCKEN=110 s nach dem Regen
 // Aufruf: W=insel [BIKE=road|gravel|mtb] [REGEN=600 = Regendauer s] [PRE='window.OLD_JACKE=1'] node tjkspiel.js (ca. 1 min)
 const {chromium}=require('playwright'); const serve=require('./serve');
 (async()=>{ const T0=Date.now(), E=process.env, W=E.W||'insel', b=await chromium.launch({args:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']}); const ctx=await b.newContext({viewport:{width:480,height:270}}); await serve(ctx); const p=await ctx.newPage(), errs=[];
