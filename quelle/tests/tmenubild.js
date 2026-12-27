@@ -1,4 +1,4 @@
-// Menü-Bilder fürs Layout (iPad quer, Chrome ≈1180×760): Reiter Welt, Geräte, Einstellungen; Zustand „Konto wartet“ nachgestellt. OUT=Ordner, PFX=Präfix, W/H Größe
+// Menü-Bilder fürs Layout (iPad quer, Chrome ≈1180×760): Reiter Welt, Geräte, Einstellungen; Zustand „Konto wartet“ nachgestellt. dazu Einstellungen › Grafik (_grafik, AUF=1 klappt „Test und Diagnose“ auf, HG=Bildhöhe). WAIT=adm Admin. OUT=Ordner, PFX=Präfix, W/H Größe
 const {chromium}=require('playwright'); const serve=require('./serve'); const fs=require('fs'); const FAKE=fs.readFileSync(__dirname+'/fake_auth.js','utf8'); const SRV=require('./fake_auth_srv')();
 (async()=>{ const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']}); const OUT=process.env.OUT||'.', P=process.env.PFX||'m', W=+process.env.W||1180, H=+process.env.H||760;
  const ctx=await b.newContext({viewport:{width:W,height:H}, deviceScaleFactor:+process.env.DSF||1}); await serve(ctx); await ctx.addInitScript(FAKE); await ctx.addInitScript(()=>{ window.GATE_TEST=1; }); await ctx.exposeFunction('__srv', j=>JSON.stringify(SRV.handle(j)));
@@ -8,5 +8,6 @@ const {chromium}=require('playwright'); const serve=require('./serve'); const fs
  else if (process.env.WAIT!=='0'){ await p.evaluate(()=>{ ACC.user={id:'u-test',email:'test@example.org'}; GATE.st='wartet'; store.set('mpName','Test'); ACC.ui(); GATE.ui(); try{ MP.ui&&MP.ui(); }catch(e){} }); }
  await p.waitForTimeout(300);
  for (const [t,n] of [['tWorld','welt'],['tDev','geraete'],['tSet','einst']]){ await p.click(`.tab[data-t=${t}]`); await p.waitForTimeout(250); await p.screenshot({path:`${OUT}/${P}_${n}.png`}); }
+ await p.click('#snav button[data-s=sGfx]'); await p.waitForTimeout(250); await p.setViewportSize({width:W,height:+process.env.HG||H}); if (process.env.AUF) await p.evaluate(()=>document.querySelectorAll('#sGfx details').forEach(d=>d.open=true)); await p.waitForTimeout(200); await p.screenshot({path:`${OUT}/${P}_grafik.png`}); await p.setViewportSize({width:W,height:H});
  const info=await p.evaluate(()=>{ const c=document.querySelector('#menu .card'); return {cardH:c.scrollHeight, vh:innerHeight}; }); console.log(JSON.stringify(info), errs.length?errs:'');
  await b.close(); })().catch(e=>{ console.error(e); process.exit(1); });
