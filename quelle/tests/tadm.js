@@ -30,7 +30,7 @@ function wa(j){ const o=JSON.parse(j);
  const st=p=>p.evaluate(()=>({sel:selWorld, adm:WA.admin, setup:WA.setup, box:getComputedStyle($('accAdm')).display, n:document.querySelectorAll('#accAdmL input').length, hint:/Vorbereitung/.test($('worlds').textContent)}));
  const login=async(p,mail)=>{ await p.evaluate(m=>{ ACC.show(); $('accMail').value=m; },mail); await p.evaluate(()=>ACC.sendCode()); await p.evaluate(()=>{ $('accCode').value='123456'; return ACC.verify(); }); await p.waitForTimeout(1500); };
 
- const SIMPLE=['bSim','log','unlockAll','kzSel','vAll','texSet','bloom','dres','aiKey','fpsShow'], ALLV=['gfx','jersey','mass','diff','bots','trainMode','tod','wx','bike','bGo','vHud','sndOn'];
+ const SIMPLE=['bSim','log','unlockAll','sbkSel','ruheSel','bloom','dres','fpsShow','wxForceSel','aiKey'], ALLV=['gfx','jersey','mass','diff','bots','trainMode','tod','wx','bike','bGo','vHud','sndOn'];
  const ui=p=>p.evaluate(([S,A])=>{ const v=id=>{ let x=$(id); if (!x) return false; while (x && x!==document.body){ if (getComputedStyle(x).display==='none' && !x.classList.contains('pane') && !x.classList.contains('spage') && !['menu','accModal','accOut','accIn'].includes(x.id)) return false; x=x.parentElement; } return true; };
    return { adm:document.body.classList.contains('isAdm'), hid:S.filter(v), shown:A.filter(id=>!v(id)), kz:KZ.on, ktx:VERS.ktx, tex:window.TEX_NEU, post:POST.on, ua:$('unlockAll').checked, bl:$('bloom').value, fps:$('fpsShow').value, prog:$('prog').textContent,
      lsKz:localStorage.getItem('hicoreRide.ktxz'), lsBl:localStorage.getItem('hicoreRide.bloom'), lsUa:localStorage.getItem('hicoreRide.unlockAll'), lsTx:localStorage.getItem('hicoreRide.tex') }; },[SIMPLE,ALLV]);
@@ -41,10 +41,10 @@ function wa(j){ const o=JSON.parse(j);
  ok('Besucher: kein Admin', !u.adm, u);
  ok('Besucher: Prüfschalter ausgeblendet', u.hid.length===0, u.hid);
  ok('Besucher: Trikot, Welt, Grafikstufe usw. sichtbar (im jeweiligen Reiter)', u.shown.length===0, u.shown);
- ok('Besucher: Standardwerte 0.61.2 (komprimiert an, Versuch neu, Poly Haven, Bloom aus, nicht alles freigeschaltet)', u.kz===true && u.ktx==='uastc' && u.tex===true && u.post===false && u.ua===false && u.bl==='0', u);
+ ok('Besucher: Standardwerte (komprimiert an, neue Technik, Poly Haven, Bloom aus, nicht alles freigeschaltet)', u.kz===true && u.ktx==='uastc' && u.tex===true && u.post===false && u.ua===false && u.bl==='0', u);
  ok('Besucher: FPS-Anzeige standardmäßig aus', u.fps==='0', u.fps);
- ok('Besucher: gespeicherte Werte unangetastet', u.lsKz==='0' && u.lsBl==='0' && u.lsUa==='true', u);
- ok('Besucher: Kopfzeile ohne Technik', /Version 0\.64\.0 Beta$/.test(u.prog), u.prog);
+ ok('Besucher: gespeicherte Werte unangetastet, Werte entfernter Schalter gelöscht', u.lsKz===null && u.lsTx===null && u.lsBl==='0' && u.lsUa==='true', u);
+ ok('Besucher: Kopfzeile ohne Technik', /Version 0\.\d+\.\d+ Beta$/.test(u.prog), u.prog);
  const fpsTxt=await p1.evaluate(()=>{ S.running=true; return new Promise(r=>setTimeout(()=>r($('fps').title+'|'+getComputedStyle($('fps')).display),1300)); });
  ok('Besucher: keine FPS-Anzeige', fpsTxt==='|none', fpsTxt);
  await p1.evaluate(()=>{ S.running=false; });
@@ -65,7 +65,7 @@ function wa(j){ const o=JSON.parse(j);
  ok('Admin: FPS-Anzeige an', u.fps==='1', u.fps);
  ok('Admin: Kopfzeile mit Grafik-Hinweis', /Grafik:/.test(u.prog), u.prog);
  // Neuladen als Admin: Versuchswerte greifen (Merker wadm)
- await go(p3); u=await ui(p3); ok('Admin nach Neuladen: KZ aus, Versuch neu, alte Texturen wie gespeichert', u.adm && u.kz===false && u.ktx==='uastc' && u.tex===false, u);
+ await go(p3); u=await ui(p3); ok('Admin nach Neuladen: alte gespeicherte Schalterwerte wirken nicht mehr (komprimiert an, neue Technik, Poly Haven)', u.adm && u.kz===true && u.ktx==='uastc' && u.tex===true, u);
  // 4) Admin meldet sich ab: wieder einfach
  await p3.evaluate(()=>ACC.logout()); await p3.waitForTimeout(800); u=await ui(p3);
  ok('Admin abgemeldet: einfach, Standardwerte', !u.adm && u.hid.length===0 && u.post===false && u.ktx==='uastc' && u.fps==='0' && u.ua===false, u);
