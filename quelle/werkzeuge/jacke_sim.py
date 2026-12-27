@@ -1,153 +1,221 @@
-# 0.189.0 Regenjacke Stoffsimulation, Schritt 2: Stoff über die aufgezeichnete Anzieh-Bewegung simulieren und backen.
-# Eigener Löser (positionsbasiert: Kanten, Biegung, Schwerkraft, Fahrtwind mit Flattern, Kollision mit dem Körper, Haltepunkte in den Händen,
-# Stück für Stück an die getragene Form gebunden: linker Ärmel, rechter Ärmel, Rücken, Vorderteile, Reißverschluss von unten).
-# Aufruf: /tmp/bv/bin/python jacke_sim.py /tmp/jkcap /tmp/jk/mesh.npz /tmp/jk/sim.npz [bis_tt]
-import sys, json, numpy as np
+# Regenjacke Stoffsimulation, Schritt 3 (0.351.0 neu): Stoff über die aufgezeichnete Bewegung (tests/tjkcap.js) rechnen und backen, je ein Lauf für Anziehen (an) und Ausziehen (aus).
+# Löser: positionsbasiert (Kanten, Biegung, Selbstkollision, Körperkollision mit Reibung, Schwerkraft, Fahrtwind mit Böen und Windschatten hinter dem Rücken), numba.
+# Was die Jacke führt (Raten in 1/s, 0 = frei fallend, HART = fest):
+#   Ärmel gleiten am Arm entlang: dA/dC = wie weit Armloch/Bündchen Richtung Fingerspitze verschoben sind (0 = angezogen, 0,65 = Arm draußen)
+#   Hände halten Stoffstellen (Kragen, Revers, Saum, Bündchen), Rumpfteile werden bereichsweise angelegt oder gelöst, Reißverschluss folgt der rechten Hand
+#   Knäuel: Stoff wird in eine schrumpfende Kugel an den Händen gedrückt
+# Aufruf: /tmp/bv/bin/python jacke_sim.py an|aus /tmp/jkcap /tmp/jk/mesh.npz /tmp/jk/an.npz [../rtex/jacke_an.bin]
+import sys, json, time, numpy as np
+from numba import njit
 from scipy.spatial import cKDTree
 
-cap, meshf, outf = sys.argv[1], sys.argv[2], sys.argv[3]
-TT_END = float(sys.argv[4]) if len(sys.argv) > 4 else 12.0
-M = np.load(meshf); V0, F = M['V'], M['F']; bT, bary, bodyF = M['bodyTri'], M['bary'], M['bodyF']
-H = json.load(open(cap + '/hands.json')); FPS = H['FPS']; hands = H['hands']
-R = json.load(open(cap + '/rest.json')); NB = R['n']
-raw = np.memmap(cap + '/frames.bin', dtype=np.float32, mode='r'); NFcap = raw.size // (NB * 3)
-def body(f): return np.asarray(raw[f * NB * 3:(f + 1) * NB * 3]).reshape(NB, 3).astype(np.float64)
+ID, cap, meshf, outf = sys.argv[1:5]; AN = ID == 'an'
+R = json.load(open(cap + '/rest.json')); D = json.load(open(cap + '/' + ID + '.json')); FR = D['fr']; NF = D['NF']; FPS = D['FPS']
+B = R['bones']; J0 = np.array(R['joints']); ji = {n: i for i, n in enumerate(B)}
+Prest = np.array(R['rest']).reshape(-1, 3); SI = np.array(R['si'], int).reshape(-1, 4); SW = np.array(R['sw']).reshape(-1, 4); SW /= SW.sum(1, keepdims=True); BF = np.array(R['idx']).reshape(-1, 3)
+MA = np.array([f['m'] for f in FR]).reshape(NF, -1, 4, 4).transpose(0, 1, 3, 2)   # Bild × Knochen × 4 × 4
+Ph = np.concatenate([Prest, np.ones((len(Prest), 1))], 1)
+def body(f):
+    q = np.zeros_like(Prest)
+    for k in range(4): q += np.einsum('nij,nj->ni', MA[f][SI[:, k], :3], Ph) * SW[:, k:k + 1]
+    return q
+hand_b = {ji['LeftHand'], ji['RightHand']}
+colv = np.unique(np.round(Prest, 5), axis=0, return_index=True)[1]; colv = colv[~np.isin(SI[colv, 0], list(hand_b))]   # Kollisionspunkte (ohne Nahtdoppel, ohne ausgeblendete Hände)
+key = np.round(Prest * 1e5).astype(np.int64); _, ci, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); canon = ci[inv.ravel()]; BFc = canon[BF]
+def bnorm(P):
+    n = np.zeros_like(P); fn = np.cross(P[BFc[:, 1]] - P[BFc[:, 0]], P[BFc[:, 2]] - P[BFc[:, 0]])
+    for k in range(3): np.add.at(n, BFc[:, k], fn)
+    return n[canon] / (np.linalg.norm(n[canon], axis=1, keepdims=True) + 1e-12)
 
-# kleine Inseln weg
-par = np.arange(len(V0))
-def fr(a):
-    while par[a] != a: par[a] = par[par[a]]; a = par[a]
-    return a
-for t in F:
-    for a, b in ((t[0], t[1]), (t[1], t[2])): par[fr(a)] = fr(b)
-roots = np.array([fr(i) for i in range(len(V0))]); main = np.bincount(roots).argmax(); keep = roots == main
-idx = -np.ones(len(V0), int); idx[keep] = np.arange(keep.sum())
-F = idx[F]; F = F[(F >= 0).all(1)]; V0 = V0[keep]; bT = bT[keep]; bary = bary[keep]; N = len(V0)
-print('Jacke', N, 'Punkte', len(F), 'Dreiecke; Aufnahme', NFcap, 'Bilder')
+# ---- Jacke
+M = np.load(meshf); be, F = np.unique(M['F'].astype(np.int64), return_inverse=True); F = F.reshape(-1, 3); V0, bT, bary = M['V'][be], M['bodyTri'][be], M['bary'][be]; N = len(V0)   # nur Punkte, die zu einem Dreieck gehören (lose Punkte fielen sonst ins Bodenlose)
+E = np.sort(np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]), 1); Eu, iv = np.unique(E, axis=0, return_inverse=True); iv = iv.ravel()
+opp = np.concatenate([F[:, 2], F[:, 0], F[:, 1]]); od = np.argsort(iv, kind='stable'); same = np.where(iv[od][1:] == iv[od][:-1])[0]; Bend = np.stack([opp[od][same], opp[od][same + 1]], 1)
+WEIT = 1.06   # Schnitt etwas weiter als der Körper
+L0 = np.linalg.norm(V0[Eu[:, 0]] - V0[Eu[:, 1]], axis=1) * WEIT; LB = np.linalg.norm(V0[Bend[:, 0]] - V0[Bend[:, 1]], axis=1) * WEIT
+x, y, z = V0.T; ax = np.abs(x)
+domw = np.zeros((N, len(B)))
+for c in range(3):
+    for k in range(4): np.add.at(domw, (np.arange(N), SI[bT[:, c], k]), SW[bT[:, c], k] * bary[:, c])
+armw = {1: domw[:, [ji['LeftArm'], ji['LeftForeArm'], ji['LeftHand']]].sum(1), -1: domw[:, [ji['RightArm'], ji['RightForeArm'], ji['RightHand']]].sum(1)}
+ARM = {}
+for sd, nm in ((1, 'Left'), (-1, 'Right')):
+    a, b, c = J0[ji[nm + 'Arm']], J0[ji[nm + 'ForeArm']], J0[ji[nm + 'Hand']]; u1 = (b - a); l1 = np.linalg.norm(u1); u1 /= l1; u2 = (c - b); l2 = np.linalg.norm(u2); u2 /= l2
+    t1 = (V0 - a) @ u1; t2 = (V0 - b) @ u2; d1 = np.linalg.norm(V0 - a - np.clip(t1, 0, l1)[:, None] * u1, axis=1); d2 = np.linalg.norm(V0 - b - np.clip(t2, 0, None)[:, None] * u2, axis=1)
+    up = d1 <= d2; s = np.where(up, np.clip(t1, -0.05, l1), l1 + np.clip(t2, 0, None)); mid = np.where(up[:, None], a + np.clip(t1, -0.05, l1)[:, None] * u1, b + np.clip(t2, 0, None)[:, None] * u2)
+    slv = (armw[sd] > 0.5) & (x * sd > 0.14); ARM[sd] = dict(a=a, b=b, u1=u1, u2=u2, l1=l1, L=l1 + l2, s=s, off=V0 - mid, slv=slv, Ls=s[slv].max(), i1=ji[nm + 'Arm'], i2=ji[nm + 'ForeArm'])
+sleeve = ARM[1]['slv'] | ARM[-1]['slv']; ytop = y[ax < 0.12].max()
+shL = ~sleeve & (x > 0.06) & (y > 1.36); shR = ~sleeve & (x < -0.06) & (y > 1.36); back = ~sleeve & (z < -0.035); front = ~sleeve & ~back; collar = ~sleeve & (y > ytop - 0.09)
+def patch(p, r): d = np.linalg.norm(V0 - np.array(p), axis=1); m = d < r; return m if m.sum() > 3 else d <= np.sort(d)[5]
+PT = dict(colL=patch((0.055, 1.50, 0.0), 0.04), colR=patch((-0.055, 1.50, 0.0), 0.04), lapL=patch((0.02, 1.36, 0.10), 0.045), lapR=patch((-0.02, 1.36, 0.10), 0.045), hemL=patch((0.02, 0.99, 0.12), 0.04), hemR=patch((-0.02, 0.99, 0.12), 0.04),
+          cuffR=ARM[-1]['slv'] & (ARM[-1]['s'] > ARM[-1]['Ls'] - 0.035), cuffL=ARM[1]['slv'] & (ARM[1]['s'] > ARM[1]['Ls'] - 0.035), schL=patch((0.13, 1.47, -0.05), 0.045), schR=patch((-0.13, 1.47, -0.05), 0.045), mitL=patch((0.02, 1.15, 0.11), 0.045))
+print(ID, 'Punkte', N, 'Dreiecke', len(F), 'Ärmel', ARM[1]['slv'].sum(), ARM[-1]['slv'].sum(), 'Armlänge', round(ARM[1]['L'], 3), 'Ärmellänge', round(ARM[1]['Ls'], 3), {k: int(v.sum()) for k, v in PT.items()})
 
-# Kanten + Biegepaare
-E = np.sort(np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]), 1)
-Eu, inv = np.unique(E, axis=0, return_inverse=True); inv = inv.ravel()
-opp = np.concatenate([F[:, 2], F[:, 0], F[:, 1]])
-order = np.argsort(inv, kind='stable'); si = inv[order]; so = opp[order]
-same = np.where(si[1:] == si[:-1])[0]; Bend = np.stack([so[same], so[same + 1]], 1)
-L0 = np.linalg.norm(V0[Eu[:, 0]] - V0[Eu[:, 1]], axis=1); LB = np.linalg.norm(V0[Bend[:, 0]] - V0[Bend[:, 1]], axis=1)
-print('Kanten', len(Eu), 'Biegepaare', len(Bend))
+def sst(a, b, t): u = min(1.0, max(0.0, (t - a) / (b - a))); return u * u * (3 - 2 * u)
+def pw(t, *k):   # stückweise glatt: (Zeit, Wert), …
+    if t <= k[0][0]: return k[0][1]
+    for (a, va), (b, vb) in zip(k, k[1:]):
+        if t < b: return va + (vb - va) * sst(a, b, t)
+    return k[-1][1]
+HART = 3000.0
 
-def worn(Pb, off=0.016):
-    A, B, C = Pb[bT[:, 0]], Pb[bT[:, 1]], Pb[bT[:, 2]]
-    n = np.cross(B - A, C - A); n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-12; NRM[0] = n
-    return A * bary[:, :1] + B * bary[:, 1:2] + C * bary[:, 2:3] + n * off
+def worn(P, NR, off):
+    A, Bb, C = P[bT[:, 0]], P[bT[:, 1]], P[bT[:, 2]]; n = NR[bT[:, 0]] * bary[:, :1] + NR[bT[:, 1]] * bary[:, 1:2] + NR[bT[:, 2]] * bary[:, 2:3]; n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-12
+    return A * bary[:, :1] + Bb * bary[:, 1:2] + C * bary[:, 2:3] + n * off, n
+def armpose(f, sd, dA, dC):
+    """Ärmelpunkte am Arm verschoben: Ziel und Anteil am Arm (0 hinter den Fingerspitzen)"""
+    A = ARM[sd]; m = A['slv']; s = np.clip(A['s'][m], 0, None); q = s / A['Ls']; s2 = s + dA * (1 - q) + dC * q; of = A['off'][m].copy(); r = np.linalg.norm(of, axis=1, keepdims=True)
+    hd = np.clip((s2 - A['L'] + 0.05) / 0.06, 0, 1)[:, None]; rz = np.maximum(r * (1.12 if dA > 0.01 else 1.0), hd * 0.05); of *= rz / np.maximum(r, 1e-6)
+    p1 = A['a'] + s2[:, None] * A['u1'] + of; p2 = A['b'] + (s2 - A['l1'])[:, None] * A['u2'] + of; w = np.clip((s2 - A['l1']) / 0.08 + 0.5, 0, 1); w = (w * w * (3 - 2 * w))[:, None]
+    M1, M2 = MA[f][A['i1']], MA[f][A['i2']]; q1 = p1 @ M1[:3, :3].T + M1[:3, 3]; q2 = p2 @ M2[:3, :3].T + M2[:3, 3]
+    return q1 * (1 - w) + q2 * w, np.clip((A['L'] + 0.10 - s2) / 0.05, 0, 1)
 
-# Bereiche (Ruhelage: +x links, +z vorn)
-x, y, z = V0[:, 0], V0[:, 1], V0[:, 2]; ax = np.abs(x)
-s_arm = np.clip((ax - 0.17) / 0.30, 0, 1); sleeve = ax > 0.19
-ytop = y[ax < 0.12].max()
-def near(p, r): return np.linalg.norm(V0 - np.array(p), axis=1) < r
-colL = near((0.06, 1.53, -0.03), 0.035); colR = near((-0.06, 1.53, -0.03), 0.035)
-shL = (~sleeve) & (x > 0.04) & (y > 1.40); shR = (~sleeve) & (x < -0.04) & (y > 1.40)
-collarB = (~sleeve) & (y > ytop - 0.07) & (z < 0.0); SNAP = {}; NRM = [None]; Q = ~((sleeve & (x > 0)) | shL); back = (~sleeve) & (z < -0.01); front = (~sleeve) & ~back; zipz = front & (ax < 0.05)
-print('Kragen L/R', colL.sum(), colR.sum(), 'Schulter', shL.sum(), shR.sum(), 'Rücken', back.sum(), 'vorn', front.sum(), 'Zip', zipz.sum())
-
-def sst(a, b, t): u = min(1, max(0, (t - a) / (b - a))); return u * u * (3 - 2 * u)
-def ramp(val, fill, soft=0.12): return np.clip((fill * (1 + soft) - val) / soft, 0, 1)   # 1 wo val < fill
-cL0 = V0[colL].mean(0); cR0 = V0[colR].mean(0)
-
-def schedule(tt, T, hl, hr):
-    """Zielpunkt und Bindungsgewicht je Jackenpunkt zur Ablaufzeit tt"""
-    g = T.copy(); w = np.zeros(N)
-    fL, fR, fB, fF, fZ = sst(4.9, 6.3, tt), sst(8.6, 9.6, tt), sst(9.3, 9.9, tt), sst(9.8, 10.6, tt), sst(10.7, 11.7, tt)
-    # Ärmel und Schultern
-    m = sleeve & (x > 0); w[m] = np.maximum(w[m], ramp(s_arm[m], fL)); w[shL] = np.maximum(w[shL], fL)
-    m = sleeve & (x < 0); w[m] = np.maximum(w[m], ramp(s_arm[m], fR)); w[shR] = np.maximum(w[shR], fR)
-    # Rücken von oben, Vorderteile von oben, Reißverschluss von unten
-    w[back] = np.maximum(w[back], ramp((ytop - y[back]) / 0.66, fB))
-    fo = front & ~zipz; w[fo] = np.maximum(w[fo], ramp((ytop - y[fo]) / 0.66, fF))
-    w[zipz] = np.maximum(w[zipz], ramp((y[zipz] - 0.94) / 0.66, fZ) * fF)
-    # Halten: linker Kragen bis der Arm hineinfährt, rechter Kragen bis zum Loslassen hinter der Schulter
-    offL = (V0[colL] - cL0) * 0.6; offR = (V0[colR] - cR0) * 0.6
-    hold = lambda h: h + np.array([0, 0.0, 0.03])
-    if tt < 5.6:
-        k = sst(4.9, 5.6, tt); g[colL] = (hold(hl) + offL) * (1 - k) + T[colL] * k; w[colL] = 1
-    if tt < 6.3:
-        g[colR] = hold(hr) + offR; w[colR] = 1
-    # Jacke um die linke Seite hinter den Rücken schwingen (der linke Arm steckt schon im Ärmel), dann hängt sie locker hinten und flattert
-    if tt >= 6.3 and SNAP.get('S') is not None:
-        D = T[Q] + NRM[0][Q] * 0.06
-        if tt < 7.7:
-            u = sst(6.3, 7.6, tt); S0 = SNAP['S']; mid = (S0 + D) / 2; LS = T[shL].mean(0) + np.array([0.32, -0.12, -0.08]); C = mid + (LS - mid.mean(0))
-            g[Q] = (1 - u) ** 2 * S0 + 2 * (1 - u) * u * C + u * u * D; w[Q] = np.maximum(w[Q], 0.55)
-        else:
-            g[Q] = np.where(w[Q][:, None] > 0, g[Q], D); wq = np.where(sleeve[Q] & (x[Q] < 0), 0.0, 0.06); w[Q] = np.maximum(w[Q], wq)
-    # nach dem Loslassen liegt der Kragen hinten am Hals, der Rest hängt hinter dem Rücken und flattert
-    kc = sst(7.5, 8.0, tt); w[collarB] = np.maximum(w[collarB], kc)
-    if tt >= 11.75: w[:] = 1
-    return g, w
-
-frames = [i for i, h in enumerate(hands) if h['tt'] is not None and 3.3 <= h['tt'] <= TT_END and i < NFcap]
-fA, fB = frames[0], frames[-1]; print('Bilder', fA, '…', fB)
-P0 = body(fA); T0 = worn(P0); hl = np.array(hands[fA]['L']); hr = np.array(hands[fA]['R'])
-# Anfang: Jacke hängt gerafft zwischen den Händen (Kragen an den Händen), fällt dann auseinander
-cc = (T0[colL].mean(0) + T0[colR].mean(0)) / 2; mid = (hl + hr) / 2 + np.array([0, 0.02, 0.03])
-X = cc + (T0 - cc) * np.array([0.8, 0.35, 0.6]); X += mid - cc; Vv = np.zeros_like(X)
-GR = np.array([0, -9.81, 0]); WIND = np.array([0, 0, -7.5])   # Fahrtwind in Fahrer-Koordinaten (30 km/h ≈ 8 m/s)
-SUB, IT, rng = 12, 3, np.random.default_rng(1)
-out = []
-def normals(X):
+@njit(cache=True, fastmath=True)
+def edges(X, I, L, k, lo):
+    for e in range(len(I)):
+        a, b = I[e, 0], I[e, 1]; dx = X[b, 0] - X[a, 0]; dy = X[b, 1] - X[a, 1]; dz = X[b, 2] - X[a, 2]; l = (dx * dx + dy * dy + dz * dz) ** 0.5 + 1e-9
+        kk = k if l > L[e] else k * lo; c = (l - L[e]) / l * 0.5 * kk; X[a, 0] += c * dx; X[a, 1] += c * dy; X[a, 2] += c * dz; X[b, 0] -= c * dx; X[b, 1] -= c * dy; X[b, 2] -= c * dz
+@njit(cache=True, fastmath=True)
+def selfcol(X, V, h, k):
+    n = len(X); H = 8191; head = -np.ones(H, np.int64); nxt = -np.ones(n, np.int64); C = np.floor(X / h).astype(np.int64)
+    for i in range(n):
+        q = (C[i, 0] * 73856093 ^ C[i, 1] * 19349663 ^ C[i, 2] * 83492791) % H; nxt[i] = head[q]; head[q] = i
+    for i in range(n):
+        for a in range(-1, 2):
+            for b in range(-1, 2):
+                for c in range(-1, 2):
+                    j = head[((C[i, 0] + a) * 73856093 ^ (C[i, 1] + b) * 19349663 ^ (C[i, 2] + c) * 83492791) % H]
+                    while j >= 0:
+                        if j > i:
+                            dx = X[j, 0] - X[i, 0]; dy = X[j, 1] - X[i, 1]; dz = X[j, 2] - X[i, 2]; d2 = dx * dx + dy * dy + dz * dz
+                            if d2 < h * h and d2 > 1e-14:
+                                r2 = (V[j, 0] - V[i, 0]) ** 2 + (V[j, 1] - V[i, 1]) ** 2 + (V[j, 2] - V[i, 2]) ** 2
+                                if r2 > 4 * h * h:
+                                    d = d2 ** 0.5; m = (h - d) / d * 0.5 * k; X[i, 0] -= m * dx; X[i, 1] -= m * dy; X[i, 2] -= m * dz; X[j, 0] += m * dx; X[j, 1] += m * dy; X[j, 2] += m * dz
+                        j = nxt[j]
+def vnorm(X):
     n = np.zeros_like(X); fn = np.cross(X[F[:, 1]] - X[F[:, 0]], X[F[:, 2]] - X[F[:, 0]])
-    for k in range(3): np.add.at(n, F[:, k], fn)
+    for k in range(3): n[:, 0] += np.bincount(F[:, k], fn[:, 0], N); n[:, 1] += np.bincount(F[:, k], fn[:, 1], N); n[:, 2] += np.bincount(F[:, k], fn[:, 2], N)
     return n / (np.linalg.norm(n, axis=1, keepdims=True) + 1e-12)
-def solve(X, idxs, L, k):
-    a, b = idxs[:, 0], idxs[:, 1]; d = X[b] - X[a]; l = np.linalg.norm(d, axis=1) + 1e-12
-    c = ((l - L) / l)[:, None] * d * 0.5 * k; acc = np.zeros_like(X); cnt = np.zeros(len(X))
-    np.add.at(acc, a, c); np.add.at(acc, b, -c); np.add.at(cnt, a, 1); np.add.at(cnt, b, 1)
-    return X + acc / np.maximum(cnt, 1)[:, None] * 1.6
-Pn = body(fA)
-for f in range(fA, fB + 1):
-    tt0, tt1 = hands[f]['tt'], hands[min(f + 1, fB)]['tt']
-    Pa, Pn = Pn, body(min(f + 1, fB)); Ta, Tn = worn(Pa), worn(Pn)
-    hla, hlb = np.array(hands[f]['L']), np.array(hands[min(f + 1, fB)]['L']); hra, hrb = np.array(hands[f]['R']), np.array(hands[min(f + 1, fB)]['R'])
-    bn = np.zeros_like(Pn); fb = np.cross(Pn[bodyF[:, 1]] - Pn[bodyF[:, 0]], Pn[bodyF[:, 2]] - Pn[bodyF[:, 0]])
-    for k in range(3): np.add.at(bn, bodyF[:, k], fb)
-    bn /= np.linalg.norm(bn, axis=1, keepdims=True) + 1e-12; tree = cKDTree(Pn)
-    dt = 1.0 / FPS / SUB
-    for s in range(SUB):
-        u = (s + 1) / SUB; tt = tt0 + (tt1 - tt0) * u; T = Ta + (Tn - Ta) * u
-        if tt >= 6.3 and 'S' not in SNAP: SNAP['S'] = X[Q].copy()
-        g, w = schedule(tt, T, hla + (hlb - hla) * u, hra + (hrb - hra) * u)
-        nX = normals(X); rel = Vv - (WIND + rng.normal(0, 1.6, 3))
-        aero = -nX * (np.sum(rel * nX, 1, keepdims=True)) * 1.4   # Luft drückt senkrecht auf die Stofffläche → Flattern
-        Vv = (Vv + (GR + aero) * dt) * 0.996; Xp = X + Vv * dt
-        for it in range(IT):
-            Xp = solve(Xp, Eu, L0, 1.0); Xp = solve(Xp, Bend, LB, 0.08)
-            Xp = Xp + (g - Xp) * w[:, None]
-        # Körper: nicht eindringen (nächster Hautpunkt + Normale)
-        dd, ii = tree.query(Xp, distance_upper_bound=0.06); ok = np.isfinite(dd)
-        if ok.any():
-            j = ii[ok]; pen = np.sum((Xp[ok] - Pn[j]) * bn[j], 1); m = pen < 0.007
-            sel = np.where(ok)[0][m]; Xp[sel] += bn[j[m]] * (0.007 - pen[m])[:, None]
-        Xp = Xp + (g - Xp) * w[:, None]
-        Vv = (Xp - X) / dt; X = Xp
-    out.append(X.astype(np.float32).copy())
-    if (f - fA) % 30 == 0: print('Bild', f, 'tt %.2f' % tt1, 'gebunden %.2f' % w.mean(), 'max |v| %.1f' % np.abs(Vv).max())
-np.savez(outf, X=np.array(out), F=F, f0=fA, V0=V0, tt=np.array([hands[f]['tt'] for f in range(fA, fB + 1)]))
-print('gespeichert', outf, len(out), 'Bilder')
+rng = np.random.default_rng(3)
+knit = 0.62 + 0.38 * (0.5 + 0.5 * np.sin(x * 41 + y * 23 + 1.3) * np.sin(y * 37 - z * 29 + 0.7) * np.sin(z * 47 + x * 17))   # Knäuel unregelmäßig statt Kugel
 
-# ---- Spieldatei: data/jacke.bin (jedes 2. Bild, int16), Streifen je Punkt, Bezugspunkt Brust je Bild (Fahrer lehnt sich in Kurven / anderer Lenkergriff → Jacke wird mitverschoben)
-if len(sys.argv) > 5:
-    import struct
-    Xo = np.array(out)[::2]; NFo = len(Xo); SC = 1 / 12000.0
-    ttv = np.array([hands[f]['tt'] for f in range(fA, fB + 1)])[::2]
-    yy, ss = V0[:, 1], s_arm; bk = (V0[:, 2] < -0.02) & ~sleeve
-    band = lambda v, a, b: (v >= a) & (v <= b)
-    stripe = ((band(yy, 1.29, 1.325) | band(yy, 1.04, 1.056)) & bk) | (sleeve & band(ss, 0.80, 0.825))
-    # Bezugspunkt: Körperpunkt in der Brustmitte (Ruhelage x≈0, y≈1.35, vorn)
-    Prest = np.array(R['rest']).reshape(-1, 3); ref = int(np.argmin(np.linalg.norm(Prest - np.array([0, 1.30, -0.12]), axis=1)))
-    refp = np.array([body(f)[ref] for f in range(fA, fB + 1)])[::2]
-    q = np.clip(np.round(Xo / SC), -32767, 32767).astype('<i2')
-    with open(sys.argv[5], 'wb') as fo:
-        fo.write(struct.pack('<4s6I2f', b'JK01', N, len(F), NFo, ref, 15, fA, SC, 0.0))
-        fo.write(F.astype('<u2').tobytes()); fo.write(stripe.astype('u1').tobytes())
-        if (N + len(F) * 3 * 2) % 2: pass
-        fo.write(ttv.astype('<f4').tobytes()); fo.write(refp.astype('<f4').tobytes()); fo.write(q.tobytes()); fo.write(V0.astype('<f4').tobytes())   # 0.190.0: Ruhelage je Punkt hinten angehängt → Reflexstreifen je Bildpunkt wie an der getragenen Jacke
-    import os; print('Spieldatei', sys.argv[5], os.path.getsize(sys.argv[5]) // 1024, 'KB, Bilder', NFo, 'Bezugspunkt', ref)
+# ---- Ablaufplan: Ziel g, Rate r je Punkt; Knäuel (Mitte, Radius); Wandstärke der getragenen Jacke
+def plan(t, f, W, WN, H, Cc):
+    g = W.copy(); r = np.zeros(N); kug = None
+    def halt(p, h, a, b, an=0.35, weich=0.6):   # Hand h hält Stelle p von a bis b, vorher zieht der Stoff heran
+        k = sst(a - an, a, t) * (1 - sst(b, b + 0.08, t))
+        if k <= 0: return
+        m = PT[p]; c = H[h]; g[m] = c + (W[m] - W[m].mean(0)) * weich if t < 0 else c + (V0[m] - V0[m].mean(0)) * weich; r[m] = np.maximum(r[m], HART * k ** 3)
+    def fest(m, k, rate=60.0):   # Bereich an den Körper legen (k 0..1)
+        k = np.asarray(k) * np.ones(m.sum()); rr = np.where(k >= 0.999, HART, rate * k ** 2); q = rr > r[m]; i = np.where(m)[0][q]; r[i] = rr[q]; g[i] = W[i]
+    def aermel(sd, dA, dC, rate):
+        A = ARM[sd]; p, a = armpose(f, sd, dA, dC); i = np.where(A['slv'])[0]; k0 = 1 - sst(0.0, 0.05, max(dA, dC)); g[i] = p * (1 - k0) + W[i] * k0; rr = np.where(k0 > 0.99, HART, rate) * a; r[i] = np.maximum(r[i], rr)
+    top = (ytop - y) / 0.62
+    if AN:
+        if t < 5.0:
+            c = H['tasche'] * (1 - sst(2.22, 2.6, t)) + (H['R'] + np.array([0, -0.015, 0.01])) * sst(2.22, 2.6, t); c = c * (1 - 0.5 * sst(3.6, 4.0, t)) + (H['L'] + np.array([0, -0.015, 0.01])) * 0.5 * sst(3.6, 4.0, t); kug = (c, pw(t, (2.2, 0.075), (2.6, 0.085), (4.2, 0.095), (4.5, 0.2), (4.95, 0.9)))
+        halt('colL', 'L', 4.5, 6.3); halt('colR', 'R', 4.5, 8.3)
+        if t > 6.7: aermel(1, pw(t, (6.7, 0.64), (8.1, 0.0)), pw(t, (6.7, 0.64), (8.2, 0.0)), 45)
+        fest(shL, sst(7.7, 8.3, t))
+        frei = ~(ARM[1]['slv'] | shL) & (r < HART * 0.5)
+        if 8.2 < t < 13.2:   # Tür-Schwung um die linke Schulter: vorn → außen → hinter den Rücken, danach locker hinter dem Rücken im Wind
+            ps = np.radians(pw(t, (8.2, -265), (9.6, -35), (10.5, 0))); pv = H['SL'] + np.array([0.02, 0, 0]); rs = np.clip((0.18 - x) / 0.36, 0, 1)   # 0 linke Schulter … 1 rechte Schulter
+            hae = 1 - sst(9.9, 10.8, t) * 0.75; d2 = W - pv + WN * (0.03 + 0.05 * rs * hae)[:, None] + np.stack([0 * x, -0.13 * rs * hae, -0.05 * rs * hae], 1)   # solange die rechte Schulter frei ist, hängt die rechte Hälfte tiefer und weiter hinten
+            tg = pv + np.stack([d2[:, 0] * np.cos(ps) + d2[:, 2] * np.sin(ps), d2[:, 1], -d2[:, 0] * np.sin(ps) + d2[:, 2] * np.cos(ps)], 1); rt = pw(t, (8.2, 0), (8.6, 7), (9.5, 6), (10.2, 1.6), (12.6, 1.6), (13.2, 0)); oben = 0.12 + 0.88 * np.clip((0.42 - top) / 0.3, 0, 1)   # geführt wird vor allem der obere Rücken, der Rest hängt und weht
+            m = frei & ~(ARM[-1]['slv']); g[m] = tg[m]; r[m] = np.maximum(r[m], (rt * oben)[m]); m = frei & ARM[-1]['slv']; g[m] = tg[m]; r[m] = np.maximum(r[m], rt * (0.12 if t < 9.6 else 0.0))
+        halt('colR', 'R', 9.8, 10.7, 0.3)
+        kb = collar & back; fest(kb, np.clip((x[kb] + 0.14) / 0.28 + sst(9.3, 10.6, t) * 1.4 - 1.0 + 0.4 * sst(10.4, 10.7, t), 0, 1))
+        fest(shR & (x > -0.13), sst(10.4, 10.9, t))
+        halt('mitL', 'L', 9.3, 12.7, 0.5)
+        if t > 11.6: aermel(-1, pw(t, (11.6, 0.64), (12.9, 0.0)), pw(t, (11.6, 0.64), (13.0, 0.0)), 45)
+        fest(shR, sst(12.5, 13.0, t)); fest(back, np.clip(sst(12.7, 13.9, t) * 2.0 - top[back], 0, 1))
+        halt('lapL', 'L', 13.3, 13.9); halt('lapR', 'R', 13.3, 13.9); halt('hemL', 'L', 14.2, 16.2); halt('hemR', 'R', 14.2, 14.95)
+        yz = 0.95 + (y[front].max() - 0.95) * pw(t, (14.95, 0.0), (16.25, 1.0)) if t < 16.25 else 9
+        seite = np.clip((ax[front] - 0.05) / 0.06, 0, 1); k = sst(13.7, 14.4, t) * seite; k = np.where(y[front] < yz, np.maximum(k, sst(14.6, 14.95, t)), k * (0.55 + 0.45 * seite)); fest(front, np.where(t > 16.3, 1.0, k), 90)
+        off = pw(t, (13.0, 0.02), (16.3, 0.014), (17.3, 0.004))
+        if t >= 16.3: r[:] = HART
+    else:
+        off = pw(t, (0.7, 0.004), (1.6, 0.012), (3.0, 0.016))
+        yz = 0.93 + (y[front].max() + 0.02 - 0.93) * (1 - pw(t, (1.6, 0.0), (2.8, 1.0)))
+        if t < 1.6: r[:] = HART
+        else:
+            un = np.clip((y[front] - yz) / 0.10, 0, 1); auf = np.clip(un * (1 + 1.5 * sst(2.4, 3.4, t)) - np.clip((ax[front] - 0.02) / 0.13, 0, 1) * (1 - sst(3.0, 3.7, t)), 0, 1); fest(front, (1 - auf) * (1 - sst(3.6, 4.1, t)), 90)
+            fest(back, np.clip(1.6 * (1 - sst(3.9, 4.6, t)) - 0.6 * (1 - top[back]), 0, 1)); fest(shL | shR | (collar & back), 1 - sst(3.95, 4.35, t))
+        halt('lapL', 'L', 3.6, 4.95); halt('lapR', 'R', 3.6, 4.95)
+        if t < 10.6:
+            dA = pw(t, (3.95, 0.0), (5.2, 0.24), (6.2, 0.27), (9.4, 0.27), (10.4, 0.72)); dC = pw(t, (4.6, 0.0), (6.2, 0.02), (9.4, 0.04), (10.2, 0.72)); aermel(1, dA, dC, 60)
+        if t < 7.8:
+            dA = pw(t, (3.95, 0.0), (5.2, 0.24), (6.5, 0.27), (7.6, 0.72)); dC = pw(t, (4.6, 0.0), (6.2, 0.02), (6.5, 0.03), (7.3, 0.72)); aermel(-1, dA, dC, 60)
+        halt('cuffR', 'L', 6.5, 7.75, 0.25, 0.8)
+        if 7.4 < t < 9.3:   # Jacke hängt am linken Arm und weht nach hinten, soll nicht vor den Bauch geraten
+            pass
+        halt('schL', 'R', 9.3, 13.4, 0.35); halt('schR', 'L', 10.85, 11.0, 0.35)
+        if t > 11.0:
+            c = (H['R'] * 0.5 + np.array([H['R'][0] + 0.09, H['R'][1] - 0.01, H['R'][2]]) * 0.5) + np.array([0, -0.05, 0.0]); k = sst(13.4, 13.9, t); c = c * (1 - k) + (H['R'] + np.array([0.03 * (1 - sst(14.0, 14.4, t)), -0.02, 0.01])) * k; e = sst(15.5, 15.9, t); c = c * (1 - e) + H['tasche'] * e
+            kug = (c, pw(t, (11.2, 0.85), (11.85, 0.42), (12.2, 0.40), (12.65, 0.24), (13.0, 0.23), (13.45, 0.135), (14.0, 0.092), (15.4, 0.088), (15.8, 0.072)))
+    return g, r, kug, off
+
+# ---- Lauf
+t0, t1 = (2.2, 17.4) if AN else (0.7, 16.0); fA, fB = int(round(t0 * FPS)), int(round(t1 * FPS)); SUB, IT = 14, 5
+def H_(f):
+    q = FR[f]; C, d, n = np.array(q['C']), np.array(q['d']), np.array(q['n']); h = {}
+    for s in 'LR': h[s] = np.array(q[s]['c']) if q[s] else np.array(q['w' + s])
+    h['tasche'] = C + np.array([-0.085, 0, 0]) + d * -0.335 + n * 0.055; P = MA[f][ARM[1]['i1']]; h['SL'] = P[:3, :3] @ ARM[1]['a'] + P[:3, 3]; return h
+P1 = body(fA); N1 = bnorm(P1); W1, WN1 = worn(P1, N1, 0.012); H1 = H_(fA); X = W1.copy(); V = np.zeros_like(X); gust = np.zeros(3); out = []; tst = time.time()
+def lauf(X, V, gfun, n, dt, wind, tree, Pb, NB_, Vb):
+    global gust
+    for s in range(n):
+        g, r, kug, u = gfun((s + 1) / n); nX = vnorm(X); gust = gust * np.exp(-dt / 0.22) + rng.normal(0, 1, 3) * np.array([1.5, 0.9, 1.6]) * (2 * dt / 0.22) ** 0.5
+        wf = np.array([0, 0, -7.0]) + gust; ph = u * 9.0; loc = np.stack([np.sin(X[:, 2] * 14 + ph * 2.1), 0.6 * np.sin(X[:, 0] * 11 + X[:, 2] * 9 + ph * 1.7), 0 * X[:, 0]], 1) * 1.3
+        sch = np.where((X[:, 2] < -0.30) & (np.abs(X[:, 0]) < 0.22), 0.45, 1.0) * np.where((X[:, 2] > -0.05) & (np.abs(X[:, 0]) < 0.2), 0.55, 1.0)   # Windschatten hinter dem Rücken, Stau vor der Brust
+        rel = (wf + loc) * sch[:, None] * wind - V; vn = np.sum(rel * nX, 1, keepdims=True); a = nX * np.clip(vn * np.abs(vn) * 0.34 + vn * 0.8, -45, 45); a[:, 1] -= 9.81
+        V = (V + a * dt) * (1 - 0.9 * dt); X0 = X.copy(); X = X + V * dt; w = 1 - np.exp(-r * dt); wi = 1 - (1 - np.minimum(w, 0.9999)) ** (1 / IT)
+        for it in range(IT):
+            edges(X, Eu, L0, 1.0, 0.75); edges(X, Bend, LB, 0.14, 0.6); q = (g - X) * wi[:, None]; l = np.linalg.norm(q, axis=1, keepdims=True); X += q * np.minimum(1, 5.0 * dt / IT / np.maximum(l, 1e-9)) if s >= 0 else q
+            if kug is not None:
+                c, Rb = kug; d = X - c; l = np.linalg.norm(d, axis=1); Ri = Rb * knit if Rb < 0.3 else Rb * (knit * max(0.0, (0.5 - Rb) / 0.2) + 1 - max(0.0, (0.5 - Rb) / 0.2)) if Rb < 0.5 else np.full(N, Rb); m = l > Ri; X[m] = X[m] + (c + d[m] * (Ri[m] / l[m])[:, None] - X[m]) * 0.35
+        selfcol(X, V0, 0.0105 if kug is None or kug[1] > 0.3 else 0.007, 0.6)
+        frei = r < HART * 0.9
+        if tree is not None:
+            fr = 1.0; Pu = Pb + Vb * (u - tree[1]); dd, ii = tree[0].query(X, distance_upper_bound=0.075); ok = np.isfinite(dd) & frei
+            if kug is not None and kug[1] < 0.12: ok &= False
+            i = np.where(ok)[0]; j = ii[ok]; pe = np.sum((X[i] - Pu[j]) * NB_[j], 1); m = pe < 0.010; i, j, pe = i[m], j[m], pe[m]; X[i] += NB_[j] * np.minimum(0.010 - pe, 6.0 * dt)[:, None]
+            dv = (X[i] - X0[i]) - Vb[j] * dt; tn = dv - np.sum(dv * NB_[j], 1, keepdims=True) * NB_[j]; X[i] -= tn * 0.25
+        V = (X - X0) / dt; l = np.linalg.norm(V, axis=1, keepdims=True); V *= np.minimum(1, 7.0 / np.maximum(l, 1e-9))
+        if kug is not None and kug[1] < 0.2: V *= 0.9
+    return X, V
+if AN:   # Knäuel vorab zusammendrücken: von der hängenden Jacke in eine schrumpfende Kugel, dann in die Tasche setzen
+    c0 = W1.mean(0); X = W1.copy()
+    for q in range(75):
+        Rb = 0.5 * (1 - q / 60) + 0.075 if q < 60 else 0.075
+        X, V = lauf(X, V, lambda u: (X, np.zeros(N), (c0, Rb), u), 10, 1 / 300, 0.0, None, None, None, None)
+    X = X - c0 + H1['tasche']; V[:] = 0; print('Knäuel', np.linalg.norm(X - X.mean(0), axis=1).max().round(3))
+deg = np.bincount(Eu.ravel(), minlength=N)[:, None]
+def glatt(X, kug):   # Knäuel für die Ausgabe glätten, sonst stachelig (die Netzpunkte springen von Lage zu Lage)
+    if kug is None or kug[1] > 0.45: return X.copy()
+    k = min(1.0, (0.45 - kug[1]) / 0.25); Y = X.copy()
+    for _ in range(3):
+        m = np.zeros_like(Y)
+        for c in range(3): m[:, c] = np.bincount(Eu[:, 0], Y[Eu[:, 1], c], N) + np.bincount(Eu[:, 1], Y[Eu[:, 0], c], N)
+        Y = Y * (1 - 0.55 * k) + m / deg * 0.55 * k
+    c = X.mean(0); f = np.linalg.norm(X - c, axis=1).mean() / max(1e-6, np.linalg.norm(Y - c, axis=1).mean()); return c + (Y - c) * (1 + (f - 1) * 0.85)
+kl = None
+for f in range(fA, fB + 1):
+    out.append(glatt(X, plan(f / FPS, f, W1, WN1, H1, None)[2]).astype(np.float32))
+    if f == fB: break
+    P0, N0, H0 = P1, N1, H1; P1 = body(f + 1); N1 = bnorm(P1); H1 = H_(f + 1); Pc = P0[colv]; Vb = (P1[colv] - Pc) * FPS; tree = (cKDTree((Pc + P1[colv]) / 2), 0.5 / FPS); ta = f / FPS
+    offn = [None]
+    def gf(u):
+        t = ta + u / FPS; off = gf.off; Wa, na = worn(P0, N0, off); Wb, _ = worn(P1, N1, off); W = Wa * (1 - u) + Wb * u; H = {k: H0[k] * (1 - u) + H1[k] * u for k in H0}; g, r, kug, gf.off = plan(t, f if u < 0.5 else f + 1, W, na, H, None); return g, r, kug, u / FPS
+    gf.off = kl if kl is not None else (0.02 if AN else 0.004)
+    cc = plan(ta, f, W1, WN1, H0, None)[2]
+    if cc is not None and cc[1] < 0.2: k1 = plan(ta + 1 / FPS, f + 1, W1, WN1, H1, None)[2]; gl = (k1[0] - cc[0]) / SUB   # Knäuel starr mit der Hand mitnehmen, kein Nachziehen
+    else: gl = None
+    if gl is not None:
+        for s in range(SUB): X = X + gl; X, V = lauf(X, V * 0.5, lambda u, s=s: gf((s + 1) / SUB), 1, 1 / FPS / SUB, 0.5, tree, Pc, N0[colv], Vb)
+    else: X, V = lauf(X, V, gf, SUB, 1 / FPS / SUB, 1.0, tree, Pc, N0[colv], Vb)
+    kl = gf.off
+    if (f - fA) % 45 == 0:
+        el = np.linalg.norm(X[Eu[:, 0]] - X[Eu[:, 1]], axis=1) / L0; print('t %.2f' % ta, 'Dehnung 99%% %.2f max %.2f' % (np.percentile(el, 99), el.max()), 'v %.1f' % np.abs(V).max(), 'Rechenzeit %.0f s' % (time.time() - tst), flush=True)
+out = np.array(out); np.savez(outf, X=out, F=F, V0=V0, f0=fA, FPS=FPS); print('gespeichert', outf, out.shape, 'Rechenzeit %.0f s' % (time.time() - tst))
