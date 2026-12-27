@@ -135,5 +135,9 @@ ESBUILD=/pfad/esbuild python3 ../js_klein.py ../gpu/src.html   # 0.352.0 Program
 # 0.352.0 ZGS=0|1: Zittau-Daten kommen im Spiel erst mit der Wahl der Welt. serve.js setzt window.ZG_SOFORT=1 von selbst, wenn ein Test buildWorld direkt aufruft oder Zittau-Daten im Menü liest
 DIR=/tmp/h1 W=sax node thalt.js   # 0.355.0 danach tstrassenhoehe_snip.js (alle Straßennetz-Welten): Gelände 1/3/5 m neben jedem Straßenpunkt gegen die Fahrbahn (tief = über 1,3 m zu tief), alt PRE='window.OLD_SAXBACH=1'
 W=dolo AFTER=tschluessel_snip.js node tstartprobe.js   # 0.359.1 (danach W=zittau): passen huelle_dolo.bin und netpre.bin noch zum Spielcode? Vor jedem Veröffentlichen mit Gelände-, Gewässer- oder Netzänderung
-```
+DIR=/tmp/f1 W=insel BIKE=gravel GFX=0 node tbau.js; cp tinselweg_snip.js /tmp/f1/in/a.js   # 0.362.0 Logik-Sitzung ohne Zeichnen (Welt in ca. 20 s fertig, W=insel|zittau|sax|dolo|erz40, jeder Schnipsel aus sitzung.js/thalt.js ohne Bilder läuft hier schneller). tinselweg_snip.js: Gravelwege Sonneninsel (Hindernisse auf den Wegen, 60 km Zufallsfahrt, drei Runden mit Physik und Fahrgefühl, Mitfahrer)
+DIR=/tmp/k W=zittau GFX=0 node tbau.js; cp tschluessel_snip.js /tmp/k/in/a.js   # 0.362.0 schnelle Schlüsselprüfung in ca. 1 min statt ganzem Weltstart (net „eingesetzt“, schilder „ok“). Nur Dreiländereck: für dolo weiter tstartprobe.js, tbau rechnet dort die Geländehülle immer neu
+DIR=/tmp/h1 W=insel PRE='window.__BIKE="gravel"' node thalt.js   # 0.362.0 danach thalt_lib_snip.js, tinselweg_bild_snip.js, Bilder mit (async()=>__iwbild('a',[[3,150,'n'],[0,0,'q']]))()
+W=insel SEK=420 BOTS=6 RUNDE=gravel_gr PRE='window.__BIKE="gravel"' node tbotfahr.js   # 0.362.0 ganze Gravelrunde über frame() mit Bots und Autos: Berührungen 0, sprung unter 0,5 m, Fehler keine
 DIR=/tmp/h1 JZ=sommer PRE="window.FBS_NEU=1;window.MDR_FORCE=1" node thalt.js   # 0.361.0 Feldpflanzen: danach thalt_lib_snip.js, tfeld_snip.js (vorher window.__VL=[…] wählt Ansichten f_/s_/n_<Art>, quer200, quer600, mdr; window.__ALT=1 zeigt flache Felder): Dreiecke, Zeichenaufrufe, Kacheln, Aufbauzeit, Bilder; WG=1 prüft die Shader für WebGPU
+```
