@@ -142,6 +142,7 @@ DIR=/tmp/k W=zittau GFX=0 node tbau.js; cp tschluessel_snip.js /tmp/k/in/a.js   
 DIR=/tmp/f1 W=insel BIKE=gravel GFX=0.7 node tbau.js; cp tstaub.js /tmp/f1/in/s.js   # 0.364.0 Staub und Steinchen am Rad in 30 s: Menge je Weg und Tempo, Abstand zum Reifen, Aufprall, Fälle ohne Staub (Asphalt, Frühling, Herbst, Winter, Wenden, Schalter: alle 0), Regen
 OUT=/tmp/s ART=erde node tstaubnah.js; WG=1 node tstaubnah.js   # 0.364.0 dasselbe Bild für Bild ohne Welt in 10 s (Kamera, nah, seitlich), WG=1 prüft die WebGPU-Shader. Bilder in der Welt: thalt.js, dann thalt_lib_snip.js, tinselweg_bild_snip.js, tstaub_bild_snip.js und (async()=>__staub('a',[[2,150,'f'],[0,120,'s']]))()
 DIR=/tmp/h1 W=insel PRE='window.__BIKE="gravel"' node thalt.js   # 0.362.0 danach thalt_lib_snip.js, tinselweg_bild_snip.js, Bilder mit (async()=>__iwbild('a',[[3,150,'n'],[0,0,'q']]))()
+# 0.365.1 nach thalt_lib_snip.js: tinselweg_sicht_snip.js (sind die Gravelwege bis 300 m Entfernung zu sehen, liegt der Erdweg irgendwo über den Betonplatten?)
 W=insel SEK=420 BOTS=6 RUNDE=gravel_gr PRE='window.__BIKE="gravel"' node tbotfahr.js   # 0.362.0 ganze Gravelrunde über frame() mit Bots und Autos: Berührungen 0, sprung unter 0,5 m, Fehler keine
 DIR=/tmp/h1 JZ=sommer PRE="window.FBS_NEU=1;window.MDR_FORCE=1" node thalt.js   # 0.361.0 Feldpflanzen: danach thalt_lib_snip.js, tfeld_snip.js (vorher window.__VL=[…] wählt Ansichten f_/s_/n_<Art>, quer200, quer600, mdr; window.__ALT=1 zeigt flache Felder): Dreiecke, Zeichenaufrufe, Kacheln, Aufbauzeit, Bilder; WG=1 prüft die Shader für WebGPU
 ```
