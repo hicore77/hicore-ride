@@ -108,4 +108,6 @@ SITZ=1 BOT=1 GAST=1 VOLL=1 ZEIT=24,30,40 CAM="2.5,1.6,-5,0,1.3,6,60" OUT=/tmp/ca
 DIR=/tmp/h1 PRE='window.__BOTS="3"' node thalt.js   # danach thalt_lib_snip.js, tcafe_insel_snip.js laden: await __cafIch() Pause am Café, await __cafZeit(25) Dauerlauf mit Einkehren der Mitfahrer, __view(__caf(u,v,h,tu,tv,th))
 PRE='window.FIG_BUF=1' DIR=/tmp/h1 node thalt.js   # 0.334.0 Personen kopieren: danach thalt_lib_snip.js, figkopie_snip.js (je Figur alt gelesen gegen Kopie: Zeiten, größte Abweichung von Knochen, Maßen, Material; soll 0 sein)
 window.__WI=1; window.__LL=[['alltag_05',.3,.3],['polizist',.5,0]];   # 0.334.0 Kleidung: diese Zeile vor kleid_snip.js setzen; __WI 1 Winter, 0 Regen; __LL [Figur, Los 0–1 (Farbe, Art), Drehung]; zeichnet dieselben Leute alt und neu
+DIR=/tmp/h1 W=erz40 node thalt.js   # 0.337.0 danach thalt_lib_snip.js, tueb_snip.js, tanker_snip.js: Rechenzeit und Schreibvorgänge je Bild ohne Zeichnen; Vergleich mit PRE='window.OLD_ANKER=1'
+DIR=/tmp/h1 W=zittau node thalt.js   # 0.337.0 danach zusätzlich trast_insel_snip.js, tbankwelt_snip.js: Bänke aus OSM an der Runde, Pause, Film vom Hinsetzen
 ```
