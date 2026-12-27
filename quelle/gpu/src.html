@@ -765,7 +765,7 @@ function gqInstall(r){ if (!r || r._gq) return; const go=()=>{ try{ if (r._gq ||
   }catch(e){ console.warn('gq',e); } };
   const i0=r.init; r.init=function(){ const p=i0.apply(r,arguments); try{ Promise.resolve(p).then(go,()=>{}); }catch(_){} return p; }; }
 function gqInfo(){ if (window.OLD_GQ) return 'aus (alt)'; const S=gqS(); return S.n+' Puffer kompakt, '+Math.round(S.saved/1048576)+' MB gespart'+(S.fail?' · Float-Rückfall nach Fehler: '+S.fail:'')+(S.clamp?' · nachträglich abgeschnitten: '+Object.entries(S.clamp).map(([k,v])=>v+' '+k).join(', '):'')+(Object.keys(S.skip).length?' (nicht umgestellt: '+Object.entries(S.skip).map(([k,v])=>v+' '+k).join(', ')+')':''); }
-const HR_VER='0.333.0';   /* 0.137.0: stand seit 0.67.0 still (Ladeprotokoll und Schlüssel der Geländehülle). Bei jeder Version mit „Version 0.x.y Beta“ zusammen ändern */ try{ if (!(Error.stackTraceLimit>=60)) Error.stackTraceLimit=60; }catch(e){}   /* Chrome merkt sonst nur 10 Zeilen */
+const HR_VER='0.334.0';   /* 0.137.0: stand seit 0.67.0 still (Ladeprotokoll und Schlüssel der Geländehülle). Bei jeder Version mit „Version 0.x.y Beta“ zusammen ändern */ try{ if (!(Error.stackTraceLimit>=60)) Error.stackTraceLimit=60; }catch(e){}   /* Chrome merkt sonst nur 10 Zeilen */
 function gfxStackTxt(e){ const L=String(e&&e.stack||'').split('\n').map(l=>l.trim()).filter(l=>l && /:\d+:\d+\)?$|\[native code\]/.test(l)).map(l=>{ const m=l.match(/([^\/\s()@]*):(\d+):(\d+)\)?$/);
     const nm=(/^at /.test(l)?((l.match(/^at (?:async )?(?:new )?(.*?) \(/)||[])[1]||''):(l.indexOf('@')>=0?l.split('@')[0]:'')).slice(0,22); if (!m) return (nm||'?')+'@nativ';
     const f=m[1].split('?')[0]; return (nm||'?')+'@'+(/^index\.html$|^$/.test(f)?'':f.slice(0,10)+':')+m[2]+':'+m[3]; });
@@ -12249,10 +12249,25 @@ function ik3(A, T, la, lb, poleDir, out){
   const pv=poleDir.clone().addScaledVector(d,-poleDir.dot(d)).normalize();
   return out.copy(A).addScaledVector(d,a).addScaledVector(pv,h);
 }
+/* 0.334.0 Personen einmal lesen, danach kopieren (Heiko 26.12.2026: „weniger Ruckler … weniger nachladen“): Jede Person am Weg, an den Villen, im Bus und beim Wandern wurde bei jedem neuen Auftritt
+   komplett aus der GLB-Datei gelesen (Bild neu entpackt, eigenes Material = Shader noch einmal gebaut) und zum Vermessen der Knöchelhöhe Punkt für Punkt durchgerechnet (Wanderer: 31.000 Punkte, zusammen 13 bis 35 ms am Stück).
+   Jetzt bleibt je Figur eine unbenutzte Vorlage liegen; jede Person bekommt eigene Knochen, Netz, Bild und Material sind gemeinsam. Die Datei selbst wird danach aus dem Speicher genommen. Alt: window.OLD_FIGKOPIE */
+const FIGTPL=new Map(), FIGTM=new Map();
+function figKopie(src){ const c=src.clone(true), A=[], C=[]; src.traverse(o=>A.push(o)); c.traverse(o=>C.push(o)); const M=new Map(), K=new Map(); A.forEach((o,i)=>M.set(o,C[i]));
+  A.forEach((o,i)=>{ if (!o.isSkinnedMesh) return; let k=K.get(o.skeleton); if (!k) K.set(o.skeleton, k=new THREE.Skeleton(o.skeleton.bones.map(b=>M.get(b)), o.skeleton.boneInverses.slice())); C[i].bind(k, o._bm0||o.bindMatrix); }); return c; }
+/* Hüllquader einer Figur in Ruhehaltung: gleiche Rechnung wie SkinnedMesh.computeBoundingBox in three, aber jede Knochenmatrix nur einmal statt viermal je Punkt */
+function figBox(o){ const g=o.geometry, P=g.attributes.position, I=g.attributes.skinIndex, W=g.attributes.skinWeight; if (window.OLD_FIGKOPIE || o.boundingBox || !P || !I || !W || o.morphTargetInfluences) return;
+  const m=new THREE.Matrix4(), K=o.skeleton.bones.map((b,i)=>m.multiplyMatrices(b.matrixWorld,o.skeleton.boneInverses[i]).elements.slice()), a=(o._bm0||o.bindMatrix).elements, q=(o._bm0?new THREE.Matrix4().copy(o.matrixWorld).invert():o.bindMatrixInverse).elements /* hpSkinPatch: echte Bindung liegt in _bm0 */, ix=['getX','getY','getZ','getW'];
+  let x0=Infinity,y0=Infinity,z0=Infinity,x1=-Infinity,y1=-Infinity,z1=-Infinity;
+  for (let v=0;v<P.count;v++){ const px=P.getX(v), py=P.getY(v), pz=P.getZ(v), bx=a[0]*px+a[4]*py+a[8]*pz+a[12], by=a[1]*px+a[5]*py+a[9]*pz+a[13], bz=a[2]*px+a[6]*py+a[10]*pz+a[14], bw=a[3]*px+a[7]*py+a[11]*pz+a[15]; let x=0,y=0,z=0;
+    for (let k=0;k<4;k++){ const w=W[ix[k]](v); if (w===0) continue; const e=K[I[ix[k]](v)]; x+=(e[0]*bx+e[4]*by+e[8]*bz+e[12]*bw)*w; y+=(e[1]*bx+e[5]*by+e[9]*bz+e[13]*bw)*w; z+=(e[2]*bx+e[6]*by+e[10]*bz+e[14]*bw)*w; }
+    const u=1/(q[3]*x+q[7]*y+q[11]*z+q[15]), X=(q[0]*x+q[4]*y+q[8]*z+q[12])*u, Y=(q[1]*x+q[5]*y+q[9]*z+q[13])*u, Z=(q[2]*x+q[6]*y+q[10]*z+q[14])*u;
+    if (X<x0) x0=X; if (Y<y0) y0=Y; if (Z<z0) z0=Z; if (X>x1) x1=X; if (Y>y1) y1=Y; if (Z>z1) z1=Z; }
+  o.boundingBox=new THREE.Box3(new THREE.Vector3(x0,y0,z0), new THREE.Vector3(x1,y1,z1)); }
 function makeGLBRider(gltf, opt){ opt=opt||{};
-  const root=gltf.scene; noSnow(root);
+  const root=gltf.scene; if (!opt.kopie) noSnow(root);
   const B={}; root.traverse(o=>{ if(o.isBone) B[o.name]=o; if(o.isMesh){ o.castShadow=true; o.receiveShadow=true; o.frustumCulled=false;
-    const m=o.material; if (m){ m.emissive && m.emissive.setRGB(0,0,0); m.emissiveMap=null; m.side=THREE.FrontSide; m.needsUpdate=true; } } });
+    const m=o.material; if (m && !opt.kopie){ m.emissive && m.emissive.setRGB(0,0,0); m.emissiveMap=null; m.side=THREE.FrontSide; m.needsUpdate=true; } } });
   const need=['Hips','Spine02','Spine01','Spine','neck','Head','head_end','LeftArm','LeftForeArm','LeftHand','RightArm','RightForeArm','RightHand','LeftUpLeg','LeftLeg','LeftFoot','LeftToeBase','RightUpLeg','RightLeg','RightFoot','RightToeBase'];
   if (!need.every(n=>B[n])) { console.warn('Skelett unvollständig'); return null; }
   // Gesäß/Hüfte: Gewicht vom Oberschenkel auf das Becken verlagern, damit der Po beim Treten nicht hoch-runter wackelt
@@ -12310,7 +12325,7 @@ function makeGLBRider(gltf, opt){ opt=opt||{};
     foot: len('LeftFoot','LeftToeBase'), footDrop: wp('LeftFoot').y-wp('LeftToeBase').y,
     spine: len('Hips','Spine02')+len('Spine02','Spine01')+len('Spine01','Spine')+len('Spine','neck') };
   // auf Beinlänge des Rads skalieren (Hüfte->Pedal ca. 0,9 m)
-  const sc=opt.real?1:0.86/(L.thigh+L.shin); L.ankleH=wp('LeftFoot').y-new THREE.Box3().setFromObject(root).min.y; holder.scale.setScalar(sc); holder.updateMatrixWorld(true);
+  const sc=opt.real?1:0.86/(L.thigh+L.shin); root.traverse(o=>{ if (o.isSkinnedMesh) figBox(o); }); L.ankleH=wp('LeftFoot').y-new THREE.Box3().setFromObject(root).min.y; holder.scale.setScalar(sc); holder.updateMatrixWorld(true);
   for (const k in L) L[k]*=sc;
   return { holder, root, B, rest, L, sc, real:!!opt.real };
 }
@@ -14509,13 +14524,13 @@ function altSign(){ const g=new THREE.Group(); g.name='alltag_haltestelle'; altC
   for (const s of [-1,1]) altBox(g, 0.06, 0.45, 0.06, 1.1+s*0.7, 0.22, -0.4, 0x55585c); altBox(g, 1.7, 0.05, 0.38, 1.1, 0.46, -0.4, 0x8a6a48); return g; }
 /* ---------- Figuren ---------- */
 function altFig(s){ if (s.cv==null) s.cv=window.OLD_ALTMIX?0:Math.floor(Math.random()*4); const key=s.fig+(s.k?'@'+s.k:'')+(s.cv?'#'+s.cv:''), q=ALT.pool[key]; if (q && q.length){ s.W=q.pop(); s.W.hy=null; return true; } if (ALT.busy[key]) return false; ALT.busy[key]=1;
-  try{ WALK.make(W=>{ ALT.busy[key]=0; W.G.traverse(m=>{ if (m.isMesh) m.castShadow=true; }); W.G.name='alltag_mensch'; W.altN=s.fig; if (s.k) W.G.scale.setScalar(s.k); if (s.cv) try{ altTint(W.G, s.cv); }catch(e){ console.warn('alltag farbe',e); } (ALT.pool[key]=ALT.pool[key]||[]).push(W); }, {fig:s.fig, v:1.1, idle:true}); }catch(e){ ALT.busy[key]=0; } return false; }
+  try{ WALK.make(W=>{ ALT.busy[key]=0; W.G.traverse(m=>{ if (m.isMesh) m.castShadow=true; }); W.G.name='alltag_mensch'; W.altN=s.fig; if (s.k) W.G.scale.setScalar(s.k); if (s.cv) try{ altTint(W.G, s.cv); }catch(e){ console.warn('alltag farbe',e); } (ALT.pool[key]=ALT.pool[key]||[]).push(W); }, {fig:s.fig, altN:s.fig, v:1.1, idle:true}); }catch(e){ ALT.busy[key]=0; } return false; }
 function altRel(s){ const W=s.W; s.W=null; if (!W) return; if (W.G.parent) W.G.parent.remove(W.G); const key=s.fig+(s.k?'@'+s.k:'')+(s.cv?'#'+s.cv:''); (ALT.pool[key]=ALT.pool[key]||[]).push(W); }
 function altFree(p){ if (p.dogRef){ if (p.dogRef.st==='play'){ p.dogRef.st='idle'; p.dogRef.T=3; } p.dogRef.play=0; p.dogRef=null; } if (p.tool){ if (p.tool.parent) p.tool.parent.remove(p.tool); p.tool=null; } if (p.ball){ if (p.ball.parent) p.ball.parent.remove(p.ball); p.ball=null; } p.J=null; }
 const ALT_FIGS0=['spaziergaengerin','wanderer_m','wanderer_w'];
 /* 0.198.0 (Heiko 10.12.: „vielleicht auch andere Kleidung immer mal“): Kleidungsfarbe je Auftritt (3 Varianten + Original). Farbtöne der Kleidung drehen (Haut, Haare und Grau/Schwarz/Weiß bleiben), Variante 3 dunkler. Alt: window.OLD_ALTMIX */
 const ALT_TINT=[null,{a:0.75,l:1.0},{a:-0.8,l:0.95},{a:2.4,l:0.78}];
-function altTint(G, cv){ const P=ALT_TINT[cv]; if (!P || !window.GPU_MODE) return; G.traverse(m=>{ if (!m.isMesh || !m.material || !m.material.map) return; const mt=m.material.clone(), map=mt.map; m.material=mt;
+function altTint(G, cv){ const P=ALT_TINT[cv]; if (!P || !window.GPU_MODE) return; G.traverse(m=>{ if (!m.isMesh || !m.material || !m.material.map) return; const tk=m.material.uuid+'#'+cv, t0=window.OLD_FIGKOPIE?null:FIGTM.get(tk); if (t0){ m.material=t0; return; } const mt=m.material.clone(), map=mt.map; m.material=mt; if (!window.OLD_FIGKOPIE) FIGTM.set(tk, mt);
   mt.userData.colNode=()=>{ const T=TSL, {vec3,vec4,float,dot,cross,smoothstep,max,min,mix}=T, tn=T.texture(map, T.uv()), c=tn.rgb, mx=max(max(c.r,c.g),c.b), mn=min(min(c.r,c.g),c.b), sat=mx.sub(mn).div(mx.add(0.02));
     /* 0.235.0 (Heiko 12.12.: manche Leute mit grünem Gesicht): die Hauterkennung nahm feste Abstände r−g/g−b im linearen Farbraum, dunkle/schattige Haut fiel durch und wurde mit
        der Kleidung im Farbton gedreht (Variante 3 um 137° = grün). Jetzt nach Farbton (rot bis orange, r größter Kanal) unabhängig von der Helligkeit. Alt: window.OLD_ALTSKIN */
@@ -16423,7 +16438,7 @@ function rtrTry(){ const why=RTR.st.why, no=k=>{ why[k]=(why[k]||0)+1; return nu
   for (let i=0;i<n;i++){ const col=HORSE_COL[Math.floor(Math.random()*HORSE_COL.length)], h=landHorse(col); if (!h) return no('pferd'); landSaddle(h); const W=RTR.pool.pop()||null; if (W){ h.parent||0; } M.push({h, W, lat:pair?(i?-0.95:0.95):0, back:pair?0:i*3.4+Math.random()*0.4, look:0}); }
   M.forEach(m=>{ worldGroup.add(m.h); if (m.W){ m.W.G.visible=true; worldGroup.add(m.W.G); } });
   return {P, len:s, M, u:0, v:1.6, vT:1.6, trot:0, tT:15+Math.random()*25, n, pair}; }
-function rtrDrop(){ const G=RTR.G; RTR.G=null; if (!G) return; G.M.forEach(m=>{ if (m.h.parent) m.h.parent.remove(m.h); m.h.traverse(o=>{ if (o.isMesh && o.material && o.material.color && o.material!==((PROP_LIB.pferd||[])[0]||{}).mat) { try{ o.material.dispose(); }catch(e){} } }); if (m.W){ if (m.W.G.parent) m.W.G.parent.remove(m.W.G); RTR.pool.push(m.W); } }); }
+function rtrDrop(){ const G=RTR.G; RTR.G=null; if (!G) return; G.M.forEach(m=>{ if (m.h.parent) m.h.parent.remove(m.h); if (m.W && m.W.G.parent && !window.OLD_FIGKOPIE) m.W.G.parent.remove(m.W.G);   /* 0.334.0: Reiter zuerst absteigen lassen, sein Material gehört allen Personen dieser Figur */ m.h.traverse(o=>{ if (o.isMesh && o.material && o.material.color && o.material!==((PROP_LIB.pferd||[])[0]||{}).mat) { try{ o.material.dispose(); }catch(e){} } }); if (m.W){ if (m.W.G.parent) m.W.G.parent.remove(m.W.G); RTR.pool.push(m.W); } }); }
 function rtrAt(G,u){ const P=G.P; u=clamp(u,0,G.len); let lo=0, hi=P.length-1; while (hi-lo>1){ const m=(lo+hi)>>1; if (P[m].s<=u) lo=m; else hi=m; } const a=P[lo], b=P[hi], t=b.s>a.s?(u-a.s)/(b.s-a.s):0; return {x:a.x+(b.x-a.x)*t, z:a.z+(b.z-a.z)*t}; }
 function rtrStep(dt){ if (!RTR.on || typeof worldGroup==='undefined' || !worldGroup) return; dt=Math.min(dt,0.1); const pp=(typeof me!=='undefined'&&me.g)?me.g.position:camera.position, cp=window._camFix?{x:window._camFix[0],z:window._camFix[2]}:camera.position;
   if (!RTR.G){ RTR.t-=dt; if (RTR.t>0) return; RTR.t=6; const G=rtrTry(); if (G){ RTR.G=G; RTR.st.n++; RTR.st.last={n:G.n, paar:G.pair, len:Math.round(G.len), x:Math.round(G.P[0].x), z:Math.round(G.P[0].z)}; } return; }
@@ -16730,7 +16745,7 @@ const WALK={
   gait(v){ const run=clamp((v-1.9)/0.8,0,1); const cadW=clamp(70+30*v,85,130), cadR=clamp(150+6.5*v,160,190); const cad=cadW+(cadR-cadW)*run;
     return {run, cad, D:0.62+(0.36-0.62)*run - 0.04*clamp((v-3)/3,0,1), lean:0.05+0.08*run+0.02*clamp((v-3)/3,0,1), elb:0.35+(1.45-0.35)*run, swing:0.28+0.12*run+0.1*clamp((v-3)/3,0,1), lift:0.07+run*(0.2+0.3*clamp((v-2.5)/3.5,0,1)), bob:0.025+0.025*run }; },
   /* eigene Figuren (Higgsfield, mit Skelett) werden erst bei Bedarf als figuren/<name>.js nachgeladen, damit index.html nicht weiter wächst */
-  load(name, cb){ const F=window.FIG_B64||{}; if (F[name] || (this._buf&&this._buf[name])) return cb(true); const q=(this._q=this._q||{}); if (q[name]){ q[name].push(cb); return; } q[name]=[cb];
+  load(name, cb){ const F=window.FIG_B64||{}; if (F[name] || (this._buf&&this._buf[name]) || (FIGTPL.has(name) && !window.OLD_FIGKOPIE)) return cb(true); const q=(this._q=this._q||{}); if (q[name]){ q[name].push(cb); return; } q[name]=[cb];
     /* 0.231.0: Figur als GLB-Datei mit Meshopt (kleiner über die Leitung, kein Base64-Entpacken), Rückfall .js. Alt: window.OLD_FIGGLB */
     const G=window.FIG_G||{}; if (G[name] && !window.OLD_FIGGLB){ const qq=q[name];
       fetch('figuren/'+name+'.glb?h='+G[name]).then(r=>{ if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
@@ -16739,10 +16754,15 @@ const WALK={
       return; }
     const sc=document.createElement('script'); sc.src='figuren/'+name+'.js?'+((window.FIG_H||{})[name]?'h='+window.FIG_H[name]:'v=0107');   /* 0.192.0 Inhalts-Hash für den Dauer-Cache */ sc.onload=()=>{ const ok=!!(window.FIG_B64||{})[name]; q[name].forEach(f=>f(ok)); q[name]=null; }; sc.onerror=()=>{ console.warn('Figur fehlt', name); q[name].forEach(f=>f(false)); q[name]=null; }; document.head.appendChild(sc); },
   make(done, opt){ opt=opt||{}; if (!THREE.GLTFLoader) return false;
-    if (opt.fig){ this.load(opt.fig, ok=>{ if (!ok) return; const bb=(this._buf=this._buf||{}); if (!bb[opt.fig]) bb[opt.fig]=b64ToBuf(window.FIG_B64[opt.fig]); this._mk(bb[opt.fig], true, done, opt); }); return true; }
+    if (opt.fig){ this.load(opt.fig, ok=>{ if (!ok) return; const bb=(this._buf=this._buf||{}); if (FIGTPL.has(opt.fig) && !window.OLD_FIGKOPIE){ Promise.resolve().then(()=>this._mk(null, true, done, opt)); return; } if (!bb[opt.fig]) bb[opt.fig]=b64ToBuf(window.FIG_B64[opt.fig]); this._mk(bb[opt.fig], true, done, opt); }); return true; }
     if (!window.RIDER_GLB_B64 && !window._glbBuf) return false; if (!window._glbBuf) window._glbBuf=b64ToBuf(window.RIDER_GLB_B64); this._mk(window._glbBuf, false, done, opt); return true; },
-  _mk(buf, real, done, opt){ new THREE.GLTFLoader().parse(buf, '', gltf=>{ if (real && opt.fig) try{ figTexShare(opt.fig, gltf.scene); }catch(e){ console.warn('figtex',e); } if (real && opt.fig) try{ figGeoShare(opt.fig, gltf.scene); }catch(e){ console.warn('figgeo',e); } pbrMarkLin(gltf.scene); const R=makeGLBRider(gltf, {real}); if (!R) return; const G=new THREE.Group(); G.add(R.holder); const k=opt.size||1; G.scale.setScalar(k);
-      const W={G, R, ph:Math.random(), v:opt.v||1.4, t:Math.random()*50, d:0, look:null, wave:0}; if (opt.idle) WALK.idle(W,0); else WALK.pose(W,0); done(W); }, e=>console.warn('Figur', e)); },
+  _mk(buf, real, done, opt){ const kop=real && opt.fig && !window.OLD_FIGKOPIE;
+    const fertig=(gltf, kopie)=>{ const R=makeGLBRider(gltf, {real, kopie}); if (!R) return; const G=new THREE.Group(); G.add(R.holder); const k=opt.size||1; G.scale.setScalar(k);
+      const W={G, R, ph:Math.random(), v:opt.v||1.4, t:Math.random()*50, d:0, look:null, wave:0}; if (opt.fig) R.root.userData.fig=opt.fig; if (opt.altN) W.altN=opt.altN;   /* gleich mit Namen, sonst wird die Winterkleidung in der Szene noch einmal gebaut und ihr Material mitten im Bild übersetzt */ if (opt.idle) WALK.idle(W,0); else WALK.pose(W,0); done(W); };
+    if (kop && FIGTPL.has(opt.fig)) return fertig({scene:figKopie(FIGTPL.get(opt.fig))}, true);
+    new THREE.GLTFLoader().parse(buf, '', gltf=>{ if (real && opt.fig) try{ figTexShare(opt.fig, gltf.scene); }catch(e){ console.warn('figtex',e); } if (real && opt.fig) try{ figGeoShare(opt.fig, gltf.scene); }catch(e){ console.warn('figgeo',e); } pbrMarkLin(gltf.scene); if (!kop) return fertig(gltf);
+      if (!FIGTPL.has(opt.fig)){ const t=gltf.scene; noSnow(t); t.updateMatrixWorld(true); t.traverse(o=>{ if (o.isSkinnedMesh) figBox(o); const m=o.isMesh&&o.material; if (m){ m.emissive && m.emissive.setRGB(0,0,0); m.emissiveMap=null; m.side=THREE.FrontSide; m.needsUpdate=true; } }); FIGTPL.set(opt.fig, t); if (this._buf && !window.FIG_BUF) this._buf[opt.fig]=null; }
+      fertig({scene:figKopie(FIGTPL.get(opt.fig))}, true); }, e=>console.warn('Figur', e)); },
   /* 0.303.0 Fuß über den ganzen Schritt ohne Sprung (Heiko 26.12.2026: „wenn das Bein nach hinten geht … knickt so kurz ab in der Hüfte“). Ursache: beim Abheben fiel der Knöchel in einem Bild
      von der angehobenen Ferse auf Bodenhöhe zurück (Oberschenkel sprang ca. 17–30°, Knie bis 45° je Bild), dazu war das hintere Bein überstreckt.
      Jetzt rollt der Fuß ab: Ferse setzt auf, ganze Sohle, dann hebt die Ferse um den Ballen; die Schwungphase schließt an beiden Enden mit gleicher Geschwindigkeit an (Hermite).
@@ -16929,12 +16949,34 @@ WALK.armTo=function(W, s, side, tg, pole){ const {R,G}=W, {B,L}=R; G.updateMatri
 const ARG_COL=[0x1d3f8a,0xb3202a,0x1f6a3a,0xe0b020,0x2a2a2a,0x6a2a7a,0xd86a1a,0x3a8ab0];
 function altRainOn(){ if (window.OLD_ALTRAIN) return false; if (window.ALT_RAIN!=null) return !!window.ALT_RAIN; return (ATMO.rainAmt||0)>0.15; }
 function argMat(c, tr){ const M=ALT.mats||(ALT.mats={}), k='rg'+c+(tr?'t':''); if (!M[k]){ M[k]=new THREE.MeshStandardMaterial({color:c, roughness:0.35, metalness:0, side:THREE.DoubleSide, transparent:!!tr, opacity:tr?0.9:1}); M[k].name='alltag_regen'; } return M[k]; }
-function argBuild(W, mode){ const kid=(ALT_NFI[W.altN]||[])[2]==='k', R0=W.rgR=(W.rgR!=null?W.rgR:Math.random()); let k=kid?'cape':R0<0.6?'umb':R0<0.9?'cape':'none'; if (mode==='ride' && k==='umb') k='cape';
+/* 0.334.0 Regenkleidung echter: Das Cape war ein durchscheinender Kegel (12 Ecken), aus dem Arme und Schultern herausragten, der Schirm ein flacher Achteck-Kegel. Jetzt blickdichter Stoff mit Schultern,
+   Falten (dunkler in den Tälern) und welligem Saum, vorn und hinten nach dem Rumpf der Figur bemessen (Rucksack bleibt draußen), beim Gehen bleiben die Arme darunter; auf dem Rad fällt es über Arme bis zum Lenker.
+   Schirm mit gewölbten, zwischen den Streben gespannten Bahnen. Blickdicht = ein Zeichenaufruf statt zwei. Alt: window.OLD_CAPE */
+function kleidNeu(){ return !!window.KLEID_ALLE || !!(WORLD && (WORLD.id==='insel' || uebOn(WORLD))); }   /* neue Regen- und Winterkleidung: Sonneninsel und die Welten auf Sonneninsel-Stand (UEB_W) */
+function argGeo(P, C, I){ const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); g.setAttribute('color',new THREE.Float32BufferAttribute(C,3)); g.setIndex(I); g.computeVertexNormals(); return g; }
+function argCapeGeo(ride){ const K=ride?'rgK3':'rgK2'; if (ALT.geo[K]) return ALT.geo[K]; const N=36, P=[], C=[], I=[],   /* Höhe von oben, halbe Breite, halbe Tiefe (1 = Rumpf), Faltentiefe */
+    Q=[[0,.066,.40,0],[.02,.115,.55,0],[.05,.185,.72,.004],[.09,.238,.84,.01],[.15,.270,.93,.02],[.25,.286,1,.04],[.4,.298,1.06,.062],[.6,.312,1.13,.085],[.8,.327,1.2,.105],[.93,.338,1.25,.115],[1,.342,1.26,.12]];
+  for (let r=0;r<Q.length;r++){ const [t,hx,hz,f]=Q[r]; for (let i=0;i<N;i++){ const a=i/N*Math.PI*2, ca=Math.cos(a), w=.55*Math.cos(7*a+.6+t*.7)+.3*Math.cos(11*a+2.1-t*.5)+.15*Math.cos(4*a+1), k=1+f*w, vo=ride&&ca>0?1+1.9*Math.pow(t,1.15)*ca:1;
+      P.push(Math.sin(a)*hx*k*(ride?1+.16*t:1), .5-t+(r>8?.06*Math.cos(5*a+.4)*(t-.8):0)-(t<.06?.02*Math.max(0,ca)*(1-t/.06):0), ca*hz*k*vo); const c=Math.max(0,Math.min(1.1,1+f*3.2*(w-.25)))*(r===Q.length-1?.8:r===0?.75:1); C.push(c,c,c); } }
+  for (let r=0;r<Q.length-1;r++) for (let i=0;i<N;i++){ const a=r*N+i, b=r*N+(i+1)%N, c=a+N, d=b+N; I.push(a,c,b, b,c,d); }
+  return ALT.geo[K]=argGeo(P,C,I); }
+function argUmbGeo(){ if (ALT.geo.rgC2) return ALT.geo.rgC2; const M=4, N=8*M, R=5, P=[0,.13,0], C=[.9,.9,.9], I=[];
+  for (let r=1;r<=R;r++) for (let i=0;i<N;i++){ const a=i/N*Math.PI*2, q=Math.abs((i%M)/M-.5)*2, b=1-q*q, t=r/R, rr=.56*t*(1-b*.07*t), c=q>.99?.72:1-.1*t*(1-q); P.push(Math.sin(a)*rr, .13-.27*Math.pow(t,1.9)+b*.022*t*t, Math.cos(a)*rr); C.push(c,c,c); }
+  for (let i=0;i<N;i++) I.push(0,1+i,1+(i+1)%N); for (let r=0;r<R-1;r++) for (let i=0;i<N;i++){ const a=1+r*N+i, b=1+r*N+(i+1)%N, c=a+N, d=b+N; I.push(a,c,b, b,c,d); }
+  return ALT.geo.rgC2=argGeo(P,C,I); }
+function argMatV(c){ const M=ALT.mats||(ALT.mats={}), k='rgv'+c; if (!M[k]){ M[k]=new THREE.MeshStandardMaterial({color:c, roughness:.42, metalness:0, side:THREE.DoubleSide, vertexColors:true}); M[k].name='alltag_regen'; } return M[k]; }
+/* Rumpftiefe vorn/hinten in Metern aus der Ruhehaltung (Arme waagrecht), einmal je Figur */
+const ARGT={};
+function argTorso(W){ const k=W.altN; if (ARGT[k]) return ARGT[k]; const T=ARGT[k]={v:.09,h:.09}; let o=null; W.R.root.traverse(m=>{ if (m.isSkinnedMesh && !o) o=m; }); const B=o&&o.boundingBox; if (!B) return T;
+  const P=o.geometry.attributes.position; if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); const A=o.geometry.boundingBox, H=B.max.y-B.min.y, f=x=>(B.max[x]-B.min[x])/Math.max(1e-9,A.max[x]-A.min[x]), fx=f('x'), fy=f('y'), fz=f('z'), F=[], G=[];
+  for (let i=0;i<P.count;i+=2){ const y=(P.getY(i)-A.min.y)*fy/H, x=((P.getX(i)-A.min.x)*fx+B.min.x)/H; if (y<.56 || y>.76 || Math.abs(x)>.08) continue; const z=((P.getZ(i)-A.min.z)*fz+B.min.z)/H; (z>0?F:G).push(Math.abs(z)); }
+  const q=L=>{ L.sort((a,b)=>a-b); return L.length>8?L[Math.floor(L.length*.985)]:null; }; T.v=q(F)||.09; T.h=q(G)||.09; return T; }
+function argBuild(W, mode){ const neu=!window.OLD_CAPE && kleidNeu(), kid=(ALT_NFI[W.altN]||[])[2]==='k', R0=W.rgR=(W.rgR!=null?W.rgR:Math.random()); let k=kid?'cape':R0<0.6?'umb':R0<0.9?'cape':'none'; if (mode==='ride' && k==='umb') k='cape'; if (k==='cape' && mode!=='ride' && neu && /_(01|08|16|22)$/.test(W.altN)) k='none';   /* tragen schon eine Regenjacke */
   const g=new THREE.Group(); g.name='alltag_regen'; const col=ARG_COL[Math.floor(((W.rgR*7919)%1)*ARG_COL.length)], rg={k, g, kid, mode:mode==='ride'?'ride':'walk'};
   if (k==='umb'){ const u=new THREE.Group(); const sh=new THREE.Mesh(ALT.geo.rgS||(ALT.geo.rgS=new THREE.CylinderGeometry(0.009,0.009,0.92,5)), altMat(0x333333,0.5)); sh.position.y=0.38; u.add(sh);
     const hd=new THREE.Mesh(ALT.geo.rgH||(ALT.geo.rgH=new THREE.TorusGeometry(0.045,0.01,4,8,Math.PI)), altMat(0x2a1a10,0.6)); hd.rotation.z=Math.PI; hd.position.set(0.045,-0.08,0); u.add(hd);
-    const ca=new THREE.Mesh(ALT.geo.rgC||(ALT.geo.rgC=new THREE.ConeGeometry(0.56,0.26,8,1,true)), argMat(col)); ca.position.y=0.72; ca.castShadow=true; u.add(ca); g.add(u); rg.u=u; }
-  else if (k==='cape'){ const c=new THREE.Mesh(ALT.geo.rgK||(ALT.geo.rgK=new THREE.CylinderGeometry(0.15,0.36,1,12,1,true)), argMat(kid?ARG_COL[(Math.floor(W.rgR*100))%4+3]:col, 1)); c.castShadow=true; g.add(c); rg.c=c; }
+    const ca=new THREE.Mesh(ALT.geo.rgC||(ALT.geo.rgC=new THREE.ConeGeometry(0.56,0.26,8,1,true)), argMat(col)); if (neu){ ca.geometry=argUmbGeo(); ca.material=argMatV(col); } ca.position.y=0.72; ca.castShadow=true; u.add(ca); g.add(u); rg.u=u; }
+  else if (k==='cape'){ const c=new THREE.Mesh(ALT.geo.rgK||(ALT.geo.rgK=new THREE.CylinderGeometry(0.15,0.36,1,12,1,true)), argMat(kid?ARG_COL[(Math.floor(W.rgR*100))%4+3]:col, 1)); if (neu){ c.geometry=argCapeGeo(mode==='ride'); c.material=argMatV(kid?ARG_COL[(Math.floor(W.rgR*100))%4+3]:col); rg.neu=1; } c.castShadow=true; g.add(c); rg.c=c; }
   if (kid){ rg.b=[]; const bc=[0xe0b020,0xb3202a,0x1f6a3a,0x1d3f8a][Math.floor(W.rgR*4)%4]; for (let i=0;i<2;i++){ const sh=new THREE.Mesh(ALT.geo.rgB||(ALT.geo.rgB=new THREE.CylinderGeometry(0.052,0.048,1,8)), argMat(bc)), ft=new THREE.Mesh(ALT.geo.rgF||(ALT.geo.rgF=new THREE.BoxGeometry(0.085,1,0.07)), argMat(bc)); g.add(sh); g.add(ft); rg.b.push([sh,ft]); } }
   W.G.add(g); W.rg=rg; }
 function argSeg(m, a, b, len){ m.position.copy(a).lerp(b,0.5); const d=_argV.copy(b).sub(a), l=d.length(); m.quaternion.setFromUnitVectors(_argY, d.multiplyScalar(1/Math.max(l,1e-4))); m.scale.y=len!=null?len:l; }
@@ -16944,7 +16986,10 @@ function altRainGear(W, mode){ const on=altRainOn(); if (!on && !W.rg) return;
   if (!W.rg) argBuild(W, mode); const rg=W.rg; if (rg.k==='none' && !rg.b) return; const {R,G}=W, {B,L}=R; G.updateMatrixWorld(true); B.Hips.updateMatrixWorld(true);
   const loc=n=>G.worldToLocal(B[n].getWorldPosition(new THREE.Vector3()));
   if (rg.u){ const sh=loc('RightArm'), tg=new THREE.Vector3(-0.07, sh.y-0.16, 0.26); WALK.armTo(W,'Right',-1,tg,new THREE.Vector3(-0.6,-0.7,-0.3)); const h=loc('RightHand'); rg.u.position.set(h.x+0.02, h.y+0.02, h.z); rg.u.rotation.set(-0.12, 0, 0.1); }
-  if (rg.c){ const n=loc('neck'), hp=loc('Hips'), ax=n.clone().sub(hp).normalize(), top=n.clone().addScaledVector(ax,-0.02), bot=hp.clone().addScaledVector(ax, mode==='ride'?-0.02:-(L.thigh*0.55)); argSeg(rg.c, bot, top);
+  if (rg.c && rg.neu){ const n=loc('neck'), hp=loc('Hips'), ride=mode==='ride', T=argTorso(W), H=(n.y-loc('LeftFoot').y+L.ankleH)/.83, sc=Math.max(.74,((L.shW||.36)+.045)/.36), v=T.v*H+.045, h=Math.min(T.h*H,.17)+.045;
+    for (const [s,k] of [['Left',1],['Right',-1]]){ const q=loc(s+'Hand'); if (ride) WALK.armTo(W,s,k,q,new THREE.Vector3(k*.1,-1,-.1)); else WALK.armTo(W,s,k,new THREE.Vector3(k*.17*sc,hp.y-L.thigh*.3,.02+(q.z-hp.z)*.25),new THREE.Vector3(k*.1,-1,-.25)); }
+    const ax=n.clone().sub(hp).normalize(), top=n.clone().addScaledVector(ax,.035), bot=hp.clone().addScaledVector(ax,ride?-.06:-(L.thigh*.62)), mz=(v-h)/2; argSeg(rg.c, bot, top); rg.c.scale.x=sc; rg.c.scale.z=(v+h)/2; rg.c.position.z+=mz*Math.abs(ax.y); }
+  else if (rg.c){ const n=loc('neck'), hp=loc('Hips'), ax=n.clone().sub(hp).normalize(), top=n.clone().addScaledVector(ax,-0.02), bot=hp.clone().addScaledVector(ax, mode==='ride'?-0.02:-(L.thigh*0.55)); argSeg(rg.c, bot, top);
     const sc=(L.shW||0.36)/0.36; rg.c.scale.x=rg.c.scale.z=Math.max(0.7,sc)*(mode==='ride'?1.05:1); }
   if (rg.b) ['Left','Right'].forEach((s,i)=>{ const [sh,ft]=rg.b[i], a=loc(s+'Foot'), kn=loc(s+'Leg'), t=loc(s+'ToeBase'), top=a.clone().lerp(kn,0.55); argSeg(sh, a, top); argSeg(ft, a.clone().lerp(t,-0.25), t.clone().lerp(a,-0.15)); ft.position.y=Math.max(ft.position.y, 0.035); }); }
 ['pose','idle'].forEach(k=>{ const f=WALK[k]; WALK[k]=function(W,dt){ const r=f.call(this,W,dt); if (W.altN) try{ altRainGear(W,k); }catch(e){ if (!window._argErr){ window._argErr=1; console.warn('regen',e); } } return r; }; });
@@ -17006,6 +17051,43 @@ WALK.sit=function(W, dt, o){ const {R,G}=W, {B,rest,L}=R; W.t+=dt; const V=_awV;
 const AWG_COL=[0x7a1c22,0x1d2f5a,0x2a4a2a,0x5a3a26,0x3a3a40,0x8a6a2a,0xb04a1a,0x6a2a5a], AWG_MC=[0x2a2c30,0x3a3226,0x22304a,0x4a2a26,0x55585c,0x2f3a2a,0x6a5a48];
 function awgOn(){ if (window.OLD_WINTKL) return false; if (window.WINT_KL!=null) return !!window.WINT_KL; try{ if (SZN.on && SZN.opt==='winter') return true; }catch(e){} try{ return SNOW.a.value>0.5; }catch(e){ return false; } }
 function awgMat(c){ const M=ALT.mats||(ALT.mats={}), k='wg'+c; if (!M[k]){ M[k]=new THREE.MeshStandardMaterial({color:c, roughness:0.85, metalness:0, side:THREE.DoubleSide}); M[k].name='alltag_winter'; M[k].userData.noSnow=true; } return M[k]; }
+/* 0.334.0 Winterjacke statt Röhre: Der Mantel war ein starrer Zylinder um den Rumpf, der als braune Fläche durch Brust und Bauch stach, Arme ohne Jacke. Jetzt trägt jede Figur eine echte Hülle aus ihrem eigenen Netz
+   (Rumpf und Ärmel, Kinder und Leute mit kurzer Hose auch Beine), entlang der Normalen 1 bis 3 cm nach außen, mit demselben Skelett: sie macht jede Bewegung mit. Ecken werden geteilt, neu ist je Figur nur die
+   Dreiecksliste und 4 Byte je Ecke (`wjk`: Rand, Lage entlang des Körpers für die Steppnähte, Hose, Reißverschluss). Ein Material für alle, Farben je Objekt. Leute mit eigener Jacke behalten sie. Alt: window.OLD_WJK */
+const WJK={geo:new WeakMap(), mat:null, D0:{a:new THREE.Vector4(.1,.1,.1,0), b:new THREE.Vector4(.05,.05,.06,100)},
+  /* '' = trägt schon Jacke oder Mantel (bleibt), 'h' = Jacke und lange Hose (sonst kurze Hose im Schnee), 'p' = nur lange Hose; alle anderen Jacke. Nummern = alltag_NN */
+  ART:Object.assign({polizist:'', spaziergaengerin:'', wanderer_m:'p', wanderer_w:'h', laeufer:'h', alltag_06:'h', alltag_20:'h'}, Object.fromEntries([1,2,4,8,11,13,16,19,22,25,26,29,30,31,33,35].map(n=>['alltag_'+(n<10?'0':'')+n,'']))),
+  RUCK:{wanderer_w:.11}};   /* Rucksack bleibt außen: ab so viel Meter hinter der Wirbelsäule keine Jacke */
+function wjkArr(a){ const d=a.isInterleavedBufferAttribute?a.data:a, A=d.array; return {A, o:a.isInterleavedBufferAttribute?a.offset:0, s:a.isInterleavedBufferAttribute?d.stride:a.itemSize, k:a.normalized?1/({Int8Array:127,Uint8Array:255,Int16Array:32767,Uint16Array:65535}[A.constructor.name]||1):1}; }
+/* Ältere Figuren haben an Naht- und Knickkanten doppelte Ecken mit verschiedenen Normalen; beim Weiten rissen dort Ritzen auf. Dann bekommt die Jacke gemittelte Normalen. */
+function wjkNorm(P, N, n){ const p=wjkArr(P), q=wjkArr(N), S=1<<Math.ceil(Math.log2(n*2)), H=new Int32Array(S).fill(-1), id=new Int32Array(n), A=new Float32Array(n*3); let un=0;
+  for (let i=0;i<n;i++){ const a=p.o+i*p.s, x=p.A[a], y=p.A[a+1], z=p.A[a+2]; let h=(Math.imul(Math.round(x*(p.k<1?1:1e4)),73856093)^Math.imul(Math.round(y*(p.k<1?1:1e4)),19349663)^Math.imul(Math.round(z*(p.k<1?1:1e4)),83492791))&(S-1);
+    for (;;){ const j=H[h]; if (j<0){ H[h]=i; id[i]=i; break; } const b=p.o+j*p.s; if (p.A[b]===x && p.A[b+1]===y && p.A[b+2]===z){ id[i]=j; break; } h=(h+1)&(S-1); }
+    const j=id[i], c=q.o+i*q.s, d=q.o+j*q.s; if (j!==i && (q.A[c]*q.A[d]+q.A[c+1]*q.A[d+1]+q.A[c+2]*q.A[d+2])*q.k*q.k<.95) un++; A[j*3]+=q.A[c]*q.k; A[j*3+1]+=q.A[c+1]*q.k; A[j*3+2]+=q.A[c+2]*q.k; }
+  if (un<n*.004) return N; for (let i=0;i<n;i++){ const j=id[i]*3; if (id[i]===i){ const l=1/(Math.hypot(A[j],A[j+1],A[j+2])||1); A[j]*=l; A[j+1]*=l; A[j+2]*=l; } else { A[i*3]=A[j]; A[i*3+1]=A[j+1]; A[i*3+2]=A[j+2]; } } return new THREE.BufferAttribute(A,3); }
+function wjkGeo(o, W, art, ruck){ let C=WJK.geo.get(o.geometry); if (!C) WJK.geo.set(o.geometry, C={}); const K=art+(ruck||''); if (C[K]) return C[K];
+  const g=o.geometry, P=g.attributes.position, N=g.attributes.normal, SI=g.attributes.skinIndex, SW=g.attributes.skinWeight, sk=o.skeleton, ix={}, M=new THREE.Matrix4(), n=P.count; if (!N || !SI || !SW) return null;
+  const V={}; sk.bones.forEach((b,i)=>{ ix[b.name]=i; V[b.name]=new THREE.Vector3().setFromMatrixPosition(M.copy(sk.boneInverses[i]).invert()); });   /* Gelenke in Ruhehaltung, im Raum der Eckpunkte */
+  const mu=W.R.L.upper/V.LeftArm.distanceTo(V.LeftForeArm), cls=new Uint8Array(sk.bones.length); for (const b in ix) cls[ix[b]]=/^(Head|head_end|headfront)/.test(b)?1:/^Left(Arm|ForeArm|Hand)/.test(b)?2:/^Right(Arm|ForeArm|Hand)/.test(b)?3:/(UpLeg|Leg|Foot|ToeBase)/.test(b)?4:0;
+  const arm=s=>{ const A=V[s+'Arm'], E=V[s+'ForeArm'], H=V[s+'Hand'], d1=E.clone().sub(A), l1=d1.length(), d2=H.clone().sub(E), l2=d2.length(); return {A,E,d1:d1.multiplyScalar(1/l1),l1,d2:d2.multiplyScalar(1/l2),l2}; }, AR=[null,null,arm('Left'),arm('Right')], q=new THREE.Vector3();
+  const hip=V.Hips.y, hem=hip-.085/mu, knoe=V.LeftFoot.y+.03/mu, hals=V.neck.y+.045/mu, x0=V.neck.x, out=new Uint8Array(n*4), w=[0,0,0,0,0], pp=wjkArr(P), nn=wjkArr(N), ii=wjkArr(SI), ww=wjkArr(SW);
+  for (let i=0;i<n;i++){ const pi=pp.o+i*pp.s, x=pp.A[pi]*pp.k, y=pp.A[pi+1]*pp.k, z=pp.A[pi+2]*pp.k; w[0]=w[1]=w[2]=w[3]=w[4]=0; for (let k=0;k<4;k++) w[cls[ii.A[ii.o+i*ii.s+k]]]+=ww.A[ww.o+i*ww.s+k]*ww.k; let m=1, c, zp=1, h=0; const a=w[2]>w[3]?2:3;
+    if (w[a]>.5 && art==='p') m=-1, c=0; else if (w[a]>.5){ const R=AR[a]; q.set(x,y,z).sub(R.E); const t=q.dot(R.d2); m=(R.l2-t)*mu-.005; c=(t>0?R.l1+t:R.l1+q.dot(R.d1))*mu; }
+    else { c=(V.neck.y-y)*mu; m=Math.min((y-(art==='j'?hem:knoe))*mu, ((art==='p'?hem+.02/mu:hals)-y)*mu); if (art!=='j') h=(hem-y)*mu/.02+.5; if (art==='p') h=1; if (ruck && h<.5) m=Math.min(m,(z-V.Spine01.z)*mu+ruck); if (nn.A[nn.o+i*nn.s+2]>0 && y<hals) zp=Math.abs(x-x0)*mu/.12; }
+    if (w[1]>.35) m=Math.min(m,-.03); const j=i*4, B=v=>Math.max(0,Math.min(255,Math.round(v*255))); out[j]=B(.5+m/.12); out[j+1]=B((c+.1)/1.4); out[j+2]=B(h); out[j+3]=B(zp); }
+  const I=g.index&&g.index.array, T=[], tn=I?I.length:n; for (let i=0;i<tn;i+=3){ const a=I?I[i]:i, b=I?I[i+1]:i+1, c=I?I[i+2]:i+2; if (out[a*4]>127 || out[b*4]>127 || out[c*4]>127) T.push(a,b,c); }
+  const G=new THREE.BufferGeometry(); G.setAttribute('position',P); G.setAttribute('normal',wjkNorm(P,N,n)); G.setAttribute('skinIndex',SI); G.setAttribute('skinWeight',SW); G.setAttribute('wjk',new THREE.BufferAttribute(out,4,true)); G.setIndex(n>65535?new THREE.Uint32BufferAttribute(T,1):new THREE.Uint16BufferAttribute(T,1)); G.boundingBox=g.boundingBox; G.boundingSphere=g.boundingSphere; return C[K]=G; }
+function wjkMat(){ if (WJK.mat) return WJK.mat; const m=WJK.mat=new THREE.MeshStandardMaterial({color:0xffffff, roughness:.8, metalness:0, side:THREE.DoubleSide, alphaTest:.5}); m.name='alltag_jacke'; m.userData.noSnow=true;
+  const mk=()=>{ if (WJK.N) return WJK.N; const T=TSL, U=k=>T.uniform(new THREE.Vector4()).onObjectUpdate(({object})=>((object&&object.userData.wjk)||WJK.D0)[k]), a=U('a'), b=U('b'), at=T.attribute('wjk','vec4'), s=T.fract(at.y.mul(1.4/.058)), bg=T.sin(s.mul(Math.PI)); return WJK.N={a,b,at,s,bg}; };
+  /* Bausch: am Rand 1,2 cm, innen 2 cm, zwischen den Steppnähten bis 1 cm mehr */
+  m.userData.posNode=()=>{ const T=TSL, {a,b,at,bg}=mk(), e=at.x.sub(.5).mul(2.4).clamp(0,1); return T.positionLocal.add(T.normalize(T.normalLocal).mul(T.mix(T.float(.012),T.float(.02),e).add(bg.mul(a.w).mul(e).mul(.010)).mul(T.float(1).sub(at.z.mul(.35))).mul(b.w))); };
+  m.userData.colNode=()=>{ const T=TSL, {a,b,at,s,bg}=mk(), {float,mix,smoothstep}=T, kl=a.w.mul(float(1).sub(at.z)), pu=kl.mul(s.sub(.42).mul(-.42).sub(float(1).sub(smoothstep(0,.34,bg)).mul(.34))), nz=T.mx_noise_float(T.positionGeometry.mul(24)).mul(.10), zp=float(1).sub(smoothstep(.035,.07,at.w)).mul(float(1).sub(at.z)), rd=float(1).sub(smoothstep(.62,.68,at.x)).mul(.28);
+    const c=mix(a.rgb,b.rgb,at.z).mul(float(1).add(pu).add(nz).sub(zp.mul(.5)).sub(rd)); return T.vec4(c.max(0),1); };
+  m.userData.opaNode=()=>mk().at.x; m.userData.rghNode=()=>{ const {a,at}=mk(); return TSL.mix(TSL.float(.92),TSL.float(.5),a.w.mul(TSL.float(1).sub(at.z))); };
+  return m; }
+function wjkMake(W, kid, R0, c1, c2){ if (window.OLD_WJK || !window.GPU_MODE || !kleidNeu()) return null; const nm=W.R.root.userData.fig||W.altN||W.fig||'', art=WJK.ART[nm]!=null?WJK.ART[nm]:'j'; if (!art) return {ohne:1}; let o=null; W.R.root.traverse(m=>{ if (m.isSkinnedMesh && !o && m.name!=='alltag_jacke') o=m; }); if (!o) return null;
+  const G=wjkGeo(o, W, art, WJK.RUCK[nm]); if (!G) return null; const j=new THREE.SkinnedMesh(G, wjkMat()), C=new THREE.Color(); j.name='alltag_jacke'; j.position.copy(o.position); j.quaternion.copy(o.quaternion); j.scale.copy(o.scale); (o.parent||W.R.root).add(j); j.bind(o.skeleton, o._bm0||o.bindMatrix); j.frustumCulled=false; Object.defineProperty(j,'castShadow',{get:()=>false,set(){}}); j.receiveShadow=true;   /* Schatten wirft der Körper darunter; Aufrufer setzen castShadow für alle Netze der Person */
+  const sc=new THREE.Vector3(), g0=new THREE.Vector3(); o.updateWorldMatrix(true,false); o.getWorldScale(sc); W.G.getWorldScale(g0); const F=c=>{ C.set(c); if (!THREE.ColorManagement || !THREE.ColorManagement.enabled) C.convertSRGBToLinear(); return C; }; F(c1); const a=new THREE.Vector4(C.r,C.g,C.b, kid||((R0*77)%1)<.6?1:0); F(c2); j.userData.wjk={a, b:new THREE.Vector4(C.r,C.g,C.b, g0.x/Math.max(1e-6,sc.x))}; return {m:j}; }
 function awgBuild(W){ const B=W.R.B; if (!B.Head || !B.head_end || !B.neck || !B.Hips) { W.wg={none:1}; return; }
   const kid=(ALT_NFI[W.altN]||[])[2]==='k' || (W.G.scale.x<0.8), R0=W.wgR=(W.wgR!=null?W.wgR:Math.random()), pk=(L,s)=>L[Math.floor(((R0*s)%1)*L.length)], g=new THREE.Group(); g.name='alltag_winter';
   const G0=ALT.geo; const hc=pk(AWG_COL,7919), sc=pk(AWG_COL,104729), wg={g, kid};
@@ -17013,7 +17095,8 @@ function awgBuild(W){ const B=W.R.B; if (!B.Head || !B.head_end || !B.neck || !B
   if (!wg.hut){ const hat=new THREE.Mesh(G0.wgH||(G0.wgH=new THREE.SphereGeometry(1,12,7,0,Math.PI*2,0,Math.PI*0.56)), awgMat(hc)); hat.castShadow=true; g.add(hat); wg.hat=hat; }
   if (!wg.hut && (kid || R0<0.35)){ const b=new THREE.Mesh(G0.wgB||(G0.wgB=new THREE.SphereGeometry(1,8,6)), awgMat(kid?pk(AWG_COL,31337):0xe8e4dc)); g.add(b); wg.bob=b; }
   if (R0>0.12){ const sf=new THREE.Mesh(G0.wgS||(G0.wgS=new THREE.TorusGeometry(1,0.42,6,12)), awgMat(sc)); sf.castShadow=true; g.add(sf); wg.sf=sf; }
-  const coat=new THREE.Mesh(G0.wgC||(G0.wgC=(()=>{ const g=new THREE.CylinderGeometry(0.15,0.21,1,14,6,true), p=g.attributes.position; for (let i=0;i<p.count;i++){ const y=p.getY(i)+0.5, k=1+0.09*Math.sin(Math.PI*y)+0.03*Math.sin(y*Math.PI*6); p.setX(i,p.getX(i)*k); p.setZ(i,p.getZ(i)*k*0.82); } g.computeVertexNormals(); return g; })()), awgMat(kid?pk(AWG_COL,271):pk(AWG_MC,4447))); coat.castShadow=true; g.add(coat); wg.coat=coat;
+  try{ wg.jk=wjkMake(W, kid, R0, kid?pk(AWG_COL,271):pk(AWG_MC,4447), kid?pk(AWG_MC,611):0x23262c); }catch(e){ console.warn('jacke',e); }
+  if (!wg.jk){ const coat=new THREE.Mesh(G0.wgC||(G0.wgC=(()=>{ const g=new THREE.CylinderGeometry(0.15,0.21,1,14,6,true), p=g.attributes.position; for (let i=0;i<p.count;i++){ const y=p.getY(i)+0.5, k=1+0.09*Math.sin(Math.PI*y)+0.03*Math.sin(y*Math.PI*6); p.setX(i,p.getX(i)*k); p.setZ(i,p.getZ(i)*k*0.82); } g.computeVertexNormals(); return g; })()), awgMat(kid?pk(AWG_COL,271):pk(AWG_MC,4447))); coat.castShadow=true; g.add(coat); wg.coat=coat; }
   if (kid){ wg.b=[]; const bc=0x2a2622; for (let i=0;i<2;i++){ const sh=new THREE.Mesh(G0.rgB||(G0.rgB=new THREE.CylinderGeometry(0.052,0.048,1,8)), awgMat(bc)), ft=new THREE.Mesh(G0.rgF||(G0.rgF=new THREE.BoxGeometry(0.085,1,0.07)), awgMat(bc)); g.add(sh); g.add(ft); wg.b.push([sh,ft]); } }
   W.G.add(g); W.wg=wg; }
 /* 0.225.0 Kopfbedeckungen (Heiko 11.12.2026: „die Kopfbedeckung, die sehen ja bescheiden aus“): statt einer zu großen Halbkugel mit weißem Punkt wird die Mütze je Figur
@@ -17041,11 +17124,12 @@ function hutScan(W){ const hd=W.R.B.Head, pts=[]; let key=(W.altN||W.fig||'')+':
   if (HUT.cache.has(key)) return HUT.cache.get(key); const n=pts.length/3; if (n<40){ HUT.cache.set(key,null); return null; }
   const ys=[]; for (let i=0;i<n;i++) ys.push(pts[i*3+1]); ys.sort((a,b)=>a-b); const yT=ys[Math.floor(n*0.995)], y0=ys[Math.floor(n*0.01)], H=yT-y0;
   let mnx=1e9,mxx=-1e9,mnz=1e9,mxz=-1e9; for (let i=0;i<n;i++){ if (pts[i*3+1]<yT-0.45*H) continue; mnx=Math.min(mnx,pts[i*3]); mxx=Math.max(mxx,pts[i*3]); mnz=Math.min(mnz,pts[i*3+2]); mxz=Math.max(mxz,pts[i*3+2]); }
-  const O=new THREE.Vector3((mnx+mxx)/2, yT-0.5*H, (mnz+mxz)/2), NA=36, NE=16, E0=-50*Math.PI/180, E1=Math.PI/2, Rg=new Float32Array(NA*NE);
+  const voll=!window.OLD_WJK, O=new THREE.Vector3((mnx+mxx)/2, yT-0.5*H, (mnz+mxz)/2), NA=36, NE=16, E0=-50*Math.PI/180, E1=Math.PI/2, Rg=new Float32Array(NA*NE);
   for (let i=0;i<n;i++){ const dx=pts[i*3]-O.x, dy=pts[i*3+1]-O.y, dz=pts[i*3+2]-O.z, l=Math.hypot(dx,dy,dz); if (l<1e-6) continue; const el=Math.asin(dy/l); if (el<E0) continue;
     const a=Math.floor(((Math.atan2(dx,dz)/(Math.PI*2))+1)%1*NA)%NA, e=Math.min(NE-1,Math.floor((el-E0)/(E1-E0)*NE)), q=e*NA+a; if (l>Rg[q]) Rg[q]=l; }
   for (let it=0; it<40; it++){ let miss=0; for (let e=0;e<NE;e++) for (let a=0;a<NA;a++){ const q=e*NA+a; if (Rg[q]>0) continue; let s=0,c=0; [[e,a-1],[e,a+1],[e-1,a],[e+1,a]].forEach(([E,A])=>{ if (E<0||E>=NE) return; const r=Rg[E*NA+(A+NA)%NA]; if (r>0){ s+=r; c++; } }); if (c) Rg[q]=s/c*0.999; else miss++; } if (!miss) break; }
-  for (let e=0;e<NE;e++){ const row=Array.from(Rg.subarray(e*NA,(e+1)*NA)).sort((a,b)=>a-b), med=row[NA>>1]||H*0.5; for (let a=0;a<NA;a++){ const q=e*NA+a; Rg[q]=Math.min(Math.max(Rg[q], med*0.86), med*1.12); } }   /* Haarknoten, Ohren, Nase dämpfen */
+  for (let e=0;e<NE;e++){ const row=Array.from(Rg.subarray(e*NA,(e+1)*NA)).sort((a,b)=>a-b), med=row[NA>>1]||H*0.5; for (let a=0;a<NA;a++){ const q=e*NA+a; Rg[q]=Math.min(Math.max(Rg[q], med*0.86), med*(voll && E0+(e+0.5)/NE*(E1-E0)>0.15?1.3:1.12)); } }   /* Haarknoten, Ohren, Nase dämpfen */
+  if (voll){ const T=Rg.slice(); for (let e=0;e<NE;e++) if (E0+(e+0.5)/NE*(E1-E0)>0.05) for (let a=0;a<NA;a++){ let m=0; for (let de=-1;de<=1;de++) for (let da=-1;da<=1;da++){ const E=e+de; if (E>=0&&E<NE) m=Math.max(m,T[E*NA+(a+da+NA)%NA]); } Rg[e*NA+a]=m; } }   /* 0.334.0: volles Haar mit einschließen (vorher schauten bei jeder dritten Figur Haare durch die Mütze) */
   for (let pass=0; pass<2; pass++){ const T=Rg.slice(); for (let e=0;e<NE;e++) for (let a=0;a<NA;a++){ let s=0,c=0; for (let de=-1;de<=1;de++) for (let da=-1;da<=1;da++){ const E=e+de; if (E<0||E>=NE) continue; const w=(de||da)?1:2; s+=T[E*NA+(a+da+NA)%NA]*w; c+=w; } Rg[e*NA+a]=Math.max(T[e*NA+a]*0.97, s/c); } }
   const R=(az,el)=>{ let fa=((az/(Math.PI*2))%1+1)%1*NA-0.5, fe=(el-E0)/(E1-E0)*NE-0.5; fe=Math.max(0,Math.min(NE-1.001,fe)); const a0=Math.floor(fa), ta=fa-a0, e0=Math.floor(fe), te=fe-e0, g=(e,a)=>Rg[e*NA+((a%NA)+NA)%NA];
     return (g(e0,a0)*(1-ta)+g(e0,a0+1)*ta)*(1-te)+(g(e0+1,a0)*(1-ta)+g(e0+1,a0+1)*ta)*te; };
@@ -17065,21 +17149,22 @@ function hutBuild(S, art){ const H=S.H, k=H/19.5, out={}; const body=(s0,n,dr0,d
     out.g=hutShell(S, rows, BR, (p,az,s)=>{ if (art==='muetze' && s>0.5) p.z-=(s-0.5)*(s-0.5)*3.2*k; });
     if (art!=='muetze'){ const top=S.O.clone().add(new THREE.Vector3(0,S.R(0,Math.PI/2)+1.3*k,0)); out.pom=[top.x, top.y+2.6*k, top.z, (art==='kind'?3.9:3.6)*k]; } }
   else if (art==='band'){ out.g=hutShell(S, [[0,0.3*k],[0,1.2*k,0],[0.27,1.2*k,1.6],[0.27,0.3*k,1.6]], {fr:0.24,sd:0.40,bk:0.40}); }
-  else if (art==='schieber'){ const yc=S.O.y+0.25*H; out.g=hutShell(S, [[0,0.3*k],[0,1.0*k,0]].concat(body(0.04,10,1.0*k,1.4*k,0).slice(1)), {fr:0.27,sd:0.38,bk:0.42,ur:14},
-      (p,az,s)=>{ if (p.y>yc) p.y=yc+(p.y-yc)*0.42; const c=Math.cos(az); if (c>0) p.z+=c*c*Math.sin(Math.PI*Math.min(1,s*1.6))*2.0*k; });
+  else if (art==='schieber'){ const yo=S.O.y+S.R(0,Math.PI/2)+1.1*k; out.g=hutShell(S, [[0,0.3*k],[0,1.0*k,0]].concat(body(0.04,12,1.0*k,1.1*k,0).slice(1)), {fr:0.27,sd:0.38,bk:0.42,ur:14},
+      /* 0.334.0: Stoff liegt auf dem Kopf auf, steht rundum etwas über, oben flach, vorn über den Schirm gezogen (vorher lag die Mütze im Kopf, nur ein Ring schaute heraus) */
+      (p,az,s)=>{ const c=Math.cos(az), q=Math.sin(Math.PI*Math.min(1,Math.pow(s,0.7)*1.1)), dx=p.x-S.O.x, dz=p.z-S.O.z, l=Math.hypot(dx,dz)||1, f=c>0?c*c:0; p.y+=(yo-p.y)*0.38*Math.max(0,Math.min(1,(s-0.12)/0.4))*(1-0.35*f); p.x+=dx/l*1.1*k*q; p.z+=dz/l*1.1*k*q+f*2.4*k*q; });
     const NA=24, pos=[], uv=[], idx=[]; for (let j=0;j<=NA;j++){ const az=(-0.42+0.84*j/NA)*Math.PI, el=hutBrimEl(S,az,0.27,0.38,0.42), r=S.R(az,el)+1.0*k, cx=Math.sin(az), cz=Math.cos(az), bx=S.O.x+cx*Math.cos(el)*r, by=S.O.y+Math.sin(el)*r, bz=S.O.z+cz*Math.cos(el)*r, w=Math.pow(Math.max(0,Math.cos(az/0.42/2*Math.PI*0.98)),0.55)*5.6*k;
       pos.push(bx,by,bz, bx+cx*w, by-w*0.22, bz+cz*w); uv.push(j/NA*3,0, j/NA*3,1); }
     for (let j=0;j<NA;j++){ const a=j*2; idx.push(a,a+1,a+2, a+2,a+1,a+3); } const v=new THREE.BufferGeometry(); v.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); v.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); v.setIndex(idx); v.computeVertexNormals(); out.vis=v; }
   else if (art==='hut'){ const eb=[], NA=40; let ry=0; for (let j=0;j<=NA;j++){ const az=j/NA*Math.PI*2, el=hutBrimEl(S,az,0.30,0.40,0.46); eb.push(el); if (j<NA) ry+=(S.O.y+Math.sin(el)*S.R(az,el))/NA; }
     const ring=j=>{ const az=j/NA*Math.PI*2, el=eb[j], r=S.R(az,el)+1.2*k; return [S.O.x+Math.sin(az)*Math.cos(el)*r, Math.cos(el)*r, S.O.z+Math.cos(az)*Math.cos(el)*r, az]; };
     const ch=(S.yT-ry)+2.6*k, pos=[], uv=[], idx=[], P=[[0,1,0],[0,1.06,0.55],[0.02,1.04,0.97],[0.05,0.97,1],[0.06,0.55,1.03],[0.025,0,1.03]];   /* [Höhe-Anteil-Delle, Radiusfaktor, Höhe] */
-    const L=[[-0.05,1.0,-0.02]].concat([[0,1,0],[0.02,1,0.25],[0.05,0.96,0.6],[0.08,0.92,0.92],[0.1,0.88,1]]);
-    for (let i=0;i<L.length;i++) for (let j=0;j<=NA;j++){ const [x,hr,z,az]=ring(j), f=L[i][1], cx=S.O.x+(x-S.O.x)*f, cz=S.O.z+(z-S.O.z)*f; pos.push(cx, ry+L[i][2]*ch-(i===L.length-1?0:0), cz); uv.push(j/NA*6, i*0.4); }
-    const top=pos.length/3; for (let j=0;j<=NA;j++){ const [x,hr,z]=ring(j); pos.push(S.O.x+(x-S.O.x)*0.5, ry+ch-0.9*k, S.O.z+(z-S.O.z)*0.5); uv.push(j/NA*6,2.4); } pos.push(S.O.x, ry+ch-1.1*k, S.O.z); uv.push(0,2.6); const ctr=pos.length/3-1;
+    const L=[[-0.05,1.0,-0.02]].concat([[0,1,0],[0.02,0.99,0.25],[0.05,0.97,0.55],[0.08,0.93,0.82],[0.1,0.82,0.97]]);   /* 0.334.0: Krone läuft oben zu, vorn eingedrückt, Kniff in der Mitte (vorher flacher Zylinder) */
+    for (let i=0;i<L.length;i++) for (let j=0;j<=NA;j++){ const [x,hr,z,az]=ring(j), f=L[i][1], h3=Math.pow(Math.max(0,L[i][2]),3), ca=Math.cos(az), cx=S.O.x+(x-S.O.x)*f*(1-0.2*h3*Math.max(0,ca)), cz=S.O.z+(z-S.O.z)*f; pos.push(cx, ry+L[i][2]*ch-h3*ca*ca*0.9*k, cz); uv.push(j/NA*6, i*0.4); }
+    const top=pos.length/3; for (let j=0;j<=NA;j++){ const [x,hr,z,az]=ring(j), ca=Math.cos(az); pos.push(S.O.x+(x-S.O.x)*0.42, ry+ch-(0.3+2.0*ca*ca)*k, S.O.z+(z-S.O.z)*0.5); uv.push(j/NA*6,2.4); } pos.push(S.O.x, ry+ch-2.6*k, S.O.z); uv.push(0,2.6); const ctr=pos.length/3-1;
     for (let i=0;i<L.length-1;i++) for (let j=0;j<NA;j++){ const a=i*(NA+1)+j, b=a+NA+1; idx.push(a,b,a+1, a+1,b,b+1); }
     const li=(L.length-1)*(NA+1); for (let j=0;j<NA;j++){ idx.push(li+j, top+j, li+j+1, li+j+1, top+j, top+j+1, top+j, ctr, top+j+1); }
     const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); g.setIndex(idx); g.computeVertexNormals(); out.g=g;
-    const bp=[], bu=[], bi=[]; for (let j=0;j<=NA;j++){ const [x,hr,z,az]=ring(j), dx=x-S.O.x, dz=z-S.O.z, l=Math.hypot(dx,dz)||1, s2=Math.sin(az)*Math.sin(az), w=(4.6-0.6*s2)*k, up=(1.3*s2-0.5*(1-s2))*k;
+    const bp=[], bu=[], bi=[]; for (let j=0;j<=NA;j++){ const [x,hr,z,az]=ring(j), dx=x-S.O.x, dz=z-S.O.z, l=Math.hypot(dx,dz)||1, s2=Math.sin(az)*Math.sin(az), w=(5.4-0.7*s2)*k, up=(1.3*s2-0.5*(1-s2))*k;
       bp.push(x,ry,z, x+dx/l*w*0.55, ry+up*0.3, z+dz/l*w*0.55, x+dx/l*w, ry+up, z+dz/l*w); bu.push(j/NA*8,0, j/NA*8,0.5, j/NA*8,1); }
     for (let j=0;j<NA;j++) for (let r=0;r<2;r++){ const a=j*3+r, b=a+3; bi.push(a,a+1,b, b,a+1,b+1); }
     const b=new THREE.BufferGeometry(); b.setAttribute('position',new THREE.Float32BufferAttribute(bp,3)); b.setAttribute('uv',new THREE.Float32BufferAttribute(bu,2)); b.setIndex(bi); b.computeVertexNormals(); out.vis=b; }
@@ -17091,7 +17176,9 @@ function hutArt(W, R0, kid){ const inf=ALT_NFI[W.altN]||[], m=inf[1]!=='w', e=in
   if (e) return m?(r<0.42?'schieber':r<0.68?'hut':r<0.9?'muetze':'ohne'):(r<0.3?'hut':r<0.68?'muetze':r<0.86?'bommel':'ohne');
   return r<0.16?'ohne':r<0.5?'muetze':r<0.72?'bommel':(!m && r<0.84)?'band':r<0.9?'schieber':r<0.95?'hut':'muetze'; }
 function hutDrop(wg){ if (wg && wg.hut && wg.hut.g && wg.hut.g.parent) wg.hut.g.parent.remove(wg.hut.g); }
-function hutMake(W, R0, kid){ const S=hutScan(W); if (!S) return null; const art=hutArt(W,R0,kid); if (art==='ohne') return {art, g:null};
+/* 0.334.0: Wer schon etwas auf dem Kopf trägt (Schiebermütze, Kopftuch, Hut, Dienstmütze), bekommt keine Mütze obendrauf (vorher Bommelmütze auf der Polizeimütze) */
+const HUT_EIGEN=/^(alltag_(00|24|25|29)|polizist)$/;
+function hutMake(W, R0, kid){ if (!window.OLD_WJK && kleidNeu() && HUT_EIGEN.test(W.R.root.userData.fig||W.altN||'')) return {art:'ohne', g:null}; const S=hutScan(W); if (!S) return null; const art=hutArt(W,R0,kid); if (art==='ohne') return {art, g:null};
   const key=S.yT.toFixed(2)+S.H.toFixed(2)+art, c=HUT.cache.get('g:'+key)||hutBuild(S,art); HUT.cache.set('g:'+key,c);
   const pk=(L,s)=>L[Math.floor(((R0*s)%1)*L.length)], col=art==='kind'?pk(HUT.KID,7919):art==='schieber'?pk(HUT.CAP,7919):art==='hut'?pk((ALT_NFI[W.altN]||[])[1]==='w'?HUT.FELT:HUT.FELT.filter(c=>c!==0x5a2430),7919):pk(HUT.KNIT,7919), tx=art==='schieber'?'tweed':art==='hut'?'felt':'knit';
   const grp=new THREE.Group(); grp.name='alltag_hut'; const mk=(g,mat)=>{ const m=new THREE.Mesh(g,mat); m.castShadow=true; grp.add(m); return m; };
@@ -17099,8 +17186,9 @@ function hutMake(W, R0, kid){ const S=hutScan(W); if (!S) return null; const art
   if (c.pom){ const pc=((R0*31.7)%1)<0.45?(kid?0xf2efe6:0xe6e0d2):col, b=mk(hutPom(), hutMat(pc,'pom')); b.position.set(c.pom[0],c.pom[1],c.pom[2]); b.scale.setScalar(c.pom[3]); }
   W.R.B.Head.add(grp); return {art, g:grp}; }
 const _awgQ=new THREE.Quaternion();
-function altWinterGear(W, mode){ const on=awgOn(); if (!on && !W.wg) return; if (W.wg && !on){ if (W.wg.g) W.wg.g.parent&&W.wg.g.parent.remove(W.wg.g); hutDrop(W.wg); W.wg=null; return; }
-  if (W.wg && W.wg.altN!==W.altN){ if (W.wg.g && W.wg.g.parent) W.wg.g.parent.remove(W.wg.g); hutDrop(W.wg); W.wg=null; }   /* Figur wurde erst nach dem ersten Pose-Aufruf als Alltagsfigur (Kind) benannt */
+function wjkDrop(wg){ const j=wg && wg.jk && wg.jk.m; if (j && j.parent) j.parent.remove(j); }
+function altWinterGear(W, mode){ const on=awgOn(); if (!on && !W.wg) return; if (W.wg && !on){ if (W.wg.g) W.wg.g.parent&&W.wg.g.parent.remove(W.wg.g); wjkDrop(W.wg); hutDrop(W.wg); W.wg=null; return; }
+  if (W.wg && W.wg.altN!==W.altN){ if (W.wg.g && W.wg.g.parent) W.wg.g.parent.remove(W.wg.g); wjkDrop(W.wg); hutDrop(W.wg); W.wg=null; }   /* Figur wurde erst nach dem ersten Pose-Aufruf als Alltagsfigur (Kind) benannt */
   if (!W.wg){ awgBuild(W); W.wg.altN=W.altN; } const wg=W.wg; if (wg.none) return; const {R,G}=W, {B,L}=R; G.updateMatrixWorld(true); B.Hips.updateMatrixWorld(true);
   const loc=n=>G.worldToLocal(B[n].getWorldPosition(new THREE.Vector3()));
   const h=loc('Head'), e=loc('head_end'), ax=e.clone().sub(h), d=ax.length(); ax.multiplyScalar(1/Math.max(d,1e-4)); const fw=new THREE.Vector3(0,0,1).applyQuaternion(B.Head.getWorldQuaternion(_awgQ)).applyQuaternion(G.getWorldQuaternion(new THREE.Quaternion()).invert());
@@ -17109,8 +17197,8 @@ function altWinterGear(W, mode){ const on=awgOn(); if (!on && !W.wg) return; if 
   if (wg.bob){ wg.bob.position.copy(c).addScaledVector(ax, r*0.82); wg.bob.scale.setScalar(r*0.28); }
   const n=loc('neck'), hp=loc('Hips'), bx=n.clone().sub(hp).normalize();
   if (wg.sf){ wg.sf.position.copy(n).addScaledVector(bx,0.015).addScaledVector(fw,0.005); wg.sf.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1), bx); const rs=(L.shW||0.36)*0.16; wg.sf.scale.set(rs, rs, rs*0.9); }
-  const capeOn=W.rg && W.rg.c; wg.coat.visible=!capeOn;
-  if (!capeOn){ const top=n.clone().addScaledVector(bx,-0.035), bot=hp.clone().addScaledVector(bx, mode==='ride'||mode==='sit'?-0.02:-(L.thigh*(wg.kid?0.12:0.45))); argSeg(wg.coat, bot, top); const k=Math.max(0.7,(L.shW||0.36)/0.36)*(wg.kid?0.95:1.0); wg.coat.scale.x=wg.coat.scale.z=k; }
+  const capeOn=W.rg && W.rg.c; if (wg.coat) wg.coat.visible=!capeOn; else if (wg.jk && wg.jk.m) wg.jk.m.visible=!capeOn;
+  if (!capeOn && wg.coat){ const top=n.clone().addScaledVector(bx,-0.035), bot=hp.clone().addScaledVector(bx, mode==='ride'||mode==='sit'?-0.02:-(L.thigh*(wg.kid?0.12:0.45))); argSeg(wg.coat, bot, top); const k=Math.max(0.7,(L.shW||0.36)/0.36)*(wg.kid?0.95:1.0); wg.coat.scale.x=wg.coat.scale.z=k; }
   if (wg.b) ['Left','Right'].forEach((s,i)=>{ const [sh,ft]=wg.b[i], a=loc(s+'Foot'), kn=loc(s+'Leg'), t=loc(s+'ToeBase'); argSeg(sh, a, a.clone().lerp(kn,0.45)); argSeg(ft, a.clone().lerp(t,-0.25), t.clone().lerp(a,-0.15)); ft.position.y=Math.max(ft.position.y,0.035); }); }
 ['pose','idle','work','sit'].forEach(k=>{ const f=WALK[k]; if (typeof f!=='function') return; WALK[k]=function(W){ const r=f.apply(this,arguments); if (!window.OLD_WINTKL) try{ altWinterGear(W,k); }catch(e){ if (!window._awgErr){ window._awgErr=1; console.warn('winterkleidung',e); } } return r; }; });
 { const f=WALK.ride; WALK.ride=function(W){ f.apply(this,arguments); if (!window.OLD_WINTKL) try{ altWinterGear(W,'ride'); }catch(e){ if (!window._awgErr){ window._awgErr=1; console.warn('winterkleidung',e); } } }; }
@@ -24949,7 +25037,7 @@ function rwCard(box){ if (window.OLD_RWMENU) return; const L=WORLDS.filter(w=>w.
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
   try{ SZN.menu(); }catch(e){}   /* 0.163.0 */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.333.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.334.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();
@@ -25437,6 +25525,10 @@ function vollFree(cp){ if (window.OLD_VOLLFREE || !cp || !window.__RIDDEN || !wi
   try{ for (const K of ZK.kinds||[]) for (const c of K.cells.values()) if ((c.g||c.it) && zkD(c,cp.x,cp.z)>K.rout){ zkFree(c); n++; } if (ZK.job && !ZK.job.it) ZK.job=null; }catch(e){ console.warn('voll frei zk',e); }
   try{ if (GT.on && GT.tiles && GT.tiles.size){ const n0=GT.tiles.size; GT.tiles.forEach(t=>{ t.lw=-1e9; }); GT.pp=null; GT.dv=null; gtStream(cp); n+=n0-GT.tiles.size; } }catch(e){ console.warn('voll frei kacheln',e); }
   GSP.list=null; return n; }
+/* 0.334.0: Der erste Hund (oder das erste Tier) mit Gelenken ließ unterwegs sein Schattenbild übersetzen und hielt dafür ein Bild an. Jetzt steht je Bauart eins tief unter der Straße, solange das Ladebild da ist. Alt: window.OLD_SCHWARM */
+function schWarm(p){ if (window.OLD_SCHWARM || !window.GPU_MODE) return null; const G=new THREE.Group(), seen=new Set(); G.name='schwarm'; for (const k in ANIM_J){ if (!PROP_LIB[k] || !ani2On(k)) continue; const o=animObject(k); if (!o) continue;
+    let neu=false; o.traverse(m=>{ if (!m.isSkinnedMesh) return; const q=m.skeleton.bones.length+Object.keys(m.geometry.attributes).sort().join(',')+(m.geometry.index?'x':''); if (!seen.has(q)){ seen.add(q); neu=true; } m.castShadow=true; m.frustumCulled=false; }); if (neu) G.add(o); }
+  if (!G.children.length) return null; G.position.set(p.x,p.y-60,p.z); G.userData.n=G.children.length; scene.add(G); window.SCHWARM_N=G.children.length; return G; }
 async function vollPreroll(def, t0){ const lb=$('loadbox'), st=$('loadstep'), p=()=>posAt(S.dist||0), PR={kach:0, warm:null, vor:0, n:0, ok:0, mx:0};
   const yieldUI=()=>new Promise(r=>setTimeout(r,0));
   LETA.step('voll'); st.textContent='Umgebung wird vollständig aufgebaut …'; await yieldUI(); const tA=performance.now(); snapCam=true;
@@ -25446,12 +25538,14 @@ async function vollPreroll(def, t0){ const lb=$('loadbox'), st=$('loadstep'), p=
     try{ ZK.sync(p()); }catch(e){ console.warn('voll zk',e); } }
   try{ if (ZFP.on()) ZFP.graph(); }catch(e){ console.warn('vorlauf zuggraph',e); }
   PR.kach=Math.round(performance.now()-tA); try{ PR.gsp=gspSettle(p(), 'Start'); if (PR.gsp) PR.gspN=PR.gsp.n; }catch(e){}
+  let sw=null; try{ sw=schWarm(p()); }catch(e){ console.warn('schatten warm',e); }
   LETA.step('warm'); st.textContent='Grafik wird vorbereitet …'; await yieldUI(); try{ PR.warm=await warmAll(); }catch(e){ console.warn('warm alles',e); }
   LETA.step('vor'); st.textContent='Welt wird eingeschwungen …'; const tV=performance.now(), MAX=+(window.PREROLL_MS||20000); let lt=performance.now(), tG=0;
   try{ const g=gspSettle(p(), 'Start'); if (g){ PR.gsp=g; PR.gspN=(PR.gspN||0)+g.n; } }catch(e){ console.warn('gsp start',e); }
   while (performance.now()-tV<MAX){ await new Promise(r=>requestAnimationFrame(r)); const now=performance.now(), gap=now-lt; lt=now; PR.n++; if (PR.n>1 && gap>PR.mx) PR.mx=gap;
     if (now-tG>2500){ tG=now; try{ const g=gspSettle(p(), 'Start'); if (g){ PR.gsp=g; PR.gspN=(PR.gspN||0)+g.n; } }catch(e){} lt=performance.now(); }   /* 0.258.0: Speicher beim Einschwingen laufend prüfen (erste Bilder laden noch hoch) */
     const quiet=!GT.wk && !GT.job && !ZK.job && !LW.busy && !LW.q.length && !LW.qf.length && !(FV.on && FV.fg) && gap<70; PR.ok=quiet?PR.ok+1:0; LETA.prog(Math.min(0.95,(now-tV)/Math.max(1500,LETA.est('vor')))); if (PR.n>=15 && PR.ok>=15) break; }
+  if (sw && sw.parent) sw.parent.remove(sw);
   try{ const g=gspSettle(p(), 'Start'); if (g){ PR.gsp=g; PR.gspN=(PR.gspN||0)+g.n; } }catch(e){}
   PR.vor=Math.round(performance.now()-tV); return PR; }
 async function startPreroll(def){ window.PREROLL=null;
