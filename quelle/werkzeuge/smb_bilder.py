@@ -295,6 +295,38 @@ im, d = blatt(160, 140, '#b61f1c'); d.polygon([(26 * K, 12 * K), (134 * K, 12 * 
 # --- einfarbige Felder
 for nm, f, r_, m_ in (('weiss', 255, 0.6, 0.0), ('gummi', 235, 0.92, 0.0), ('glanz', 250, 0.22, 0.0), ('alu', 235, 0.32, 0.85)): c = flach(40, 40, [f] * 3); leg(nm, c, None, r_, m_, 0.0)
 
+# --- 0.390.0 Brücken: Bruchsteinmauer aus Lausitzer Granit (waagerecht und senkrecht fortsetzbar, 252 px = 1 m) und gestockter Granit für Decksteine und Bogensteine
+def prausch(h, w, zy, zx, r):
+    """Rauschen, das an allen vier Rändern nahtlos weitergeht."""
+    zy, zx = max(1, int(zy)), max(1, int(zx)); a = r.random((zy, zx)).astype(np.float32); y = np.arange(h) / h * zy; x = np.arange(w) / w * zx; j = y.astype(int); i = x.astype(int); fy = (y - j)[:, None]; fx = (x - i)[None, :]; fy = fy * fy * (3 - 2 * fy); fx = fx * fx * (3 - 2 * fx)
+    q = lambda b, c: a[(j + b) % zy][:, (i + c) % zx]; return ((q(0, 0) * (1 - fx) + q(0, 1) * fx) * (1 - fy) + (q(1, 0) * (1 - fx) + q(1, 1) * fx) * fy).astype(np.float32)
+def pokt(h, w, zy, zx, n, r, p=0.55): return sum(p ** k * prausch(h, w, zy * 2 ** k, zx * 2 ** k, r) for k in range(n)) / sum(p ** k for k in range(n))
+def granitkorn(h, w, r):
+    """Körnung: Feldspat hell, Quarz grau, Glimmer dunkel."""
+    k = prausch(h, w, h // 2, w // 2, r) * 0.6 + prausch(h, w, h, w, r) * 0.4; return (k - 0.5) * 34 - 46 * ss(prausch(h, w, h // 2, w // 2, r), 0.86, 0.96) + 26 * ss(prausch(h, w, h // 3, w // 3, r), 0.84, 0.95)
+def mauer(W, H):
+    r = np.random.default_rng(1912); Y, X = np.mgrid[0:H, 0:W].astype(np.float32); C = flach(H, W, [104, 98, 86]); C += (pokt(H, W, 60, 280, 2, r)[..., None] - 0.5) * 40; HH = np.full((H, W), -1.0, np.float32) + pokt(H, W, 50, 250, 2, r) * 0.4; ho = [80, 64, 76]; y0 = 0
+    for hz in ho:
+        x = r.random() * 60; E = [x]
+        while E[-1] < x + W - 62: E.append(E[-1] + 58 + r.random() ** 1.2 * 122)
+        E = [e for e in E if e < x + W - 50] + [x + W]
+        for a, b in zip(E[:-1], E[1:]):
+            mx = (a + b) / 2; dx = (X - mx + W / 2) % W - W / 2; hx = (b - a) / 2 - 2.0; hy = hz / 2 - 1.8 + (r.random() - 0.5) * 2.4; dy = Y - (y0 + hz / 2); dreh = (r.random() - 0.5) * 0.045; dy2 = dy + dx * dreh; wob = (pokt(H, W, 9, 40, 4, r) - 0.5) * 13
+            rr = 4 + r.random() * 5; qx = np.abs(dx) - hx + rr; qy = np.abs(dy2) - hy + rr; d = np.hypot(np.maximum(qx, 0), np.maximum(qy, 0)) + np.minimum(np.maximum(qx, qy), 0) - rr + wob * 0.55; m = 1 - ss(d, -1.6, 0.8)
+            if m.max() <= 0: continue
+            t = r.random(); g = r.random(); f = 0.84 + 0.24 * r.random(); col = np.array([152, 149, 143]) * (1 - g) + np.array([158, 148, 128]) * g; col = col * f; fl = pokt(H, W, 6, 28, 4, r) - 0.5; s_ = granitkorn(H, W, r) + fl * 46; c = col[None, None] * (1 + 0.0 * t) + s_[..., None] * np.array([1.0, 0.98, 0.94]); rost = ss(pokt(H, W, 5, 22, 4, r), 0.60, 0.78); c = misch(c, [142, 110, 74], rost * 0.38)
+            rund = ss(-d, 0.0, 7.0); c = c * (0.80 + 0.20 * rund)[..., None]; C = C + (c - C) * m[..., None]; HH = HH + ((0.5 + 1.5 * rund + (pokt(H, W, 26, 120, 3, r) - 0.5) * 2.2) - HH) * m
+        y0 += hz
+    fle = ss(pokt(H, W, 16, 76, 3, r), 0.70, 0.80); C = misch(C, [178, 180, 160], fle * 0.32); mo = ss(pokt(H, W, 5, 24, 5, r) - 0.10 * HH, 0.60, 0.80); C = misch(C, [78, 88, 52], mo * 0.42); la = ss(pokt(H, W, 2, 90, 3, r), 0.60, 0.86); C = misch(C, [70, 68, 62], la * 0.30)
+    return C, HH * 1.5
+def psetz(name, x, y, rgb, h, rauh):
+    """Feld mit umlaufendem Rand (die Wand geht im Nachbarfeld nahtlos weiter)."""
+    p = PAD; H, W = rgb.shape[:2]
+    for Z, a in ((FARBE, rgb), (HOEHE, h), (RAUH, np.full((H, W), rauh, np.float32)), (METALL, np.zeros((H, W), np.float32))): Z[y - p:y + H + p, x - p:x + W + p] = np.pad(a, ((p, p), (p, p)) + ((0, 0),) * (a.ndim - 2), mode='wrap')
+    FELD[name] = [x, y, W, H]
+c, h = mauer(1084, 220); psetz('mauer', 808, 1820, c, h, 0.93)
+rg = np.random.default_rng(77); gx_, gy_ = 640, 104; fl = pokt(gy_, gx_, 3, 16, 5, rg) - 0.5; st = pokt(gy_, gx_, 52, 320, 2, rg) - 0.5; c = np.array([160, 157, 149])[None, None] + (granitkorn(gy_, gx_, rg) + fl * 44 + st * 26)[..., None]; c = misch(c, [186, 188, 170], ss(pokt(gy_, gx_, 9, 54, 3, rg), 0.68, 0.80) * 0.4); c = misch(c, [92, 98, 66], ss(pokt(gy_, gx_, 4, 22, 5, rg), 0.62, 0.80) * 0.35); psetz('granit', 144, 1932, c.astype(np.float32), st * 2.6 + fl * 1.2, 0.92)
+
 # ---------------------------------------------------------------- Speichern
 ENDE = packen(); O = D + 'smb/'; os.makedirs(O, exist_ok=True); Image.fromarray(np.clip(FARBE + 0.5, 0, 255).astype(np.uint8)).save(O + 'smb_farbe.jpg', quality=88, subsampling=0)
 h2 = HOEHE.reshape(S // 2, 2, S // 2, 2).mean((1, 3)); gx = (np.roll(h2, 1, 1) - np.roll(h2, -1, 1)) * 0.9; gy = (np.roll(h2, 1, 0) - np.roll(h2, -1, 0)) * 0.9; l = np.sqrt(gx ** 2 + gy ** 2 + 1); Image.fromarray(np.clip(np.stack([gx / l, -gy / l, 1 / l], -1) * 127.5 + 128, 0, 255).astype(np.uint8)).save(O + 'smb_norm.jpg', quality=90, subsampling=0)
