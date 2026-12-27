@@ -110,4 +110,5 @@ PRE='window.FIG_BUF=1' DIR=/tmp/h1 node thalt.js   # 0.334.0 Personen kopieren: 
 window.__WI=1; window.__LL=[['alltag_05',.3,.3],['polizist',.5,0]];   # 0.334.0 Kleidung: diese Zeile vor kleid_snip.js setzen; __WI 1 Winter, 0 Regen; __LL [Figur, Los 0–1 (Farbe, Art), Drehung]; zeichnet dieselben Leute alt und neu
 DIR=/tmp/h1 W=erz40 node thalt.js   # 0.337.0 danach thalt_lib_snip.js, tueb_snip.js, tanker_snip.js: Rechenzeit und Schreibvorgänge je Bild ohne Zeichnen; Vergleich mit PRE='window.OLD_ANKER=1'
 DIR=/tmp/h1 W=zittau node thalt.js   # 0.337.0 danach zusätzlich trast_insel_snip.js, tbankwelt_snip.js: Bänke aus OSM an der Runde, Pause, Film vom Hinsetzen
+W=insel node tbellen.js   # 0.341.0 Hundebellen: je Rasse feste Aufnahme/Tempo, Grundton des gerenderten Lauts, größer = tiefer, Einsätze zum Bellruck; alter Stand per ROOT=<Ordner mit altem Spiel>
 ```
