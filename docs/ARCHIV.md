@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.389.0 (aus UEBERGABE.md verschoben am 27.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.389.0** | **Waldart wie in echt und mehr Farne, fest für alle** (Heiko 27.12. 21:38: „im Wald könnten auch mehr Farne stehen … wo wirklich fast nur oder nur Nadelbäume sind … Dass nicht überall Mischwald ist“). OSM kennt die Waldart nur bei rund 7 % der Waldfläche, darum aus Sentinel-2-Winterbildern (im Winter ist nur Nadelwald grün): `werkzeuge/wald_art.py` schreibt `quelle/zg2\|sax\|erz/nadel.png` (40-m-Raster, zusammen 0,5 MB), im Spiel `ZGNAD`/`NADD`, `nadelAt(x,z)`, `waldNadel(x,z)`. Anteil der Waldfläche Nadel/Misch/Laub: Dreiländereck 22/38/41 %, Sächsische Schweiz 41/41/18 %, ERZTALER 42/33/25 %. Danach richten sich Bäume (`waldArt` in `gtForestGen`), Fernwald, Waldboden (`bdkWald`) und Waldpflanzen (`WRP_NAD`). Fichte und Kiefer sind im Satellitenbild nicht zu trennen, dort gilt die Mischung der Welt. Modul `WFN` (Zellen 16 m, nur im Umkreis von Straße und Weg): Wurmfarn, Adlerfarn, wenige Heidelbeeren und Waldgras in Gruppen; Dolomiten ohne Adlerfarn und ohne Waldkarte (dort ohnehin Fichte/Lärche/Zirbe), Elbsandstein und Sonneninsel mit eigener Waldkarte (`BDK.el`, `bodUnterholz`). Farn hat in mittlerer Entfernung geschlossene Wedel (voller, halb so viele Dreiecke). Cloud: Bild insgesamt nicht teurer als vorher (Nadelwald ist billiger als Laubwald), Pflanzen +6 bis +56 % Dreiecke, höchstens 7 ms je Bild beim Aufbau. Alt nur `window.OLD_WALDART`, `window.OLD_FARN`. Test `tests/twaldart_snip.js`. |
+
 ## Versionsnotiz 0.388.0 (aus UEBERGABE.md verschoben am 27.12.2026)
 
 | Version | Inhalt |
