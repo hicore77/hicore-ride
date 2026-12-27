@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.355.0 (aus UEBERGABE.md verschoben am 27.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.355.0** | **Straße liegt nicht mehr über dem Gelände (Sächsische Schweiz), fest für alle** (Heiko 27.12. 11:51, 24,4-km-Runde km 16,66: Straßenränder „sehr tief abgefallen plötzlich“, „als wenn die Straße oberhalb des eigentlichen Geländes fährt“, ein Mann läuft in der Luft). **Ursache:** Bäche stehen als Fläche in `net.lakes`, jede Fläche bekam EINEN Wasserspiegel, den ihrer tiefsten Stelle; oberhalb schnitt `saxUferH` das Bett bis 22 m tief, auch unter die Fahrbahn (alt, schon vor 0.343.0). **Neu:** `saxBachInit` gibt Bachzellen (Höhenunterschied > 1,5 m, abseits der Elbe-Mittellinie über 150 m) einen eigenen Spiegel je 5-m-Zelle, schmale Rinne statt Uferböschung; neben Fahrbahnen (ab 3 m, voll ab 9 m) und Nebenwegen (`saxWegE`) wird nicht gegraben, Wege queren den Bach auf festem Boden. `saxRandH`: nichts gräbt neben Hauptstraßen tiefer als 35 cm (bis 5 m, dann 35 cm je Meter), außer der Elbe. Wasserfläche folgt dem Gefälle (`saxBachY`), das Ufer schneidet sie ab. Alt: `window.OLD_SAXBACH`. **Gemessen** (alle 13.106 Straßenpunkte, Gelände 3 m neben dem Rand mehr als 1,3 m zu tief): 326 → 44, tiefste Stelle 22,7 → 2,2 m, Rest überwiegend echter Hang. **Andere Welten** gleiche Messung: ERZTALER 100 km 9 von 21.395, 150 km 36 von 32.156 (höchstens 2,7 m, echtes Gelände); Dolomiten 265 von 19.673 (Steilhänge und Kehren, nichts künstlich abgesenkt); Dreiländereck 647 von 261.522, davon 431 an Bahneinschnitten (Straße über dem Gleis), 215 an Hängen, 1 See. iPad-FPS nicht gemessen (kaum mehr Dreiecke). |
+
 ## Versionsnotiz 0.354.0 (aus UEBERGABE.md verschoben am 27.12.2026)
 
 | Version | Inhalt |
