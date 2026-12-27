@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.356.0 (aus UEBERGABE.md verschoben am 27.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.356.0** | **Kopfsteinpflaster niedriger, Reihe aus Granitsteinen am Asphalt, in allen Welten für alle Fahrer; doppelt gebaute Straßen weg** (Heiko 27.12. 12:08: „noch ein kleines bisschen niedriger“, „der Übergang zur Straßenkante könnte ein bisschen anders sein“, „sieht's schon mal echt super aus“, „es ruckelt auch nichts“). (1) Steine rund ein Drittel flacher: `PFL.k` 0,018/0,64/0,30/0,35 (vorher 0,026/0,8/0,36/0,42). Schalter ausgebaut, alt nur noch `window.OLD_PFL`. (2) Übergang: `pflZeile` legt im Shader eine Läuferzeile (Granit, ca. 27 × 14 cm) an die Innenkante, das Pflaster liegt jetzt bündig 5 mm unter dem Asphalt statt 2,5–4,5 cm, Asphaltkante daneben gerader (`rrEdge`), alt `OLD_PFLZEILE`. (3) **Ursache der Stufen auf Heikos Bild:** Wo eine Runde dieselbe Straße zweimal fährt, wurde sie zweimal gebaut, mit bis zu 2 m Höhenunterschied und anderer Breite (ERZTALER 40: 181 Punkte bei km 0,03–0,43 = 40,59–40,99; ERZTALER 150: 1.688 Punkte). Jetzt gemeinsame Höhe (`dblHoehen`, Auslauf 30–160 m) und nur noch eine Fahrbahn (`dblMark`, `DBL`), der zweite Durchgang zeichnet weder Belag noch Bankett, Risse, Pfosten, Pflanzen; alt `OLD_DOPPEL`. Dadurch fehlt auf diesen Stücken auch die weiße Randlinie des zweiten Durchgangs. **FALLE:** `gnData`, `terrainH`, `gdemH`, `dlHull`, `dlRockD` nicht anfassen, ihr Quelltext steckt im Schlüssel von netpre.bin/huelle_dolo.bin; darum rechnet `dblHoehen` nach `buildCourse`. Messung und Prüfung: Zeit je Bild und Speicher im Rahmen der Messstreuung gleich (ERZTALER 40, drei Stellen, Software-Zeichnen: Mittel 0,78 gegen 0,81 s; 170,4 gegen 170,0 MB), `tturn`/`tjump`/`tjun` mit gleicher Ausgabe wie vorher, Dreiländereck startet mit unverändertem Netz-Schlüssel. An Gabeln liegt die Fahrbahn des einen Durchgangs 3 cm tiefer (`DBLY`), Bankett und Pflaster müssen dort mit, sonst braune Splitter auf der Straße. |
+
 ## Versionsnotiz 0.355.0 (aus UEBERGABE.md verschoben am 27.12.2026)
 
 | Version | Inhalt |
