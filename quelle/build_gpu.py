@@ -198,6 +198,9 @@ sj+=('window.BUSL='+open(D+'bus/bus.json').read()+';') if os.path.exists(D+'bus/
 sj+=('window.BUSFP='+open(D+'bus/fahrplan.json').read()+';') if os.path.exists(D+'bus/fahrplan.json') else ''   # 0.201.0 Busfahrplan (werkzeuge/gtfs_busse.py, DELFI/gtfs.de CC BY 4.0)
 sj+=('window.ZUGFP='+open(D+'bahn/fahrplan.json').read()+';') if os.path.exists(D+'bahn/fahrplan.json') else ''   # 0.206.0 Zug-/Straßenbahnfahrplan (werkzeuge/gtfs_zuege.py, DELFI/gtfs.de CC BY 4.0)
 # 0.352.0: Zittau-Daten nicht mehr im Seitenkopf, sondern erst bei Wahl/Start des Dreiländerecks (dataLoadZg). Alle window.X=... der Datei landen in window.ZGDATA, das Spiel setzt sie ein (zgAktiv).
+# 0.386.0 Waldart (Nadelanteil, 40-m-Raster, werkzeuge/wald_art.py): Bild je Gebiet, die ERZTALER-Runden teilen sich eines
+def nadj(o,n): return '{f:'+json.dumps(imgf(D+o+'/nadel.png',n))+',p:'+open(D+o+'/nadel.json').read().strip()+'}'
+sj+='window.ZGNAD='+nadj('zg2','nadel_zittau.png')+';'
 zs=wfile('zittau.js', '(function(window){'+sj+'})(window.ZGDATA={});')
 # 0.137.0 Ladeumbau Zittau Schritt 2: vorberechnetes Wegenetz (quelle/zg2/netpre.bin, gzip, erzeugt von tests/tnetpre_bau.js nach einem Bau). Fehlt oder veraltet: Spiel rechnet live.
 NPJS=''
@@ -224,6 +227,7 @@ if os.path.exists(D+'dolo/net.json'):
 # 0.259.0: Runden-Welt Osterzgebirge (ERZTALER RTF 100 km, werkzeuge/erz_overture.py + erz_bau.py erzeugen quelle/erz/), eigene Datei, erst bei Wahl geladen
 # 0.286.0: dazu die Runden 40/60/80 km (RUNDE=40 erz_bau.py -> quelle/erz40/ usw.), je Runde eigene Datei; gleiche Satellitenbilder teilen sich eine Datei
 _erzimg={}
+_erznad=nadj('erz','nadel_erz.png')
 for _rk in ('', '40', '60', '80', '150'):
     _ed=D+'erz'+_rk+'/'
     if not os.path.exists(_ed+'net.json'): continue
@@ -232,12 +236,12 @@ for _rk in ('', '40', '60', '80', '150'):
         if h not in _erzimg: _erzimg[h]=imgf(_ed+f, 'erz'+_rk+'_'+f)
         return _erzimg[h]
     em=json.load(open(_ed+'meta.json'))
-    ed='window.ERDATA'+_rk+'={ZGNET:'+open(_ed+'net.json').read()+',ZGRES:'+open(_ed+'res.json').read()+',ZGSIDE:"'+base64.b64encode(open(_ed+'side.bin','rb').read()).decode()+'",ZGWAYS:"'+base64.b64encode(open(_ed+'ways.bin','rb').read()).decode()+'",ZGBLD:"'+open(_ed+'bld.b64').read().strip()+'",ZGLC:"'+base64.b64encode(open(_ed+'lc.png','rb').read()).decode()+'",ZGLCO:['+str(em['lc'][0])+','+str(em['lc'][1])+'],meta:'+json.dumps(em,ensure_ascii=False)+',satN:'+json.dumps(_eimg('sat_near.jpg'))+',satF:'+json.dumps(_eimg('sat_far.jpg'))+'};'
+    ed='window.ERDATA'+_rk+'={ZGNET:'+open(_ed+'net.json').read()+',ZGRES:'+open(_ed+'res.json').read()+',ZGSIDE:"'+base64.b64encode(open(_ed+'side.bin','rb').read()).decode()+'",ZGWAYS:"'+base64.b64encode(open(_ed+'ways.bin','rb').read()).decode()+'",ZGBLD:"'+open(_ed+'bld.b64').read().strip()+'",ZGLC:"'+base64.b64encode(open(_ed+'lc.png','rb').read()).decode()+'",ZGLCO:['+str(em['lc'][0])+','+str(em['lc'][1])+'],meta:'+json.dumps(em,ensure_ascii=False)+',satN:'+json.dumps(_eimg('sat_near.jpg'))+',satF:'+json.dumps(_eimg('sat_far.jpg'))+',ZGNAD:'+_erznad+'};'
     dlj+='<script>window.ER'+_rk+'_FILE="data/'+wfile('erzgebirge'+_rk+'.js', ed)+'";</script>'
 # 0.268.0: Welt Sächsische Schweiz (Elbsandstein echt, werkzeuge/sax_overture.py + sax_bau.py erzeugen quelle/sax/), gleiches Format wie erz, erst bei Wahl geladen
 if os.path.exists(D+'sax/net.json'):
     sm=json.load(open(D+'sax/meta.json'))
-    sd='window.SXDATA={ZGNET:'+open(D+'sax/net.json').read()+',ZGRES:'+open(D+'sax/res.json').read()+',ZGSIDE:"'+base64.b64encode(open(D+'sax/side.bin','rb').read()).decode()+'",ZGWAYS:"'+base64.b64encode(open(D+'sax/ways.bin','rb').read()).decode()+'",ZGBLD:"'+open(D+'sax/bld.b64').read().strip()+'",ZGLC:"'+base64.b64encode(open(D+'sax/lc.png','rb').read()).decode()+'",ZGLCO:['+str(sm['lc'][0])+','+str(sm['lc'][1])+'],meta:'+json.dumps(sm,ensure_ascii=False)+',satN:'+json.dumps(imgf(D+'sax/sat_near.jpg','sax_sat_near.jpg'))+',satF:'+json.dumps(imgf(D+'sax/sat_far.jpg','sax_sat_far.jpg'))+'};'
+    sd='window.SXDATA={ZGNET:'+open(D+'sax/net.json').read()+',ZGRES:'+open(D+'sax/res.json').read()+',ZGSIDE:"'+base64.b64encode(open(D+'sax/side.bin','rb').read()).decode()+'",ZGWAYS:"'+base64.b64encode(open(D+'sax/ways.bin','rb').read()).decode()+'",ZGBLD:"'+open(D+'sax/bld.b64').read().strip()+'",ZGLC:"'+base64.b64encode(open(D+'sax/lc.png','rb').read()).decode()+'",ZGLCO:['+str(sm['lc'][0])+','+str(sm['lc'][1])+'],meta:'+json.dumps(sm,ensure_ascii=False)+',satN:'+json.dumps(imgf(D+'sax/sat_near.jpg','sax_sat_near.jpg'))+',satF:'+json.dumps(imgf(D+'sax/sat_far.jpg','sax_sat_far.jpg'))+',ZGNAD:'+nadj('sax','nadel_sax.png')+'};'
     dlj+='<script>window.SX_FILE="data/'+wfile('saechsische.js', sd)+'";</script>'
 t=t.replace('<script>/*SPK*/</script>',dlj+'<script>/*SPK*/</script>',1)
 t=t.replace('<script>/*SPK*/</script>',NPJS+'<script>window.ZG_FILE="data/'+zs+'";if(window.OLD_ZGKOPF||window.ZG_SOFORT)document.write(\'<script src="\'+ZG_FILE+\'"><\\/script>\');</script>',1)
