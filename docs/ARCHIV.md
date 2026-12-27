@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.373.0 (aus UEBERGABE.md verschoben am 27.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.373.0** | **Bahnunterführung Hainewalde (Straße Charlottenruhe hinunter ins Dorf) nach Foto, fest für alle** (Heiko 27.12. 18:39: „sieht aktuell noch sehr 3D-haft aus“, mit Foto und Spielbild). Modul `HUF` in `src.html`: Blechträger mit Warnband, Widerlager und Flügelmauern aus Bruchstein, Geländer, Dammnetz, Rinne, Bord, Pflastergehweg, Hecke, 790 Pflanzen (davon 28 Bäume), Schilder 3,6 m / Vorrang / Warntafeln / Wegweiser „Bahnhof“ ohne Logo, keine Mittellinie. Baustellenabsperrung auf dem Foto weggelassen. Achsen: `hufR(u,off)` (u entlang der Straße, 0 = unter dem Gleis, + bergauf; off + = links beim Einfahren ins Dorf). Farben in den Netzen sind Faktoren auf die Textur. Sträucher bekommen Meter, nicht Skalierung; nur jeder vierte wirft Schatten (`c.ns` → `iK.w`). Dazu haben alle angehobenen Bahndämme (`dbBridges`) Grasstruktur statt glatter Fläche (`hufDammNetz`). Lichte Höhe 3,8 m, Fahrbahn frei (Test `thuf_snip.js`). Kosten an der Stelle: +5 % Dreiecke im Bild, rund +40 % in der Schattenkarte, ca. +4 MB. Alt: `window.OLD_HUF`, ohne Bewuchs `NO_HUFVEG`. |
+
 ## Versionsnotiz 0.372.2 (aus UEBERGABE.md verschoben am 27.12.2026)
 
 | Version | Inhalt |
