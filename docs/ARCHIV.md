@@ -82,6 +82,12 @@ Hinweis 0.122.0: FPS-Vergleiche „gegen Schalter alt“ gehen für die Sonnenin
 0. **0.249.0/0.253.0 am iPad (Dreiländereck):** Kurven runder? Unruhiger Straßenrand jetzt Standard: zu stark/zu schwach (Stellschrauben `rrEdge` `dw` je Material, Farbe `earth`)?
 0. **0.248.0/0.250.0/0.251.0 am iPad (Spitzkunnersdorf, Oybin, Bauden, Hochwald, Hotel, Kreuzhaus, Johannisquelle, Gruft):** Nachbauten wiedererkennbar? Farben und Größen passend? Hubertusbaude steht am Hang auf bis 5,5 m Sockel. Einzelne zurück aufs Foto-Modell: `OLD_LMPROC='name'`. Alle Foto-Häuser sind damit ersetzt; Felsen/Burg Oybin und Kelchsteine bleiben bewusst GLB.
 
+## Versionsnotiz 0.342.0 (aus UEBERGABE.md verschoben am 27.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.342.0** | **Kein Ruckeln mehr ganz am Anfang** (Heiko 27.12. 10:30: Dreiländereck „ruckelt kaum, beziehungsweise gar nicht. Nur ganz am Anfang.“), alle Welten, kein Schalter. Gemessen Bild für Bild ab dem Losfahren (`thalt.js` mit `REC=1`, dann `tstart_snip.js`; Cloud-CPU, Zittau): (1) **Probelauf** (`probeAn`/`probeAus`, `S.probe`, alt `window.OLD_PROBELAUF`): Das erste Fahrtbild rechnete 220–245 ms, weil Vorfahrtzeichen (86), Verkehr (74), Züge (25) und Ampeln (10) erst bei `S.running` zum ersten Mal liefen. Jetzt läuft die Fahrt schon hinter dem Ladebild an; `S.probe` schaltet `S.running` **nur innerhalb von `frame()`** ein, der Fahrer steht, nichts wird aufgezeichnet, Kamera aus Fahrersicht und einmal rundherum. Erstes Fahrtbild danach 27 ms, größtes auf den ersten 280 m 47 ms. (2) **Fernlandschaft** (`fvStep`) muss im Vorlauf fertig sein (12 statt 2 ms je Bild): 5 statt 44 MB Hochladen in den ersten 3 s. (3) **Aufräumen des Grafikspeichers** (`gspTexSweep`, alle 10 s): prüfte jedes Material je Objekt neu, jetzt einmal, 8 statt 65–115 ms (alt `OLD_GSPDOP`). (4) **Ruhiger Regler vorab** (`RUHE.vorab`, alt `OLD_RUHEVOR`): Der gemerkte Stand gilt schon im Vorlauf (vorher erst 2 s nach dem Losfahren, dann Auflösung/Bäume umgebaut). Ist noch nichts gemerkt, misst er hinter dem Ladebild (2–10 s, nur beim ersten Start je Welt und Gerät), statt 20–40 s in der Fahrt zu suchen; eine so gefundene 30er-Grenze wird nach 60 s geprüft. Ergebnis im Ladeprotokoll („Regler vorab“). (5) `ZFP.vorab`: Gleiswege aller Züge der nächsten 3 h im Vorlauf (vorher je neuem Zug 10–25 ms). Grafikspeicher am Start gleich (270 MB). |
+
 ## Versionsnotiz 0.341.0 (aus UEBERGABE.md verschoben am 27.12.2026)
 
 | Version | Inhalt |
