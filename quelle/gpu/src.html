@@ -5836,27 +5836,30 @@ const rdSaxB=()=>window.OLD_SAXRD||BIKE==='road'?'road':'gravel';
 function rdKey(w){ return 'runde_'+w+(w==='zittau'?'_'+BIKE:w==='sax'&&rdSaxB()!=='road'?'_gravel':''); }
 function rdFixed(w){ const r=rdGet(w); return !!(r && !r.std && WORLDS.find(d=>d.id===w&&d.graph)); }
 /* Netz und Kosten je Rad: Rennrad bleibt auf Straßen (Nebenstraßen/Wege teurer), Gravel bevorzugt Feld- und Wirtschaftswege, MTB Pfade */
-function rdgAdj(b){ const D=gnRG(); return b==='road'?D.adjS:b==='gravel'?(D.adjG||D.adjW):D.adjW; }
+function rdgAdj0(b){ const D=gnRG(); return b==='road'?D.adjS:b==='gravel'?(D.adjG||D.adjW):D.adjW; }
+/* 0.380.0: Regionswege (E.wid < 0) gehören nicht zum Netz der festen und gewürfelten Runden (die Runden bleiben, wie sie sind). Je Rad einmal gefiltert; gleiche Listen werden geteilt, nie verändern */
+function rdgAdj(b){ const D=gnRG(), A=rdgAdj0(b); if (!D.stat.rgn) return A; let C=RDG.adj[b]; if (!C || C.A!==A){ const neu=e=>D.edges[e].wid<0; C=RDG.adj[b]={A, F:A.map(l=>l && l.some(neu)?l.filter(e=>!neu(e)):l)}; } return C.F; }
 function rdgFac(E,b){ if (!E) return 9; const k=E.kind, c=E.c|0, sf=E.sf|0, tt=(E.tt|0)&15; if (k==='w' && c===15) return b==='mtb'?5:50;
   if (b==='road'){ if (!window.OLD_RADAUS && isRadE(E)){ const L=rgRadLines(), l=L&&L[E.wid-RGRAD_ID]; if (l && !l.gap) return 0.95; }   /* 0.162.1: Radwege Dreiländereck vor der Hauptstraße */
     if (k==='r') return c<=1?1.1:1.0; if (k==='s') return c===27?2.2:1.7; return 2.0; }
   if (b==='gravel'){ if (k==='r') return c<=1?2.6:1.9; if (k==='s') return 1.5; if (c===12) return 3; if (c===14) return 2.5; let f=c===10?0.8:c===13?1.0:1.1; if (sf===7) f*=1.6; if (sf===8) f*=2.2; if (sf===9||sf===10||sf===11) f*=3; if (tt===4) f*=1.4; if (tt===5) f*=2.2; if ([0,1,2,3,13,14,15].includes(sf)) f*=1.15; return f; }
   if (k==='r') return c<=1?3:2.4; if (k==='s') return 1.9; if (c===12) return 2.2; let f=c===11?0.75:c===10?1.0:1.2; if ([7,8,10].includes(sf)) f*=0.85; if ([0,1,2,3,13,14,15].includes(sf)) f*=1.4; if (tt>=3) f*=0.9; return f; }
-const RDG={cmp:{}}, rdgRad=r=>r.b||BIKE;   /* 0.376.0: die Runden der Sächsischen Schweiz tragen ihre Radart selbst (b), das Mountainbike fährt dort die Gravelrunden auf dem Gravelnetz */
-/* 0.380.0: Regionswege gehören nicht zum Netz der festen und gewürfelten Runden (die Runden bleiben, wie sie sind); Knoten, die es nur wegen ihnen gibt, sind keine Wegpunkte */
-function rdgZ(D){ return D.stat.rgn?e=>D.edges[e].wid<0:()=>false; }
-function rdgComp(b){ const D=gnRG(), key=b+'|'+D.nodes.length; if (RDG.cmp[key]) return RDG.cmp[key]; const A=rdgAdj(b), lab=new Int32Array(D.nodes.length).fill(-1), sz=[], Z=rdgZ(D);
-  for (let s0=0;s0<D.nodes.length;s0++){ if (lab[s0]>=0||!(A[s0]||[]).length) continue; const id=sz.length; let n=0; const st=[s0]; lab[s0]=id; while (st.length){ const u=st.pop(); n++; for (const e of A[u]){ if (Z(e)) continue; const E=D.edges[e], v=E.a===u?E.b:E.a; if (lab[v]<0){ lab[v]=id; st.push(v); } } } sz.push(n); }
+const RDG={cmp:{}, adj:{}, wp:{}}, rdgRad=r=>r.b||BIKE;   /* 0.376.0: die Runden der Sächsischen Schweiz tragen ihre Radart selbst (b), das Mountainbike fährt dort die Gravelrunden auf dem Gravelnetz */
+function rdgComp(b){ const D=gnRG(), key=b+'|'+D.nodes.length; if (RDG.cmp[key]) return RDG.cmp[key]; const A=rdgAdj(b), lab=new Int32Array(D.nodes.length).fill(-1), sz=[];
+  for (let s0=0;s0<D.nodes.length;s0++){ if (lab[s0]>=0||!(A[s0]||[]).length) continue; const id=sz.length; let n=0; const st=[s0]; lab[s0]=id; while (st.length){ const u=st.pop(); n++; for (const e of A[u]){ const E=D.edges[e], v=E.a===u?E.b:E.a; if (lab[v]<0){ lab[v]=id; st.push(v); } } } sz.push(n); }
   let big=0; sz.forEach((n,i)=>{ if (n>sz[big]) big=i; }); return (RDG.cmp[key]={lab,big}); }
 /* Wegpunkt -> Knoten im großen zusammenhängenden Netz des Rads, möglichst Kreuzung (nicht Stichweg), beim Rennrad an einer Straße */
-function rdgNode(x,z,b,keep){ const D=gnRG(), A=rdgAdj(b), K=rdgComp(b), Z=rdgZ(D), rg=D.rgN; let best=-1, bd=1e18; for (let i=0;i<D.nodes.length;i++){ if (rg&&rg[i]) continue; let a=A[i]; if (a&&a.some(Z)) a=a.filter(e=>!Z(e)); if (!a||a.length<(keep?1:2)||K.lab[i]!==K.big) continue; const n=D.nodes[i]; let d=Math.hypot(n.x-x,n.z-z); if (d>bd) continue;
-  let pk=9, hasR=false; for (const e of a){ const E=D.edges[e]; pk=Math.min(pk,rdgFac(E,b)); if (E.kind==='r') hasR=true; } d*=(pk>1.6?1.6:1)*(a.length<3?1.4:1)*(b==='road'&&!hasR?6:1); if (d<bd){ bd=d; best=i; } } return best; }
+function rdgNode(x,z,b,keep){ const D=gnRG(), W=rdgWp(b), I=W.i, M=W.m, L=W.l, mn=keep?1:2; let best=-1, bd=1e18; for (let q=0;q<I.length;q++){ if (L[q]<mn) continue; const n=D.nodes[I[q]]; let d=Math.hypot(n.x-x,n.z-z); if (d>bd) continue; d*=M[q]; if (d<bd){ bd=d; best=I[q]; } } return best; }
+/* 0.380.0: mögliche Wegpunkte je Rad einmal gesammelt (i Knoten, l Zahl der Kanten, m Aufschlag), Knoten nur wegen der Regionswege (rgN) sind keine */
+function rdgWp(b){ const D=gnRG(), A=rdgAdj(b), K=rdgComp(b); let W=RDG.wp[b]; if (W && W.A===A) return W; const i=[], l=[], m=[], rg=D.rgN; for (let k=0;k<D.nodes.length;k++){ if (rg&&rg[k]) continue; const a=A[k]; if (!a||!a.length||K.lab[k]!==K.big) continue;
+  let pk=9, hasR=false; for (const e of a){ const E=D.edges[e]; pk=Math.min(pk,rdgFac(E,b)); if (E.kind==='r') hasR=true; } i.push(k); l.push(Math.min(255,a.length)); m.push((pk>1.6?1.6:1)*(a.length<3?1.4:1)*(b==='road'&&!hasR?6:1)); }
+  return (RDG.wp[b]={A, i:Int32Array.from(i), l:Uint8Array.from(l), m:Float64Array.from(m)}); }
 /* kürzester Weg nach Kosten; schon benutzte Kanten kosten 6-fach (wenig Wiederholung), Einbahnstraßen beachtet, noE = nicht auf der Ankunftskante zurück */
-function rdgPath(s0,t,b,used,noE){ const D=gnRG(), A=rdgAdj(b), Z=rdgZ(D), dist=new Map([[s0,0]]), prev=new Map(), done=new Set(), H=[[0,s0]];
+function rdgPath(s0,t,b,used,noE){ const D=gnRG(), A=rdgAdj(b), dist=new Map([[s0,0]]), prev=new Map(), done=new Set(), H=[[0,s0]];
   const push=x=>{ H.push(x); let i=H.length-1; while (i>0){ const q=(i-1)>>1; if (H[q][0]<=H[i][0]) break; [H[q],H[i]]=[H[i],H[q]]; i=q; } };
   const pop=()=>{ const top=H[0], last=H.pop(); if (H.length){ H[0]=last; let i=0; for (;;){ const l=2*i+1, r=l+1; let m=i; if (l<H.length && H[l][0]<H[m][0]) m=l; if (r<H.length && H[r][0]<H[m][0]) m=r; if (m===i) break; [H[m],H[i]]=[H[i],H[m]]; i=m; } } return top; };
   while (H.length){ const [du,u]=pop(); if (done.has(u)) continue; done.add(u); if (u===t){ const out=[]; let v=u; while (v!==s0){ const [pu,e]=prev.get(v), E=D.edges[e]; out.push({e, dir:E.a===pu?0:1}); v=pu; } return out.reverse(); }
-    for (const e of (A[u]||[])){ if ((u===s0 && e===noE) || Z(e)) continue; if (!D.canGo(e,u)) continue; const E=D.edges[e]; if (E.a===E.b) continue; const v=E.a===u?E.b:E.a, nd=du+E.len*rdgFac(E,b)*(used.has(e)?6:1); if (nd<(dist.get(v)??1e18)){ dist.set(v,nd); prev.set(v,[u,e]); push([nd,v]); } } }
+    for (const e of (A[u]||[])){ if (u===s0 && e===noE) continue; if (!D.canGo(e,u)) continue; const E=D.edges[e]; if (E.a===E.b) continue; const v=E.a===u?E.b:E.a, nd=du+E.len*rdgFac(E,b)*(used.has(e)?6:1); if (nd<(dist.get(v)??1e18)){ dist.set(v,nd); prev.set(v,[u,e]); push([nd,v]); } } }
   return null; }
 /* Runde aus Wegpunkten; danach kleine Schleifen/Stichwege an den Wegpunkten herausschneiden (Knoten zweimal besucht, dazwischen < 3 km und < 20 % der Runde) */
 function rdgBuild(wps,b,keep){ const D=gnRG(); if (!D) return null; const ns=wps.map(([x,z,f])=>rdgNode(x,z,b,keep||f===1)), prot=new Set(ns.filter((n,i)=>wps[i][2]===1)); if (ns.some(n=>n<0)) return null; const list=[], used=new Set(); let last=null;
@@ -9649,7 +9652,7 @@ function rgSideInit(ab){ const dv=new DataView(ab); if (String.fromCharCode(dv.g
   const M=new Float32Array(nM*3); for (let i=0;i<nM*3;i++){ M[i]=dv.getFloat32(o,true); o+=4; } const T=new Map(); for (let t=0;t<nT;t++){ const i=dv.getInt16(o,true), j=dv.getInt16(o+2,true), off=dv.getUint32(o+4,true), cnt=dv.getUint16(o+8,true); o+=10; T.set(i+','+j,[off,cnt]); }
   RG.side={dv, base:o, T, M, C:new Map(), wh:new Map(), n:0}; }
 /* 0.369.0 Feld-, Wald- und Fußwege der Region Nord (Löbau, Görlitz, Bautzen), ca. 7.600 km unbefestigt und 600 km befestigt aus OSM (Heiko 27.12.2026 15:16: „bitte überall dort entsprechende Wege machen, wo sie auch per OSM sozusagen so gekennzeichnet sind“),
-   gezeichnet, nicht befahrbar (befahrbar sind dort Straßen und Radwege). Datei region/ways.bin aus werkzeuge/osm_wege.py nord bleibt gepackt im Speicher (2 MB), entpackt wird je 500-m-Kachel:
+   gezeichnet; befahrbar seit 0.380.0 (rgwnSrc). Datei region/ways.bin aus werkzeuge/osm_wege.py nord bleibt gepackt im Speicher (2 MB), entpackt wird je 500-m-Kachel:
    unbefestigte Wege zeichnet wgnBau (rgWegLad trägt sie in WGN.W/WGN.I ein), befestigte kommen als Stücke in rgSideTile. Beide stehen in RG.wh, damit Bäume, Felder und Zäune Abstand halten. Alt: window.OLD_RGWEG */
 function rgWegInit(ab){ RG.weg=null; const dv=new DataView(ab); if (dv.getUint32(0,true)!==0x31475752) return; const [nT,nW,nM,nL,nB]=[4,8,12,16,20].map(o=>dv.getUint32(o,true)); let o=24;
   const M=new Float32Array(ab.slice(o,o+12*nM)); o+=12*nM; const T=new Map(); for (let t=0;t<nT;t++,o+=16) T.set(dv.getInt16(o,true)+','+dv.getInt16(o+2,true),[dv.getUint32(o+4,true),dv.getUint32(o+8,true),dv.getUint16(o+12,true),dv.getUint16(o+14,true)]);
@@ -9663,7 +9666,7 @@ function rgWegLad(i,j){ const G=RG.weg, D=WGN.rk, k=wgnK(i,j); if (D.has(k)) ret
   const J=new Set(); for (const q of l){ const P=WGN.W[q].P, m=P.length; J.add(wgnPk(P[0],P[1])); J.add(wgnPk(P[m-2],P[m-1])); } for (const q of neu) WGN.W[q].P=wgnRund(WGN.W[q].P,0.5,J); }
 /* 0.380.0 Wege und Ortsstraßen der Region Nord befahrbar (Heiko 27.12.2026 19:43 nach der Messung: „Wege und Ortsstraßen“): alle Wege aus ways.bin und die Ortsstraßen aus side.bin (ohne Autobahn) gehen in
    rgBuildWays wie die Zittauer Wege, die fertige Rechnung liegt in netpre.bin. Kennung wid < 0 (isRgwnE): −1−n unbefestigte Wege, −1e8−n befestigte Stücke, −2e8−n Ortsstraßen.
-   Kein Autoverkehr, keine Ampeln und keine Kreuzungsflächen darauf (nvDrv, ampGraph), feste Runden und Zufallsrunden bleiben auf dem bisherigen Netz (rdgZ). Brücken und Tunnel fehlen in den Dateien, dort enden Wege. Alt: window.OLD_RGFAHR */
+   Kein Autoverkehr, keine Ampeln und keine Kreuzungsflächen darauf (nvDrv, ampGraph), feste Runden und Zufallsrunden bleiben auf dem bisherigen Netz (rdgAdj). Brücken und Tunnel fehlen in den Dateien, dort enden Wege. Alt: window.OLD_RGFAHR */
 const RGWN_P=1e8, RGWN_S=2e8, isRgwnE=E=>!!E && E.wid<0;
 function rgwnOn(){ return !window.OLD_RGFAHR && rgOn() && !!(RG.weg && RG.side) && DATA.cur==='zittau'; }
 /* Linien sammeln. Kachelstücke überlappen um einen Abschnitt (letzte zwei Punkte = erste zwei des nächsten Stücks), Ortsstraßen mit Radroute stehen schon als Radlinie im Netz: beides hier herausnehmen */
