@@ -7,7 +7,7 @@ const {chromium}=require('playwright'); const fs=require('fs'), zlib=require('zl
  const p=await ctx.newPage(); const errs=[]; p.on('pageerror',e=>errs.push(e.message));
  await p.addInitScript(()=>{ try{ localStorage.setItem('hicoreRide.gfx','0.7'); localStorage.setItem('hicoreRide.gfxUser','1'); }catch(e){} Object.defineProperty(window,'HULL_FILE',{get(){return undefined;},set(){} }); });
  await p.goto('http://127.0.0.1:8765/index.html?gl=1'); await p.waitForFunction(()=>window.glbRiderReady,null,{timeout:800000}); await p.evaluate(async()=>{ await (window.PROPS_READY||0); await (window.KZ_READY||0); }); await p.waitForTimeout(2000);
- await p.evaluate(()=>{ selWorld='dolo'; $('bots').value='0'; BIKE='road'; $('bSim').click(); }); await p.waitForFunction(()=>S.running,null,{timeout:1500000,polling:200});
+ await p.evaluate(()=>{ selWorld='dolo'; $('bots').value='0'; BIKE='road'; $('bSim').click(); }); await p.waitForFunction(()=>HULLC.last||S.running,null,{timeout:1500000,polling:200});   // 0.380.0: die Hülle steht nach dem Weltbau, das langsame Zeichnen bis zum Start ist nicht nötig
  const r=await p.evaluate(()=>{ const L=HULLC.last; if (!L) return {st:HULLC.info()}; const E=HULLC.enc(L.y,L.h0), te=new TextEncoder().encode(L.k), o=(8+te.length+3)&~3, o2=(o+8+L.y.length+3)&~3, buf=new Uint8Array(o2+E.v.byteLength), dv=new DataView(buf.buffer);
    dv.setUint32(0,0x324c5548,true); dv.setUint32(4,te.length,true); buf.set(te,8); dv.setUint32(o,L.y.length,true); dv.setUint32(o+4,E.v.length,true); buf.set(E.c,o+8); buf.set(new Uint8Array(E.v.buffer),o2);
    const y2=HULLC.dec({n:L.y.length,c:E.c,v:E.v},L.h0); let same=!!y2; if (y2) for (let k=0;k<y2.length;k++) if (Object.is(y2[k],L.y[k])===false){ same=false; break; }
