@@ -8,6 +8,7 @@
 #          hoehenfrei.py profil <thf_profil.json>  → regionen/nord/hf.json (Höhen je Kreuzung; Ausgabe von tests/thf_profil_snip.js)
 #          hoehenfrei.py rampen <thf_rampen.json>  → hf.json um die Höhen angeschlossener Wege ergänzen (tests/thf_rampen_snip.js)
 #          hoehenfrei.py luecken [plus] <lu.json …>  → hf.json Schlüssel g: befahrbare Strecken ohne gezeichneten Belag (tests/tfrei_luecke_snip.js)
+#          hoehenfrei.py gleis <g.json>  → hf.json Schlüssel u: Wege, die ein Gleis auf gleicher Höhe queren (tests/tfrei_gleis_snip.js, Bau ohne u)
 import json, math, sys, os, collections
 LAT0, LON0 = 50.85, 14.74; KX = 111320 * math.cos(math.radians(LAT0)); KZ = 111320
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'regionen', 'nord', 'hf0.json')
@@ -140,7 +141,7 @@ def bau(netz, quelle='/tmp/arb/kreuz2.json'):
         elif A == '-' and U == '-': raus(e, 'beide Wege gibt es im Spiel nicht')
         elif A == '-': raus(e, 'der obere Weg fehlt im Spiel (es gibt nichts, was falsch kreuzt)')
         elif U == '-': raus(e, 'der untere Weg fehlt im Spiel (es gibt nichts, was falsch kreuzt)')
-        elif A in 'wBL' and U in 'wBL': raus(e, 'zwei Fuß-, Rad- oder Ortswege: kleine Steg-Kreuzung, im Spiel ebenerdig')
+        elif A in 'wBL' and U in 'wBL' and not (A == 'B' and U != 'B'): raus(e, 'zwei Fuß-, Rad- oder Ortswege ohne gezeichnete Brücke: im Spiel ebenerdig, nichts steht im Weg')
     # Gehwege, die auf der Straßenbrücke selbst liegen, zählen zur Straße
     for e in X:
         if e['grund'] or e['go']['art'] != 'r' or e['o']['c'] in RANG: continue
@@ -150,7 +151,7 @@ def bau(netz, quelle='/tmp/arb/kreuz2.json'):
     for e in akt:
         o, u, go, gu = e['o'], e['u'], e['go'], e['gu']; A, U = go['art'], gu['art']; ok = {'r': 0, 'A': 1}.get(A, 2); uk = {'r': 0, 'A': 1}.get(U, 2); e['ok'] = ok; e['uk'] = uk
         h = 5.9 if u['c'] in ('motorway', 'trunk') else 5.7 if uk == 0 else HF.get(u['c'], 5.4)
-        if ok == 2: h = 5.3
+        if ok == 2: h = 5.3 if uk < 2 else 3.5 if u['c'] in ('footway', 'path', 'cycleway', 'steps', 'bridleway', 'pedestrian') else 4.2 if u['c'] == 'track' else 4.7   # Steg über einen Weg: Durchfahrt 2,6 bis 3,8 m unter dem Träger
         e['h'] = h
         if ok == 2: m = 2
         elif uk == 2: m = 1
@@ -227,7 +228,7 @@ def profil(sitzung):   # Höhen rechnen lassen: laufende tbau.js-Sitzung (W=zitt
     time.sleep(0.5); r = json.load(open(aus))
     if 'fehler' in r: sys.exit(r['fehler'])
     ziel = os.path.join(os.path.dirname(OUT), 'hf.json'); hf = r['hf']
-    if os.path.exists(ziel): alt = json.load(open(ziel)); hf['r'] = alt.get('r', []); hf['g'] = alt.get('g', [])   # Rampen einmündender Wege und Belaglücken behalten
+    if os.path.exists(ziel): alt = json.load(open(ziel)); hf['r'] = alt.get('r', []); hf['g'] = alt.get('g', []); hf['u'] = alt.get('u', [])   # Rampen einmündender Wege und Belaglücken behalten
     json.dump(hf, open(ziel, 'w'), separators=(',', ':'), ensure_ascii=False)
     tief = [b for b in r['B'] if b['nach'] < b['h'] - 0.25]
     print('Kreuzungen', len(r['B']), 'ausgelassen', r['aus'], 'zu niedrig', tief, 'steil', r['steil'], os.path.getsize(ziel), 'Bytes')
@@ -263,3 +264,11 @@ def luecken(*ergebnisse):   # Ausgaben von tests/tfrei_luecke_snip.js (liste:1):
 
 
 if __name__ == '__main__' and sys.argv[1:2] == ['luecken']: luecken(*sys.argv[2:])
+
+
+def gleis(ergebnis):   # Ausgabe von tests/tfrei_gleis_snip.js: Übergänge, an denen das Gleisbett im Weg steht
+    ziel = os.path.join(os.path.dirname(OUT), 'hf.json'); hf = json.load(open(ziel)); r = json.load(open(ergebnis)); hf['u'] = r['u']
+    json.dump(hf, open(ziel, 'w'), separators=(',', ':'), ensure_ascii=False); print(r['st'], len(hf['u']), 'Übergänge', os.path.getsize(ziel), 'Bytes')
+
+
+if __name__ == '__main__' and sys.argv[1:2] == ['gleis']: gleis(sys.argv[2])
