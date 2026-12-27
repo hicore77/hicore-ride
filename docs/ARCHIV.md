@@ -1,5 +1,17 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.372.0 (aus UEBERGABE.md verschoben am 27.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.372.0** | **Dreiländereck: Bäume und Hecken wirklich auf Sonneninsel-Stand, fest für alle** (Heiko 27.12. 17:40: „da waren die Bäume nicht so wie auf der Sonneninsel“). (1) **Baumlicht:** `spPack` läuft am Ende von `buildWorld`, die Kacheldaten des Dreiländerecks kommen erst danach (`kcWait`); der Baumsatz (`gtForestKit`/`spkInit`) fehlte dort noch, `LL.on` blieb seit 0.337.0 aus: kein Licht im Laub, keine Kronen- und Bodenschatten, Blattkarten als flache Flächen. Jetzt baut `spPack` den Baumsatz vorher (alt `OLD_KWLICHT`). Andere Welten waren nicht betroffen (geprüft: sax, elbe, erz40, dolo). (2) **OSM-Hecken:** Punkte liegen 3–4,5 m auseinander, `hkRowM` verband nur bis 2,6 m, neun von zehn Hecken standen als Einzelsträucher; `hkOsm` füllt bis 5,2 m (alt `OLD_HKOSM`). (3) **Lebensbaumhecken** an Häusern, knapp jede dritte Hecke, Dreiländereck/sax/erz*, Entscheidung je Hecke (`hkThuAt`, `hkThuRow`, alt `OLD_THUJAKW`); im ERZTALER 40 am Start keine getroffen. (4) **3D-Umkreis** der Bäume in allen Kachelwelten 140 statt 100 m wie Insel (`tfAddGT`, alt `OLD_KW3D`). **Gemessen (Cloud, Mittel, iPad-Kennung) alt → neu:** Zittau Stadt Hauptbild 2,34/2,20/1,50/1,78 → 2,36/2,35/1,53/1,86 Mio. Dreiecke, Schatten praktisch gleich, gezählter Grafikspeicher 288 → 285 MB; nur der größere Umkreis (`TF_ADD` 40 → 80): Zittauer Gebirge +3 bis 7 %, sax +1 bis 4 %, ERZTALER bis 5 %, Dolomiten bis 1,5 %. Winter geprüft (nur Dreiländereck). iPad-FPS ungemessen; das Baumlicht rechnet im Dreiländereck jetzt mit wie auf der Insel. Nicht übertragen: uralte Eiche (Einzelstück). Nebenbefund, nicht angefasst: Böschung Bergstraße (`bs_hang`) von der Seite fast schwarz. |
+
+## Versionsnotiz 0.371.1 (aus UEBERGABE.md verschoben am 27.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.371.1** | **Bergauf durch enge Kurven und Abbiegungen weitertreten, alle Fahrer und Welten, fest** (Heiko 27.12. 18:54: „so lassen, nur wenn's bergauf geht … bei engen Kurven und Abbiegungen halt weitertreten“; 18:53: „trotzdem leicht einlenken“). `KUR.rauf` mittelt die Steigung in Fahrtrichtung von jetzt bis hinter die Kurve; über `KUR.STEIG` (2 %, vorher erst ab 5 %) keine Tretpause, eine laufende endet ab 3 %. Gilt auch beim Wenden bergauf. Lenkung, Neigung und Häufigkeit in der Ebene und bergab unverändert (rund 60 % der engen, 35 % der mittleren Kurven). Test `tkurve.js` mit `STEIG=6`, in der Welt `tkurve_snip.js`: Dolomiten 60 enge Kurven bergauf, 0 Pausen; eben und bergab 59 von 62 (mit `KUR_P=1`). |
+
 ## Versionsnotiz 0.371.0 (aus UEBERGABE.md verschoben am 27.12.2026)
 
 | Version | Inhalt |
