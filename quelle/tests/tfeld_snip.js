@@ -1,0 +1,16 @@
+// 0.361.0 Feldbestand (FBS): Schnipsel für thalt.js. Vorher thalt_lib_snip.js laden (__view, __road, __pic, __STEP).
+//   DIR=/tmp/h1 JZ=sommer|fruehling|herbst|winter PRE="window.FBS_NEU=1;window.MDR_FORCE=1" node thalt.js   (FBS_NEU ersetzt die Admin-Anmeldung, MDR_FORCE holt den Mähdrescher)
+//   window.__VL=['f_weizen','s_raps','quer600',…] vor dem Schnipsel wählt Ansichten; sonst je Art eine Seitenansicht und zwei Fahrtansichten.
+//   Ergebnis: Lage je Art (m bis zur Runde), je Ansicht FBS.st (Dreiecke, Zeichenaufrufe, sichtbare Kacheln, ms der Auswahl), Bilder. window.__ALT=1 zeigt dieselben Ansichten mit flachen Feldern.
+(async()=>{ const o={imgs:{}, ort:{}, st:{}, mdr:FBS.mdr?{bahn:FBS.mdr.p.value.toArray(), kacheln:FBS.mdr.c.size}:null}, D={}, alt=!!window.__ALT; FBS.u.value=alt?0:1; FBS.grp.visible=!alt; GURtouch();
+  const quer=(k,d,h,dir)=>{ dir=dir||1; const P=XR[k].P; let s=0,i=1; for (;i<P.length;i++){ const l=Math.hypot(P[i].x-P[i-1].x,P[i].z-P[i-1].z); if (s+l>=d) break; s+=l; } const a=P[i-1],b=P[i],l=Math.hypot(b.x-a.x,b.z-a.z),tx=(b.x-a.x)/l*dir,tz=(b.z-a.z)/l*dir,t=(d-s)*dir,x=a.x+tx*t,z=a.z+tz*t,y=a.y+(b.y-a.y)*Math.abs(t)/l; return [x+tz*1.5,Math.max(y,terrainH(x,z))+h,z-tx*1.5,x+tx*30,y+h*0.75,z+tz*30]; };
+  /* Feldrand einer Art, möglichst nah an der Runde, Blick in den Bestand */
+  const rand=a=>{ const H=Math.round(FBS_A[a].H*100), A=FBS.t.image.data, N=FBS.N, c=EXT/N; let b=null; for (let j=20;j<N-20;j++) for (let i=20;i<N-20;i++){ const k=(j*N+i)*2; if (A[k+1]!==H||A[k]<64||A[k]>110) continue; let gx=A[k+4]-A[k-4], gz=A[k+4*N]-A[k-4*N]; const l=Math.hypot(gx,gz); if (l<25) continue; gx/=l; gz/=l;
+      if ([5,10,14].some(s=>{ const q=(Math.round(j+gz*s)*N+Math.round(i+gx*s))*2; return A[q+1]!==H||A[q]<150; })) continue; const x=OFF+(i+0.5)*c, z=OFF+(j+0.5)*c, n=courseNear(x,z,60), w=n.d<60?n.d:200; if (n.d<9) continue; if (!b||w<b.w) b={w,x,z,gx,gz}; } return b; };
+  const art=(a,ab,h,ah,ty)=>{ const b=rand(a); o.ort[a]=b&&+b.w.toFixed(1); if (!b) return null; const x=b.x-b.gx*ab, z=b.z-b.gz*ab, X=b.x+b.gx*ah, Z=b.z+b.gz*ah; return [x,terrainH(x,z)+h,z,X,terrainH(X,Z)+ty,Z]; };
+  for (const a of Object.keys(FBS_A)){ D['f_'+a]=()=>art(a,9,2.2,40,0.6); D['s_'+a]=()=>art(a,4,1.7,14,0.6); D['n_'+a]=()=>art(a,2.2,1.55,5,0.5); }
+  D.quer200=()=>quer(0,200,2.0); D.quer600=()=>quer(0,600,2.0);
+  D.mdr=()=>{ const F=MDR.F; if (!F||!F.tr) return null; const p=F.tr.position, y=F.tr.rotation.y, x=p.x+Math.sin(y)*16+Math.cos(y)*11, z=p.z+Math.cos(y)*16-Math.sin(y)*11; return [x,terrainH(x,z)+3.2,z,p.x,p.y+1,p.z]; };
+  for (const n of (window.__VL||FBS.arten.map(a=>'s_'+a).concat('quer200','quer600'))){ const v=D[n]&&D[n](); if (!v) continue; __view(v,3); let w=0; for (;!alt && w<60 && FBS.ms.some(m=>m.geometry.instanceCount>0&&!m.visible);w++){ await new Promise(r=>setTimeout(r,100)); if (w%4===3) __STEP(1); }
+    o.imgs[n+(alt?'_alt':'')]=__pic(0.92); const s=FBS.st; o.st[n]={dreiecke:s.dreiecke, rufe:s.rufe, sicht:Object.assign({},s.sicht), ms:s.ms, gewartet:w, bild:[renderer.info.render.drawCalls, renderer.info.render.triangles]}; }
+  o.bau={ha:FBS.st.ha, karteMs:FBS.st.karteMs, jahrMs:FBS.st.jahrMs, netzMs:FBS.st.netzMs, kb:FBS.st.kb}; return o; })()
