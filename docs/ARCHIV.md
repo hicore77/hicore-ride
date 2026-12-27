@@ -82,6 +82,12 @@ Hinweis 0.122.0: FPS-Vergleiche „gegen Schalter alt“ gehen für die Sonnenin
 0. **0.249.0/0.253.0 am iPad (Dreiländereck):** Kurven runder? Unruhiger Straßenrand jetzt Standard: zu stark/zu schwach (Stellschrauben `rrEdge` `dw` je Material, Farbe `earth`)?
 0. **0.248.0/0.250.0/0.251.0 am iPad (Spitzkunnersdorf, Oybin, Bauden, Hochwald, Hotel, Kreuzhaus, Johannisquelle, Gruft):** Nachbauten wiedererkennbar? Farben und Größen passend? Hubertusbaude steht am Hang auf bis 5,5 m Sockel. Einzelne zurück aufs Foto-Modell: `OLD_LMPROC='name'`. Alle Foto-Häuser sind damit ersetzt; Felsen/Burg Oybin und Kelchsteine bleiben bewusst GLB.
 
+## Versionsnotiz 0.343.0 (aus UEBERGABE.md verschoben am 27.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.343.0** | **Kleinigkeiten nach Heikos Probefahrt in Königstein** (27.12. 10:40, MacBook Air M1: „läuft echt super“, aber Straßenränder komisch, manchmal flackert etwas, zwei Ortseingangsschilder). (1) **Randstreifen** `buildCorridor` in Sächsischer Schweiz, ERZTALER, Dreiländereck: Farbe und Höhe aus denselben 10-m-Rasterpunkten wie die Geländekachel (`rcAt`, `terrMeshY0`); vorher dunkle, kantige Fläche. Grund: Eckfarben rechnet der Shader hoch 2,2, und die genaue Höhe lag 10–60 cm über dem sichtbaren Gelände. Alt `OLD_RANDFARBE`, `OLD_RANDHOEHE`. (2) **Flecken auf der Fahrbahn** (Risse, Flicken, Laub, Kiessaum; alle Welten): `decalPatch` folgt in Stücken bis 1,2 m Steigung und Kurve, vorher ein waagerechtes Viereck je Fleck, das an Steigungen in den Asphalt tauchte; die Grenze wanderte beim Fahren mit (Flackern). Gemessen sax: unter der Fahrbahn 34–40 % → 0,6–6 %, über 4 cm darüber 25 % → 0,4–1,2 % der Messpunkte. Alt `OLD_FLECKEN`. (3) **Ortstafeln** `gnOrtEinmal` (Welten ohne `schOn`): zweite Tafel desselben Orts bis 500 m weiter in Fahrtrichtung entfällt (Königstein, Bad Schandau, Kleingießhübel). Alt `OLD_ORTDOPPEL`. (4) Gras und Wildkräuter erst hinter dem Pflaster-/Splittstreifen (`zgStripPt`, Breiten wie `orBuilder`), alt `OLD_GEHWEGGRUEN`. |
+
 ## Versionsnotiz 0.342.0 (aus UEBERGABE.md verschoben am 27.12.2026)
 
 | Version | Inhalt |
