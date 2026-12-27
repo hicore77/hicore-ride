@@ -10683,7 +10683,8 @@ function versOn(def){ return !!(def && def.id==='insel' && window.GPU_MODE); }
    Das Geländenetz auf dem Grafikchip (CDLOD) bleibt auf der Sonneninsel: Dolomiten/Zittau laden ihr Gelände kachelweise nach, Wege, Häuser und Bäume stehen auf dem 10-m-Netz.
    KTX_W = Fotos je Welt (nur diese werden geladen und umgewandelt). Alt (nur Sonneninsel): window.OLD_VERSALL */
 const RDK=window.OLD_GRASSPAT?['rasen_detail','ph_rasen_detail']:['rasen_detail2','ph_rasen_detail2'];   /* 0.95.0: Rasen-Detail ohne Fotoflecken */
-const KTX_W={insel:null, dolo:['dolowand','dolofels','almgras','geroell','dolomit','bachbett','fels',...RDK,'birke','buche','eiche','kiefer'], zittau:['pflaster','splitt','sand','asphalt','schotter','ph_asphalt','ph_schotter',...RDK,'birke','buche','eiche','kiefer']};
+/* 0.346.0: Sonneninsel nur noch ihre 12 Fotos statt aller 28 (Dolomitenfels, Pflaster, Asphalt … kommen dort nirgends vor; ein nicht gelistetes Foto käme als JPG). Alt: window.OLD_KTXWI */
+const KTX_W={insel:window.OLD_KTXWI?null:['ph_rasen_detail2','weizen','ph_waldboden','blumenwiese','ph_feldweg','geroell','sand','fels','birke','buche','eiche','kiefer'], elbe:window.OLD_KTXWI?undefined:['ph_rasen_detail2','birke','buche','eiche','kiefer'], dolo:['dolowand','dolofels','almgras','geroell','dolomit','bachbett','fels',...RDK,'birke','buche','eiche','kiefer'], zittau:['pflaster','splitt','sand','asphalt','schotter','ph_asphalt','ph_schotter',...RDK,'birke','buche','eiche','kiefer']};
 function ktxOn(def){ return !!(def && window.GPU_MODE && (def.id==='insel' || !window.OLD_VERSALL)); }
 function feinOn(def){ return !!(def && def.graph && window.GPU_MODE && VERS.gter>=2 && !window.OLD_VERSALL && !window.NO_FEINT && !MINI); }
 /* Feinstruktur (Bodenwellen 0,6 m und 0,2 m, Büschel-Schatten) aus Rauschfunktionen, nur bis ca. 60 m; n = Normale in Weltkoordinaten */
@@ -27310,24 +27311,26 @@ const KZF={n:0, mb:0, nach:0, err:0, t:0, q:new Set(), E:new Uint8Array(0)};
 function kzfLeer(t){ const m=t.mipmaps; return !!(m && m.length && m[0].data && !m[0].data.length); }
 function kzfWeg(mm){ let b=0; for (const m of mm) if (m.data && m.data.length && Math.max(m.width,m.height)>64){ b+=m.data.byteLength; m.data=KZF.E; } return b; }
 function kzfStep(now){ if (now-KZF.t<10000) return; if (!KZF.t){ KZF.t=now; return; } KZF.t=now;
-  if (window.OLD_KZF || !WORLD || (WORLD.id!=='insel' && WORLD.id!=='elbe') || !S.running || GFXR.busy || GFXR.chk || (GFXR.full && GFXR.full.live) || now-(GFXR.doneT||-1e9)<40000 || !renderer._textures) return;
+  if (window.OLD_KZF || !WORLD || (WORLD.id!=='insel' && WORLD.id!=='elbe') || !S.running || GFXR.busy || (GFXR.chk && now<GFXR.chk.until) || (GFXR.full && GFXR.full.live) || now-(GFXR.doneT||-1e9)<40000 || !renderer._textures) return;
   const T=renderer._textures; let b=0;
   for (const t of gfxTLive()){ if (!t.isCompressedTexture || t.onUpdate || t._tkIm || !t.userData || !(t.userData.ktxSrc||t.userData.ktxArr) || !t.mipmaps || t.mipmaps.length<2 || kzfLeer(t)) continue;
     const d=T.get(t); if (d.initialized!==true || d.isDefaultTexture!==false || d.version!==t.version) continue; const x=kzfWeg(t.mipmaps); if (x){ KZF.n++; b+=x; } }
   if (!b) return; const teil=x=>x && x.mips && x.mips.length>1 && x.mips.some(m=>!m.data.length);   /* dieselben Stufen stecken in den Merklisten; größere, nie benutzte gehen mit */
   for (const k in KZ.got) if (teil(KZ.got[k])){ b+=kzfWeg(KZ.got[k].mips); delete KZ.got[k]; delete KZ.ent[k]; } for (const k in KTXV.tex) if (teil(KTXV.tex[k])) b+=kzfWeg(KTXV.tex[k].mips);
+  for (const k of ['f_ways_atlas','f_sandfoto']) if (KZ.got[k]){ b+=kzfWeg(KZ.got[k].mips); delete KZ.got[k]; delete KZ.ent[k]; }   /* Wegeatlas der Kachelwelten und Sandsteinfoto werden schon im Menü geholt, hier braucht sie niemand */
   KZF.mb+=b/1048576; }
 /* three will ein freigegebenes Bild hochladen */
 function kzfUp(T,o,t,opt){ const d=T.get(t); if (d.initialized===true && d.isDefaultTexture===false){ d.version=t.version; return d.generation; }   /* liegt schon auf dem Grafikchip, nur neu angemeldet */
   const mm=t.mipmaps, im=t.image, i=mm.findIndex(m=>m.data && m.data.length); if (i<0) return o(t,opt);
   let r; t.mipmaps=mm.slice(i); t.image=Object.assign({},im,{width:mm[i].width, height:mm[i].height}); try{ r=o(t,opt); } finally{ t.mipmaps=mm; t.image=im; } kzfNach(t); return r; }
 async function kzfNach(t){ if (KZF.q.has(t)) return; KZF.q.add(t); KZF.nach++;
-  for (let i=0;i<5;i++){ try{ if (!kzfLeer(t)) break; if (await gfxRecode(t)){ t.dispose(); GFXT.dead.delete(t); t.needsUpdate=true; break; } }catch(e){ KZF.err++; await new Promise(r=>setTimeout(r,2000*(i+1))); } }
+  for (let i=0;i<5;i++){ try{ if (!kzfLeer(t)) break; if (await gfxRecode(t)){ t.dispose(); t.needsUpdate=true; break; } }catch(e){ KZF.err++; await new Promise(r=>setTimeout(r,2000*(i+1))); } }
   KZF.q.delete(t); }
 function gfxTrack(r){ if (window.OLD_GFXR2) return; if (!r._textures){ if (!r._hrInitW){ r._hrInitW=1; const oi=r.init.bind(r); r.init=function(...a){ const pr=oi(...a); Promise.resolve(pr).then(()=>{ try{ gfxTrack(r); }catch(e){ console.warn('gfx track',e); } }); return pr; }; } return; }   /* _textures entsteht erst in init() */
   const T=r._textures; if (T._hrTrk) return; const o=T.updateTexture.bind(T);
-  T.updateTexture=function(t,opt){ if (t && t.isTexture && !GFXT.seen.has(t)){ GFXT.seen.add(t); GFXT.refs.push(new WeakRef(t)); try{ t.addEventListener('dispose',()=>GFXT.dead.add(t)); }catch(e){} if (GFXT.refs.length%2000===0) gfxTLive(); } if (KZF.n && t && t.isCompressedTexture && kzfLeer(t) && t.userData && (t.userData.ktxSrc||t.userData.ktxArr)) return kzfUp(T,o,t,opt); return o(t,opt); }; T._hrTrk=1; }
-function gfxTLive(){ const out=[], keep=[]; for (const w of GFXT.refs){ const t=w.deref(); if (!t || GFXT.dead.has(t)) continue; keep.push(w); out.push(t); } GFXT.refs=keep; return out; }
+  T.updateTexture=function(t,opt){ if (t && t.isTexture && !GFXT.seen.has(t)){ GFXT.seen.add(t); GFXT.dead.delete(t); GFXT.refs.push(new WeakRef(t)); try{ t.addEventListener('dispose',gfxTTot); }catch(e){} if (GFXT.refs.length%2000===0) gfxTLive(); } if (KZF.n && t && t.isCompressedTexture && kzfLeer(t) && t.userData && (t.userData.ktxSrc||t.userData.ktxArr)) return kzfUp(T,o,t,opt); return o(t,opt); }; T._hrTrk=1; }
+function gfxTTot(e){ GFXT.dead.add(e.target); GFXT.seen.delete(e.target); }   /* 0.346.0: vom Grafikchip genommen; wird das Bild später wieder hochgeladen, zählt es wieder mit (vorher fehlte es in der Liste für den Grafik-Neustart) */
+function gfxTLive(){ const out=new Set(), keep=[]; for (const w of GFXT.refs){ const t=w.deref(); if (!t || GFXT.dead.has(t) || out.has(t)) continue; keep.push(w); out.add(t); } GFXT.refs=keep; return [...out]; }
 try{ const cw=console.warn.bind(console); console.warn=function(...a){ try{ const m=a.map(x=>typeof x==='string'?x:(x&&x.message)||'').join(' '); if (/Texture marked for update|Unsupported compressed|unsupported compressed|texture format|WebGLBackend|createTexture|writeTexture|Out of memory|out of memory/i.test(m)){ GFXT.warn++; if (GFXT.wl.length<6) GFXT.wl.push(m.slice(0,140)); } }catch(e){} return cw(...a); }; }catch(e){}
 function gfxFmtOk(f){ const T=THREE, h=n=>{ try{ return !!renderer.hasFeature(n); }catch(e){ return false; } };
   if (f>=T.RGBA_ASTC_4x4_Format && f<=T.RGBA_ASTC_12x12_Format) return !window.GFX_TESTFMT && h('texture-compression-astc');   /* GFX_TESTFMT: Test tgfxinsel.js, Formatwechsel nachstellen */
