@@ -1,5 +1,17 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.381.0 (aus UEBERGABE.md verschoben am 27.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.381.0** | **Feldpflanzen nicht mehr zwischen Häusern, an Felsen und auf Böschungen, alle Welten, fest** (Fehler aus 0.374.0, gefunden im Thread „Unrealistische Objekte in allen Welten finden“: Mais in Zittau zwischen Gehweg und Hauswand). **Ursache:** Die Luftbildmaske meldet „kahl“ auch für Höfe, Dächer, Strände, Tagebau, Kahlschlag und Felsschatten; bis 0.373 brauchte das nur der Mähdrescher, 0.374.0 machte jede solche Zelle zum Feld. **Dreiländereck:** Karten offline bereinigt mit `werkzeuge/feld_maske.py` (`zg2/lc10.png`, `zg2/dop_maske.png`, `regionen/nord/lc.bin`): Acker nur, wenn die Fläche überwiegend auch laut WorldCover Acker ist, mindestens 0,8 ha und 50 m breit (Nord 60 m), nicht direkt am Haus und nicht zwischen Häusern (Haus in 5 von 8 Richtungen bis 60 m, im OSM-Wohngebiet 3). **Sächsische Schweiz, ERZTALER:** ähnliche Regeln beim Weltbau (`saxFeldOrt`, 0,1–0,3 s). Dazu 4,5 statt 1,5 m bis zur Hauswand (`kbdFrei`), keine Pflanzen über ca. 42 % Neigung, Dämme der zwei B-Straßenbrücken sind Wiese (`zfrDamm`). **Gemessen** neben allen Straßen (`tests/tfeldort_snip.js`), Feldpunkte zwischen Häusern: Dreiländereck 4.560 → 3 von rund 100.000, Sächsische Schweiz 2 → 0, ERZTALER 3 → 0, Sonneninsel und Elbsandstein 0. `netpre.bin` neu. Alt: `window.OLD_FELDORT` (nur Sächsische Schweiz, ERZTALER). |
+
+## Versionsnotiz 0.380.1 (aus UEBERGABE.md verschoben am 27.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.380.1** | **Pflasterplätze ohne Flecken (Cortina)** (Heiko 27.12. 20:53 zum erhabenen Pflaster: „super, danke … kannst du sozusagen in alle Welten übernehmen, wenn es möglich oder nötig ist“). Durchsicht: Das erhabene Pflaster aus 0.379.0 ist in allen Welten mit Straßennetz schon drin (ERZTALER und Dolomiten jetzt auch im Bild geprüft), Sonneninsel und altes Elbsandstein haben kein Kopfsteinpflaster. **Gefunden und behoben:** In Cortina lagen gepflasterte Gassen und die OSM-Fläche des Platzes fast gleich hoch, die Gasse schaute in hellen Flecken durch (9.100 m² doppelt). `platzSchnitt` beendet das Band genau am Platzrand (`zoPlatz`); asphaltierte Straßen über den Platz bleiben ganz und liegen 5 cm über dem Pflaster. Rund 18.000 Dreiecke mehr in ganz Cortina. Pflasterplätze als Fläche gibt es nur in den Dolomiten (39) und einmal in Zittau. Alt `window.OLD_PFLPLATZ`. Test `tplatz_snip.js`. |
+
 ## Versionsnotiz 0.380.0 (aus UEBERGABE.md verschoben am 27.12.2026)
 
 | Version | Inhalt |
