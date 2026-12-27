@@ -1,4 +1,4 @@
-// 0.334.0 Schnellvorschau der Häuser aus echten Karten (Kachelwelten sax, zittau, erz, dolo) ohne Weltstart: Musterhäuser über gtHousesGen auf ebenem Boden.
+// 0.336.0 Schnellvorschau der Häuser aus echten Karten (Kachelwelten sax, zittau, erz, dolo) ohne Weltstart: Musterhäuser über gtHousesGen auf ebenem Boden.
 // Aufruf: [WG=1 = WebGPU/Dawn, prüft WGSL] [ALT=1] WELT=sax T=EFH,ALT,U_fach JZ=sommer|herbst|winter|fruehling SCHNEE=1 NACHT=1 CAM="x,y,z,zx,zy,zz;…" ATLAS=/pfad.png OUT=/pfad/ NAME=k node tkhaus.js
 //         Kamera je Haus lokal: x längs der Hauswand, z zum Haus hin (Vorderwand bei z=0, Straße bei z=-9)
 const {chromium}=require('playwright'); const serve=require('./serve'); const E=process.env, fs=require('fs');
