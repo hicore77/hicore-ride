@@ -1,0 +1,4 @@
+// 0.372.0 für sitzung.js: Bild entlang der n-längsten OSM-Hecke der geladenen Kacheln; vorher NTH, SGN, OUT ersetzen (sed)
+(()=>{ // laengste Heckenreihe suchen, Blick schraeg entlang
+ const M=gtOsmTrees(), R=[]; M.forEach((L,key)=>{ if (!GT.tiles.has(key)) return; let a=-1; for (let k=0;k<=L.length;k+=3){ const ok=k<L.length&&L[k+2]===6; const link=ok&&a>=0&&k>a&&Math.hypot(L[k]-L[k-3],L[k+1]-L[k-2])<5.2; if (ok&&(a<0||!link)){ if (a>=0&&k-a>9) R.push([L,a,k-3]); a=k; } else if (!ok){ if (a>=0&&k-a>9) R.push([L,a,k-3]); a=-1; } } });
+ const T=NTH, q=R.map(([L,a,b])=>[L,a,b,Math.hypot(L[b]-L[a],L[b+1]-L[a+1])]).sort((u,v)=>v[3]-u[3])[T]; if (!q) return R.length; const [L,a,b]=q, dx=(L[b]-L[a])/q[3], dz=(L[b+1]-L[a+1])/q[3], mx=L[a]+dx*3, mz=L[a+1]+dz*3; const s=SGN, x=mx-dx*7-dz*5*s, z=mz-dz*7+dx*5*s; window._camFix=[x,terrainH(x,z)+2.6,z,mx+dx*9,terrainH(mx+dx*9,mz+dz*9)+0.6,mz+dz*9]; return {shot:'/tmp/b1/OUT_hNTH.jpg',wait:14,l:q[3],n:R.length}; })()

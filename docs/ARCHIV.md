@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.371.0 (aus UEBERGABE.md verschoben am 27.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.371.0** | **Kurzes Gras und natürlicher Waldboden in allen Welten, fest für alle, Schalter raus** (Heiko 27.12. 17:51 nach der iPad-Fahrt: „läuft echt gut … Können wir also auch so übernehmen, überall hin“; 18:25 nach dem MacBook-Test noch einmal bestätigt). Jetzt auch Dreiländereck, Sächsische Schweiz, alle ERZTALER, Dolomiten und altes Elbsandstein. **Technik:** Halme, Laub und Bodenfoto wie auf der Insel (`BOD`), dazu das neue Modul `BDK` für Welten ohne Inselkarte: Fenster um den Fahrer, 128 m in 1 m (Höhe, freier Platz, Farbe) und 512 m in 2 m (Waldanteil, Nadeln), wird je Bild stückweise nachgeführt (im Mittel 0,1–0,2 ms). Grundfarbe bleibt die Karte (Eckfarben), Farbton über `BDK.K`/`BDK.G`; Waldanteil aus `gnForest` über 27 m geglättet, dahinter läuft er in die alte Farbe aus. Elbsandstein hat eigene Quellen (`BDK.el`: Geländenetz, Wald aus gepflanzten Bäumen, Felder aus `LU`). Kein Gras auf Straßen, Wegen, Äckern, Fels, Wasser. **Sonneninsel:** rund ein Fünftel weniger Halme, keine braunen Flecken mehr unter Einzelbäumen. Dazu: Bachböschungen nach Jahreszeit (im Schnee lag ein grüner Strich). **Geprüft (Cloud):** 5 Weltarten ohne Shaderfehler auf WebGPU, Bilder alt/neu, Frühling, Herbst, Winter, Mitglieder-Ansicht, Netz- und Hüllenschlüssel unverändert; 50.000–200.000 Dreiecke je Blick, 3–5 Zeichenaufrufe. FPS dieser Welten am iPad ungemessen. Alt: `window.OLD_BODKW` (nur andere Welten), `window.OLD_BOD` (alles). |
+
 ## Versionsnotiz 0.370.1 (aus UEBERGABE.md verschoben am 27.12.2026)
 
 | Version | Inhalt |
