@@ -769,7 +769,7 @@ function gqInstall(r){ if (!r || r._gq) return; const go=()=>{ try{ if (r._gq ||
   }catch(e){ console.warn('gq',e); } };
   const i0=r.init; r.init=function(){ const p=i0.apply(r,arguments); try{ Promise.resolve(p).then(go,()=>{}); }catch(_){} return p; }; }
 function gqInfo(){ if (window.OLD_GQ) return 'aus (alt)'; const S=gqS(); return S.n+' Puffer kompakt, '+Math.round(S.saved/1048576)+' MB gespart'+(S.fail?' · Float-Rückfall nach Fehler: '+S.fail:'')+(S.clamp?' · nachträglich abgeschnitten: '+Object.entries(S.clamp).map(([k,v])=>v+' '+k).join(', '):'')+(Object.keys(S.skip).length?' (nicht umgestellt: '+Object.entries(S.skip).map(([k,v])=>v+' '+k).join(', ')+')':''); }
-const HR_VER='0.346.0';   /* 0.137.0: stand seit 0.67.0 still (Ladeprotokoll und Schlüssel der Geländehülle). Bei jeder Version mit „Version 0.x.y Beta“ zusammen ändern */ try{ if (!(Error.stackTraceLimit>=60)) Error.stackTraceLimit=60; }catch(e){}   /* Chrome merkt sonst nur 10 Zeilen */
+const HR_VER='0.347.0';   /* 0.137.0: stand seit 0.67.0 still (Ladeprotokoll und Schlüssel der Geländehülle). Bei jeder Version mit „Version 0.x.y Beta“ zusammen ändern */ try{ if (!(Error.stackTraceLimit>=60)) Error.stackTraceLimit=60; }catch(e){}   /* Chrome merkt sonst nur 10 Zeilen */
 function gfxStackTxt(e){ const L=String(e&&e.stack||'').split('\n').map(l=>l.trim()).filter(l=>l && /:\d+:\d+\)?$|\[native code\]/.test(l)).map(l=>{ const m=l.match(/([^\/\s()@]*):(\d+):(\d+)\)?$/);
     const nm=(/^at /.test(l)?((l.match(/^at (?:async )?(?:new )?(.*?) \(/)||[])[1]||''):(l.indexOf('@')>=0?l.split('@')[0]:'')).slice(0,22); if (!m) return (nm||'?')+'@nativ';
     const f=m[1].split('?')[0]; return (nm||'?')+'@'+(/^index\.html$|^$/.test(f)?'':f.slice(0,10)+':')+m[2]+':'+m[3]; });
@@ -4740,6 +4740,79 @@ function spiCull(all){ if (!SPI.L.length) return; const e=camera.matrixWorld.ele
       if (!all){ const w=vx*dx+vy*dy+vz*dz, r=f.r+3.2+0.06*d; if (w<-r || Math.abs(vx*e[0]+vy*e[1]+vz*e[2])>Math.max(0,w)*th+r*ch || Math.abs(vx*e[4]+vy*e[5]+vz*e[6])>Math.max(0,w)*tv+r*cv) continue; }
       if (n+f.n>q.cap) break; A.array.set(q.m.subarray(f.a*16,(f.a+f.n)*16),n*16); if (B) B.array.set(q.cc.subarray(f.a*3,(f.a+f.n)*3),n*3); n+=f.n; }
     q.im.count=n; q.im.visible=n>0; if (n){ A.clearUpdateRanges(); A.addUpdateRange(0,n*16); A.needsUpdate=true; if (B){ B.clearUpdateRanges(); B.addUpdateRange(0,n*3); B.needsUpdate=true; } } } }
+/*KSP-BEGIN*/
+/* ===== 0.347.0 Sparpaket Kachelwelten (Heiko 27.12.2026 09:43–09:45: im Dreiländereck, in den Dolomiten, der Sächsischen Schweiz und auf allen ERZTALER-Strecken sparen, „ohne dass sich das realistische
+   Aussehen verändert“). Nur, was im Bild nichts ändert: Der Grafikchip rechnete viel, das nie zu sehen war, weil es hinter oder neben der Kamera liegt, und Eckpunkte mehrfach.
+   (1) kspEck: ferne Baumkronen und einzelne Netze waren ohne Eckenliste gespeichert (198 statt 36 Eckpunkte je Krone, über die Hälfte aller Eckpunkte im Bild): bitgleiche Ecken zusammengefasst.
+   (2) Fernsicht (Wald, Häuser bis 6 km) in acht Sektoren mit Sichtprüfung (FVS, bei fvInit).
+   (3) kspPack: Netze über die ganze Karte (Grobgelände, Fernpanorama, Randstreifen und Bankett der Runde) in Stücke geteilt, je Stück Hülle gegen den Sichtkegel. Punkte und Bilder bleiben geteilt.
+   (4) Figuren mit Skelett in der Landschaft (Kletterer u. a., je 31.000 Dreiecke) wurden bis 4 km Entfernung und auch hinter der Kamera gezeichnet, dazu im Schatten: jetzt Sichtprüfung und Schluss
+       bei 2,5 km (dort unter einem Bildpunkt hoch). Weit verstreute Netze (Tankstellen, Viadukt) nur, wenn einer ihrer Teile im Sichtkegel liegt (spart sie vor allem im Schatten).
+   (5) kspInst: Zaunpfähle, Drähte und Randsteine der ganzen Strecke in Feldern mit Sichtprüfung. (6) kspGrob: Randstreifen (12 Dreiecke je Meter über die ganze Strecke) in der Ferne mit weniger Reihen.
+   Alt: window.OLD_KSP (alles), einzeln OLD_FVSEK, OLD_KSPNETZ, OLD_KSPFIG, OLD_KSPINST, OLD_KSPBAND. Messung tests/kspmess_snip.js */
+const KSP={st:{}, aus:false};   /* aus: Sichtprüfung abschalten (nur Tests: Bild muss gleich bleiben) */
+function kspOn(def){ def=def||WORLD; return !window.OLD_KSP && !!window.GPU_MODE && !!(def&&def.graph); }
+/* Hülle = Ecken eines konvexen Körpers (x,y,z …): unsichtbar nur, wenn alle Ecken außerhalb derselben Ebene liegen (irrt höchstens zur sicheren Seite) */
+function kspHull(fr, H){ const P=fr.planes; if (!P || KSP.aus || !LW.on) return true; for (let i=0;i<6;i++){ const p=P[i], a=p.normal.x, b=p.normal.y, c=p.normal.z, d=p.constant; let k=0; for (;k<H.length;k+=3) if (a*H[k]+b*H[k+1]+c*H[k+2]+d>=0) break; if (k>=H.length) return false; } return true; }
+function kspBoxH(b, py0, py1){ const H=new Float32Array(24); let k=0; for (const x of [b[0]-0.5,b[3]+0.5]) for (const y of [b[1]-(py0||0.5),b[4]+(py1||0.5)]) for (const z of [b[2]-0.5,b[5]+0.5]){ H[k++]=x; H[k++]=y; H[k++]=z; } return H; }
+function kspSph(H){ const c=new THREE.Vector3((H[0]+H[21])/2,(H[1]+H[22])/2,(H[2]+H[23])/2); return new THREE.Sphere(c, Math.hypot(H[21]-c.x,H[22]-c.y,H[23]-c.z)); }
+/* Netz ohne Eckenliste: gleiche Eckpunkte zusammenfassen (Lage auf 0,01 mm, übrige Werte auf 0,0005 je Einheit) */
+function kspEck(g){ if (window.OLD_KSP || !g || g.index) return g; const nm=Object.keys(g.attributes), A=nm.map(k=>g.attributes[k]), n=A[0].count, M=new Map(), src=[], ix=new Array(n);
+  for (let i=0;i<n;i++){ let k=''; A.forEach((a,q)=>{ const f=nm[q]==='position'?1e5:2e3; for (let e=0;e<a.itemSize;e++) k+=Math.round(a.array[i*a.itemSize+e]*f)+','; }); let j=M.get(k); if (j===undefined){ j=src.length; M.set(k,j); src.push(i); } ix[i]=j; }
+  const o=new THREE.BufferGeometry(); A.forEach((a,q)=>{ const K=a.itemSize, d=new a.array.constructor(src.length*K); src.forEach((i,j)=>{ for (let e=0;e<K;e++) d[j*K+e]=a.array[i*K+e]; }); o.setAttribute(nm[q],new THREE.BufferAttribute(d,K,a.normalized)); }); o.setIndex(ix); return o; }
+/* Netz in Stücke: raster = Dreiecke nach Lage sortieren (Gelände), sonst fortlaufend (Bänder an der Strecke). Eckpunkte bleiben geteilt, jedes Stück zeichnet nur seinen Teil der Eckenliste */
+function kspSplit(mesh, je, raster, tief){ const g=mesh.geometry, I=g.index, P=g.attributes.position.array, nt=I.count/3, ia=I.array, F=[]; if (nt<je*1.5) return 0;
+  if (raster){ if (!g.boundingBox) g.computeBoundingBox(); const b=g.boundingBox, W=b.max.x-b.min.x, D=b.max.z-b.min.z, K=nt/je, nx=Math.max(1,Math.round(Math.sqrt(K*W/D))), nz=Math.max(1,Math.round(K/nx)), cell=new Uint16Array(nt), cnt=new Uint32Array(nx*nz+1);
+    for (let t=0;t<nt;t++){ const a=ia[t*3]*3, q=ia[t*3+1]*3, c=ia[t*3+2]*3, x=(P[a]+P[q]+P[c])/3, z=(P[a+2]+P[q+2]+P[c+2])/3, k=Math.min(nx-1,Math.floor((x-b.min.x)/W*nx))+nx*Math.min(nz-1,Math.floor((z-b.min.z)/D*nz)); cell[t]=k; cnt[k+1]++; }
+    for (let k=0;k<nx*nz;k++){ if (cnt[k+1]) F.push([cnt[k],cnt[k+1]]); cnt[k+1]+=cnt[k]; } const at=cnt.slice(), na=new ia.constructor(ia.length); for (let t=0;t<nt;t++){ const o=at[cell[t]]++*3; na[o]=ia[t*3]; na[o+1]=ia[t*3+1]; na[o+2]=ia[t*3+2]; } I.array=na; I.needsUpdate=true; }
+  else { const B=kspBand(I.array), K=Math.round(nt/je), q=B?B.t:1; for (let k=0;k<K;k++){ const a=Math.floor(nt/q*k/K)*q; F.push([a,(k===K-1?nt:Math.floor(nt/q*(k+1)/K)*q)-a]); } if (B && !window.OLD_KSPBAND) kspGrob(g, I, B, F); }
+  const N=I.array; F.forEach(([a,n,gr],k)=>{ const b=[1e9,1e9,1e9,-1e9,-1e9,-1e9]; for (let i=a*3;i<(a+n)*3;i++){ const o=N[i]*3; for (let e=0;e<3;e++){ const v=P[o+e]; if (v<b[e]) b[e]=v; if (v>b[e+3]) b[e+3]=v; } }
+    const h=new THREE.BufferGeometry(); for (const q in g.attributes) h.setAttribute(q,g.attributes[q]); h.setIndex(I); h.setDrawRange(a*3,n*3); h.boundingBox=new THREE.Box3(new THREE.Vector3(b[0],b[1],b[2]),new THREE.Vector3(b[3],b[4],b[5])); const H=kspBoxH(b,tief||0.5); h.boundingSphere=kspSph(H);
+    let m=mesh; if (!k) mesh.geometry=h; else { m=new THREE.Mesh(h,mesh.material); m.receiveShadow=mesh.receiveShadow; m.castShadow=mesh.castShadow; m.renderOrder=mesh.renderOrder; m.name='strassenstueck'; mesh.add(m); }
+    m.userData.spSeg=1; m.frustumCulled=true; m.intersectsFrustum=!gr?fr=>kspHull(fr,H):fr=>{ if (!kspHull(fr,H)) return false; const c=camera.position, Q=gr.P; let d=1e18; for (let i=0;i<Q.length;i+=3){ const x=Q[i]-c.x, y=Q[i+1]-c.y, z=Q[i+2]-c.z, e=x*x+y*y+z*z; if (e<d) d=e; } d=Math.sqrt(d)-gr.r;
+      const w=KSP.aus||!LW.on||d<600?0:d<1600?1:2, D=h.drawRange; if (!w){ D.start=a*3; D.count=n*3; } else { D.start=gr.L[w-1][0]; D.count=gr.L[w-1][1]; } return true; }; }); return F.length; }
+/* Band entlang der Strecke (Randstreifen, Bankett): je Reihe dieselbe Folge von Dreiecken? → {t: Dreiecke je Reihe, C: Punkte je Reihe, p: Muster} */
+function kspBand(A){ const a0=A[0]; let t=0; for (let i=3;i<A.length && i<600;i+=3) if (A[i]-a0>0 && A[i+1]-a0===A[1]-a0+(A[i]-a0) && A[i+2]-a0===A[2]-a0+(A[i]-a0)){ const C=A[i]-a0; let ok=C>3, hi=0; for (let k=0;k<i && ok;k++){ const v=A[k]-a0; if (v<0||v>=2*C) ok=false; hi=Math.max(hi,v); if (A[i+k]!==A[k]+C) ok=false; } if (ok && hi>=C){ t=i/3; if (a0%C) return null; const p=Array.from(A.subarray(0,i),v=>v-a0), n=A.length/i; if (n!==Math.floor(n)) return null;
+      for (let r=0;r<n;r++){ const b=A[r*i]; if (b%C) return null; for (let k=1;k<i;k++) if (A[r*i+k]!==b+p[k]) return null; } return {t,C,p}; } } return null; }
+/* Fernfassung der Bänder: ab 600 m (1.600 m) Reihen auslassen, solange jeder ausgelassene Punkt höchstens 12 cm (30 cm) und in der Farbe höchstens 2 % von der Verbindung abweicht = unter 0,3 Bildpunkten. Die Dreiecke waren dort viel kleiner als ein Bildpunkt */
+function kspGrob(g, I, B, F){ const A=I.array, P=g.attributes.position.array, U=g.attributes.uv&&g.attributes.uv.array, Q=g.attributes.color&&g.attributes.color.itemSize===3&&g.attributes.color.array, C=B.C, L=B.p.length, tol=[0.12,0.3], T=[], W=[]; let at=A.length, vor=A.length;
+  const passt=(r,s,e2,eu)=>{ for (let j=0;j<C;j++){ const a=(r*C+j)*3, b=((r+s)*C+j)*3; for (let k=1;k<s;k++){ const f=k/s, c=((r+k)*C+j)*3, x=P[a]+(P[b]-P[a])*f-P[c], y=P[a+1]+(P[b+1]-P[a+1])*f-P[c+1], z=P[a+2]+(P[b+2]-P[a+2])*f-P[c+2]; if (x*x+y*y+z*z>e2) return false; if (Q && (Math.abs(Q[a]+(Q[b]-Q[a])*f-Q[c])>0.02 || Math.abs(Q[a+1]+(Q[b+1]-Q[a+1])*f-Q[c+1])>0.02 || Math.abs(Q[a+2]+(Q[b+2]-Q[a+2])*f-Q[c+2])>0.02)) return false; if (U){ const q=(r*C+j)*2, w=((r+s)*C+j)*2, v=((r+k)*C+j)*2; if (Math.abs(U[q]+(U[w]-U[q])*f-U[v])>eu || Math.abs(U[q+1]+(U[w+1]-U[q+1])*f-U[v+1])>eu) return false; } } } return true; };
+  /* jede Stufe kostet Platz für ihre Dreiecke: nur behalten, wenn sie die Dreiecke deutlich senkt (erste auf die Hälfte, zweite um weitere 30 %); die Dolomiten-Bäche z. B. sind zu kurvig, dort 0 statt 30 MB */
+  for (const e of tol){ const X=[], R=[], lim=vor*(T.length?0.7:0.5); for (const [a,n] of F){ if (X.length>lim) break; const r0=a/B.t, r1=(a+n)/B.t, st=X.length; for (let i=r0;i<r1;){ const r=A[i*L]/C; let s=16; for (;s>1;s>>=1){ if (i+s>r1 || A[(i+s-1)*L]/C!==r+s-1) continue; if (passt(r,s,e*e,0.05)) break; } for (let k=0;k<L;k++) X.push(r*C+(B.p[k]>=C?B.p[k]-C+s*C:B.p[k])); i+=s; } R.push([at+st,X.length-st]); }
+    if (X.length>lim) break; T.push(R); W.push(X); at+=X.length; vor=X.length; }
+  if (!T.length) return; if (T.length<2) T.push(T[0]);
+  F.forEach((fz,q)=>{ const [a,n]=fz, r0=a/B.t, r1=(a+n)/B.t, G={L:T.map(R=>R[q]),P:[],r:0}; const m=C>>1, stp=Math.max(1,Math.floor((r1-r0)/24)); for (let i=r0;i<r1;i+=stp){ const o=(A[i*L]+m)*3; G.P.push(P[o],P[o+1],P[o+2]); } let mx=0; for (let i=r0;i<r1;i++){ const o=(A[i*L]+m)*3, q=Math.min(G.P.length/3-1,Math.round((i-r0)/stp))*3; mx=Math.max(mx,Math.hypot(P[o]-G.P[q],P[o+1]-G.P[q+1],P[o+2]-G.P[q+2])); } const o0=A[r0*L]*3, o1=(A[r0*L]+C-1)*3; G.r=mx+Math.hypot(P[o0]-P[o1],P[o0+2]-P[o1+2]); fz.push(G); });
+  const N=new A.constructor(at); N.set(A); { let o=A.length; for (const X of W){ N.set(X,o); o+=X.length; } } I.array=N; I.count=N.length; I.needsUpdate=true; KSP.st.band=(KSP.st.band||[]).concat([[A.length/3|0, F.reduce((s,f)=>s+f[2].L[0][1],0)/3|0, F.reduce((s,f)=>s+f[2].L[1][1],0)/3|0]]); }
+/* über die ganze Karte verteilte Kleinteile (Zaunpfähle, Drähte, Randsteine, Findlinge: je Art ein Instanz-Netz ohne Sichtprüfung, auch im Schatten): je Feld ein Netz mit Hülle.
+   Schluss erst, wo das größte Teil unter einem Drittel Bildpunkt liegt */
+function kspInst(o){ const n=o.count, M=o.instanceMatrix.array, IC=o.instanceColor, g=o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); const bs=g.boundingSphere, br=bs.radius+bs.center.length(), sc=i=>{ const k=i*16; return br*Math.sqrt(Math.max(M[k]*M[k]+M[k+1]*M[k+1]+M[k+2]*M[k+2], M[k+4]*M[k+4]+M[k+5]*M[k+5]+M[k+6]*M[k+6], M[k+8]*M[k+8]+M[k+9]*M[k+9]+M[k+10]*M[k+10])); };
+  let R=1500, Z; for (;;R*=1.4){ Z=new Map(); for (let i=0;i<n;i++){ const k=Math.floor(M[i*16+12]/R)+','+Math.floor(M[i*16+14]/R); let l=Z.get(k); if (!l) Z.set(k,l=[]); l.push(i); } if (Z.size<=36) break; } if (Z.size<3) return 0;
+  for (const l of Z.values()){ const im=new THREE.InstancedMesh(g,o.material,l.length), a=im.instanceMatrix.array, b=[1e9,1e9,1e9,-1e9,-1e9,-1e9]; let rm=0; if (IC) im.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(l.length*3),3); l.forEach((i,j)=>{ a.set(M.subarray(i*16,i*16+16),j*16); if (IC) im.instanceColor.array.set(IC.array.subarray(i*3,i*3+3),j*3); const r=sc(i); rm=Math.max(rm,r); for (let e=0;e<3;e++){ const v=M[i*16+12+e]; b[e]=Math.min(b[e],v-r); b[e+3]=Math.max(b[e+3],v+r); } });
+    if (o._icPow) im._icPow=o._icPow; im.name=o.name||'verteilt'; im.castShadow=o.castShadow; im.receiveShadow=o.receiveShadow; im.renderOrder=o.renderOrder; im.layers.mask=o.layers.mask; Object.assign(im.userData,o.userData); const H=kspBoxH(b), D=rm*2*3000; im.boundingSphere=kspSph(H); im.frustumCulled=true;
+    im.intersectsFrustum=fr=>{ if (!kspHull(fr,H)) return false; if (KSP.aus || !LW.on) return true; const c=camera.position, x=Math.max(b[0]-c.x,0,c.x-b[3]), y=Math.max(b[1]-c.y,0,c.y-b[4]), z=Math.max(b[2]-c.z,0,c.z-b[5]); return x*x+y*y+z*z<D*D; }; o.parent.add(im); }
+  o.parent.remove(o); o.dispose(); return Z.size; }
+/* weit verstreutes Netz: Hüllen der belegten 400-m-Felder, gezeichnet wird, sobald eines im Sichtkegel liegt */
+function kspTeile(mesh){ const g=mesh.geometry, P=g.attributes.position.array, I=g.index?g.index.array:null, n=I?I.length:P.length/3, M=new Map(); for (let i=0;i<n;i+=3){ const a=(I?I[i]:i)*3, k=Math.floor(P[a]/400)+','+Math.floor(P[a+2]/400); let b=M.get(k); if (!b) M.set(k,b=[1e9,1e9,1e9,-1e9,-1e9,-1e9]); for (let q=0;q<3;q++){ const o=(I?I[i+q]:i+q)*3; for (let e=0;e<3;e++){ const v=P[o+e]; if (v<b[e]) b[e]=v; if (v>b[e+3]) b[e+3]=v; } } }
+  if (M.size>90) return 0; const L=[...M.values()].map(b=>kspBoxH(b)); mesh.frustumCulled=true; mesh.intersectsFrustum=fr=>{ for (const H of L) if (kspHull(fr,H)) return true; return false; }; return L.length; }
+/* feste Gruppe aus vielen Einzelteilen (Skisprungschanze: 75 Balken): je Material ein Netz, gleiche Lage, gleiches Bild, 75 → 5 Zeichenaufrufe */
+function kspBund(G){ G.updateMatrixWorld(true); const M=new Map(), inv=new THREE.Matrix4().copy(G.matrixWorld).invert(), W=new THREE.Matrix4(); for (const o of G.children) if (o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh && !o.isBatchedMesh && !o.children.length && !Array.isArray(o.material) && !o.userData.spSeg){ const g=o.geometry, k=[o.material.uuid,+o.castShadow,+o.receiveShadow,o.renderOrder,Object.keys(g.attributes).sort().join(',')].join('|'); let l=M.get(k); if (!l) M.set(k,l=[]); l.push(o); }
+  let n=0; for (const L of M.values()){ if (L.length<2) continue; const A={}, ix=[]; let o0=0; for (const o of L){ const g=o.geometry.clone().applyMatrix4(W.multiplyMatrices(inv,o.matrixWorld)), c=g.attributes.position.count; for (const k in g.attributes){ const a=g.attributes[k]; (A[k]=A[k]||{K:a.itemSize,l:[]}).l.push(a.array); } if (g.index) for (let i=0;i<g.index.count;i++) ix.push(g.index.getX(i)+o0); else for (let i=0;i<c;i++) ix.push(i+o0); o0+=c; }
+    const g=new THREE.BufferGeometry(); for (const k in A){ const T=A[k], d=new Float32Array(T.l.reduce((s,a)=>s+a.length,0)); let p=0; T.l.forEach(a=>{ d.set(a,p); p+=a.length; }); g.setAttribute(k,new THREE.BufferAttribute(d,T.K)); } g.setIndex(ix); g.computeBoundingSphere();
+    const m=new THREE.Mesh(g,L[0].material); m.castShadow=L[0].castShadow; m.receiveShadow=L[0].receiveShadow; m.renderOrder=L[0].renderOrder; m.name=G.name+'_bund'; L.forEach(o=>G.remove(o)); G.add(m); n+=L.length-1; } return n; }
+const _kspS=new THREE.Sphere();
+/* Figur: Sichtprüfung erst nach dem ersten Zeichnen (am Start lädt also alles wie bisher), Kugel mit 8 m um den Standort */
+function kspFig(o){ const b0=o.onBeforeRender; o.intersectsFrustum=fr=>{ _kspS.center.setFromMatrixPosition(o.matrixWorld); if (KSP.aus) return true; if (_kspS.center.distanceTo(camera.position)>2500) return false; _kspS.radius=8; return fr.intersectsSphere(_kspS); }; o.onBeforeRender=function(){ o.frustumCulled=true; o.onBeforeRender=b0; }; }
+function kspFigG(G){ if (kspOn() && !window.OLD_KSPFIG) G.traverse(o=>{ if (o.isSkinnedMesh && !o.frustumCulled && !Object.prototype.hasOwnProperty.call(o,'intersectsFrustum')) kspFig(o); }); }   /* die Figuren kommen erst nach dem Weltaufbau (WALK._mk) */
+function kspPack(def, grp){ KSP.st={}; if (!kspOn(def)) return; const t0=performance.now(), skip=gspSkipRoots(), id=o=>{ const e=o.matrixWorld.elements; return e[0]===1&&e[5]===1&&e[10]===1&&!e[12]&&!e[13]&&!e[14]&&!e[1]&&!e[2]&&!e[4]&&!e[6]; }, S=[], T=[], V=[]; grp.updateMatrixWorld(true);
+  const walk=o=>{ if (skip.has(o)) return; if (o.isMesh && !o.isSkinnedMesh && !o.isInstancedMesh && !o.isBatchedMesh && !o.userData.spSeg && !Array.isArray(o.material) && o.geometry.attributes.position && !o.geometry.isInstancedBufferGeometry && !o.geometry.morphAttributes.position && o.geometry.drawRange.count===Infinity){
+      const g=o.geometry, nt=(g.index?g.index.count:g.attributes.position.count)/3; if (nt>=2500){ if (!g.boundingSphere) g.computeBoundingSphere(); if (g.boundingSphere.radius>1000 && id(o)){ if (nt>=40000 && g.index && !o.material.transparent) S.push(o); else if (o.frustumCulled) T.push(o); } } }
+    else if (o.isInstancedMesh && o.parent===grp && o.name!=='schneehaufen' && !o.frustumCulled && o.count>=250 && !o.morphTexture && !o.children.length && o.instanceMatrix.usage===THREE.StaticDrawUsage && !Array.isArray(o.material) && !Object.values(o.geometry.attributes).some(a=>a.isInstancedBufferAttribute) && !Object.prototype.hasOwnProperty.call(o,'onBeforeRender') && id(o)) V.push(o);
+    for (const c of o.children) walk(c); }; walk(grp);
+  let n=0, w=0, iv=0; if (!window.OLD_KSPINST) for (const o of V) iv+=kspInst(o); if (!window.OLD_KSPNETZ){ for (const o of S){ const fx=(o.material.userData||{}).fx||{}, r=!!(fx.terrain && !fx.terrain.rand) || o.name==='rgPano' || o.name==='panorama'; n+=kspSplit(o, 24000, r, r?80:0.5); }
+    for (const o of T){ if (!o.geometry.index && !o.geometry.groups.length && o.geometry.attributes.position.count<60000){ const g=geoWeld(o.geometry); if (g!==o.geometry){ for (const k in g.attributes) if (o.geometry.attributes[k] && o.geometry.attributes[k]._gqn) g.attributes[k]._gqn=o.geometry.attributes[k]._gqn; o.geometry=g; w++; } } kspTeile(o); } }
+  let bu=0; grp.children.forEach(o=>{ if (o.name==='schanze') bu+=kspBund(o); });
+  Object.assign(KSP.st,{netze:S.length, stuecke:n, verstreut:T.length, geschweisst:w, instanzen:V.length, felder:iv, gebuendelt:bu, ms:Math.round(performance.now()-t0)}); }
+/*KSP-END*/
 /* TSL: Lage und Normale der Bauminstanz. Karten (a 1, Fichte 4): Anteil f fällt mit der Entfernung, Karten mit Rang über f schrumpfen auf ihren Ansatz, die übrigen wachsen (1) */
 function sptNode(a){ const T=TSL, {vec3,vec4,float,dot,normalize,clamp,smoothstep,attribute,cameraPosition,positionGeometry,normalGeometry}=T, card=a===1||a===4; const A=attribute('iA','vec4'), B=attribute('iB','vec4'), C=attribute('iC','vec4'), I=attribute('iT','vec4');
   const inst=p=>{ const q=vec4(p,1.0); return vec3(dot(A,q),dot(B,q),dot(C,q)); }, d=T.length(I.xy.sub(cameraPosition.xz)), n=normalize(vec3(dot(A.xyz,normalGeometry),dot(B.xyz,normalGeometry),dot(C.xyz,normalGeometry)));
@@ -4988,6 +5061,12 @@ function texKomp(t){ const F=THREE.RGBA_ASTC_4x4_Format, im=t&&t.image, w=im&&im
   return t; }
 /* zurück zum normalen Bild (Grafik-Neustart auf einem Weg ohne ASTC) */
 function texKompRoh(t){ const n=new THREE.Texture(t._tkIm); t.dispose(); t.source=n.source; t.isCompressedTexture=false; t.format=THREE.RGBAFormat; t.mipmaps=[]; t.generateMipmaps=true; t.flipY=t._tkFy; delete t.clone; t._tkIm=null; t.needsUpdate=true; return true; }
+/* 0.347.0: große feste Bilder der Kachelwelten (Fassaden, Straßenbelag, Schaufenster, Fernpanorama), zusammen 40 → 10 MB. Nachgerechnet am fertigen Bild (3 Ansichten, Haus aus 8 m, Fahrbahn aus 1,8 m):
+   Abweichung höchstens 8 von 255 Stufen, im Mittel unter 0,5. Alt: window.OLD_KSPTEX */
+function texKompF(t){ return kspOn() && !window.OLD_KSPTEX ? texKomp(t) : t; }
+/* ASTC braucht Kantenlängen durch 4: fehlende Randpunkte rechts und unten wiederholen; su/sv = Umrechnung der Bildlage */
+function texPad4(im){ const w=im.width, h=im.height, W=(w+3)&~3, H=(h+3)&~3; if ((W===w && H===h) || !(window.__PAD4 || (kspOn() && !window.OLD_KSPTEX && !window.OLD_TEXKOMP && !LITE && gfxFmtOk(THREE.RGBA_ASTC_4x4_Format)))) return {im, su:1, sv:1};
+  const c=document.createElement('canvas'); c.width=W; c.height=H; const g=c.getContext('2d'); g.drawImage(im,0,0); if (W>w) g.drawImage(im,w-1,0,1,h,w,0,W-w,h); if (H>h) g.drawImage(c,0,h-1,W,1,0,h,W,H-h); return {im:c, su:w/W, sv:h/H}; }
 function texKompW(t){ return WORLD && uebIns(WORLD) ? texKomp(t) : t; }   /* Sonneninsel und Übertragungswelten (0.326.0) */
 /* 0.38.0: Bildatlas zeilenweise zeichnen (siehe impAtlas). Pixelzeile 0 der Textur ist unter WebGL der untere, unter WebGPU der obere Bildrand der Kamera. */
 function impRows(rt, sc, cam, F, N, S, ms){ let tmp=null; const t=rt.texture, mu=t.mipmapsAutoUpdate;
@@ -5248,7 +5327,7 @@ function jpCapH(x,z,h){ const r=jpLook(x,z,4); if (!r) return h; const cap=r.y-0
 function jpTexture(mode){ const k='jp_'+mode; if (ASPH_C[k] && ASPH_C[k].image) return ASPH_C[k]; const base=asphaltTexture('jp'), W=512, H=1024, c=document.createElement('canvas');   /* halbe Höhe (8 x 24 m auf 512 x 1024): spart je 2,7 MB Grafikspeicher */ c.width=W; c.height=H; const g=c.getContext('2d'); g.drawImage(base.image,0,0,W,H);
   if (mode==='sperr'){ g.save(); g.setTransform(W/8,0,0,H/24,0,0); for (let cc=-2; cc<34; cc+=2){ g.fillStyle='rgba(236,235,229,0.92)'; g.beginPath(); g.moveTo(cc,0); g.lineTo(cc+0.75,0); g.lineTo(cc+0.75-24,24); g.lineTo(cc-24,24); g.closePath(); g.fill(); } g.restore();
     for (let i=0;i<2500;i++){ g.fillStyle=`rgba(80,82,88,${0.25+Math.random()*0.4})`; const s2=1+Math.random()*2.5; g.fillRect(Math.random()*W,Math.random()*H,s2,s2); } }
-  const t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy()); t.userData.road=1; t.colorSpace=base.colorSpace; return (ASPH_C[k]=t); }
+  const t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy()); t.userData.road=1; t.colorSpace=base.colorSpace; return (ASPH_C[k]=texKompF(t)); }
 /* Netze: Kreuzungsflächen (2 cm unter den Straßenbändern, die darüber liegen) und Sperrflächen (noch 1,5 cm tiefer), Textur eben, 8 m quer x 24 m längs wie die Fahrbahn */
 /* Polylinie auf Bogenlänge s0 .. L-s1 kürzen, Randpunkte genau eingesetzt (mit Richtung jt wie die Kreuzungsfläche) */
 function jpTrim(P,s0,s1){ const cl=[0]; for (let i=1;i<P.length;i++) cl.push(cl[i-1]+Math.hypot(P[i].x-P[i-1].x,P[i].z-P[i-1].z)); const L=cl[cl.length-1], e=L-s1; if (e-s0<0.3) return null;
@@ -7163,7 +7242,7 @@ function fwKrone(){ const g0=new THREE.IcosahedronGeometry(1,1), p=g0.attributes
       let f=0.8, gx=0, gy=0, gz=0; for (const [cx,cy,cz,a] of L){ const dt=x*cx+y*cy+z*cz, e=a*Math.exp((dt-1)/0.2); f+=e; const w=e/0.2; gx+=w*(cx-x*dt); gy+=w*(cy-y*dt); gz+=w*(cz-z*dt); }
       f+=0.035*Math.sin(x*9.1+z*5.3+y*3.7);
       pos.push(x*f*0.9, 0.62+y*f*0.38, z*f*0.9); let nx=x-gx/f, ny=(y-gy/f)*1.25+0.1, nz=z-gz/f; const nl=Math.hypot(nx,ny,nz)||1; nor.push(nx/nl,ny/nl,nz/nl); } }
-  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3)); g.computeBoundingBox(); g.computeBoundingSphere(); return g; }
+  let g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3)); g=kspEck(g); g.computeBoundingBox(); g.computeBoundingSphere(); return g; }
 /* Nadelbaum zweistufig mit gezacktem Rand (5 Seiten, 40 statt 20 Dreiecke), Höhe 0..1 */
 function fwNadel(){ const prof=[[0.001,0.04],[0.92,0.13],[0.48,0.47],[0.68,0.5],[0.001,1]]; const g=new THREE.LatheGeometry(prof.map(([x,f])=>new THREE.Vector2(x,f)),5); g.deleteAttribute('uv');
   const p=g.attributes.position; for (let i=0;i<p.count;i++){ const x=p.getX(i), y=p.getY(i), z=p.getZ(i), a=Math.atan2(z,x), j=1+0.1*Math.sin(a*3+y*7)+0.06*Math.sin(a*2-y*11); p.setXYZ(i,x*j,y,z*j); } g.computeVertexNormals(); return g; }
@@ -7483,16 +7562,16 @@ function upR(a, n){ if (!a) return; if (!window.OLD_UPR){ a.clearUpdateRanges();
 /* 0.274.0 (Heiko 20.12. 21:13: Wälder am anderen Elbufer und vom Berg in die Ferne zu wenig bewaldet, in der Ferne ruhig mehr Bäume): Sächsische Schweiz Fernsicht-Wald dichter: Raster 26 statt 30 m
    (33 % mehr Kronen bis 2,4 km, dahinter gleich ausgedünnt) und Kronen 18 % breiter, Höchstzahl je Art 42.000 wie bisher (Grafiklast begrenzt). Alt: window.OLD_SAXFW */
 function fvSax(){ return !window.OLD_SAXFW && !!(WORLD && WORLD.id==='sax'); }
-function fvInit(){ FV.sc=null; FV.fg=null; FV.on=!!(WORLD&&WORLD.graph) && !MINI && !window.NO_FV; if (!FV.on) return; FV.R=LITE?2400:6000; FV.cells=new Map(); FV.last=null; FV.sig=''; FV.gen=null; FV.dirty=true;
+function fvInit(){ FV.sc=null; FV.grp=null; FV.sek=false; FV.fg=null; FV.on=!!(WORLD&&WORLD.graph) && !MINI && !window.NO_FV; if (!FV.on) return; FV.R=LITE?2400:6000; FV.cells=new Map(); FV.last=null; FV.sig=''; FV.gen=null; FV.dirty=true;
   const lam=()=>new THREE.MeshLambertMaterial({color:0xffffff});
   const cone=new THREE.ConeGeometry(1,1,6,1,true); cone.translate(0,0.5,0);
-  const ball=new THREE.IcosahedronGeometry(1,1); ball.translate(0,1,0);
+  let ball=new THREE.IcosahedronGeometry(1,1); ball.translate(0,1,0); if (kspOn()){ ball.deleteAttribute('uv'); ball=kspEck(ball); }
   const box=new THREE.BoxGeometry(1,1,1); box.translate(0,0.5,0); box.deleteAttribute('uv');
   const roof=new THREE.BufferGeometry(); { const v=[-0.5,0,-0.5, 0.5,0,-0.5, 0,1,-0.5,  0.5,0,0.5, -0.5,0,0.5, 0,1,0.5,  -0.5,0,-0.5, 0,1,-0.5, 0,1,0.5, -0.5,0,-0.5, 0,1,0.5, -0.5,0,0.5,  0.5,0,-0.5, 0.5,0,0.5, 0,1,0.5, 0.5,0,-0.5, 0,1,0.5, 0,1,-0.5];
     roof.setAttribute('position',new THREE.Float32BufferAttribute(v,3)); roof.computeVertexNormals(); }
-  const N=LITE?14000:42000, NB=LITE?8000:32000;
+  const N=LITE?14000:42000, NB=LITE?8000:32000; FV.sek=kspOn() && !window.OLD_FVSEK; FV.cull=false; FV.neu=0; if (FV.sek){ FV.grp=new THREE.Group(); FV.grp.name='fernsicht'; worldGroup.add(FV.grp); }
   FV.fw=fwOn(WORLD); let coneF=cone, ballF=ball; if (FV.fw){ ballF=fwKrone(); ballF.scale(1.12,2.4,1.12); ballF.translate(0,-0.52,0); ballF.computeBoundingSphere(); }   /* 0.146.0 Fernwald neu */
-  FV.fd=FV.fw?fwFade('out'):null; FV.mk=[[coneF,N,FV.fw&&fwFx(0.0,1.0,0.5,0.8)],[ballF,N,FV.fw&&fwFx(0.02,1.92,0,0,null,{sz:1,mut:fwImpOn()})],[box,NB],[roof,NB]].concat(FV.fd?[[coneF,N>>1,fwFx(0.0,1.0,0.5,0.8,FV.fd)],[ballF,N>>1,fwFx(0.02,1.92,0,0,FV.fd,{sz:1,mut:fwImpOn()})]]:[]).map(([g,n,fx])=>{ const im=new THREE.InstancedMesh(g,lam(),n); if (fx) im.material.userData.fx=fx; im.count=0; im.frustumCulled=false; im.castShadow=false; im.receiveShadow=false; im.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(n*3),3); worldGroup.add(im); return im; });
+  FV.fd=FV.fw?fwFade('out'):null; FV.mk=[[coneF,N,FV.fw&&fwFx(0.0,1.0,0.5,0.8)],[ballF,N,FV.fw&&fwFx(0.02,1.92,0,0,null,{sz:1,mut:fwImpOn()})],[box,NB],[roof,NB]].concat(FV.fd?[[coneF,N>>1,fwFx(0.0,1.0,0.5,0.8,FV.fd)],[ballF,N>>1,fwFx(0.02,1.92,0,0,FV.fd,{sz:1,mut:fwImpOn()})]]:[]).map(([g,n,fx],q)=>{ if (FV.sek) return fvKind(g,lam(),n,fx,q); const im=new THREE.InstancedMesh(g,lam(),n); if (fx) im.material.userData.fx=fx; im.count=0; im.frustumCulled=false; im.castShadow=false; im.receiveShadow=false; im.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(n*3),3); worldGroup.add(im); return im; });
 }
 /* Zelldaten: Bäume [x,y,z,typ,rang,...] und Häuser [cx,y,cz,breite,länge,winkel,höhe,fläche,dachtyp] */
 function* fvCellGen(i,j){ const S=GT.S, x0=i*S, z0=j*S, st=fvSax()?26:30;   /* 0.274.0 sax: 33 % mehr Fernbäume */ let sd=((i*92821)^(j*68917)^0x5bd1e995)&0x7fffffff||7; const rnd=()=>((sd=(sd*16807)%2147483647)/2147483647);
@@ -7505,7 +7584,7 @@ function* fvCellGen(i,j){ const S=GT.S, x0=i*S, z0=j*S, st=fvSax()?26:30;   /* 0
       if (o.rf && !window.OLD_HTSRC){ if (o.rf===1){ H=Math.max(2.5,o.h); rt=2; } else { H=Math.max(2.2,o.ev||H*0.6); if (rt===2) rt=1; } }   /* 0.44.0: Fernsicht mit Traufhöhe/Flachdach aus LoD2 */
       B.push(mx,y-0.4,mz,W1,L1,ang,H,A,rt); } }
   return {T:new Float32Array(T), B:new Float32Array(B)}; }
-function fvStep(cp){ if (!FV.on || !GT.on) return; if (FV.fg){ fvFillRun(); return; } const S=GT.S, R=FV.R, ci=Math.floor(cp.x/S), cj=Math.floor(cp.z/S), r=Math.ceil(R/S);
+function fvStep(cp){ if (!FV.on || !GT.on) return; if (FV.sek && !FV.cull && LW.on){ FV.cull=true; for (const Q of FV.mk) for (const T of Q.K) if (T.im) fvSekHull(T); } if (FV.fg){ fvFillRun(); return; } const S=GT.S, R=FV.R, ci=Math.floor(cp.x/S), cj=Math.floor(cp.z/S), r=Math.ceil(R/S);
   /* 1) fehlende Zelldaten nachrechnen (nächste zuerst, ca. 2 ms je Bild, eine Zelle braucht etwa 1 ms) */
   const t0=performance.now(), bud=window.FV_MS||(S.probe?12:2);
   while (performance.now()-t0<bud){ if (!FV.gen){ if (FV.full && FV.last && Math.hypot(cp.x-FV.full.x,cp.z-FV.full.z)<200) break; let best=null, bd=1e9;
@@ -7516,11 +7595,35 @@ function fvStep(cp){ if (!FV.on || !GT.on) return; if (FV.fg){ fvFillRun(); retu
   /* 2) Instanzen neu verteilen, wenn sich die Kamera 150 m bewegt hat oder Detailkacheln dazukamen/wegfielen */
   let sig=''; GT.tiles.forEach((t,k)=>{ if (t.fo||t.hs) sig+=k+(t.fo?'f':'')+(t.hs?'h':'')+';'; });
   if (!FV.dirty && sig===FV.sig && FV.last && Math.hypot(cp.x-FV.last.x,cp.z-FV.last.z)<150) return;
-  FV.sig=sig; FV.dirty=false; FV.last={x:cp.x,z:cp.z}; FV.tf=performance.now(); if (window.OLD_FVSLICE) fvFill(cp); else { FV.fg=fvFillGen(cp); fvFillRun(); } }
+  FV.sig=sig; FV.dirty=false; FV.last={x:cp.x,z:cp.z}; FV.tf=performance.now(); if (window.OLD_FVSLICE && !FV.sek) fvFill(cp); else { FV.fg=fvFillGen(cp); fvFillRun(); } }
 /* 0.337.0 Fernsicht ab 1,75 km: der Winter- und Herbstton im Shader rechnet mit einer festen Laubfarbe (0,18/0,235/0,105). Bäume mit anderer Farbe blieben im Winter grün oder blau.
    Außerhalb des Sommers bekommt jede Krone genau diese Farbe in ihrer Helligkeit, Nadelbäume bei Schnee einen hellen Reif. Alt: window.OLD_FWSCHNEE */
 function fvTon(c, nadel){ if (window.OLD_FWSCHNEE || !FV.fw) return c; const Z=szU().value; if (Z.y>0.5) return c; if (nadel){ const k=0.6*Math.min(1,SNOW.a.value||0); c.r+=(0.46-c.r)*k; c.g+=(0.52-c.g)*k; c.b+=(0.54-c.b)*k; return c; } const l=(c.r*0.3+c.g*0.59+c.b*0.11)/0.2042; return c.setRGB(0.18*l,0.235*l,0.105*l); }
-function fvFillRun(){ if (!FV.sc){ FV.sc=new Map(); FV.mk.forEach(im=>FV.sc.set(im,{m:new Float32Array(im.instanceMatrix.array.length), c:new Float32Array(im.instanceColor.array.length)})); }
+/* 0.347.0 Fernsicht in Sektoren (KSP, Heiko 27.12.2026 „wo wir noch einsparen könnten, ohne dass sich das realistische Aussehen verändert“). Vorher sechs Instanz-Netze rundum mit fester Größe
+   (202.183 Plätze, belegt rund 36.000) und ohne Sichtprüfung: auch alles hinter der Kamera ging in jedem Bild durch den Grafikchip. Jetzt je Art acht Winkelsektoren um den Verteilpunkt,
+   Puffer nur so groß wie gebraucht (wachsen und schrumpfen), und jeder Sektor prüft seine echte Hülle (Trapezkörper aus den gezeichneten Bäumen/Häusern) gegen den Sichtkegel.
+   Gleiche Bäume, gleiche Reihenfolge der Auswahl, gleiches Bild. Alt: window.OLD_FVSEK (oder OLD_KSP) */
+const FVS={N:8, T:Math.tan(Math.PI/8)};
+function fvKind(g, mat, n, fx, q){ if (fx) mat.userData.fx=fx; let hr=0; const P=g.attributes.position; for (let i=0;i<P.count;i++) hr=Math.max(hr,Math.hypot(P.getX(i),P.getZ(i))); if (!g.boundingBox) g.computeBoundingBox();
+  const Q={g, q, hr, y0:g.boundingBox.min.y, y1:g.boundingBox.max.y, instanceMatrix:{count:n}, K:[]}; for (let s=0;s<FVS.N;s++) Q.K.push({Q, s, im:null, cap:0, n:0, low:0, m:null, c:null, u0:1e9, u1:0, v:0, h0:1e9, h1:-1e9, H:new Float32Array(24)});
+  Q.mat=mat; fvSekMesh(Q.K[0], 512); return Q; }
+/* Netz eines Sektors (neu) anlegen. _icPow: gpuFixInst darf die Farben nicht umrechnen (sie stehen wie bisher ungewandelt drin) */
+function fvSekMesh(T, cap){ const Q=T.Q, o=T.im, im=new THREE.InstancedMesh(Q.g, o?o.material:Q.K[0].im?Q.K[0].im.material:Q.mat, cap); im.name='fern'+Q.q; im.count=0; im.castShadow=false; im.receiveShadow=false; im._icPow=true; im.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(cap*3),3);
+  im.frustumCulled=false; im.boundingSphere=new THREE.Sphere(new THREE.Vector3(),1e6); im.intersectsFrustum=fr=>kspHull(fr,T.H); T.im=im; T.cap=cap; FV.neu++; FV.grp.add(im); if (o){ FV.grp.remove(o); o.dispose(); } return im; }
+function fvSekNeu(cp){ FV.cx=cp.x; FV.cz=cp.z; for (const Q of FV.mk) for (const T of Q.K){ T.n=0; T.u0=1e9; T.u1=0; T.v=0; T.h0=1e9; T.h1=-1e9; } }
+function fvSekPut(Q,nr,x,y,z,sx,sy,sz,ry,c){ const dx=x-FV.cx, dz=z-FV.cz, w=Math.atan2(dz,dx), s=((Math.floor(w/(Math.PI*2)*FVS.N+0.5)%FVS.N)+FVS.N)%FVS.N, T=Q.K[s], n=T.n++;
+  if (!T.m || n*16>=T.m.length){ const k=Math.max(256,Math.ceil(n*1.5)), m=new Float32Array(k*16), cc=new Float32Array(k*3); if (T.m){ m.set(T.m); cc.set(T.c); } T.m=m; T.c=cc; }
+  const a=T.m, o=n*16, cs=Math.cos(ry), sn=Math.sin(ry); a[o]=cs*sx; a[o+1]=0; a[o+2]=-sn*sx; a[o+3]=0; a[o+4]=0; a[o+5]=sy; a[o+6]=0; a[o+7]=0; a[o+8]=sn*sz; a[o+9]=0; a[o+10]=cs*sz; a[o+11]=0; a[o+12]=x; a[o+13]=y; a[o+14]=z; a[o+15]=1; const ic=T.c; ic[n*3]=c.r; ic[n*3+1]=c.g; ic[n*3+2]=c.b;
+  const an=s/FVS.N*Math.PI*2, u=dx*Math.cos(an)+dz*Math.sin(an), r=Q.hr*Math.max(sx,sz); if (u-r<T.u0) T.u0=u-r; if (u+r>T.u1) T.u1=u+r; if (r>T.v) T.v=r; const h0=y+sy*Q.y0, h1=y+sy*Q.y1; if (h0<T.h0) T.h0=h0; if (h1>T.h1) T.h1=h1; }
+/* Hülle: Trapez (halbe Breite wächst mit tan 22,5°) mal Höhenband, je 2 m Luft */
+function fvSekHull(T){ const im=T.im, n=T.n, H=T.H; if (n){ const an=T.s/FVS.N*Math.PI*2, ca=Math.cos(an), sa=Math.sin(an), u0=Math.max(T.u0,-T.v)-2, u1=T.u1+2, y0=T.h0-2, y1=T.h1+2, b=T.v+3; let k=0;
+    for (const u of [u0,u1]) for (const sg of [-1,1]) for (const y of [y0,y1]){ const v=sg*(Math.max(0,u+T.v)*FVS.T+b); H[k++]=FV.cx+ca*u-sa*v; H[k++]=y; H[k++]=FV.cz+sa*u+ca*v; }
+    const S=im.boundingSphere; S.center.set((H[0]+H[21])/2,(y0+y1)/2,(H[2]+H[23])/2); let r=0; for (k=0;k<24;k+=3) r=Math.max(r,Math.hypot(H[k]-S.center.x,H[k+1]-S.center.y,H[k+2]-S.center.z)); S.radius=r; }
+  im.frustumCulled=FV.cull; im.visible=n>0 || !FV.cull; }
+function fvSekFin(){ for (const Q of FV.mk) for (const T of Q.K){ const n=T.n; if (!n && !T.im) continue;
+    let kl=false; if (!T.im || n>T.cap) fvSekMesh(T, Math.ceil(n*1.6/512+0.5)*512); else if (T.cap>1536 && n*4<T.cap){ if (++T.low>40){ T.low=0; kl=true; fvSekMesh(T, Math.ceil(n*1.6/512+0.5)*512); } } else T.low=0;
+    const im=T.im; if (n){ im.instanceMatrix.array.set(T.m.subarray(0,n*16)); im.instanceColor.array.set(T.c.subarray(0,n*3)); } if (kl) T.m=T.c=null; im.count=n; if (n){ upR(im.instanceMatrix,n); upR(im.instanceColor,n); } fvSekHull(T); } }
+function fvFillRun(){ if (!FV.sc && !FV.sek){ FV.sc=new Map(); FV.mk.forEach(im=>FV.sc.set(im,{m:new Float32Array(im.instanceMatrix.array.length), c:new Float32Array(im.instanceColor.array.length)})); }
   const t0=performance.now(), bud=window.FV_FMS||(S.probe?12:2.5); let q; try{ do q=FV.fg.next(); while(!q.done && performance.now()-t0<bud); }catch(e){ console.warn('fernsicht',e); q={done:true}; } if (q.done) FV.fg=null; }
 function fvFill(cp){ const [mc,mb,mw,mr]=FV.mk, S=GT.S, R=FV.R, R2=R*R, D0=LITE?1400:2400, col=new THREE.Color(); let nc=0, nb=0, nw=0;
   const put=(im,n,x,y,z,sx,sy,sz,ry,c)=>{ const a=im.instanceMatrix.array, o=n*16, cs=Math.cos(ry), sn=Math.sin(ry); a[o]=cs*sx; a[o+1]=0; a[o+2]=-sn*sx; a[o+3]=0; a[o+4]=0; a[o+5]=sy; a[o+6]=0; a[o+7]=0; a[o+8]=sn*sz; a[o+9]=0; a[o+10]=cs*sz; a[o+11]=0; a[o+12]=x; a[o+13]=y; a[o+14]=z; a[o+15]=1; const ic=im.instanceColor.array; ic[n*3]=c.r; ic[n*3+1]=c.g; ic[n*3+2]=c.b; };
@@ -7535,8 +7638,8 @@ function fvFill(cp){ const [mc,mb,mw,mr]=FV.mk, S=GT.S, R=FV.R, R2=R*R, D0=LITE?
         const rc=rt===0?[0.55,0.22,0.15]:rt===1?[0.28,0.28,0.3]:[0.45,0.43,0.4]; col.setRGB(rc[0]*sh,rc[1]*sh,rc[2]*sh); const rh=rt===2?0.6:Math.min(W1*0.55,7); put(mr,nw,x,B[q+1]+H+0.4,z,W1*1.06,rh,L1*1.02,-a+Math.PI/2,col); nw++; } } });
   mc.count=nc; mb.count=nb; mw.count=nw; mr.count=nw; FV.mk.forEach(im=>{ upR(im.instanceMatrix,im.count); upR(im.instanceColor,im.count); }); FV.n=[nc,nb,nw]; }
 /* 0.36.0: Fernsicht in Scheiben neu verteilen (vorher 5–18 ms in einem Bild, ca. 380-mal auf 3 km Dolomiten): rechnet über mehrere Bilder in Zwischenpuffer (FV.sc), übernimmt und lädt dann in einem Bild hoch. Alt: window.OLD_FVSLICE */
-function* fvFillGen(cp){ const [mc0,mb0,mw,mr,mcF,mbF]=FV.mk, S=GT.S, R=FV.R, R2=R*R, D0=LITE?1400:2400, col=new THREE.Color(); let nc=0, nb=0, nw=0, nc0=0, nb0=0, ncF=0, nbF=0, mc=mc0, mb=mb0;
-  const put=(im,n,x,y,z,sx,sy,sz,ry,c)=>{ const a=FV.sc.get(im).m, o=n*16, cs=Math.cos(ry), sn=Math.sin(ry); a[o]=cs*sx; a[o+1]=0; a[o+2]=-sn*sx; a[o+3]=0; a[o+4]=0; a[o+5]=sy; a[o+6]=0; a[o+7]=0; a[o+8]=sn*sz; a[o+9]=0; a[o+10]=cs*sz; a[o+11]=0; a[o+12]=x; a[o+13]=y; a[o+14]=z; a[o+15]=1; const ic=FV.sc.get(im).c; ic[n*3]=c.r; ic[n*3+1]=c.g; ic[n*3+2]=c.b; };
+function* fvFillGen(cp){ if (FV.sek) fvSekNeu(cp); const [mc0,mb0,mw,mr,mcF,mbF]=FV.mk, S=GT.S, R=FV.R, R2=R*R, D0=LITE?1400:2400, col=new THREE.Color(); let nc=0, nb=0, nw=0, nc0=0, nb0=0, ncF=0, nbF=0, mc=mc0, mb=mb0;
+  const put=FV.sek?fvSekPut:(im,n,x,y,z,sx,sy,sz,ry,c)=>{ const a=FV.sc.get(im).m, o=n*16, cs=Math.cos(ry), sn=Math.sin(ry); a[o]=cs*sx; a[o+1]=0; a[o+2]=-sn*sx; a[o+3]=0; a[o+4]=0; a[o+5]=sy; a[o+6]=0; a[o+7]=0; a[o+8]=sn*sz; a[o+9]=0; a[o+10]=cs*sz; a[o+11]=0; a[o+12]=x; a[o+13]=y; a[o+14]=z; a[o+15]=1; const ic=FV.sc.get(im).c; ic[n*3]=c.r; ic[n*3+1]=c.g; ic[n*3+2]=c.b; };
   let capT=mc.instanceMatrix.count; const capT0=capT, capB=mw.instanceMatrix.count, kS=fvSax()?1.18:1;
   for (const [k,C] of FV.cells){ yield 0; const [i,j]=k.split(',').map(Number), t=GT.tiles.get(k), dc=Math.hypot((i+0.5)*S-cp.x,(j+0.5)*S-cp.z); if (dc>R+S) continue;
     const band=!!(t&&t.fo&&FV.fd);   /* 0.146.1: Zelle hat Kachelwald: Kronen nur jenseits der Überblendzone, im Gegenmuster */ if (band){ nc0=nc; nb0=nb; nc=ncF; nb=nbF; mc=mcF; mb=mbF; capT=mcF.instanceMatrix.count; }
@@ -7551,7 +7654,7 @@ function* fvFillGen(cp){ const [mc0,mb0,mw,mr,mcF,mbF]=FV.mk, S=GT.S, R=FV.R, R2
         const W1=B[q+3], L1=B[q+4], a=B[q+5], H=B[q+6], rt=B[q+8], sh=0.85+((x*0.37+z*0.11)%1+1)%1*0.2;
         col.setRGB(0.86*sh,0.83*sh,0.76*sh); put(mw,nw,x,B[q+1],z,L1,H+0.4,W1,-a,col);
         const rc=rt===0?[0.55,0.22,0.15]:rt===1?[0.28,0.28,0.3]:[0.45,0.43,0.4]; col.setRGB(rc[0]*sh,rc[1]*sh,rc[2]*sh); const rh=rt===2?0.6:Math.min(W1*0.55,7); put(mr,nw,x,B[q+1]+H+0.4,z,W1*1.06,rh,L1*1.02,-a+Math.PI/2,col); nw++; } } }
-  yield 0; const NN=[nc,nb,nw,nw,ncF,nbF]; FV.mk.forEach((im,q)=>{ const n=NN[q], X=FV.sc.get(im); im.instanceMatrix.array.set(X.m.subarray(0,n*16)); im.instanceColor.array.set(X.c.subarray(0,n*3)); im.count=n; upR(im.instanceMatrix,n); upR(im.instanceColor,n); }); FV.n=[nc,nb,nw]; }
+  yield 0; if (FV.sek){ fvSekFin(); FV.n=[nc,nb,nw]; return; } const NN=[nc,nb,nw,nw,ncF,nbF]; FV.mk.forEach((im,q)=>{ const n=NN[q], X=FV.sc.get(im); im.instanceMatrix.array.set(X.m.subarray(0,n*16)); im.instanceColor.array.set(X.c.subarray(0,n*3)); im.count=n; upR(im.instanceMatrix,n); upR(im.instanceColor,n); }); FV.n=[nc,nb,nw]; }
 function gtNearR(){ return window.__NR||(MINI?45:LITE?80:150); }
 function gtMidR(){ return MINI?110:LITE?160:280; }
 /* Gebäude aus Overture Maps (OpenStreetMap + Gebäudeerkennung), je Kachel: echte Grundrisse, Satteldach über dem ausgerichteten Rechteck */
@@ -9214,7 +9317,7 @@ function facadeTextures(){
         g.fillStyle='#e6e2da'; g.fillRect(96,34,64,84); g.fillStyle='rgba(60,60,60,.6)'; for (let y=40;y<114;y+=8) g.fillRect(98,y,60,3); g.fillStyle='#f4f1e8'; g.beginPath(); g.arc(128,186,24,0,7); g.fill(); g.strokeStyle='#222'; g.lineWidth=3; g.beginPath(); g.moveTo(128,186); g.lineTo(140,180); g.moveTo(128,186); g.lineTo(126,168); g.stroke(); win2(g,114,276,28,44,'#b3ab9c'); }; }
     const REP={16:1,18:1,19:1,11:alp?1:0,13:alp&&!window.OLD_ALPH2?1:0,15:alp&&!window.OLD_ALPH2?1:0}, SOFT={31:1,20:1,21:1,22:1,23:1,25:1,8:1,9:1,11:1,13:1,14:1,10:erz?1:0,12:erz?1:0,15:erz?1:0};
     W.forEach((fn,i)=>cell((i%8)*256,(i>>3)*384,256,384,g=>{ fn(g); weather(g,384,!!REP[i],!!SOFT[i]); })); GB.forEach((fn,i)=>cell((i%8)*256,1536+(i>>3)*256,256,256,g=>{ fn(g); weather(g,256,true,true); })); if (kh) khRecEnd(AK);
-    const t=new THREE.CanvasTexture(c); t.anisotropy=4; t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping; _facTex[AK]=t; return t; };
+    const t=new THREE.CanvasTexture(c); t.anisotropy=4; t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping; return _facTex[AK]=texKompF(t); };   /* 0.347.0: 21 → 5 MB Grafikspeicher */
   _facTex={plaster, wood, umgebinde, barn, roof, slate, turk, ocker, turkG, fach, fachG, redu, reduG, villa, villaG, garage, p_fach, p_turkW, p_turkG, p_redu, atlasFn}; return _facTex;
 }
 // ---- Dorfkirche Spitzkunnersdorf (nach Hicores Fotos): weißer Putz, rote Lisenen, Spitzbogenfenster,
@@ -9654,7 +9757,7 @@ const animated=[];
 /* 0.38.0: Jede Straßenart (Haupt/Neben/ohne Markierung) bekam bei jedem Aufruf eine neu gemalte 512x2048-Textur (5,3 MB), in Zittau sechsmal.
    Jetzt eine je Art und Weltaufbau (ASPH_C wird in buildWorld geleert, damit die Fotos geladen sein können). Alt: window.OLD_ASPHC */
 let ASPH_C={};
-function asphaltTexture(mode){ if (window.OLD_ASPHC) return asphaltTexture0(mode); const k=mode||'-'; const t=ASPH_C[k]; if (t && t.image) return t; return (ASPH_C[k]=asphaltTexture0(mode)); }
+function asphaltTexture(mode){ if (window.OLD_ASPHC) return asphaltTexture0(mode); const k=mode||'-'; const t=ASPH_C[k]; if (t && t.image) return t; return (ASPH_C[k]=mode==='jp'?asphaltTexture0(mode):texKompF(asphaltTexture0(mode))); }   /* 'jp' ist nur Malvorlage für jpTexture */
 function asphaltTexture0(mode){
   const W=512, H=2048, c=document.createElement('canvas'); c.width=W; c.height=H; const g=c.getContext('2d');
   g.fillStyle='#4a4e54'; g.fillRect(0,0,W,H);
@@ -10780,7 +10883,7 @@ function buildDoloPano(grp){ const G=GN.dem, S=window.DLSAT; if (!G) return; con
   const idx=[]; for (let j=0;j<nz-1;j++) for (let i=0;i<nx-1;i++){ const a=j*nx+i, b=a+1, c=a+nx, d=c+1; const x1=G.x0+(i+1)*cs, z1=G.z0+(j+1)*cs, x0=G.x0+i*cs, z0=G.z0+j*cs;
     if (x0>-inner && x1<inner && z0>-inner && z1<inner) continue; idx.push(a,c,b, b,c,d); }
   const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.BufferAttribute(pos,3)); geo.setAttribute('uv',new THREE.BufferAttribute(uv,2)); geo.setIndex(idx); geo.computeVertexNormals(); geo.computeBoundingSphere();
-  let map=null; if (F && F.im){ map=new THREE.Texture(F.im); map.colorSpace=THREE.SRGBColorSpace; map.anisotropy=8; map.generateMipmaps=true; map.minFilter=THREE.LinearMipmapLinearFilter; map.needsUpdate=true; }
+  let map=null; if (F && F.im){ const pd=texPad4(F.im); if (pd.im!==F.im) for (let k=0;k<nx*nz;k++){ uv[k*2]*=pd.su; uv[k*2+1]=1-(1-uv[k*2+1])*pd.sv; } map=new THREE.Texture(pd.im); map.colorSpace=THREE.SRGBColorSpace; map.anisotropy=8; map.generateMipmaps=true; map.minFilter=THREE.LinearMipmapLinearFilter; map.needsUpdate=true; texKompF(map); }
   let mat=new THREE.MeshLambertMaterial({map, color:map?0xffffff:0x8a8f86}); mat.userData.noSnow=true;
   if (map && window.DLWAND && !window.OLD_PANOTX && !MINI){ try{ /* 0.25.6: Fernberge mit Wandgliederung: Felstextur groß (350 m und 1,4 km) seitlich projiziert, nur an steilen Flanken, Satellitenfarbe dort entsättigt (grau-weißer Dolomit statt bunter Flecken) */
     const T=TSL, m2=new THREE.MeshLambertNodeMaterial(), Pw=T.positionWorld, nW=T.normalize(T.normalWorld), an=T.abs(nW), sw=an.x.div(an.x.add(an.z).add(0.001)), lw=T.vec3(0.33,0.34,0.33), W=window.DLWAND;
@@ -11591,7 +11694,7 @@ function buildWorld(def){ XRW=null; try{ tfSet(def); }catch(e){} try{ fastSet(de
   if (def.graph && def.id==='zittau'){ try{ worldGroup.add(buildSchanze()); }catch(e){ console.warn('schanze',e); } try{ worldGroup.add(buildHainFelsen(def)); }catch(e){ console.warn('felsen',e); } try{ worldGroup.add(buildZgScenes()); }catch(e){ console.warn('szenen',e); } try{ worldGroup.add(buildWayBridges()); }catch(e){ console.warn('wegbruecken',e); } try{ rgRadSigns(); }catch(e){ console.warn('radschilder',e); }   /* 0.161.0 */ try{ worldGroup.add(buildOybinFelsen(def)); }catch(e){ console.warn('oybin',e); } try{ worldGroup.add(buildLandmarks()); }catch(e){ console.warn('landmarks',e); } try{ ZSB.kill(); worldGroup.add(ZSB.build()); }catch(e){ console.warn('schmalspur',e); } try{ TRAM.kill(); if (rgOn()) worldGroup.add(TRAM.build()); }catch(e){ console.warn('tram',e); } try{ RBN.kill(); if (rgOn()) worldGroup.add(RBN.build()); }catch(e){ console.warn('rbahn',e); }   /* 0.159.0 */ }
   if (ZK.kinds.length) try{ const t0=performance.now(); let sp=null; try{ sp=START_PICK||null; }catch(e){} ZK.sync(sp||posAt(0), nahOn()?nahR():undefined);   /* posAt(0) ist hier noch die Standardrunde, gewählter Start kommt erst danach */ ZK.st.t0=performance.now()-t0; }catch(e){ console.warn('kacheln start',e); }   /* 0.140.0 Kacheln am Start sofort */
   try{ SNOW.y0.value=def.graph&&window.ZGNET&&ZGNET.Y0!=null?ZGNET.Y0:420-(minY+maxY)/2; }catch(e){}
-  STG('Materialien'); try{ pbrWorldAO(def); if (!MINI) pbrEnv(def); else scene.environment=null; pbrApply(scene); }catch(e){ console.warn('pbr',e); } STG('Welt fertig'); try{ spPack(def, worldGroup); }catch(e){ console.warn('sparpaket',e); }   /* 0.304.0 */ try{ wrpBuild(def, worldGroup); }catch(e){ console.warn('wegrand',e); }   /* 0.315.0 */
+  STG('Materialien'); try{ pbrWorldAO(def); if (!MINI) pbrEnv(def); else scene.environment=null; pbrApply(scene); }catch(e){ console.warn('pbr',e); } STG('Welt fertig'); try{ spPack(def, worldGroup); }catch(e){ console.warn('sparpaket',e); }   /* 0.304.0 */ try{ kspPack(def, worldGroup); }catch(e){ console.warn('sparpaket kachelwelten',e); }   /* 0.347.0 */ try{ wrpBuild(def, worldGroup); }catch(e){ console.warn('wegrand',e); }   /* 0.315.0 */
   profImg=null; snapCam=true; try{ POST.hn=0; }catch(e){}
   try{ SZN.resolve(def.id); }catch(e){ console.warn('jahreszeit',e); }   /* 0.163.0 */
   try{ ATMO.capture(); ATMO.apply(); }catch(e){ console.warn('Wetter',e); }
@@ -12334,6 +12437,7 @@ function makeRider(o){
     fore:add(forearmG,M.skin), hand:(()=>{ const h=new THREE.Group(); const palm=new THREE.Mesh(sphG(0.035,10,8),M.glove); palm.scale.set(0.8,1,1.25); h.add(palm);
       const fing=new THREE.Mesh(new THREE.BoxGeometry(0.05,0.03,0.05),M.glove); fing.position.set(0,-0.02,0.035); h.add(fing); body.add(h); return h; })() }));
   g.traverse(x=>{ if(x.isMesh){ x.castShadow=true; } });
+  if (!window.OLD_GISCHT) g.rotation.order='YXZ';   /* 0.350.0: rotation.y = Fahrtrichtung. Mit der Voreinstellung XYZ rechnet three nach rotateX/rotateZ den Winkel auf −90°…90° um; auf jeder Fahrt Richtung Norden (−z) war er gespiegelt und Gischt, Laub, Matsch, Reflektoren und Polizist lagen neben oder vor dem Rad */
   const r={g, fork:BK.fork||null, wF:BK.wF, wR:BK.wR, crank:BK.crank, pedals:BK.pedals, chainUpd:BK.chainUpd, legs, arms, body, head, BB:BK.BB, crankAng:Math.random()*6, seat:BK.seat, bikeG:bike, type:BK.type, rig:BK.rig, wheelR:BK.wheelR, opt, M};
   { const c=document.createElement('canvas'); c.width=c.height=64; const gx=c.getContext('2d'), gr=gx.createRadialGradient(32,32,2,32,32,31); gr.addColorStop(0,'rgba(0,0,0,.55)'); gr.addColorStop(1,'rgba(0,0,0,0)'); gx.fillStyle=gr; gx.fillRect(0,0,64,64);
     const blob=new THREE.Mesh(new THREE.PlaneGeometry(0.75,2.0).rotateX(-Math.PI/2), new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c), transparent:true, depthWrite:false}));   /* weicher Schatten unter dem Rad, wenn Schatten aus sind */
@@ -13458,7 +13562,7 @@ const ATMO={ tod:_ls('tod','nachm'), wx:_ls('wx','sonne'), sn:_ls('snow','keine'
         const ax=(rx+ux)*h, ay=(ry+uy)*h, az=(rz+uz)*h, bx=(rx-ux)*h, by=(ry-uy)*h, bz=(rz-uz)*h;
         q[k]=x-ax; q[k+1]=y-ay; q[k+2]=z-az; q[k+3]=x+bx; q[k+4]=y+by; q[k+5]=z+bz; q[k+6]=x+ax; q[k+7]=y+ay; q[k+8]=z+az; q[k+9]=x-bx; q[k+10]=y-by; q[k+11]=z-bz; }
       this.flk.geometry.attributes.position.needsUpdate=true; this.flk.geometry.setDrawRange(0,n*6); this.flk.material.opacity=gp?0.98:0.92; }
-    if (this.spray){ const wet=WET.w.value, sp=(typeof S!=='undefined'&&S.speed)||0, P=this.sprP, V=this.sprV, Lf=this.sprL, n=this.sprN; let alive=false;
+    if (this.spray && window.OLD_GISCHT){ const wet=WET.w.value, sp=(typeof S!=='undefined'&&S.speed)||0, P=this.sprP, V=this.sprV, Lf=this.sprL, n=this.sprN; let alive=false;
       if (wet>0.15 && sp>1.5 && me && me.g){ const fx=WIND.rv.value.x, fz=WIND.rv.value.y, o=me.g.position; this.sprAcc+=dt*sp*(14+10*WET.s.value)*wet;
         while (this.sprAcc>=1){ this.sprAcc-=1; const i=this.sprI=(this.sprI+1)%n, rear=Math.random()<0.7, sd=(Math.random()-0.5);
           const bx=o.x+fx*(rear?-0.52:0.5), bz=o.z+fz*(rear?-0.52:0.5);
@@ -13890,6 +13994,7 @@ const BOTG={ T:{}, pal:[], pk:new Map(), F:null, N:null, M:null, t:0,
     m.userData.colNode=()=>TSL.vec4(n.acc,1.0); m.userData.opaNode=()=>TSL.texture(m.map,TSL.uv()).a; return m; },
   /* ---- ein Bot ---- */
   make(i,T,o){ o=o||{}; const w=o.w!==undefined?o.w:BOTDEF[i]&&BOTDEF[i][3], G=w!=null?this.fem():this.fig(), rst=w!=null?this.femRest(me.glb.rest):me.glb.rest, f=this.fig(), t=this.tpl(T), H=this.hand(), M=this.mats(), bt=this.data(i,o.acc,w), g=new THREE.Group(), bike=new THREE.Group(), a0=[], a1=[], a01=[], li=[]; bt.k.m=M.f; g.add(bike); bike.userData.bikeType=T;
+    if (!window.OLD_GISCHT) g.rotation.order='YXZ';   /* 0.350.0 wie makeRider */
     const mk=(geo,mt,par,L)=>{ const q=new THREE.Mesh(geo,mt); q.userData.bt=bt; q.receiveShadow=true; q.matrixAutoUpdate=false; par.add(q); if (L) L.push(q); return q; }, gr=p=>{ const q=new THREE.Group(); if (p) q.position.copy(p); bike.add(q); return q; };
     mk(t.S0,M.b,bike,a0); mk(t.C0,M.c,bike,a0); t.X.forEach(x=>{ mk(x.g,this.decal(t,x),bike,a0).receiveShadow=false; }); mk(t.S1,M.b,bike,a1);
     const wh=p=>{ const w=gr(p); mk(t.F0,M.b,w,a0); mk(t.F1,M.b,w,a1); const l=new THREE.LineSegments(t.li,this.lm||(this.lm=BKL.spoke())); l.matrixAutoUpdate=false; w.add(l); li.push(l); return w; }, wF=wh(t.wF), wR=wh(t.wR), crank=gr(t.cr); mk(t.K0,M.b,crank,a0); mk(t.K1,M.b,crank,a1); const pedals=t.P0.map(q=>{ const p=gr(); mk(q,M.b,p,a0); return p; });
@@ -14167,7 +14272,7 @@ function mergeGeos(geos){
 // Platziert viele Kopien eines Objekts als InstancedMesh (schnell)
 function placeInstanced(group, name, mats){
   const lib=PROP_LIB[name]; if (!lib || !mats.length) return;
-  lib.forEach(({geo,mat})=>{ const im=mkIM(geo,mat,mats.length); mats.forEach((m,i)=>im.setMatrixAt(i,m)); im.castShadow=true; im.receiveShadow=true; group.add(im); });
+  lib.forEach(({geo,mat})=>{ const im=mkIM(geo,mat,mats.length); mats.forEach((m,i)=>im.setMatrixAt(i,m)); im.castShadow=true; im.receiveShadow=true; if (kspOn()){ im.computeBoundingSphere(); im.frustumCulled=true; }   /* 0.347.0: feste Objekte einer Zelle (Bänke 4.200 Dreiecke) auch hinter der Kamera und im Schatten weglassen */ group.add(im); });
 }
 /*ANIM-START*/
 /* 0.22.0 (Hicore: der Hirsch an der Kammstraße hüpfte statt zu laufen): Tiere bekommen beim Laden automatisch ein einfaches Skelett
@@ -15377,7 +15482,7 @@ function sfgTex(xm){ const ix=xm?1:0; if (SFG.tex[ix]) return SFG.tex[ix]; const
     /* Spiegelung und Rahmen */
     g.fillStyle='rgba(255,255,255,.05)'; g.beginPath(); g.moveTo(60,0); g.lineTo(170,0); g.lineTo(60,256); g.lineTo(-50,256); g.closePath(); g.fill(); g.beginPath(); g.moveTo(330,0); g.lineTo(372,0); g.lineTo(262,256); g.lineTo(220,256); g.closePath(); g.fill();
     g.strokeStyle='#2e2a26'; g.lineWidth=12; g.strokeRect(0,0,512,256); g.strokeStyle='rgba(255,255,255,.18)'; g.lineWidth=2; g.strokeRect(7,7,498,242); g.restore(); }
-  const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=4; return SFG.tex[ix]=t; }
+  const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=4; return SFG.tex[ix]=texKompF(t); }
 /* je Haus einmal: welche Scheiben zeigen zur Straße, welcher Laden */
 function sfgShops(e){ const S=e.shop, out=[], R=flsRnd((Math.round(e.cx*3)*73856093)^(Math.round(e.cz*3)*19349663)^0x2545f491); R(); const has=R()<0.72; let v=Math.floor(R()*8), run=0;
   for (let i=0;i<S.length;i+=7){ const x=S[i], z=S[i+2], nx=S[i+5], nz=S[i+6]; let ok=false; try{ const g=gnNear(x+nx*7,z+nz*7,18); ok=g.k>=0 && g.d<(g.w||6)/2+5.5; if (ok && bldHitAt(x+nx*0.9,z+nz*0.9)) ok=false; }catch(err){ ok=false; }   /* Straße (jede Netzkante) liegt vor der Scheibe */
@@ -17119,7 +17224,7 @@ const WALK={
     if (!window.RIDER_GLB_B64 && !window._glbBuf) return false; if (!window._glbBuf) window._glbBuf=b64ToBuf(window.RIDER_GLB_B64); this._mk(window._glbBuf, false, done, opt); return true; },
   _mk(buf, real, done, opt){ const kop=real && opt.fig && !window.OLD_FIGKOPIE;
     const fertig=(gltf, kopie)=>{ const R=makeGLBRider(gltf, {real, kopie}); if (!R) return; const G=new THREE.Group(); G.add(R.holder); const k=opt.size||1; G.scale.setScalar(k);
-      const W={G, R, ph:Math.random(), v:opt.v||1.4, t:Math.random()*50, d:0, look:null, wave:0}; if (opt.fig) R.root.userData.fig=opt.fig; if (opt.altN) W.altN=opt.altN;   /* gleich mit Namen, sonst wird die Winterkleidung in der Szene noch einmal gebaut und ihr Material mitten im Bild übersetzt */ if (opt.idle) WALK.idle(W,0); else WALK.pose(W,0); done(W); };
+      const W={G, R, ph:Math.random(), v:opt.v||1.4, t:Math.random()*50, d:0, look:null, wave:0}; if (opt.fig) R.root.userData.fig=opt.fig; if (opt.altN) W.altN=opt.altN;   /* gleich mit Namen, sonst wird die Winterkleidung in der Szene noch einmal gebaut und ihr Material mitten im Bild übersetzt */ if (opt.idle) WALK.idle(W,0); else WALK.pose(W,0); done(W); kspFigG(G); };
     if (kop && FIGTPL.has(opt.fig)) return fertig({scene:figKopie(FIGTPL.get(opt.fig))}, true);
     new THREE.GLTFLoader().parse(buf, '', gltf=>{ if (real && opt.fig) try{ figTexShare(opt.fig, gltf.scene); }catch(e){ console.warn('figtex',e); } if (real && opt.fig) try{ figGeoShare(opt.fig, gltf.scene); }catch(e){ console.warn('figgeo',e); } pbrMarkLin(gltf.scene); if (!kop) return fertig(gltf);
       if (!FIGTPL.has(opt.fig)){ const t=gltf.scene; noSnow(t); t.updateMatrixWorld(true); t.traverse(o=>{ if (o.isSkinnedMesh) figBox(o); const m=o.isMesh&&o.material; if (m){ m.emissive && m.emissive.setRGB(0,0,0); m.emissiveMap=null; m.side=THREE.FrontSide; m.needsUpdate=true; } }); FIGTPL.set(opt.fig, t); if (this._buf && !window.FIG_BUF) this._buf[opt.fig]=null; }
@@ -25627,7 +25732,7 @@ function rwCard(box){ if (window.OLD_RWMENU) return; const L=WORLDS.filter(w=>w.
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
   try{ SZN.menu(); }catch(e){}   /* 0.163.0 */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.346.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.350.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();
@@ -26786,6 +26891,28 @@ function wayFeelFx(dt){ if (!scene || !camera || !me || !me.g || !(dt>0)) return
       tint(i,k); }
     else if (q[k+1]>-1e3){ for (let j=0;j<12;j++) q[k+j]=0; q[k+1]=q[k+4]=q[k+7]=q[k+10]=-1e4; } }
   F.ms.geometry.attributes.position.needsUpdate=true; F.ms.geometry.attributes.color.needsUpdate=true; F.ms.visible=alive; }
+/* 0.350.0 Gischt am eigenen Rad (Heiko 27.12.2026, Sächsische Schweiz: „teilweise nicht hinter mir, hinter meinem Hinterrad, sondern irgendwie neben mir“). Alle Welten.
+   Ort und Richtung kommen aus der echten Lage des Rads (Lenken, Schräglage, Steigung, Wenden), nicht mehr aus dem Winkel der Strecke.
+   Tropfen lösen sich vom hinteren Rand des Hinterreifens: 12–80° hinter dem Aufstandspunkt, Richtung = Reifenumfang. Gegenüber der Straße fliegen sie also leicht mit und nach oben, vom Fahrer aus nach hinten;
+   vorher flogen sie zusätzlich nach hinten und ein Drittel spritzte am Vorderrad bis 1,5 m zur Seite. Das Vorderrad wirft jetzt nur noch wenig und flach (bis ca. 20 cm neben der Spur). Auf der Straße endet ein Tropfen.
+   Striche zeigen die Bewegung gegenüber dem Fahrer (die Kamera fährt mit). Speicher und Puffer wie bisher (ATMO.spray). Alt: window.OLD_GISCHT. Test: tests/tgischt.js */
+const GIS={G:null, GV:null, X:new THREE.Vector3(), Y:new THREE.Vector3(), Z:new THREE.Vector3(), H:new THREE.Vector3(), F:new THREE.Vector3(),
+  /* Radnabe in Weltkoordinaten; die Matrizen der Zwischengruppen sind an dieser Stelle im Bild noch vom letzten Bild */
+  nabe(w,out){ out.copy(w.position); for (let o=w.parent;o;o=o.parent){ if (o.matrixAutoUpdate) o.updateMatrix(); out.applyMatrix4(o.matrix); if (o===me.g) break; } return out; },
+  lage(){ const q=me.g.quaternion; this.X.set(1,0,0).applyQuaternion(q); this.Y.set(0,1,0).applyQuaternion(q); this.Z.set(0,0,1).applyQuaternion(q); this.R=me.wheelR||0.335; this.nabe(me.wR,this.H); },
+  /* weiches Wölkchen für carSpray: beginnt am Reifen, treibt im Sog mit und bleibt so hinter dem Hinterrad zurück */
+  wolke(add,v,dt){ const R=Math.random, {X,Y,Z,H}=this; this.lage(); const r=this.R, a=0.35+R()*0.9, s=Math.sin(a)*(r+0.05), c=Math.cos(a)*r, sd=(R()-0.5)*0.07, vf=v*(0.22+R()*0.2), sl=(R()-0.5)*0.3, t=R()*dt*(v-vf);
+    add(H.x-Z.x*(s+t)-Y.x*c+X.x*sd, H.y-Z.y*(s+t)-Y.y*c, H.z-Z.z*(s+t)-Y.z*c+X.z*sd, Z.x*vf+X.x*sl, 0.5+R()*1.1+Z.y*vf, Z.z*vf+X.z*sl, 0.35+R()*0.45, 0.1+R()*0.14); },
+  step(dt){ const A=ATMO; if (window.OLD_GISCHT || !A.spray || !(dt>0) || !me || !me.g) return; dt=Math.min(dt,0.1); const n=A.sprN, P=A.sprP, V=A.sprV, L=A.sprL, wet=WET.w.value, v=Math.max(0,S.speed||0), R=Math.random; if (!this.G){ this.G=new Float32Array(n); this.GV=new Float32Array(n); }
+    const neu=S.running && !S.probe && wet>0.15 && v>1.5 && me.wR; if (!neu && !A.spray.visible) return; this.lage(); const {X,Y,Z,H,F,G,GV}=this, r=this.R, gx=Z.x*v, gy=Z.y*v, gz=Z.z*v;
+    if (neu){ this.nabe(me.wF,F); A.sprAcc+=dt*v*(14+10*WET.s.value)*wet; while (A.sprAcc>=1){ A.sprAcc-=1; const i=A.sprI=(A.sprI+1)%n, o=i*3, hi=R()<0.87, N=hi?H:F, a=hi?0.2+1.2*R():0.15+0.35*R(), sa=Math.sin(a), ca=Math.cos(a), sd=R()+R()-1;
+        const vf=hi?v*(1-(0.6+0.3*R())*ca):v*(0.45+0.2*R()), up=hi?(0.7+R()*2.5)*Math.min(1,0.35+v/9)*(0.45+0.55*sa):0.3+R()*0.6, sl=hi?sd*0.4:(sd<0?-1:1)*(0.25+R()*0.4), t=R()*dt;   /* t: Ablösung irgendwann seit dem letzten Bild */
+        V[o]=Z.x*vf+X.x*sl; V[o+1]=up+Z.y*vf; V[o+2]=Z.z*vf+X.z*sl; G[i]=N.y-Y.y*r-gy*t; GV[i]=Z.y*vf;
+        P[o]=N.x-Z.x*r*sa-Y.x*r*ca+X.x*sd*0.012+(V[o]-gx)*t; P[o+1]=N.y-Z.y*r*sa-Y.y*r*ca+(V[o+1]-gy)*t; P[o+2]=N.z-Z.z*r*sa-Y.z*r*ca+X.z*sd*0.012+(V[o+2]-gz)*t; L[i]=hi?0.3+R()*0.35:0.12+R()*0.16; } }
+    const at=A.spray.geometry.attributes.position, q=at.array, k=0.018; let alive=false;
+    for (let i=0;i<n;i++){ const o=i*3, j=i*6; if (L[i]>0){ L[i]-=dt; V[o+1]-=9.8*dt; P[o]+=V[o]*dt; P[o+1]+=V[o+1]*dt; P[o+2]+=V[o+2]*dt; G[i]+=GV[i]*dt; if (P[o+1]<G[i]+0.004) L[i]=0; }
+      if (L[i]>0){ alive=true; q[j]=P[o]; q[j+1]=P[o+1]; q[j+2]=P[o+2]; q[j+3]=P[o]-(V[o]-gx)*k; q[j+4]=P[o+1]-(V[o+1]-gy)*k; q[j+5]=P[o+2]-(V[o+2]-gz)*k; } else { q[j+1]=-1e4; q[j+4]=-1e4; } }
+    at.needsUpdate=true; A.spray.visible=alive; } };
 /* 0.173.0 Gischt hinter Autos (Heiko 09.12. 21:34: bei nasser Straße soll es hinter den Autos hochspritzen): je Hinterrad weiche graue Wolken, die aufsteigen, wachsen und
    vergehen. Menge nach Nässe und Tempo, nur Autos bis 70 m, nicht bei Motorrädern/Kutsche. Alle Welten. Alt: window.OLD_CSPRAY */
 const CSPR={ms:null, n:0, P:null, V:null, L:null, L0:null, Z:null, i:0, last:new Map()};
@@ -26803,12 +26930,12 @@ function carSpray(dt){ if (window.OLD_CSPRAY || !scene || !camera || !(dt>0) || 
   if (!window.OLD_RSPRAY && S.running && typeof me!=='undefined' && me.g){ const v=meP.v||0, amt=Math.max(wet>0.15?wet:0, snR*0.8); if (v>3.5 && amt>0.1){
       CSPR.rT=(CSPR.rT||0)-dt; if (CSPR.rT<=0){ CSPR.rOn=!CSPR.rOn; CSPR.rT=CSPR.rOn?0.15+Math.random()*0.5:0.1+Math.random()*0.9; CSPR.rK=0.4+Math.random(); }
       if (CSPR.rOn){ CSPR.rA=(CSPR.rA||0)+dt*amt*CSPR.rK*Math.min(1.5,v/8)*14; const o=me.g.position, hd=me.g.rotation.y, fx=Math.sin(hd), fz=Math.cos(hd);
-        while (CSPR.rA>=1){ CSPR.rA-=1; const sd=(Math.random()-0.5)*0.12; add(o.x-fx*0.75+fz*sd, o.y+0.12+Math.random()*0.25, o.z-fz*0.75-fx*sd, fx*v*0.25+fz*sd*3+(Math.random()-0.5)*0.4, 0.5+Math.random()*1.1, fz*v*0.25-fx*sd*3+(Math.random()-0.5)*0.4, 0.35+Math.random()*0.45, 0.1+Math.random()*0.14); } } } }
+        if (!window.OLD_GISCHT) while (CSPR.rA>=1){ CSPR.rA-=1; GIS.wolke(add,v,dt); } else while (CSPR.rA>=1){ CSPR.rA-=1; const sd=(Math.random()-0.5)*0.12; add(o.x-fx*0.75+fz*sd, o.y+0.12+Math.random()*0.25, o.z-fz*0.75-fx*sd, fx*v*0.25+fz*sd*3+(Math.random()-0.5)*0.4, 0.5+Math.random()*1.1, fz*v*0.25-fx*sd*3+(Math.random()-0.5)*0.4, 0.35+Math.random()*0.45, 0.1+Math.random()*0.14); } } } }
   /* Schneepflug: Schneefahne vom rechten Schildende */
   if (snR>0.1 && !window.OLD_PFLUG){ const pl=c=>{ const o=c&&c.o, P=o&&o.userData.proc; if (!P || P.kind!=='pflug' || !P.md || o.visible===false || !(c.v>2)) return; const p=o.position, dx=p.x-cp.x, dz=p.z-cp.z; if (dx*dx+dz*dz>90*90) return; const hd=c.hd!=null?c.hd:o.rotation.y, fx=Math.sin(hd), fz=Math.cos(hd), rx=-fz, rz=fx;
       P.sa=(P.sa||0)+dt*26*snR; while (P.sa>=1){ P.sa-=1; const u=Math.random(); add(p.x+fx*(3.6-u*0.8)+rx*(1.7+u*0.5), p.y+0.3+Math.random()*0.5, p.z+fz*(3.6-u*0.8)+rz*(1.7+u*0.5), fx*c.v*0.55+rx*(2.5+Math.random()*2.5), 0.8+Math.random()*1.4, fz*c.v*0.55+rz*(2.5+Math.random()*2.5), 0.6+Math.random()*0.6, 0.4+Math.random()*0.4); } };
     for (const c of TRAFFIC.act) pl(c); if (TRAFFIC.nv && TRAFFIC.nv.cars) for (const c of TRAFFIC.nv.cars) pl(c); }
-  if (wet>0.15){ const seen=new Set(); for (const c of TRAFFIC.act){ const G=c&&(c.o||c.g); if (!G || !G.visible || !G.parent) continue; const T=TRAFFIC.types[c.ti]||{}; if (T.moto || T.proc) continue; const p=G.position, dx=p.x-cp.x, dz=p.z-cp.z; if (dx*dx+dz*dz>70*70) continue;
+  if (wet>0.15){ const seen=new Set(); for (const c of TRAFFIC.act.concat(!window.OLD_GISCHT&&TRAFFIC.nv&&TRAFFIC.nv.cars||[])){ const G=c&&(c.o||c.g);   /* 0.350.0: auch die Netzautos (Welten mit Straßennetz), vorher spritzte es dort hinter keinem Auto */ if (!G || !G.visible || !G.parent) continue; const T=TRAFFIC.types[c.ti]||{}; if (T.moto || T.proc) continue; const p=G.position, dx=p.x-cp.x, dz=p.z-cp.z; if (dx*dx+dz*dz>70*70) continue;
       seen.add(c); const lp=CSPR.last.get(c); CSPR.last.set(c,{x:p.x,z:p.z}); if (!lp) continue; const vx=(p.x-lp.x)/dt, vz=(p.z-lp.z)/dt, v=Math.hypot(vx,vz); if (v<4 || v>80) continue;
       const fx=vx/v, fz=vz/v, half=(T.len||4.2)*0.42, w=(T.w||T.wid||1.8)*0.42; c._sa=(c._sa||0)+dt*wet*Math.min(1,v/25)*(18+10*WET.s.value);
       while (c._sa>=1){ c._sa-=1; const sd=Math.random()<0.5?-1:1, bx=p.x-fx*half+fz*sd*w, bz=p.z-fz*half-fx*sd*w;
@@ -27032,7 +27159,7 @@ try{ const b=+localStorage.getItem('hicoreRide.gspB'); if (b>=150 && b<GSP.B) GS
 function gspPanic(){ if (window.OLD_GSP) return; try{ const now=performance.now(), e=gspEst(); if (e && e.sum>100){ const b=Math.max(150, Math.round(e.sum*0.85)); if (b<GSP.B){ GSP.B=b; try{ localStorage.setItem('hicoreRide.gspB', String(b)); }catch(_){} gfxLog('Grafikspeicher-Grenze für dieses Gerät gemerkt: '+b+' MB (belegt waren '+Math.round(e.sum)+' MB)'); } }
     GSP.lvl=GSP.RFS.length-1; window.GSP_LVL=GSP.lvl; GSP.tl=now; GSP.list=null; gspTexHook(); gspTexSweep(now, true); }catch(err){ console.warn('gsp panik',err); } }
 const GSP_TS=['map','normalMap','roughnessMap','metalnessMap','aoMap','emissiveMap','alphaMap','bumpMap','lightMap','specularMap','displacementMap','clearcoatNormalMap','sheenColorMap'];
-function gspSkipRoots(){ const S=new Set(); for (const o of [GT.grp, ZK.grp, window.ZO&&ZO.grp]) if (o) S.add(o); if (FV.mk) FV.mk.forEach(m=>S.add(m)); return S; }
+function gspSkipRoots(){ const S=new Set(); for (const o of [GT.grp, ZK.grp, window.ZO&&ZO.grp]) if (o) S.add(o); if (FV.grp) S.add(FV.grp); else if (FV.mk) FV.mk.forEach(m=>S.add(m)); return S; }
 function gspList(){ const L=[], skip=gspSkipRoots(); const walk=o=>{ if (skip.has(o)) return; if (o.isMesh && !o.isInstancedMesh && o.geometry && o.name!=='rgPano' && !o.userData.spSeg && (o.isSkinnedMesh?!window.OLD_GSPSKIN:(!o.isSkinnedMesh && o.frustumCulled!==false))){   /* 0.252.0: auch Figuren mit Skelett (Kletterer Oybin, Szenen 16 km entfernt hielten je 5 MB Bild) */ const g=o.geometry; if (!g.boundingSphere) try{ g.computeBoundingSphere(); }catch(e){} if (g.boundingSphere && g.boundingSphere.radius<1500 && g.attributes.position && g.attributes.position.count>=24) L.push(o); } for (const c of o.children) walk(c); };
   if (worldGroup) walk(worldGroup); return L; }
 function gspTexOk(t){ if (!t || !t.isTexture || t.isRenderTargetTexture || t.isVideoTexture || t.isCanvasTexture || (typeof FREECV!=='undefined' && FREECV.has(t)) || t.onUpdate) return false; if (t.isCompressedTexture) return !!(t.mipmaps && t.mipmaps.length && t.mipmaps[0].data && t.mipmaps[0].data.byteLength);
@@ -27552,7 +27679,7 @@ function frame(now, wd){
   RK.c.Verkehr=performance.now()-rk0; try{ wayFeelStep(dt); }catch(e){ WF.add=0; if (!WF._e){ WF._e=1; console.warn('wayfeel',e); } }
   const rast=RAST.run(dt); if (rast){} else if (S.ut) placeTurn(me, S.ut); else placeRider(me, S.dist, (TRAFFIC.rLane+WF.add)*(1-(STAIR.lc||0)), (S.dir||1)<0);
   try{ wayFeelFx(dt); }catch(e){ if (!WF._e2){ WF._e2=1; console.warn('wayfx',e); } }
-  try{ carSpray(dt); }catch(e){ if (!WF._e3){ WF._e3=1; console.warn('gischt',e); } }
+  try{ carSpray(dt); GIS.step(dt); }catch(e){ if (!WF._e3){ WF._e3=1; console.warn('gischt',e); } }
   try{ BOTG.tick(dt); RLOD.step(dt); }catch(e){ if (!RLOD._e){ RLOD._e=1; console.warn('rlod',e); } }
   // weicher Kontaktschatten unter Fahrer und Rad (zusätzlich zum Sonnenschatten)
   { if (!window._blob){ const c=document.createElement('canvas'); c.width=64; c.height=128; const g=c.getContext('2d'); g.setTransform(1,0,0,2,0,0); const gr=g.createRadialGradient(32,32,1,32,32,31); gr.addColorStop(0,'rgba(0,0,0,0.5)'); gr.addColorStop(0.5,'rgba(0,0,0,0.22)'); gr.addColorStop(1,'rgba(0,0,0,0)'); g.fillStyle=gr; g.fillRect(0,0,64,64);   /* elliptisch, Ränder ganz weich */
