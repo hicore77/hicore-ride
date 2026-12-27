@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.366.0 (aus UEBERGABE.md verschoben am 27.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.366.0** | **Wiese mit kurzem Gras und natürlicher Waldboden, nur Sonneninsel, nur Admin mit Schalter** (Heiko 27.12. 14:50: „die Rasenfläche … auch in die Richtung machen … niedriges Gras so 5, 6 Zentimeter hoch … nicht so gemalt aussieht, und auch den Waldboden … bisschen natürlicher, realistischer“). Modul `BOD` nach `FBS`, Schalter `bodSel` (`hicoreRide.bod`, gilt ab dem nächsten Start), alt `window.OLD_BOD`, Test `window.BOD_NEU=1`. Ursache des gemalten Eindrucks: weichgezeichnetes Rasenfoto, darüber zwei Lagen Flecken, im Wald dasselbe nur dunkler, am 13-m-Randstreifen der Runde eine gerade Kante. **Boden:** zwei Karten 1.024² beim Weltbau (`bodKarte`, ca. 0,6 s): `cT` Wiesenfarbe und Waldanteil aus den wirklich gepflanzten Bäumen, `mT` Platz für Gras, Nadelanteil, Mähstreifen, Blüten (auf Feldern Flur-Gewicht). `bodBoden` rechnet Gelände, Randstreifen (`userData.bodR=1`) und Querstraßenrand (`bodR=2`) gleich: fein gezeichnete Halme (`dT`), im Wald Laubfoto `waldboden`, Nadelstreu, Moos, Kraut, ausgefranster Rand. Gut 20 Rauschabfragen je Bildpunkt weniger als vorher. **Halme** (`bodKit`, `bodNodes`): 5,6 cm ± 28 %, drei Stufen bis 38 m, dazu Gänseblümchen, Hahnenfuß, Klee, im Wald liegendes Laub, Zweige, Sauerklee; höchstens 5 Aufrufe, 80.000–190.000 Dreiecke je Blick auf der Straße, bis 320.000 mitten in der Wiese, stehen genau auf den gezeichneten Dreiecken, gleiche Farbe wie der Boden, zum Rand der Stufen ohne Kontrast. **Unterwuchs:** ca. 4.000 Farne, Adlerfarne, Heidelbeeren und Gräser in Trupps bis 38 m neben Wegen über `WRP` (`bodUnterholz`). Geprüft: vier Jahreszeiten, Schnee, Ränder an Querstraßen, Gravelwegen, Teich, Strand, Feldern, WebGPU-Shader ohne Fehler, Elbsandstein unverändert. Cloud-Bildzeit mit Halmen ca. 7 % höher als ohne, iPad/Mac ungemessen. **FALLE:** WebGPU erlaubt 16 Bilder je Shader, der Inselboden liegt jetzt bei 15: jedes weitere Bild dort zuerst mit `WG=1` prüfen, sonst ist der Boden am iPad schwarz. Test `tests/tboden_snip.js`. |
+
 ## Versionsnotiz 0.365.1 (aus UEBERGABE.md verschoben am 27.12.2026)
 
 | Version | Inhalt |

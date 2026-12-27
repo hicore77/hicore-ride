@@ -4,6 +4,7 @@
 #   python3 osm_wege.py karte     Weglinien je Gebiet aus Overture Maps (S3, OSM-Ableitung, ODbL): ARB/seg.pkl
 #   python3 osm_wege.py merkmale  Merkmale dieser Wege (surface, tracktype, smoothness, width, access …) aus dem OSM-Planeten (offizieller S3-Spiegel, ODbL): ARB/tags.txt
 #                                 liest nur den Weg-Abschnitt der Datei (ca. 30 GB durchlaufen, nichts davon gespeichert), 6 bis 8 Minuten, braucht g++ und zlib
+#   python3 osm_wege.py nord      regionen/nord/ways.bin (0.369.0: Löbau, Görlitz, Bautzen, nur gezeichnet), siehe nord()
 #   python3 osm_wege.py bau       quelle/<welt>/ways.bin (Sächsische Schweiz, Dolomiten, ERZTALER 40 bis 150) und Betonplatten/Betonspuren in quelle/zg2/ways.bin
 #
 # Overture allein reicht nicht: dort gibt es nur sieben grobe Beläge, keinen Wegegrad und keine Betonplatten.
@@ -303,5 +304,121 @@ def bau():
         o += 12 + 4 * n
     open(p, 'wb').write(bytes(b)); print('Dreiländereck ways.bin umgestellt', dict(k)); print('  Plattenstraßen in side2.bin', *side_platten(Q + 'zg2/side2.bin', 0.5, platten('nord', 50.85, 14.74)), 'km')
 
+# ---------------------------------------------------------------- nord
+def nord(sicht=2000):
+    """0.369.0 Region Nord (Löbau, Görlitz, Bautzen): Feld-, Wald- und Fußwege, die es im Dreiländereck außerhalb des Zittauer Kerns noch nicht gab. Weggelassen wird, was schon da ist
+    (Wege in zg2/ways.bin, Radwege in rad.json, Ortsstraßen in side.bin) und was weiter als `sicht` m von jeder befahrbaren Straße liegt.
+    Ausgabe regionen/nord/ways.bin (gzip) 'RWG1', nT, nW, nM, nL, nB (Bytes der Wege): Mündungen nM×(x,z,hw) f32 | Kacheln nT×(i i16, j i16, Stelle in der Liste u32, Stücke-Anfang u32, Zahl Wege u16, Zahl Stücke u16)
+    | Liste nL×u32 (Byte-Anfang des Wegs) | Wege: Klasse u8, Breite*10 u8, Belag u8, Wegegrad u8, n u16, x/z i32 (halbe Meter), (n-1)×i16-Schritte | befestigte Stücke je Kachel: Klasse u8, Breite*10 u8, Belag u8, 0, n u16, n×(dx,dz) i16 (Meter*20 ab Kachelecke)"""
+    import numpy as np, gzip, shapely
+    from shapely import wkb
+    from shapely.strtree import STRtree
+    from scipy.spatial import cKDTree
+    R = Q + 'regionen/nord/'; T = tags(); kx = 111320 * math.cos(math.radians(50.85)); xy = lambda p: ((p[0] - 14.74) * kx, (50.85 - p[1]) * 111320)
+    def dec(e): a = np.frombuffer(base64.b64decode(e[5]), '<i2').reshape(-1, 3).astype(np.int64).cumsum(0); return np.stack([(a[:, 0] + e[7]) / 4, (a[:, 1] + e[8]) / 4], 1)
+    STRA = [(dec(e), e[6] or 6.5) for f in (R + 'net.json', Q + 'zg2/zg_net.json') for e in json.load(open(f))['edges']]
+    poly = [shapely.LineString(P).buffer(w / 2 - 0.3, cap_style='flat') for P, w in STRA if len(P) > 1]; ST = STRtree(poly)
+    # vorhandene Linien
+    ALT = []; ORT = []
+    r = json.load(open(R + 'rad.json')); u = base64.b64decode(r['l']); o = 0
+    for _ in range(r['n']):
+        kc, w, sf, fl, n, rs, x, z = struct.unpack_from('<BBBBHHii', u, o); d = np.array(struct.unpack_from('<%dh' % (2 * n - 2), u, o + 16)).reshape(-1, 2); o += 12 + 4 * n
+        ALT.append(np.concatenate([[[x, z]], np.array([x, z]) + d.cumsum(0)]) / 2 if n > 1 else np.array([[x / 2, z / 2]]))
+    b = open(Q + 'zg2/ways.bin', 'rb').read(); o = 8
+    for _ in range(struct.unpack_from('<I', b, 4)[0]): n = struct.unpack_from('<H', b, o + 6)[0]; ALT.append(np.array(struct.unpack_from('<%dh' % (2 * n), b, o + 12)).reshape(-1, 2).cumsum(0) / 2); o += 12 + 4 * n
+    for c, w, sf, fl, P, at in side_lesen(Q + 'zg2/side2.bin', 0.5)[1]: ORT.append((np.array(P), w / 10)) if c < 8 else None
+    b = gzip.decompress(open(R + 'side.bin', 'rb').read()); nT, nM = struct.unpack_from('<II', b, 4); o = 12 + 12 * nM; K = [struct.unpack_from('<hhIH', b, o + 10 * i) for i in range(nT)]; ba = o + 10 * nT
+    for i, j, off, cnt in K:
+        o = ba + off
+        for _ in range(cnt): c, w, n = struct.unpack_from('<BBH', b, o); ORT.append((np.array(struct.unpack_from('<%dh' % (2 * n), b, o + 4)).reshape(-1, 2) / 20 + [i * 500, j * 500], w / 10)); o += 4 + 4 * n
+    def dicht(P, s=1.5):
+        out = [P[:1]]
+        for a, b in zip(P, P[1:]): m = max(1, math.ceil(math.dist(a, b) / s)); out.append(a + (b - a) * (np.arange(1, m + 1) / m)[:, None])
+        return np.concatenate(out)
+    TA = cKDTree(np.concatenate([dicht(P) for P in ALT] + [dicht(P) for P, w in ORT])); TS = cKDTree(np.concatenate([dicht(P, 25) for P, w in STRA] + [dicht(P, 25) for P in ALT[:r['n']]]))
+    opoly = [shapely.LineString(P).buffer(w / 2 - 0.3, cap_style='flat') for P, w in ORT if len(P) > 1]; OT = STRtree(opoly)
+    l = gzip.decompress(open(R + 'lc.bin', 'rb').read()); lx, lz, lc, lw, lh = struct.unpack_from('<ffiii', l, 4); LC = np.frombuffer(l, 'u1', lw * lh, 24).reshape(lh, lw)
+    def wald(x, z): i, j = int((x - lx) // lc), int((z - lz) // lc); return 0 <= i < lw and 0 <= j < lh and LC[j, i] == 1
+    W = collections.defaultdict(list); weg = collections.Counter(); st = collections.Counter(); wege = []; mund = []; stk = collections.defaultdict(list); S = 500; alle = []
+    for q in pickle.load(open(ARB + '/seg.pkl', 'rb'))['nord']:
+        i = osm_id(q); t = T.get(i)
+        if t and t.get('highway') in CL: W[i].append([tuple(p[:2]) for p in wkb.loads(q['geometry']).coords])
+    for i, SG in W.items():
+        t = T[i]; c = CL[t['highway']]; acc = t.get('access') in ('private', 'no')
+        if 'sidewalk' in (t.get('footway'), t.get('cycleway'), t.get('path')) or 'crossing' in (t.get('footway'), t.get('cycleway'), t.get('path')): weg['Gehsteig/Überweg'] += 1; continue
+        if t.get('area') == 'yes' or t.get('indoor') == 'yes' or t.get('level', '0') not in ('0', ''): weg['Fläche/innen'] += 1; continue
+        if t.get('trail_visibility') == 'no': weg['im Gelände nicht zu sehen'] += 1; continue
+        if t.get('tunnel', 'no') != 'no' or t.get('bridge', 'no') != 'no': weg['Tunnel/Brücke'] += 1; continue
+        for P in ketten([[xy(p) for p in s] for s in SG]):
+            D = dicht(np.array(P), 4); d = TA.query(D)[0]; nah = TS.query(D[::8])[0].min()
+            if nah > sicht: weg['zu weit von jeder Straße, km'] += len(D) * 4 / 1000; continue
+            # Teile, die schon als Weg, Radweg oder Ortsstraße gezeichnet sind, herausschneiden (kurze Berührung an Kreuzungen zählt nicht)
+            da = d < 2.2; runs = []; k = 0
+            while k < len(D):
+                e = k
+                while e < len(D) and da[e] == da[k]: e += 1
+                runs.append([k, e, bool(da[k]) and (e - k) * 4 > 14]); k = e
+            stue = []
+            for k, e, z in runs:
+                if z: weg['schon vorhanden, km'] += (e - k) * 4 / 1000; stue.append(None)
+                elif stue and stue[-1] is not None: stue[-1][1] = e
+                else: stue.append([k, e])
+            for u_ in stue:
+                if u_ is None: continue
+                G = [tuple(p) for p in D[max(0, u_[0] - 1):u_[1] + 1]]; L = sum(math.dist(a, b) for a, b in zip(G, G[1:]))
+                if len(G) < 2 or L < 4 or c == 10 and acc and L < 80 or L < 15 and len(stue) > 1: weg['zu kurz'] += 1; continue
+                tt = TT.get(t.get('tracktype'), 0); sf = belag(t); m = G[len(G) // 2]
+                if sf is None: sf = {1: 13, 2: 6, 3: 12, 4: 7, 5: 8}.get(tt, 12) if c == 10 else (7 if c == 12 and wald(*m) else 13) if c in (12, 13) else 7
+                br = {10: 3.0 if tt < 3 else 2.6, 11: 1.3, 12: 2.0, 13: 2.4, 14: 2.0}[c]
+                if t.get('trail_visibility') in ('bad', 'horrible'): br = 1.1
+                try: br = max(0.8, min(6, float(t['width'].split()[0].replace(',', '.').rstrip('m'))))
+                except Exception: pass
+                st[c, sf] += L / 1000; alle.append([c, br, sf, tt, G])
+    # Wege, die blind bis 6 m neben einer befahrbaren Straße enden (die Straßen sind geglättet, die Wege nicht), bis auf die Straße verlängern
+    TW = cKDTree(np.concatenate([np.array(v[4]) for v in alle])); NR = np.concatenate([np.full(len(v[4]), k) for k, v in enumerate(alle)])
+    for k, v in enumerate(alle):
+        for e in (0, -1):
+            q = v[4][e]; pt = shapely.Point(q); hit = ST.query(pt.buffer(6.3))
+            if not len(hit) or TA.query(q)[0] < 2.5 or any(NR[h] != k for h in TW.query_ball_point(q, 2.5)): continue
+            h = min(hit, key=lambda h: poly[h].distance(pt)); g = poly[h].distance(pt)
+            if not 0.05 < g < 6: continue
+            z = shapely.LineString(STRA[h][0]); z = z.interpolate(z.project(pt)); weg['bis auf die Straße verlängert'] += 1; v[4] = [(z.x, z.y)] + v[4] if e == 0 else v[4] + [(z.x, z.y)]
+    for c, br, sf, tt, G in alle:
+        A = dp(G, 0.5); LS = shapely.LineString(A); hit = ST.query(LS)
+        if len(hit):   # Mündungen an befahrbaren Straßen
+            U = shapely.union_all([poly[h] for h in hit]); LR = LS.difference(U); teile = [g for g in getattr(LR, 'geoms', [LR]) if g.geom_type == 'LineString' and g.length > 2]
+            for g in teile:
+                for e in (g.coords[0], g.coords[-1]):
+                    if U.distance(shapely.Point(e)) < 0.05: mund.append((e[0], e[1], br / 2))
+        else: teile = [LS]
+        if sf not in (0, 1, 2, 3, 13):   # unbefestigt und Betonplatten: ganzer Weg, das Spiel zeichnet Trichter und Kreuzungen selbst (wgnBau)
+            B = [(round(x * 2), round(z * 2)) for x, z in A]; B = [B[0]] + [q for p, q in zip(B, B[1:]) if p != q]
+            if len(B) > 1: wege.append((c, round(br * 10), sf, tt, B))
+            continue
+        fein = c not in (10, 13); wd = max(1.1, min(3, br)) if fein else max(2.2, min(5, br))
+        for g in teile:   # befestigt: auf Ortsstraßen abschneiden, auf 6 m teilen, je Kachel ablegen (wie side.bin)
+            hit = OT.query(g); g = g.difference(shapely.union_all([opoly[h] for h in hit])) if len(hit) else g
+            for v in getattr(g, 'geoms', [g]):
+                if v.geom_type != 'LineString' or v.length < 2: continue
+                C = dicht(np.array(v.coords), 6); run = []; tk = None
+                for q in C:
+                    k = (math.floor(q[0] / S), math.floor(q[1] / S))
+                    if run and k != tk: run.append(q); stk[tk].append((c, wd, sf, run)); run = [run[-2]]
+                    run.append(q); tk = k
+                if len(run) > 1: stk[tk].append((c, wd, sf, run))
+    KW = collections.defaultdict(list); wb = bytearray()
+    for c, w, sf, tt, B in wege:
+        o = len(wb); wb += struct.pack('<BBBBHii', c, w, sf, tt, len(B), *B[0]) + b''.join(struct.pack('<hh', q[0] - p[0], q[1] - p[1]) for p, q in zip(B, B[1:])); ks = set()
+        for x, z in dicht(np.array(B) / 2, 30): ks |= {(math.floor((x + a) / S), math.floor((z + e) / S)) for a in (-14, 14) for e in (-14, 14)}
+        for k in ks: KW[k].append(o)
+    tab = b''; lis = []; pb = bytearray()
+    for k in sorted(set(KW) | set(stk)):
+        A = KW.get(k, []); B = stk.get(k, []); tab += struct.pack('<hhIIHH', *k, len(lis), len(pb), len(A), len(B)); lis += A
+        for c, w, sf, run in B: pb += struct.pack('<BBBBH', c, round(w * 10), sf, 0, len(run)) + b''.join(struct.pack('<hh', round((x - k[0] * S) * 20), round((z - k[1] * S) * 20)) for x, z in run)
+    raw = struct.pack('<4sIIIII', b'RWG1', len(set(KW) | set(stk)), len(wege), len(mund), len(lis), len(wb)) + b''.join(struct.pack('<fff', *m) for m in mund) + tab + struct.pack('<%dI' % len(lis), *lis) + bytes(wb) + bytes(pb)
+    open(R + 'ways.bin', 'wb').write(gzip.compress(raw, 9, mtime=0)); by = collections.Counter()
+    for (c, sf), v in st.items(): by['unbefestigt' if sf not in (0, 1, 2, 3, 13) else 'befestigt'] += v; by[c] += v
+    print(len(wege), 'unbefestigte Wege,', sum(map(len, stk.values())), 'befestigte Stücke,', len(mund), 'Mündungen, km', {k: round(v) for k, v in by.items()}, 'roh', len(raw) // 1024, 'KB, gzip', os.path.getsize(R + 'ways.bin') // 1024, 'KB, Kacheln', len(set(KW) | set(stk))); print('weggelassen', {k: round(v) for k, v in weg.items()})
+
 if __name__ == '__main__':
-    os.makedirs(ARB, exist_ok=True); {'karte': karte, 'merkmale': merkmale, 'bau': bau}[sys.argv[1]]()
+    os.makedirs(ARB, exist_ok=True); {'karte': karte, 'merkmale': merkmale, 'bau': bau, 'nord': nord}[sys.argv[1]]()
