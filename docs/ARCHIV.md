@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.377.0 (aus UEBERGABE.md verschoben am 27.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.377.0** | **Meer der Sonneninsel mit echter Brandung, Sandstrand, Wintereis, fest für alle** (Heiko 27.12. 19:31: „noch zu gemalt … richtige schöne Wellen … Gischt … sich auch mal überschlagen … weiße Kante … im Herbst richtig Wellengang … schön übers Ufer mal schwappen“, Frühjahr ruhig, Winter „stückweise zugefroren“). Modul `MEER` in `src.html` (`/*MEER-BEGIN*/`), ersetzt nur auf der Insel die flache Wasserebene (Handy `MINI` behält sie). `meerKueste` vermisst die Küste einmal (1.440 Spalten, 4,3 km: Uferpunkt, Richtung, Krümmung, Strandprofil in 2 Tabellen), danach rechnet alles die Grafikkarte aus Zeit, Wellenphase und Wellenhöhe. Bis 95 m vor dem Ufer Einzelwellen: Brechzustand `B` = Höhe zu Wassertiefe, ab 1 Lippe schießt vor, ab 1,2 Schaumwalze, dahinter Schaumnetz; am Strand Auflaufen als Parabel je Welle; alle paar Wellen eine große. Draußen Dünung (`MEER_DW`). Gischt 900 Teilchen in einem Zeichenaufruf. Winter: Eisfuß, Schollengürtel bis ca. 70 m, 420 aufgeschobene Platten, dahinter offenes Wasser. `meerSand`: Sand, Spülsaum statt gelb gefärbter Wiese (alt `OLD_STRAND`). Brandungston im Takt der Wellen (`mixL('meer')`). **Seegang** in `meerZiel`: Höhe Frühling 0,40 / Sommer 0,32 / Herbst 1,25 / Winter 0,62 m, dazu Wind und Wetter, höchstens 2,1 m; ändert sich langsam (halbe Minute). **Gemessen (Cloud):** je Bildpunkt so teuer wie das alte Meer (43 gegen 49 ms im Vollbild), 67.000–90.000 Dreiecke mehr, CPU 0,02 ms je Bild, Bauzeit +0,3 s, ca. +3,5 MB Bilder; WebGPU-Shader geprüft. iPad-FPS ungemessen. Alt: `window.OLD_MEER`. |
+
 ## Versionsnotiz 0.376.0 (aus UEBERGABE.md verschoben am 27.12.2026)
 
 | Version | Inhalt |
