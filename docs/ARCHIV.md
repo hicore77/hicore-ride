@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.363.1 (aus UEBERGABE.md verschoben am 27.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.363.1** | **Lila Fleck am Handschuh weg, eigener Fahrer und Mitfahrer, alle Welten.** In den acht Trikotbildern `jer/tex_*.jpg` standen am Handgelenk 350 bis 780 Bildpunkte in der Platzhalterfarbe (lila, bei zwei Trikots weiß); jetzt dort die Grundtextur (`werkzeuge/trikot_handgelenk.py`, nach jedem neuen Trikotbild laufen lassen, danach KTX neu). Bei den Bots lag dort ein Fleck in Ärmelfarbe: `bot_fahrer.py` lässt das Trikot hinter dem kurzen Ärmel enden, `bot.png`/`bot_lod.bin` neu. Übrige Figur Punkt für Punkt geprüft: keine weitere Stelle. |
+
 ## Versionsnotiz 0.363.0 (aus UEBERGABE.md verschoben am 27.12.2026)
 
 | Version | Inhalt |
