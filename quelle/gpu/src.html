@@ -2728,7 +2728,7 @@ function decalPatch(D, d, lat, len, wid, rot, f, K0){ const M=window.OLD_FLECKEN
   for (let i=0;i<M;i++) for (let j=0;j<K;j++){ const a=q+i*(K+1)+j, b=a+1, c=a+K+1, e=c+1; D.idx.push(a,e,b, a,c,e); } }
 function buildRoadDecals(def, grp, W){
   const v=[], uv=[], idx=[], D={v,uv,idx};
-  const add=(d, lat, len, wid, cell, rot)=>{ if (DBLY && DBLY[idxAt(d)[0]]>0) return; const W=roadWAt(d); lat=clamp(lat,-W/2+wid/2+0.1,W/2-wid/2-0.1); const u0=cell/4, u1=(cell+1)/4;
+  const HB=def.graph?HPF.runde():null, add=(d, lat, len, wid, cell, rot)=>{ if (DBLY && DBLY[idxAt(d)[0]]>0 || HB && HB[idxAt(d)[0]]) return; const W=roadWAt(d); lat=clamp(lat,-W/2+wid/2+0.1,W/2-wid/2-0.1); const u0=cell/4, u1=(cell+1)/4;
     decalPatch(D, d, lat, len, wid, rot||0, (dd,ol,a,b,p)=>{ const o=window.OLD_FLECKEN?ol:clamp(ol,-W/2+0.05,W/2-0.05); return [p.y+roadCrown(clamp(0.5-o/W,0,1))+0.006, u0+(u1-u0)*(a+1)/2, (b+1)/2, o]; }); };
   for (let d=10+rand()*30; d<L-5; d+=14+rand()*48){ const r=rand(), lane=(rand()<0.5?1:-1)*roadWAt(d)/4;
     if (r<0.3) add(d, lane+(rand()-0.5)*0.6, 1.4+rand()*3.6, 1.2+rand()*1.0, 0);
@@ -5471,11 +5471,11 @@ function zkRoads(grp, tex, rmat){ const D=gnData(), items=[];
     D.nodes.forEach((n,ni)=>{ if ((D.adj[ni]||[]).length===1) items.push({t:'c', ni, bb:[n.x-25,n.z-25,n.x+25,n.z+25]}); }); }
   const RS=+(window.ZK_RS||5000);
   ZK.kind('strassen', {items, rin:RS, rout:RS+800, build:function*(L,g){ const Z={jp:[],rb:[],cul:[]}, X=[]; for (const q of L){ if (q.t==='x') X.push(q.r); else if (q.t==='j') Z.jp.push(q.p); else if (q.t==='rb') Z.rb.push(q.R); else Z.cul.push(q.ni); } yield* xrGen(g, tex, rmat, X, Z); }}); }
-function jpMeshes(grp, LST, MK){ if (!JP || !JP.polys.length) return; const D=gnData(); MK=MK||((k,f)=>f()); const M={j:{v:[],u:[],c:[],i:[]}, f:{v:[],u:[],c:[],i:[]}};
-  (LST||JP.polys).forEach(p=>{ const B=M[p.kind], b=B.v.length/3; let ux=1, uz=0;
+function jpMeshes(grp, LST, MK){ if (!JP || !JP.polys.length) return; const D=gnData(); MK=MK||((k,f)=>f()); const M={j:{v:[],u:[],c:[],i:[]}, f:{v:[],u:[],c:[],i:[]}, s:{v:[],u:[],c:[],i:[],w:[]}};
+  (LST||JP.polys).forEach(p=>{ const hb=p.kind==='j'?HPF.kreuz(p):0, B=hb?M.s:M[p.kind], b=B.v.length/3; let ux=1, uz=0;
     if (p.kind==='j'){ let ew=-1; p.arms.forEach(a=>{ const E=D.edges[a.e]; if (!E || (E.w||6)<=ew) return; ew=E.w||6; const P=a.end?E.P.slice().reverse():E.P, A=P[0], Q=P[Math.min(2,P.length-1)], l=Math.hypot(Q.x-A.x,Q.z-A.z)||1; ux=(Q.x-A.x)/l; uz=(Q.z-A.z)/l; }); }
     const yo=p.kind==='j'?0.03:0.015;
-    const add=(x,z)=>{ let y=jpYAt(p,x,z); if (y==null){ const r=jpLook(x,z,0.5); y=r?r.y:p.y; } else if (p.kind==='j') y=jpH(p,y,x,z); const dx=x-p.x, dz=z-p.z, al=dx*ux+dz*uz, ac=-dx*uz+dz*ux; B.v.push(x, y+yo, z); B.u.push(p.kind==='j'?0.5+ac/8:x/8, p.kind==='j'?al/24:z/24); B.c.push(1,1,1); return B.v.length/3-1; };
+    const add=(x,z)=>{ let y=jpYAt(p,x,z); if (y==null){ const r=jpLook(x,z,0.5); y=r?r.y:p.y; } else if (p.kind==='j') y=jpH(p,y,x,z); const dx=x-p.x, dz=z-p.z, al=dx*ux+dz*uz, ac=-dx*uz+dz*ux; B.v.push(x, y+yo, z); if (hb){ B.w.push(hb,1,40,0); B.u.push(0.5+ac/40, al); } else B.u.push(p.kind==='j'?0.5+ac/8:x/8, p.kind==='j'?al/24:z/24); B.c.push(1,1,1); return B.v.length/3-1; };
     if (window.OLD_JPFINE){ const b0=B.v.length/3; p.ring.forEach(q=>add(q[0],q[2])); p.tri.forEach(([i,j,k])=>B.i.push(b0+i,b0+k,b0+j)); return; }
     const CS=2.5, R=p.ring.map(q=>[q[0],q[2]]);
     for (let cx=Math.floor(p.bb[0]/CS)*CS; cx<p.bb[2]; cx+=CS) for (let cz=Math.floor(p.bb[1]/CS)*CS; cz<p.bb[3]; cz+=CS){
@@ -5484,10 +5484,11 @@ function jpMeshes(grp, LST, MK){ if (!JP || !JP.polys.length) return; const D=gn
       if (Q.length<3) continue; let ar=0; for (let i=0;i<Q.length;i++){ const A=Q[i], Bq=Q[(i+1)%Q.length]; ar+=A[0]*Bq[1]-Bq[0]*A[1]; } if (Math.abs(ar)<1e-4) continue;
       let T=[]; if (Q.length===3) T=[[0,1,2]]; else try{ T=THREE.ShapeUtils.triangulateShape(Q.map(q=>new THREE.Vector2(q[0],q[1])),[]); }catch(e){ T=[]; }
       const ix=Q.map(q=>add(q[0],q[1])); T.forEach(([i,j,k])=>B.i.push(ix[i],ix[k],ix[j])); } });
-  ['j','f'].forEach(k=>{ const B=M[k]; if (!B.i.length) return; const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(B.v,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(B.u,2)); g.setAttribute('color',new THREE.Float32BufferAttribute(B.c,3)); g.setIndex(B.i); g.computeVertexNormals();
+  ['j','f','s'].forEach(k=>{ const B=M[k]; if (!B.i.length) return; const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(B.v,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(B.u,2)); g.setAttribute('color',new THREE.Float32BufferAttribute(B.c,3)); g.setIndex(B.w?HPF.oben(B.v,B.i):B.i); g.computeVertexNormals();
     /* Normalen nach oben zwingen (Dreiecksreihenfolge egal) */ const n=g.attributes.normal; for (let i=0;i<n.count;i++){ if (n.getY(i)<0) n.setXYZ(i,-n.getX(i),-n.getY(i),-n.getZ(i)); }
-    const m=MK('jp_'+k,()=>new THREE.MeshLambertMaterial({map:jpTexture(k==='j'?'flat':'sperr'), vertexColors:true, side:THREE.DoubleSide, polygonOffset:true, polygonOffsetFactor:1, polygonOffsetUnits:k==='j'?1:3}));
-    const me=new THREE.Mesh(g,m); me.receiveShadow=true; me.name=k==='j'?'kreuzungsflaechen':'sperrflaechen'; grp.add(me); }); }
+    if (B.w) g.setAttribute('wl',new THREE.Float32BufferAttribute(B.w,4));   /* gepflasterte Kreuzung: ebene Lage in Metern, Breite 40 = keine Granitreihe am Rand */
+    const m=B.w?HPF.stoff():MK('jp_'+k,()=>new THREE.MeshLambertMaterial({map:jpTexture(k==='j'?'flat':'sperr'), vertexColors:true, side:THREE.DoubleSide, polygonOffset:true, polygonOffsetFactor:1, polygonOffsetUnits:k==='j'?1:3}));
+    const me=new THREE.Mesh(g,m); me.receiveShadow=true; me.name=k==='j'?'kreuzungsflaechen':k==='s'?'hauptpflaster':'sperrflaechen'; grp.add(me); }); }
 function planGraphNet(def){ const D=gnData(); const main={pts,cum,L,segs:[{s0:0,s1:L,r0:0}],main:true,key:'',ents:GN.mainEnts};
   const RG0=gnRG(), onLoop=new Set(main.ents.map(en=>RG0.edges[en.e].src));
   D.edges.forEach(E=>{ if (onLoop.has(E.k)) return; XR.push({k:XR.length, e:E.k, g:true, w:E.w, mk:gMark(E), name:gStreet(E), P:E.P, len:E.len, A:E.P[0], B:E.P[E.P.length-1]}); });
@@ -5658,10 +5659,41 @@ function pflWeg(A, qm, uvv, b, ly, H, rest, gam){ const T=TSL, {vec2,vec3,float,
         const nt=T.clamp(vec2(l0.sub(L(bild(2,q.add(vec2(e,0.0)),gx,gy))),l0.sub(L(bild(2,q.add(vec2(0.0,e)),gx,gy)))).mul(5.0),vec2(-0.45),vec2(0.45)).toVar(); n.assign(pflNrm(V.N, V.p1.mul(gy.y).sub(V.p2.mul(gx.y)).mul(inv), V.p2.mul(gx.x).sub(V.p1.mul(gy.x)).mul(inv), nt, k)); }); })
     .Else(()=>{ const s=3.2, q=V.q.div(s).toVar(); q.x.addAssign(T.floor(R.rs(T.floor(q.y.mul(3.0))).mul(3.0)).div(3.0)); c.assign(bild(3,q,V.gx.div(s),V.gy.div(s))); });   /* Platten im Läuferverband: Versatz nur um ganze Platten */
     return T.mat3(c,n,vec3(0.0)); })().toVar(); return {c:M.element(0).mul(T.select(ly.greaterThan(0.5).and(ly.lessThan(1.5)), gam?vec3(0.89,0.875,0.84):vec3(0.775,0.745,0.68), vec3(1.0))), n:M.element(1)}; }   /* Ton wie der abgenommene Randstreifen */
+/* HAUPTPFLASTER (Heiko 27.12.2026 20:53: „kannst du sozusagen in alle Welten übernehmen, wenn es möglich oder nötig ist“): Die großen Straßen (kind 'r') hatten keine Belagsangabe und waren überall Asphalt, auch wo in
+   echt Pflaster liegt (Dreiländereck rund 8 von 2.009 km, z. B. Am Damm in Großschönau, Rackel, Lubachau). window.STRBEL (quelle/strassenbelag.json, aus OSM: werkzeuge/osm_wege.py strassen) nennt je Netz die Abschnitte
+   [Kante, Kantenlänge, Anfang, Ende (Anteil 0..1), Belag 1 Kopfstein | 2 Verbundpflaster | 3 Beton]. Diese Dreiecke der Fahrbahn kommen in ein eigenes Netz mit dem Wege-Shader (pflWeg: erhabene Steine, Granitreihe an beiden
+   Kanten), der Asphalt-Shader bleibt unverändert und überall sonst kostet es nichts. Netzfunktionen und Netzdaten bleiben unberührt (Schlüssel von netpre.bin und huelle_dolo.bin). Alt: window.OLD_HAUPTPFLASTER */
+const HPF={ n:null, g:null, mat:null, tex:null, q:{x:1e9,z:1e9,b:0},
+  /* Abschnitte als Linienstücke in 25-m-Zellen. Aus den Rohdaten des Netzes gerechnet, weil gnData Kanten teilt, streicht und neu nummeriert */
+  karte(){ const Z=window.ZGNET, B=window.STRBEL; if (!Z || !B || window.OLD_HAUPTPFLASTER) return null; if (this.n===Z) return this.g; const g=new Map(), add=(E,L)=>(L||[]).forEach(([k,l,a,b,sf])=>{ const e=E[k], q=b64i16(e[5]), P=[], c=[0]; let x=e[7]||0, z=e[8]||0; for (let i=0;i<q.length;i+=3){ x+=q[i]; z+=q[i+1]; P.push([x/4,z/4]); if (i) c.push(c[c.length-1]+Math.hypot(q[i],q[i+1])/4); }
+      const T=c[c.length-1], s0=a*T, s1=b*T, an=(i,s)=>{ const t=(s-c[i])/(c[i+1]-c[i]||1); return [P[i][0]+(P[i+1][0]-P[i][0])*t, P[i][1]+(P[i+1][1]-P[i][1])*t]; };
+      for (let i=0;i<P.length-1;i++){ if (c[i+1]<=s0 || c[i]>=s1) continue; const A=an(i,Math.max(s0,c[i])), C=an(i,Math.min(s1,c[i+1])), l2=Math.hypot(C[0]-A[0],C[1]-A[1]); if (l2<0.01) continue; const S=[A[0],A[1],(C[0]-A[0])/l2,(C[1]-A[1])/l2,l2,sf];
+        for (let u=Math.floor((Math.min(A[0],C[0])-5)/25);u<=Math.floor((Math.max(A[0],C[0])+5)/25);u++) for (let v=Math.floor((Math.min(A[1],C[1])-5)/25);v<=Math.floor((Math.max(A[1],C[1])+5)/25);v++){ const h=u*65536+v; let o=g.get(h); if (!o) g.set(h,o=[]); o.push(S); } } });
+    const w=DATA.cur||'zittau'; if (w==='zittau'){ add(Z.edges,B.zg); if (rgOn()) add(RGNET.edges,B.nord); } else add(Z.edges,B[w]);
+    this.n=Z; this.q.x=1e9; return (this.g=g.size?g:null); },
+  /* Belag der großen Straße an der Stelle (x,z), 0 = Asphalt; dx/dz: Fahrtrichtung, damit eine kreuzende Pflasterstraße nicht zählt. 4,5 m seitlich, weil das Spiel Kurven rundet */
+  an(x,z,dx,dz){ const g=this.karte(), L=g&&g.get(Math.floor(x/25)*65536+Math.floor(z/25)); if (!L) return 0; const l=Math.hypot(dx,dz)||1; let bd=4.5, b=0; for (const S of L){ const X=x-S[0], Z=z-S[1], t=X*S[2]+Z*S[3]; if (t<-1 || t>S[4]+1 || Math.abs(dx*S[2]+dz*S[3])<0.7*l) continue; const d=Math.abs(X*S[3]-Z*S[2]); if (d<bd){ bd=d; b=S[5]; } } return b; },
+  /* unter dem Fahrer (Rütteln, Rollwiderstand), je Meter Fahrt einmal gerechnet */
+  ich(){ if (!this.karte()) return 0; const p=posAt(S.dist,tmp2), q=this.q; if (Math.abs(p.x-q.x)+Math.abs(p.z-q.z)>1){ const h=headingAt(S.dist); q.b=this.an(p.x,p.z,Math.sin(h),Math.cos(h)); q.x=p.x; q.z=p.z; } return q.b; },
+  /* Belag je Punkt der Runde; Stücke unter 3 Punkten (Kreuzung mit einer Pflasterstraße) zählen nicht */
+  runde(){ if (!this.karte() || !this.stoff()) return null; const B=new Uint8Array(N); let n=0; for (let i=0;i<N;i++){ const p=pts[i], q=pts[(i+1)%N]; if ((B[i]=this.an((p.x+q.x)/2,(p.z+q.z)/2,q.x-p.x,q.z-p.z))) n++; } if (!n) return null;
+    for (let i=0;i<N;){ let j=i; while (j<N && B[j]===B[i]) j++; if (B[i] && j-i<3) B.fill(0,i,j); i=j; } return B; },
+  /* eigenes Material statt waysMat(): gleiche Tiefenverschiebung wie die Fahrbahn, sonst läge das Pflaster von weitem über den Kreuzungsflächen */
+  stoff(){ if (window.OLD_HAUPTPFLASTER || !window.GPU_MODE) return null; const w=waysMat(); if (!w) return null; const t=w.userData.fx.ways.t; if (!this.mat || this.tex!==t){ this.tex=t; this.mat=new THREE.MeshStandardMaterial({map:t, roughness:0.95, polygonOffset:true, polygonOffsetFactor:0, polygonOffsetUnits:-2}); this.mat.userData.fx={ways:{t}}; } return this.mat; },
+  /* Kreuzungsfläche p: gepflastert, wenn mindestens die Hälfte der Straßen dort gepflastert ankommt */
+  kreuz(p){ if (!this.karte() || !this.stoff()) return 0; let n=0, b=0; for (const a of p.arms||[]){ const E=gnData().edges[a.e], P=E&&E.P, r=a.end?-1:1; if (!P) continue; let i=a.end?P.length-1:0, s=(a.d||0)+2; while (P[i+r]){ const l=Math.hypot(P[i+r].x-P[i].x,P[i+r].z-P[i].z); if (l>=s || !P[i+2*r]){ const t=Math.min(1,s/(l||1)), dx=P[i+r].x-P[i].x, dz=P[i+r].z-P[i].z, q=this.an(P[i].x+dx*t,P[i].z+dz*t,dx,dz); if (q){ n++; b=q; } break; } s-=l; i+=r; } } return n && n*2>=p.arms.length?b:0; },
+  /* Dreiecke mit der Vorderseite nach oben: pflWeg rechnet das Licht aus der Flächenrichtung selbst, bei einer von hinten gesehenen Fläche käme es von unten (Pflaster dunkelgrün) */
+  oben(P,I){ for (let i=0;i<I.length;i+=3){ const a=I[i]*3, b=I[i+1]*3, c=I[i+2]*3; if ((P[b+2]-P[a+2])*(P[c]-P[a])-(P[b]-P[a])*(P[c+2]-P[a+2])<0){ const t=I[i+1]; I[i+1]=I[i+2]; I[i+2]=t; } } return I; },
+  /* Netz aus den Pflaster-Dreiecken einer Fahrbahn. T: Belag -> Dreiecke (Punktnummern in g), quer(q): 0..1, laengs(q): m, breit(q): m */
+  netz(g, T, quer, laengs, breit){ const pos=[], nrm=[], uv=[], wl=[], idx=[], A=g.attributes.position.array, B=g.attributes.normal.array;
+    for (const b in T){ const L=T[b], neu=new Map(); let s0=0, letzt=1e9; for (const q of L){ let v=neu.get(q); if (v===undefined){ const s=laengs(q); if (Math.abs(s-letzt)>60) s0=Math.floor(s/80)*80;   /* Länge je Abschnitt neu zählen (ganze Kacheln): bei km 30 hätte sie als Float32 nur 2-mm-Stufen */ letzt=s;
+        neu.set(q,v=pos.length/3); pos.push(A[q*3],A[q*3+1],A[q*3+2]); const o=B[q*3+1]<0?-1:1; nrm.push(B[q*3]*o,B[q*3+1]*o,B[q*3+2]*o); uv.push(quer(q),s-s0); wl.push(+b,1,breit(q),0); } idx.push(v); } }
+    const o=new THREE.BufferGeometry(); o.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); o.setAttribute('normal',new THREE.Float32BufferAttribute(nrm,3)); o.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); o.setAttribute('wl',new THREE.Float32BufferAttribute(wl,4)); o.setIndex(this.oben(pos,idx));
+    const m=new THREE.Mesh(o,this.stoff()); m.name='hauptpflaster'; m.receiveShadow=true; return m; } };
 function buildCrossRoads(grp, tex, rmat){ if (!XR.length) return; if (zkOn()){ zkRoads(grp, tex, rmat); return; } const it=xrGen(grp, tex, rmat, XR, null); while (!it.next().done); }
 /* 0.140.0: Straßennetz als Generator, damit der Kachel-Verwalter (ZK) es in Zeitscheiben für die Straßen einer Kachel bauen kann. LST: Straßen (XR), Z: null = ganze Welt wie bisher, sonst {jp, rb, cul} der Kachel */
 function* xrGen(grp, tex, rmat, LST, Z){ const MK=Z?zkMat:(k,f)=>f();
-  const v=[], uv=[], idx0=[], pidx=[], col=[], sv=[], suv=[], scl=[], pvc=new THREE.Color(), sidx=[], US=[0,0.25,0.5,0.75,1], OB=WORLD&&WORLD.graph?orBuilder():null, obX={}, pvX=OB&&!window.OLD_RRPFL?[]:null; const scol=new THREE.Color().setHSL(WORLD.grass[0]-0.02, WORLD.grass[1]*0.8, 0.46);
+  const HM=WORLD&&WORLD.graph&&HPF.karte()&&HPF.stoff(), idxS={}, vw=[], v=[], uv=[], idx0=[], pidx=[], col=[], sv=[], suv=[], scl=[], pvc=new THREE.Color(), sidx=[], US=[0,0.25,0.5,0.75,1], OB=WORLD&&WORLD.graph?orBuilder():null, obX={}, pvX=OB&&!window.OLD_RRPFL?[]:null; const scol=new THREE.Color().setHSL(WORLD.grass[0]-0.02, WORLD.grass[1]*0.8, 0.46);
   for (let c0=0;c0<LST.length;c0+=6){ LST.slice(c0,c0+6).forEach(r=>{ let P=r.g?gnClipRB(r.P):r.P; const idx=(r.g&&!r.mk)?pidx:idx0; let acc=0, first=true, base=0, sb=0, n=0;
     if (r.g){ const ra=gnRBAt(r.A.x,r.A.z,1), rb=gnRBAt(r.B.x,r.B.z,1); if (ra && ra===rb) return; }   /* Stück innerhalb eines Kreisels */
     /* 0.54.0: an Kreuzungsflächen enden (0,5 m Überlappung), letzte 3 m flach auslaufen; Enden ohne Fläche wie bisher */
@@ -5676,17 +5708,18 @@ function* xrGen(grp, tex, rmat, LST, Z){ const MK=Z?zkMat:(k,f)=>f();
       const q=P[Math.min(i+1,P.length-1)], o=P[Math.max(i-1,0)], dx=p.jt?p.jt[0]:q.x-o.x, dz=p.jt?p.jt[1]:q.z-o.z, l=Math.hypot(dx,dz)||1, nx=dz/l, nz=-dx/l;
       if (first){ base=v.length/3; sb=sv.length/3; first=false; }
       const yd=dyA*clamp(1-(acc-0.5)/12,0,1)+dyB*clamp(1-(Lr-acc-0.5)/12,0,1), pp=yd?{x:p.x,y:p.y-yd,z:p.z}:p;
-      US.forEach(u=>{ const off=(0.5-u)*(r.w||XW); v.push(p.x+nx*off, xjB(r,p.x+nx*off,p.z+nz*off,p.y+(roadCrown(u)*0.8+yo)*(1-tq)+0.05*tq-yd), p.z+nz*off); uv.push(u*0.86+0.07, acc/24); const b=0.97+0.04*Math.sin(acc/23+u*4); col.push(b,b,b); });
+      US.forEach(u=>{ const off=(0.5-u)*(r.w||XW); v.push(p.x+nx*off, xjB(r,p.x+nx*off,p.z+nz*off,p.y+(roadCrown(u)*0.8+yo)*(1-tq)+0.05*tq-yd), p.z+nz*off); uv.push(u*0.86+0.07, acc/24); if (HM) vw.push(r.w||XW); const b=0.97+0.04*Math.sin(acc/23+u*4); col.push(b,b,b); });
       if (pvX) obX[1]=obX[-1]=null; const dk=(SBR.list.length && !!sbrOn(p.x,p.y,p.z,0.5)) || rbDeckOn(p.x,p.y,p.z);   /* 0.77.0: auf dem Brückendeck kein Randstreifen bis zum Boden */
       if (OB){ const kd=(dk || dE<(r.w||XW)/2+5 || gnRBAt(p.x,p.z,5))?0:orKind(p.x,p.z), hw=(r.w||XW)/2; [-1,1].forEach(sg=>{ const k=(kd && JP && (jpIn(p.x+nx*(hw+2)*sg,p.z+nz*(hw+2)*sg) || jpIn(p.x+nx*(hw+0.3)*sg,p.z+nz*(hw+0.3)*sg)))?0:kd; obX[sg]=k&&!window.OLD_PFLRAND?Object.assign(orBand(pp,nx,nz,hw,sg,k),{k}):null; OB.pt('x'+r.k+'_'+sg+'_'+(r.g?1:0), pp, nx, nz, hw, acc, sg, k, p.y+(roadCrown(0)*0.8+yo)*(1-tq)+0.05*tq-yd); }); if (pvX) US.forEach(u=>pvX.push(RR_PV(obX[u<0.5?1:-1]))); }
       [-1,1].forEach(sg=>{ const o1=(r.w||XW)/2*sg, o2=((r.w||XW)/2+3.2+(r.g?(obX[sg]||window.OLD_XRWELLEW?0:xrWelle(acc+r.k*311,sg)*clamp(Math.min(acc,Lr-acc)/15,0,1)):XJ.length?xrWelle(acc+r.k*311,sg):0))*sg; const x1=p.x+nx*o1, z1=p.z+nz*o1, x2=p.x+nx*o2, z2=p.z+nz*o2, s2=(JP&&r.g&&(jpIn(x2,z2)||jpIn(x1+nx*0.4*sg,z1+nz*0.4*sg)))?-1.2:so; if (dk) sv.push(x1,pp.y-0.03,z1, x1+nx*0.05*sg,pp.y-0.04,z1+nz*0.05*sg); else if (OB && obX[sg] && !window.OLD_SHLD){ const ei=Math.min(1.2,(r.w||XW)*0.35), h2=Math.min(pp.y-0.05,terrainMeshH(x2,z2)+0.02)+s2-0.24, D=Math.hypot(x2-x1,z2-z1); sv.push(x1-nx*ei*sg, Math.min(p.y+(roadCrown(0)*0.8+yo)*(1-tq)+0.05*tq-yd-0.012, orInner(obX[sg],ei,D,h2))+s2, z1-nz*ei*sg, x2,h2,z2); }   /* 0.345.0: Gras-Schulter unter dem Pflasterstreifen */ else sv.push(x1-(window.OLD_SHLD?0:nx*0.6*sg),(window.OLD_SHLD?pp.y+0.01:p.y+(roadCrown(0)*0.8+yo)*(1-tq)+0.05*tq-yd-0.012)+s2,z1-(window.OLD_SHLD?0:nz*0.6*sg), x2,Math.min(pp.y-0.05,terrainMeshH(x2,z2)+0.02)+s2-(window.OLD_SHLD?0:0.24),z2);   /* 0.223.0 (Heiko 11.12.2026: feiner heller Strich neben der Straße, in jeder Jahreszeit): das Bankett lief auf 3 m fast deckungsgleich mit dem Gelände aus, an der Schnittlinie flimmerte ein dünner Strich. Außenkante jetzt 24 cm tiefer, das Bankett taucht steiler ins Gelände; vor allem aber lag die Innenkante 3–6 cm unter der Fahrbahnkante, durch diesen offenen Schlitz sah man von der Seite unter die Straße (in der Cloud nachgestellt: Bankett angehoben, Strich weg). Unter der Straße ist kein Gelände, deshalb schien es dort hell/blau durch. Innenkante liegt jetzt nur 1,2 cm unter der Fahrbahnkante und reicht 60 cm unter die Fahrbahn (flach hineinschauen geht erst ab über 60 m Abstand). Alt: window.OLD_SHLD */ suv.push(0,acc/5, 0.6,acc/5); if (WORLD.id==='zittau' && zgPaved(x2,z2)){ lcCol(pvc,4,x2,z2,0,WORLD); scl.push(pvc.r,pvc.g,pvc.b,pvc.r,pvc.g,pvc.b); } else if (BOD.kw){ const q=bdkFarbe(x2,z2,KBD.on); scl.push(q[0],q[1],q[2],q[0],q[1],q[2]); } else scl.push(scol.r,scol.g,scol.b,scol.r,scol.g,scol.b); });
-      if (n>0){ const a=base+(n-1)*5, idxH=idx===idx0&&HUF.on&&hufPlain(p.x,p.z)?pidx:idx; for (let k=0;k<4;k++){ const q2=a+k; idxH.push(q2,q2+5,q2+1, q2+1,q2+5,q2+6); }
+      if (n>0){ const a=base+(n-1)*5, hb=HM&&r.g?HPF.an((p.x+P[i-1].x)/2,(p.z+P[i-1].z)/2,p.x-P[i-1].x,p.z-P[i-1].z):0, idxH=hb?(idxS[hb]||(idxS[hb]=[])):idx===idx0&&HUF.on&&hufPlain(p.x,p.z)?pidx:idx; for (let k=0;k<4;k++){ const q2=a+k; idxH.push(q2,q2+5,q2+1, q2+1,q2+5,q2+6); }
         const c0=sb+(n-1)*4; [[0,1],[2,3]].forEach(([a1,b1])=>{ const A0=c0+a1, B0=c0+b1, A1=A0+4, B1=B0+4; sidx.push(A0,B0,A1, B0,B1,A1); }); }
       if (XJ.length && !r.g && !dk){ const o=xjY(p.x,p.z); if (o) for (const [kk,sg] of [[0,-1],[2,1]]){ const i=(sb+n*4+kk)*3+1, x=p.x+nx*(r.w||XW)/2*sg, z=p.z+nz*(r.w||XW)/2*sg, h=xjY(x,z); if (h) sv[i]=Math.min(sv[i], xjB(r,x,z,sv[i]+0.012)-0.012-0.03*h.w); } }   /* 0.305.0 */
       n++; }
   }); yield; }
   if (XJ.length && !Z && v.length) xjMesh(v,uv,col,idx0);   /* 0.305.0 Einmündungen Sonneninsel */
-  if (v.length){ const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(v,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); g.setAttribute('color',new THREE.Float32BufferAttribute(col,3)); if (pvX) g.setAttribute('pv',new THREE.Float32BufferAttribute(pvX,1)); g.setIndex(idx0.concat(pidx)); g.computeVertexNormals(); g.setIndex(idx0);
+  if (v.length){ const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(v,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); g.setAttribute('color',new THREE.Float32BufferAttribute(col,3)); if (pvX) g.setAttribute('pv',new THREE.Float32BufferAttribute(pvX,1)); g.setIndex(idx0.concat(pidx,...Object.values(idxS))); g.computeVertexNormals(); g.setIndex(idx0);
+  for (const b in idxS){ grp.add(HPF.netz(g, idxS, q=>(uv[q*2]-0.07)/0.86, q=>uv[q*2+1]*24, q=>vw[q])); break; }
   const m=new THREE.Mesh(g, MK('xr_m',()=>{ const mm=rmat(tex); mm.userData.rEdge=(!Z && XJ.length)?{u0:0.07, dw:0.085, mx:0.072, mn:0.45}:{u0:0.07, dw:0.07, mn:RR_MN(), pv:!!pvX}; return mm; })); m.receiveShadow=true; grp.add(m);
   if (pidx.length){ const gp=geoTeil(g); gp.setIndex(pidx); const mp=new THREE.Mesh(gp, MK('xr_pr',()=>{ const mm=rmat(asphaltTexture('plain')); mm.userData.rEdge={u0:0.07, dw:0.09, mn:RR_MN(), pv:!!pvX}; return mm; })); mp.receiveShadow=true; grp.add(mp); } if (Z) yield; }   /* 0.249.0: eigenes Material für Bänder (xr_p bleibt für Kreisel/Kreuzungsscheiben, dort keine Kante) */
   if (sv.length){ const g2=new THREE.BufferGeometry(); g2.setAttribute('position',new THREE.Float32BufferAttribute(sv,3)); g2.setAttribute('uv',new THREE.Float32BufferAttribute(suv,2)); g2.setAttribute('color',new THREE.Float32BufferAttribute(scl,3)); g2.setIndex(sidx); g2.computeVertexNormals();
@@ -6364,7 +6397,7 @@ const SURF_DE=['Asphalt','Kopfsteinpflaster','Pflaster','Beton','Schotter','Fein
 const BIKE_CRR=[[.004,.006,.008],[.016,.013,.012],[.007,.008,.010],[.0045,.0065,.0085],[.016,.012,.013],[.018,.015,.016],[.030,.022,.022],[.035,.026,.024],[.050,.040,.034],[.080,.060,.045],[.060,.050,.035],[.006,.007,.009],[.028,.022,.021],[.005,.0065,.0085],[.006,.0075,.0092],[.008,.009,.010]];   /* 14 Betonplatten, 15 Betonspuren (0.368.0) */
 const ROOT_CRR=[.09,.075,.028];
 function bikeIx(){ return BIKE==='gravel'?1:BIKE==='mtb'?2:0; }
-function gEdgeCrr(E){ const b=bikeIx(); if (!E || E.kind==='r' || E.sf==null) return BIKE_CRR[0][b]; let c=(BIKE_CRR[E.sf]||BIKE_CRR[12])[b];
+function gEdgeCrr(E){ const b=bikeIx(); if (E && E.kind==='r') return BIKE_CRR[HPF.ich()][b]; if (!E || E.sf==null) return BIKE_CRR[0][b]; let c=(BIKE_CRR[E.sf]||BIKE_CRR[12])[b];
   if (E.kind==='w' && (E.c===11||E.c===14) && [7,8,10,12].indexOf(E.sf)>=0) c*=[1.3,1.6,1.2][b];   /* schmaler Pfad: Gravel deutlich langsamer, MTB im Vorteil */
   if (E.kind==='w' && [7,12].indexOf(E.sf)>=0){ if (E.fo==null){ const xz=E.xz||[], m=(xz.length/4|0)*2; E.fo=xz.length?gnForest(xz[m],xz[m+1]):0; } if (E.fo) c*=1.3; }   /* 0.16.1: Waldboden (Laub, Wurzeln, weich) */
   return c; }
@@ -13294,15 +13327,16 @@ function buildWorld(def){ XRW=null; try{ tfSet(def); }catch(e){} try{ fastSet(de
   {
     const tex=texKompW(asphaltTexture());
     const W=def.roadW||7, v=[], uv=[], idx=[], col=[], rwA=[], US=[0,0.08,0.22,0.36,0.5,0.64,0.78,0.92,1], C=US.length;
-    const idxM=[], idxP=[], OBR=window.OLD_RRPFL?null:orRunde(def,W), pvA=OBR?[]:null;   /* 0.345.0: neben Pflaster/Splitt keine ausgefranste Asphaltkante */
+    const HB=def.graph?HPF.runde():null, idxS={}, idxM=[], idxP=[], OBR=window.OLD_RRPFL?null:orRunde(def,W), pvA=OBR?[]:null;   /* 0.345.0: neben Pflaster/Splitt keine ausgefranste Asphaltkante */
     for (let i=0;i<=N;i++){ const p=pts[i%N], [lx,lz]=lateralAt(i%N), s0=cum[i], Wi=ROADW[i%N], GB=pvA && DBLG && DBLG[i%N]?[1,-1].map(sg=>!!dblFremd(i%N,p.x+lx*Wi/2*sg,p.z+lz*Wi/2*sg,Wi/2,0.8)):null;   /* 0.356.0: an der Gabel kein Erdsaum quer über die andere Fahrbahn */
       // großräumige Abschnitte (älterer/neuerer Belag), Flecken, Fahrspuren dunkler, Ränder staubig
       const sect=0.06*Math.sin(s0/173)+0.05*Math.sin(s0/61+1.3)+0.035*Math.sin(s0/19+0.7);
       US.forEach(u=>{ const o=(0.5-u)*Wi; v.push(p.x+lx*o, p.y+roadCrown(u)-(DBLY?DBLY[i%N]:0), p.z+lz*o); uv.push(u, s0/24); rwA.push(Wi); if (pvA) pvA.push(GB && GB[u<0.5?0:1]?1:RR_PV(OBR[u<0.5?1:-1][i%N]));
         const track=Math.exp(-Math.pow((Math.abs(u-0.5)-0.24)/0.07,2))*0.06, edge=Math.pow(Math.abs(u-0.5)*2,6)*0.12, spot=0.03*Math.sin(s0/7.3+u*9)*Math.sin(s0/3.1-u*5);
         const b=1+sect-track+spot; col.push(b*(1+edge*0.25),b*(1+edge*0.18),b*(1-edge*0.1)); });
-      if(i<N && !(DBL && DBL[i]>=0 && DBL[(i+1)%N]>=0)){ const a=i*C, tgt=(!(def.real||def.graph)||(ROADMARK[i] && !(JP && jpIn(p.x,p.z))))?idxM:idxP; for (let j=0;j<C-1;j++){ const q=a+j; tgt.push(q,q+1,q+C, q+1,q+C+1,q+C); } } }
-    const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.Float32BufferAttribute(v,3)); geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3)); geo.setAttribute('rw',new THREE.Float32BufferAttribute(rwA,1)); if (pvA) geo.setAttribute('pv',new THREE.Float32BufferAttribute(pvA,1)); geo.setIndex(idxM.concat(idxP)); geo.computeVertexNormals(); geo.setIndex(idxM.length?idxM:idxP);
+      if(i<N && !(DBL && DBL[i]>=0 && DBL[(i+1)%N]>=0)){ const a=i*C, tgt=HB&&HB[i]?(idxS[HB[i]]||(idxS[HB[i]]=[])):(!(def.real||def.graph)||(ROADMARK[i] && !(JP && jpIn(p.x,p.z))))?idxM:idxP; for (let j=0;j<C-1;j++){ const q=a+j; tgt.push(q,q+1,q+C, q+1,q+C+1,q+C); } } }
+    const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.Float32BufferAttribute(v,3)); geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3)); geo.setAttribute('rw',new THREE.Float32BufferAttribute(rwA,1)); if (pvA) geo.setAttribute('pv',new THREE.Float32BufferAttribute(pvA,1)); geo.setIndex(idxM.concat(idxP,...Object.values(idxS))); geo.computeVertexNormals(); geo.setIndex(idxM.length?idxM:idxP);
+    if (HB) worldGroup.add(HPF.netz(geo, idxS, q=>uv[q*2], q=>uv[q*2+1]*24, q=>rwA[q]));
     const rmat=(t)=>new THREE.MeshLambertMaterial({map:t, vertexColors:true, side:THREE.DoubleSide, polygonOffset:true, polygonOffsetFactor:0, polygonOffsetUnits:-2});
     const road=new THREE.Mesh(geo,rmat((def.real||def.graph)?asphaltTexture('main'):tex)); road.material.userData.rEdge=(def.real||def.graph)?{u0:0, dw:0.07, mn:RR_MN(), aw:!window.OLD_WEGRAND, pv:!!pvA}:{u0:0, dw:0.03, mx:0.022};   /* Sonneninsel: Randlinie ab u 0,027 bleibt heil */ road.receiveShadow=true; worldGroup.add(road);
     if ((def.real||def.graph) && idxM.length && idxP.length){ const g2=geoTeil(geo); g2.setIndex(idxP); const r2=new THREE.Mesh(g2,rmat(asphaltTexture('plain'))); r2.material.userData.rEdge={u0:0, dw:0.09, mn:RR_MN(), aw:!window.OLD_WEGRAND, pv:!!pvA}; r2.receiveShadow=true; worldGroup.add(r2); }
@@ -29338,6 +29372,7 @@ function wayFeelStep(dt){ WF.add=0; WF.lat=WF.yaw=WF.roll=WF.pitch=WF.y=0; if (!
   const ich=IW.on && S.running && !S.ut && !RAST.my?iwIch():null;   /* 0.362.0 Gravelwege Sonneninsel */
   const bk=bikeIx(), v=Math.max(0,meP.v||0), rev=(S.dir||1)<0, PU=WET.p.value; let rough=0, mud=0, unp=false, stein=0;
   if (ich){ const A=IW_ART[ich.w.art]; rough=A[0]; unp=A[1]>0; mud=A[1]*clamp(0.03+WET.w.value*0.5+PU*0.7,0,1); if (unp) E={kind:'w', iw:1}; }
+  if (!ich && E && E.kind==='r'){ const hb=HPF.ich(); if (hb){ rough=WF_ROUGH[hb]||0; stein=hb===1?1:hb===2?0.4:0; } }   /* gepflasterte große Straße */
   WF.sb=ich?ich.w.art:null; WF.se=0; WF.sk=null;   /* 0.364.0 Belag für den Staub (STAUB) */
   if (!ich && E && E.kind!=='r'){ const sf=E.sf==null?12:E.sf; const q=posAt(S.dist,tmp2);
     { const ly=wegLage(E,q.x,q.z); unp=ly>3.5 && ly<9.5; stein=sf===1?1:sf===2||ly===2?0.4:0; }   /* 10/11 = Betonplatten und Betonspuren */
