@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.390.0 (aus UEBERGABE.md verschoben am 27.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.390.0** | **Weg- und Flussbrücken, Ufermauern und Durchlässe neu gebaut, Dreiländereck, fest für alle; dazu Elbe ohne Stufen** (Paket 4 von Heikos „Alle zehn der Reihe nach“, Liste: https://claude.ai/artifact/QgcomNknUNTSw95fzRg1dr). Modul `WBR` in `src.html`: 764 Weg-, Rad- und Fußbrücken aus OSM plus Straßenbrücken über Flüsse, Bauart nach OSM-Belag, Länge und Breite: Holzsteg, flacher Bohlenweg, Betonplatte, Granitbogen, Stahlträger; ebene Stellen behalten nur den Weg (`flach`). Mit Widerlagern schräg zum Bach, Pfeilern, Geländer mit Pfosten, Belag des Wegs läuft durch. **Wasser unter der Brücke:** `wbrOffen` lässt Bäche an 340 Stellen offen weiterlaufen, die vorher im Rohr verschwanden (`ZF.stat.offen`). **Befestigte Ufer** (`s.HD`): Bruchsteinmauer mit Granitabdeckung und Rohrgeländer (`wbrMauer`, `wbrGel`), Durchlässe mit gemauertem Bogen oder Betonrohr (`wbrDurchlass`). Werkstoffe `mauer` und `granit` in der Bildtafel `quelle/smb/`. **Sächsische Schweiz:** Der Elbspiegel sprang alle 1,2 km um bis zu 3,7 m, an der Kante stand ein grüner Strich quer über den Fluss (1.104 Netzkanten). `saxElbeGlatt` legt jetzt ein stetig fallendes Profil über die Mittellinie, Rest 0. Kosten Cloud: ca. 20 Zeichenaufrufe je Blick, höchstens 5 MB Geometrie. Alt: `window.OLD_WBR`, `window.OLD_SAXSTUFE` |
+
 ## Versionsnotiz 0.389.0 (aus UEBERGABE.md verschoben am 27.12.2026)
 
 | Version | Inhalt |
