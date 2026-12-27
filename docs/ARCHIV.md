@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.388.0 (aus UEBERGABE.md verschoben am 27.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.388.0** | **Hof in Liebesdörfel nach Heikos Fotos, Dreiländereck Region Nord, fest für alle** (Heiko 27.12. 20:52, 7 Fotos, „von Liebesdörfel aus gesehen, mit dem Hof, der dort ist“). Vorher standen dort zwei dunkle Holzscheunen auf Waldboden, der Weg war Asphalt. Neues Modul `LDH` (eigener Block nach `FD-END`, nutzt den Netzbaukasten `fd*` und die Haus-Werkstoffe `RB_MAT`): hellgelbes Wohnhaus mit weißen Faschen und grünen Fenstern, Anbau mit grüner Tür und Treppe, Klinkertor mit Hausnummer 4, Scheune aus Stampflehm mit Bogentoren und Weinlaub (rot am Ortgang, Laubfarbe je Jahreszeit, Winter kahl), Lattenzaun mit Granitpfosten, Nadelgehölze, gepflasterte Zufahrt, Straßenlaterne, 7 Bäume wie auf den Fotos. Kamerastandorte der Fotos zurückgerechnet, Maße daraus. Höhen folgen dem Gelände. Der Weg „Liebesdörfel“ ist auf 446 m Kopfstein nach OSM (Bild, Rütteln, Rollwiderstand; `ldhTeile`, `ldhIch`), auch unter der B178 hindurch. 22.800 Dreiecke, 7 Netze, ab 1.400 m gebaut (0,15 s in 48 Zeitscheiben). **Neu nutzbar:** `OEB.p(L)` in `rgSideTile` ändert den Belag einzelner Ortsstraßenstücke, ohne den Schlüssel von `netpre.bin` zu ändern. **Falle:** eigene Lambert-Werkstoffe stehen im Dreiländereck auf der Schattenseite fast schwarz, `MeshStandardMaterial` nimmt das Umgebungslicht mit. Alt `window.OLD_LDH`. Tests `tldh.js`, `tldh_snip.js`. Die Brücke der B178 daneben baut der Thread „Straßen und Brücken um Löbau freiräumen“. |
+
 ## Versionsnotiz 0.387.0 (aus UEBERGABE.md verschoben am 27.12.2026)
 
 | Version | Inhalt |
