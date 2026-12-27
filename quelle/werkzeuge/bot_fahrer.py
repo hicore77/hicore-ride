@@ -21,13 +21,14 @@ def masks(d, S=1024):
     P = d['POSITION']; uv = d['TEXCOORD_0']; J = d['JOINTS_0']; W = d['WEIGHTS_0']; names = d['joints']
     gw = lambda ns: sum(W[:, k]*np.isin(J[:, k], [names.index(n) for n in ns]) for k in range(4))
     head = gw(['Head', 'head_end', 'headfront', 'neck']); foot = gw(['LeftLeg', 'RightLeg', 'LeftFoot', 'RightFoot', 'LeftToeBase', 'RightToeBase'])
-    R, cov = K.raster_uv(uv, d['idx'], np.stack([head, foot, P[:, 1]], 1), S)
+    R, cov = K.raster_uv(uv, d['idx'], np.stack([head, foot, P[:, 1], np.abs(P[:, 0])], 1), S)
     base = np.asarray(Image.open(D+'rtex/base2.jpg').convert('RGB').resize((S, S), Image.BILINEAR), np.float32)/255
     kl = np.asarray(Image.open(D+'rtex/kleid.png').convert('RGB').resize((S, S), Image.BILINEAR), np.float32)/255
     mx, mn = base.max(-1), base.min(-1); lin = base**2.2; lum = lin @ np.array([.3, .59, .11], np.float32)
     clean = lambda m, a, b: np.asarray(Image.fromarray((m*255).astype(np.uint8)).filter(ImageFilter.MinFilter(a)).filter(ImageFilter.MaxFilter(b)), np.float32)/255
     # Trikot: Jackenbereich ohne Armhaut; Falten aus der Helligkeit des Orange, sonst glatt
-    jer = np.clip(kl[..., 2]-kl[..., 0], 0, 1); orange = np.clip(((base[..., 0]-base[..., 2])/np.maximum(mx, 1e-3)-0.7)/0.15, 0, 1)*(base[..., 0] > 0.4)
+    jer = np.clip(kl[..., 2]-kl[..., 0], 0, 1)*(R[..., 3] < 0.35)   # 0.363.1: hinter dem kurzen Ärmel kein Trikot (sonst farbiger Fleck am Handschuh)
+    orange = np.clip(((base[..., 0]-base[..., 2])/np.maximum(mx, 1e-3)-0.7)/0.15, 0, 1)*(base[..., 0] > 0.4)
     ol = np.median(lum[(orange > 0.9) & (jer > 0.9)]); fold = np.clip(lum/ol, 0.45, 1.05)/1.05; fold = np.where(orange > 0.5, fold, 0.93)
     fold = np.asarray(Image.fromarray((fold*255).astype(np.uint8)).filter(ImageFilter.MedianFilter(5)), np.float32)/255
     white = np.clip((mn-0.30)/0.12, 0, 1)*np.clip((0.22-(mx-mn)/np.maximum(mx, 1e-3))/0.06, 0, 1)
