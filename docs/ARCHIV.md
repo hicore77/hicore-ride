@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.358.0 (aus UEBERGABE.md verschoben am 27.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.358.0** | **Waldwege wie im ERZTALER jetzt in allen Welten mit Wegen, fest für alle, Schalter raus** (Heiko 27.12. 12:31: „Das sieht gut aus, bitte auch in allen anderen Welten, wo Waldwege sind … die Einfahrten auf Waldwege … unterschiedliche Waldwegarten … im Sommer, Winter, Herbst“). `WGN` läuft in Dreiländereck, Dolomiten, Sächsischer Schweiz und allen ERZTALERN; Sonneninsel und Elbsandstein haben kein Wegenetz (Insel: eigener Thread „Gravelwege“). **Dreiländereck:** Wege aus drei Quellen in einem Index (`wgnIdx`: ZGSIDE, `waysData()` mit OSM-Belag und Wegegrad, Radwege der Region `rgRadLines()`), 9.272 unbefestigte Wege. **Wegarten** `wgnArt(sf,tt)`: Schotter fein/grob, Erde, Waldboden, Grasweg (`wl.w` > 1: nur die Spuren sind stellenweise blank), Pfad mit einer Trittspur, Fußweg ohne Spuren; ohne Angabe wechselt es wie bisher. Farbton des Gesteins je Welt `WGN_STEIN` (Dolomiten heller Kalk, Sachsen sandig). **Befahrbare Wege:** Kurven runden mit Grenze (`wgnRund`, höchstens 0,5 m neben der Karte, wo ein anderer Weg endet 0,25 m), Höhe immer `wayLiftY` = Fahrhöhe; geprüft auf 270 m Waldweg mit dem MTB: Fahrlinie bis auf einen Abzweig immer auf der Spur. Kreuzungsflächen und feste Ortsstraßen bleiben frei (`wgnFlaeche`, `rgSideTile`). Schmale Pfade nur bis 650 m (drawRange `userData.wn`), Merkliste der Querschnitte begrenzt (`WGN.Q`). Kosten Cloud: Sächsische Schweiz Zeichenaufrufe +2 bis 3 %, Dreiecke +1 bis 4 %, +1,1 MB; Dreiländereck Zeichenaufrufe −4 bis +1 %, Dreiecke bis +3 %, +6,5 bis 8,5 MB (feinere Netze); höchstens 13 ms je Häppchen in der Cloud. Einfahrten enden vor der weißen Linie, ohne hellgrünen Saum. WebGPU 339 Shader ohne Fehler. iPad-FPS ungemessen. Alt: `window.OLD_WGN`. |
+
 ## Versionsnotiz 0.357.0 (aus UEBERGABE.md verschoben am 27.12.2026)
 
 | Version | Inhalt |
