@@ -170,4 +170,5 @@ DIR=/tmp/h1 W=zittau START='{"x":-3529,"z":-188}' PRE="window.OLD_PREROLL=1" nod
 DIR=/tmp/r1 W=sax BIKE=gravel GFX=0 node tbau.js; cp trdx_snip.js /tmp/r1/in/a.js   # 0.376.0 alle 20 Runden Sächsische Schweiz in ca. 1 min: Auswahl je Rad, Länge/Hm/Wegeanteil gegen das Menü, Kehrtwenden, steilste 60 m, einmal ganz abfahren, Verlassen; fehler:[]
 WORLD=sax RAD=gravel RUNDE=sg_radweg OUT=menue.png node trdbild.js   # 0.376.0 Rundenauswahl als Bild
 DIR=/tmp/f W=zittau node thalt.js; thalt_lib_snip.js, dann tfeldort_snip.js nach /tmp/f/in/   # 0.381.0 Feldpflanzen neben allen Straßen: „zwischen“ (Häuser in 5 von 8 Richtungen) und „wand“ (unter 4,5 m) sollen nahe 0 sein; W=sax|erz40|insel|elbe ebenso
+DIR=/tmp/s1 W=zittau JZ=sommer node thalt.js; cp thalt_lib_snip.js tueb_snip.js tsmb_snip.js /tmp/s1/in/   # 0.382.0 Straßenmöbel, Wartehäuser, Schutzhütten: je Art das nächste Stück aus der Nähe als Bild (auch W=dolo); Bildtafel neu malen: python3 quelle/werkzeuge/smb_bilder.py; alt PRE='window.OLD_SMB=1'
 ```

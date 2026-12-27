@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.380.0 (aus UEBERGABE.md verschoben am 27.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.380.0** | **Dreiländereck Nord: alle Feld-, Wald- und Fußwege und die Ortsstraßen um Löbau, Görlitz und Bautzen sind befahrbar, fest für alle** (Heiko 27.12. 19:43 nach der Messung: „Wege und Ortsstraßen“). Netz 114.219 statt 42.887 Kanten: MTB 7.685 km, Gravel 3.226 km Wege, dazu 2.154 km Ortsstraßen (auch Rennrad). **Technik:** `rgwnSrc` sammelt die Linien aus `RG.weg`/`RG.side` (ohne Autobahn, Überlappung der Kachelstücke und Doppelungen mit Radlinien heraus), sie laufen durch `rgBuildWays` hinter den bisherigen Linien, `rgwnNetz` wirft Unerreichbares und Doppeltes weg und fügt Teilstücke zusammen, `rgwnKante` legt die Kante an. **Kennung `E.wid < 0` (`isRgwnE`)**, Knoten nur wegen ihnen `R.rgN`. Kein Autoverkehr, keine Ampeln, keine Einbahnangabe darauf; feste und gewürfelte Runden rechnen ohne sie (`rdgAdj`), alle 28 Runden gleich (≤ 11 cm). `netpre.bin` 4,0 MB (vorher 2,8), Regionskanten kompakt (Schritte in 5 cm). **Aufgeräumt:** Startkarte zeichnet je 1-km-Feld erst bei Bedarf (`kfNetz`/`kfFelder`), `BM.rl` und Netzdatei nach dem Start frei (`NETPRE.frei`), Nachbarlisten exakt und geteilt (`rgAdj`, nie verändern), Wegsuche beim Abbiegen `gPath` mit Zahlenfeldern und Zielrichtung (gleicher Weg, 18 statt 33 ms fern, 5 statt 9 ms nah). Speicher nach Start in Görlitz 842 statt 890 MB (Cloud, Mittel), Bauzeit und Rechenzeit je Bild wie vorher. Minikarte und große Karte zeigen die Wege der Region. Alt `window.OLD_RGFAHR`, `OLD_GPATH`, `OLD_NPFREI`. **Falle:** `rgwn*` und `rgWegP` stecken im Schlüssel von `netpre.bin`. |
+
 ## Versionsnotiz 0.379.0 (aus UEBERGABE.md verschoben am 27.12.2026)
 
 | Version | Inhalt |
