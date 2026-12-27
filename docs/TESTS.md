@@ -111,4 +111,6 @@ window.__WI=1; window.__LL=[['alltag_05',.3,.3],['polizist',.5,0]];   # 0.334.0 
 DIR=/tmp/h1 W=erz40 node thalt.js   # 0.337.0 danach thalt_lib_snip.js, tueb_snip.js, tanker_snip.js: Rechenzeit und Schreibvorgänge je Bild ohne Zeichnen; Vergleich mit PRE='window.OLD_ANKER=1'
 DIR=/tmp/h1 W=zittau node thalt.js   # 0.337.0 danach zusätzlich trast_insel_snip.js, tbankwelt_snip.js: Bänke aus OSM an der Runde, Pause, Film vom Hinsetzen
 W=insel node tbellen.js   # 0.341.0 Hundebellen: je Rasse feste Aufnahme/Tempo, Grundton des gerenderten Lauts, größer = tiefer, Einsätze zum Bellruck; alter Stand per ROOT=<Ordner mit altem Spiel>
+REC=1 W=zittau VW=640 VH=370 DIR=/tmp/h1 node thalt.js   # 0.342.0 Start Bild für Bild: hält genau am ersten Fahrtbild an, danach tstart_snip.js (vorher window.__N=90;window.__DT=33.3; optional __JMP Meter extra je Bild, __FROM): erste und teuerste Bilder mit Ursache, neue Zeichenobjekte, Puffer, Bilder, Shader; Vergleich mit PRE='window.OLD_PROBELAUF=1;window.PREROLL_MS=2500'
+DIR=/tmp/h1 W=sax node thalt.js   # 0.343.0 danach thalt_lib_snip.js, tflecken_snip.js: Ortstafeln samt entfernten Doppeln, Lage der Fahrbahnflecken über/unter der Straße (neu gegen OLD_FLECKEN)
 ```

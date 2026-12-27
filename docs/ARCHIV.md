@@ -82,6 +82,18 @@ Hinweis 0.122.0: FPS-Vergleiche „gegen Schalter alt“ gehen für die Sonnenin
 0. **0.249.0/0.253.0 am iPad (Dreiländereck):** Kurven runder? Unruhiger Straßenrand jetzt Standard: zu stark/zu schwach (Stellschrauben `rrEdge` `dw` je Material, Farbe `earth`)?
 0. **0.248.0/0.250.0/0.251.0 am iPad (Spitzkunnersdorf, Oybin, Bauden, Hochwald, Hotel, Kreuzhaus, Johannisquelle, Gruft):** Nachbauten wiedererkennbar? Farben und Größen passend? Hubertusbaude steht am Hang auf bis 5,5 m Sockel. Einzelne zurück aufs Foto-Modell: `OLD_LMPROC='name'`. Alle Foto-Häuser sind damit ersetzt; Felsen/Burg Oybin und Kelchsteine bleiben bewusst GLB.
 
+## Versionsnotiz 0.339.0 (aus UEBERGABE.md verschoben am 27.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.339.0** | **Seebrücke und Ruhiger Regler fest für alle, Schalter weg** (Heiko 27.12. 10:30: „Die Brücke sieht super aus. Im Dreiländereck … fährt sich und ruckelt kaum, beziehungsweise gar nicht. Nur ganz am Anfang.“ Den Regler nannte er nicht beim Namen, sein „ruckelt kaum“ zählt als Urteil, zugesagt war das am 27.12. 01:20). `sbkMode()` neu, alt `window.OLD_SBK`; `RUHE.on()` immer an, alt `window.OLD_RUHE`; gespeicherte Werte `sbk`/`ruhe` werden beim Laden gelöscht. Mitglieder: „Auflösung automatisch“ ist dort aus, der Regler nimmt also nur Bäume auf 60 m und dann feste 30 Bilder/s, die Auflösung bleibt 100 %. Lastbremse, Bildtakt- und alter Regler laufen nur noch mit `OLD_RUHE`. In „Test und Diagnose“ bleiben Bloom, Auflösung automatisch, FPS-Anzeige, Winterwetter auslösen. |
+
+## Versionsnotiz 0.338.0 (aus UEBERGABE.md verschoben am 27.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.338.0** | **Echte Wegrandpflanzen in den Dolomiten mit eigenen Alpenblumen, fest für alle, ohne Schalter** (Heiko 27.12. 00:37 „übertrage alles aus der Sonneninsel“). Grasband und 3D-Pflanzen wie in den übrigen Welten, vorher standen dort nur vereinzelt gemalte Büschel. **9 neue Arten** (`WRP_SP`): Glocken- und Frühlings-Enzian, Arnika, Bärtige und Scheuchzers Glockenblume, Trollblume, Silberwurz (nach der Blüte Federschöpfe), Edelweiß, Alpenrose, Alpenaster, im Frühling Krokus (nur über `WRP_F`); dazu 14 vorhandene (Margerite, Wilde Möhre, Weidenröschen, Heidelbeere …). Nur in der Bibliothek der Dolomiten, andere Welten unverändert. **Lebensräume** `WRP_ALP` (`wrpTab`, `wrpLebAlp`): Bergwiese, Alm ab ca. 1.800 m, Geröll (Landbedeckung Fels), Wald, Waldrand, Ort, Ufer. **Grashöhe** `WRP_MAHD`: Alm beweidet und kurz, Geröll nur in Flecken, vor Häusern gemäht, im Frühling überall kürzer. **Felswände:** direkt neben der Straße ragt das Gelände stellenweise 12 m senkrecht auf (km 45,3); `zgStripPt` lässt dort nichts wachsen (Steigung und Höhe gegen die Fahrbahn). Wiesenfarbe `zgHalmeC` dort etwas gelber. FALLE: `buildVerge` verbraucht gemeinsame Zufallszahlen (`rand`); ändert sich dort die Zahl der Züge, stehen Zufallszäune, Hecken und Tiere danach woanders. In den Dolomiten bleibt die Folge jetzt gleich (4.290 Zaunstücke an derselben Stelle geprüft, `FENCE_LOG`). Cloud: ein Zeichenaufruf, 60–310 Tsd. Pflanzen-Dreiecke je Bild (Welt ca. 8,5 Mio.), Datenbilder ca. 5 MB, Erzeugen beim Fahren ca. 0,2 ms je 8-m-Stück. iPad-FPS ungemessen. Testhilfe: `thalt.js` hält die Uhr jetzt auch nach einem freien Lauf richtig (vorher sprang `S.dist` ins Negative, Bilder überbelichtet und ohne Gras). Alt: `window.OLD_DOLOGRAS` (nur Dolomiten), `OLD_WRPWELT`. |
+
 ## Versionsnotiz 0.337.0 (aus UEBERGABE.md verschoben am 27.12.2026)
 
 | Version | Inhalt |
