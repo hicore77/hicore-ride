@@ -1,0 +1,11 @@
+// 0.367.0 Bilder vom Staub auf echten Wegen im Straßennetz: nach thalt_lib_snip.js laden (Sitzung: DIR=/tmp/h2 W=zittau JZ=sommer PRE='window.__BIKE="gravel"' node thalt.js). Kanten findet tstaubnetz.js bzw. GN.rg.edges
+// (async()=>__staubnetz('a',[[Kante,Meter,'f'],[Kante,Meter,'s']],{v,sek,aus}))() Ansicht: f hinter dem Fahrer (Spielkamera), s seitlich nah, h hinten nah. Wartet, bis die Kacheln am neuen Ort stehen
+(()=>{ const dt=1/60;
+ window.__staubnetz=async(name,L0,o)=>{ o=o||{}; const imgs={}, st=[]; let le=-1; for (const [e,s,a] of L0){ window.OLD_STAUB=!!o.aus; SZN.opt='sommer'; WET.w.value=WET.tw=0; ATMO.rainAmt=0; STAUB.tr=1; const v=o.v||7, E=gnRG().edges[e];
+   if (e!==le){ setRoute(gRoute([{e,dir:0}],'bild'+e)); le=e; } S.running=true; S.paused=false; S.ut=null; S.dir=meP.dir=1; TRAFFIC.rLane=0; S.dist=s; $('simW').value=0; meP.v=S.speed=0; snapCam=true; window._camFix=null; const t0=performance.now(); do { __STEP(2); S.dist=s; meP.v=0; await new Promise(r=>setTimeout(r,250)); } while (performance.now()-t0<(o.warm||25000));
+   if (STAUB.L) STAUB.L.fill(0); if (WF.fx) WF.fx.L.fill(0); if (!STAUB.ms&&!o.aus){ meP.v=v; wayFeelStep(dt); STAUB.step(dt); __STEP(3); for (let i=0;i<40;i++){ await new Promise(r=>setTimeout(r,200)); if (i>5 && !(STAUB.ms&&STAUB.ms.__lwH)) break; } }
+   S.dist=s; for (let i=0;i<(o.sek||2.2)/dt;i++){ meP.v=S.speed=v; S.dist+=v*dt; wayFeelStep(dt); placeRider(me,S.dist,TRAFFIC.rLane+WF.add,false); me.g.updateMatrixWorld(true); STAUB.step(dt); wayFeelFx(dt); }
+   meP.v=S.speed=v; $('simW').value=200; const p=me.g.position, h=headingAt(S.dist), fx=Math.sin(h), fz=Math.cos(h); snapCam=true; setRiderBike(me,'gravel'); window._camFix=a==='s'?[p.x-fx*0.6+fz*2.6,p.y+0.75,p.z-fz*0.6-fx*2.6,p.x-fx*0.7,p.y+0.35,p.z-fz*0.7]:a==='h'?[p.x-fx*3.2+fz*0.9,p.y+0.9,p.z-fz*3.2-fx*0.9,p.x-fx*0.4,p.y+0.35,p.z-fz*0.4]:null;
+   __STEP(o.n||2); const sf=E.sf==null?'-':WAY_SURF[E.sf].k; imgs[name+'_'+e+'_'+sf+'_'+a]=__pic(0.92); st.push([e,sf,WF.sb,+WF.se.toFixed(2),[Math.round(p.x),Math.round(p.z)],STAUB.L?STAUB.L.reduce((c,x)=>c+(x>0),0):0,WF.fx?WF.fx.L.reduce((c,x)=>c+(x>0),0):0,STAUB.ms&&STAUB.ms.visible,WET.w.value,SZN.opt]); }
+  return {imgs,st}; };
+ return 1; })()

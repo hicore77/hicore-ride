@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.365.0 (aus UEBERGABE.md verschoben am 27.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.365.0** | **Enge Kurven natürlicher, eigener Fahrer, Mitfahrer und Gruppe, alle Räder und Welten, fest** (Heiko 27.12. 14:36: „bei engen Kurven, wo er nicht schnell ist, das Vorderrad und den Lenker … ganz leicht einlenken … 2-3 Grad … und sich nicht zu sehr in die Kurve neigen … teilweise mal aufhören zu treten … dort muss die Pedale oben sein“). (1) `LENK`: Gabel, Vorderrad, vordere Bremse, Vorbau, Lenker, Griffe und Frontlampe hängen in einer Gruppe (`r.st`), die um das Steuerrohr dreht; Winkel nur über `LENK.setz(r,a)`, nie `wF.rotation.y`. Hände, Handschuhe und Griffe beim Schieben drehen mit, beim Jackenanziehen und Tragen geradeaus. Vorher drehte nur das Laufrad. (2) `KUR` + `curveLean`: Neigung bei 16 km/h nur 35 % der rechnerischen, ab 41 km/h voll; Oberkörper bleibt langsam aufrechter, Kopf schaut zum Ausgang; Lenkung höchstens 5,5°. Radius 14 m, 18 km/h: 3,3° Lenkung und 3,7° Neigung (vorher 9,9°), 40 km/h: 1,1° und 22,7° wie bisher. Wenden: 14° Lenkung statt nur Neigung. (3) Tretpause `KUR.pause/tritt`: Kurbel läuft vorwärts in die Endlage (inneres Pedal oben), 1,3–2,9 s Ruhe ab kurz vor dem Einlenken (`LA`), dann weiter; in 60 % der engen (Radius < 27 m) und 35 % der mittleren Kurven (< 45 m), mit viel Neigung meist, nie bergauf über 5 %, im Wiegetritt oder mit Jacke. Nur Bild: Tempo, Watt, Kadenz bleiben. Vorbild: GCN „Cycling Cornering Made Easy“ (youtube x3ynGnUmLzc) und ein Wende-Video (im80yLa6Xqo). Kosten: eigenes Rad +2 Zeichenaufrufe, Mitfahrer unter 8 m +2. Alt `window.OLD_KURVE`, nur Pause aus `NO_TRETPAUSE`. Test `tkurve.js`. |
+
 ## Versionsnotiz 0.364.0 (aus UEBERGABE.md verschoben am 27.12.2026)
 
 | Version | Inhalt |
