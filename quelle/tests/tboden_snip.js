@@ -1,4 +1,4 @@
-// 0.366.0 Wiese und Waldboden (Modul BOD), nach thalt_lib_snip.js in thalt.js (PRE="window.FBS_NEU=1;window.BOD_NEU=1;window.OLD_PREROLL=1", alt: window.OLD_BOD=1; JZ=herbst|winter|fruehling).
+// 0.366.0 Wiese und Waldboden (Modul BOD), nach thalt_lib_snip.js in thalt.js (PRE="window.OLD_PREROLL=1", seit 0.371.0 fest, alt: window.OLD_BOD=1; andere Welten: tboden_welten_snip.js; JZ=herbst|winter|fruehling).
 // Bilder je Ansicht mit und ohne Halme/Laub (_ohne) und Zahlen: Dreiecke, Aufrufe, Kacheln, Aufbauzeit, mittlerer Farbunterschied je Entfernung. Der Unterschied muss klein bleiben (unter ca. 5 von 255), sonst fährt ein heller oder dunkler Kreis um den Fahrer mit.
 // Fernster Wert (oberste Zeile) muss gegen 0 gehen: dort enden die Halme, sonst sieht man sie aufploppen. Erster Durchlauf wärmt die Shader vor (sonst fehlen Bäume und Pflanzen in den Bildern).
 window.__BO=`(()=>{ const quer=(d,s,o,h,ah,ty)=>{ const p=posAt(d), hd=headingAt(d), cx=Math.cos(hd)*s, cz=-Math.sin(hd)*s, x=p.x+cx*o, z=p.z+cz*o, X=p.x+cx*(o+ah), Z=p.z+cz*(o+ah); return [x,terrainH(x,z)+h,z,X,terrainH(X,Z)+(ty||0.3),Z]; };
