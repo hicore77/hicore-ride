@@ -3002,7 +3002,7 @@ function gpuFx(nm, m){ const T=TSL, u=m.userData||{}, fx=u.fx||{}; if (u.wrpFx){
   /* 0.14.0 (Hicore): Wege mit Poly-Haven-Texturen je OSM-Untergrund. Atlas 3x3 (je 448 px Bild + 32 px Rand), uv = (quer 0..1, längs in m), wl = (Kachel, Grasnarbe, Breite).
      Ableitungen über .grad(), damit an den Kachelgrenzen keine Nähte entstehen; Feldwege mit grüner Mitte, unbefestigte Ränder ausgefranst, nass dunkler. */
   if (fx.ways){ const A=fx.ways.t, uvv=T.uv(), wl=T.attribute('wl','vec4'), ly=T.floor(wl.x.add(0.5)); let c, unp, aW=null;
-    if (fx.ways.neu){ const q=wgnCol(nm, fx, H, P); c=q.c; aW=q.a; unp=T.bool(true); } else {   /* 0.340.0 Waldwege neu */
+    if (fx.ways.neu){ const q=wgnCol(nm, fx, H, P); c=q.c; aW=q.a; unp=T.bool(true); } else {   /* 0.346.0 Waldwege neu */
     const scl=ly2=>T.select(ly2.lessThan(0.5),float(3.0),T.select(ly2.lessThan(1.5),float(1.3),T.select(ly2.lessThan(2.5),float(1.6),T.select(ly2.lessThan(3.5),float(3.2),float(2.4)))));
     const qm=vec2(uvv.x.mul(wl.z).add(wl.w.mul(7.3)), uvv.y.add(wl.w.mul(13.1))), F=448.0/1536.0, O=32.0/1536.0;
     const samp=ly2=>{ const q=qm.div(scl(ly2)), cx=T.mod(ly2,3.0), cy=T.floor(ly2.div(3.0)), base=vec2(cx,cy).div(3.0).add(O); return texture(A, base.add(T.fract(q).mul(F))).grad(T.dFdx(q).mul(F), T.dFdy(q).mul(F)).rgb; };
@@ -3029,7 +3029,7 @@ function gpuFx(nm, m){ const T=TSL, u=m.userData||{}, fx=u.fx||{}; if (u.wrpFx){
     const edgeM=float(0.5).sub(T.abs(uvv.x.sub(0.5))).mul(wl.z);   /* Abstand zum Rand in m */
     nm.maskNode=T.select(unp, edgeM.greaterThan(nz.mul(0.32).sub(0.04)), T.bool(true));
     c=c.mul(mix(float(1.0), smoothstep(0.0,0.35,edgeM).mul(0.18).add(0.82), T.select(unp,float(1.0),float(0.0))));
-    if (!window.OLD_SKIRTB) c=mix(c, wgnJahr(nm, wgnWiese(wl.yzw, H, P, dot(samp(float(6.0)),vec3(0.3,0.59,0.11))), H), T.step(8.5,ly)); }   /* 0.340.0 Böschung in Wiesenfarbe */
+    if (!window.OLD_SKIRTB) c=mix(c, wgnJahr(nm, wgnWiese(wl.yzw, H, P, dot(samp(float(6.0)),vec3(0.3,0.59,0.11))), H), T.step(8.5,ly)); }   /* 0.346.0 Böschung in Wiesenfarbe */
     c=c.mul(H.vnz(P.mul(0.07)).mul(0.14).add(0.93)).mul(mix(float(1.0),float(0.62),WET.w));
     /* 0.17.1 (Hicore): Matsch und Pfützen auf Wegen. Pfützen sitzen in 6-m-Zellen (Hash wie wayPud() im Spielcode, damit der Fahrer ausweichen kann), wachsen mit WET.p.
        Erdige Wege (Erde, Gras, Waldboden) werden nach Regen dunkler, schlammig und glänzen leicht. Aus: window.NO_PUDDLE / window.NO_MUD */
@@ -8168,6 +8168,7 @@ function gtFinishStep(J){ const geo=J.geo, i=J.i, j=J.j, st=J.fs|0; J.fs=st+1;
   if (st===0){ geo.setAttribute('color',new THREE.BufferAttribute(J.col,3)); geo.setAttribute('luk',new THREE.Float32BufferAttribute(new Float32Array(geo.attributes.position.count).fill(1),1)); geo.computeVertexNormals(); return null; }
   if (st===1){ const l=GT.sig.get(i+','+j); if (l){ J.sg=new THREE.Group(); l.forEach(o=>{ try{ if (o.res){ const ok=o.res(); o.res=null; o.dead=!ok; SCHST.res++; if (!ok) SCHST.weg++; } if (o.dead) return; J.sg.add(buildSign(o)); }catch(e){ console.warn('schild',e); } }); if (!window.OLD_SIGNATLAS) try{ signMerge(J.sg); }catch(e){ console.warn('schildatlas',e); } } return null; }
   if (st===2){ try{ J.sr=gtSideMesh(i,j); }catch(e){ console.warn('nebenstr',e); } return null; }
+  if (st===3 && WGN.on){ try{ if (!J.wg) J.wg=wgnBau(i,j,3); const r=J.wg.next(); if (!r.done){ J.fs=st; return null; } J.wg=null; if (r.value){ if (J.sr) J.sr.add(r.value); else J.sr=r.value; } }catch(e){ J.wg=null; console.warn('waldwege',e); } return null; }   /* Waldwege in Häppchen */
   if (st===3 && !window.OLD_GTFS2){ try{ J.sp=gtSideMesh(i,j,true); }catch(e){ console.warn('nebenstr',e); } return null; }   /* 0.36.0: Wege und Treppen in getrennten Bildern (Zittau zusammen bis 12 ms) */
   if (st===4 && !window.OLD_GTFS2){ let stm=null; try{ stm=stairsMesh(i,j); }catch(e){ console.warn('treppen',e); } if (stm){ if (J.sp) J.sp.add(stm); else J.sp=stm; } return null; }
   if (st===3){ try{ let sp=gtSideMesh(i,j,true); { let stm=null; try{ stm=stairsMesh(i,j); }catch(e){ console.warn('treppen',e); } if (stm){ if (sp) sp.add(stm); else sp=stm; } } J.sp=sp; }catch(e){ console.warn('nebenstr',e); } return null; }
@@ -8335,7 +8336,7 @@ function waysMat(){ if (WAYS_MAT) return WAYS_MAT; const src=window.WAYS_TEX; if
   WAYS_MAT=new THREE.MeshStandardMaterial({map:t, roughness:0.95, polygonOffset:true, polygonOffsetFactor:-2, polygonOffsetUnits:-2});
   WAYS_MAT.userData.fx={ways:{t}}; return WAYS_MAT; }
 /*WGN-BEGIN*/
-/* 0.340.0 Waldwege neu (Heiko 27.12.2026 10:59, ERZTALER, Foto einer Einmündung im Wald: „Können wir die Waldwege, wie hier im Hintergrund zu sehen, noch ein bisschen realistischer gestalten?“).
+/* 0.346.0 Waldwege neu (Heiko 27.12.2026 10:59, ERZTALER, Foto einer Einmündung im Wald: „Können wir die Waldwege, wie hier im Hintergrund zu sehen, noch ein bisschen realistischer gestalten?“).
    Vorher: flaches, überall gleich helles Band mit ausgestanztem Zackenrand, eckigen Kurven, harter Kante an der Straße. Jetzt für unbefestigte Feld-/Waldwege und Pfade ein eigenes Netz je 500-m-Kachel:
    - Kurven gerundet (rgRadRund), Trichter an der Einmündung, Querschnitt mit 5 Punkten, nah alle 2,5 m, an der Straße alle 0,8 m, fern alle 6 m.
    - Je Punkt steht im Netz der Abstand zum Rand ALLER Wege zusammen (wg.x) und das Bild liegt in Weltkoordinaten: wo sich zwei Wege treffen, gibt es keine Naht und keinen Streit um die Tiefe.
@@ -8377,14 +8378,16 @@ const WGN_C=new THREE.Color();
 function wgnFarbe(x,z){ const c=WGN_C; lcCol(c, gnForest(x,z)?1:gnLC(x,z), x, z, clamp((terrainH(x,z)-minY+10)/90,0,1), WORLD); return c; }
 function wgnWiese(rgb, H, P, gl){ const T=TSL, n=(f,a,b)=>H.vnz(P.mul(f).add(T.vec2(a,b))); return rgb.mul(gl.mul(1.7).add(0.48)).mul(n(4.1,2,5).mul(0.35).add(n(12.7,7,1).mul(0.3)).add(0.68)); }
 function wgnJahr(nm, c, H){ if (window.OLD_SZN) return c; try{ return szFx(nm,{szK:'g'},T4(c),null,H).rgb; }catch(e){ return c; } function T4(v){ return TSL.vec4(v,1.0); } }
-function wgnTile(i,j){ const L=wgnIdx().get(i+','+j); if (!L) return null; const t0=performance.now(), S=GT.S, W=WGN.W, SH=WGN.SH, C=12, G=new Map(), xa=i*S-18, xb=xa+S+36, za=j*S-18, zb=za+S+36;
+function wgnTile(i,j){ const g=wgnBau(i,j,1e9); let r; while (!(r=g.next()).done); return r.value; }
+/* Netz einer Kachel in Häppchen (yield, sobald ms verbraucht sind): Kacheln mit vielen Wegen brauchten in der Cloud am Stück bis 59 ms */
+function* wgnBau(i,j,ms0){ const L=wgnIdx().get(i+','+j); if (!L) return null; let t0=performance.now(), tz=0; const S=GT.S, W=WGN.W, SH=WGN.SH, C=12, G=new Map(), xa=i*S-18, xb=xa+S+36, za=j*S-18, zb=za+S+36;
   if (!L.some(q=>W[q].un)) return null;
   for (const q of L){ const w=W[q], P=w.P, R=w.hw+3.4; for (let k=0;k<P.length/2-1;k++){ const ax=P[2*k], az=P[2*k+1], dx=P[2*k+2]-ax, dz=P[2*k+3]-az, l=Math.hypot(dx,dz); if (l<0.01) continue; const m=Math.ceil(l/C); for (let t=0;t<m;t++){ const sx=ax+dx*t/m, sz=az+dz*t/m, ex=dx/m, ez=dz/m, x0=Math.min(sx,sx+ex)-R, x1=Math.max(sx,sx+ex)+R, z0=Math.min(sz,sz+ez)-R, z1=Math.max(sz,sz+ez)+R; if (x1<xa||x0>xb||z1<za||z0>zb) continue;
         const e={ax:sx,az:sz,dx:ex,dz:ez,ll:ex*ex+ez*ez,hw:w.hw,un:w.un,q,tx:dx/l,tz:dz/l}; for (let a=Math.floor(x0/C);a<=Math.floor(x1/C);a++) for (let b=Math.floor(z0/C);b<=Math.floor(z1/C);b++){ const kk=a*65536+b; let g=G.get(kk); if (!g) G.set(kk,g=[]); g.push(e); } } } }
   const pos=[], uv=[], wl=[], wg=[], gc=[], idx=[], F=[-1,-0.55,0,0.55,1], K=F.length, tr=d=>d<3.5?2.1*Math.pow(1-Math.max(0,d)/3.5,2):0, Q={e:0,pv:0,jw:1}, PF=new Map();
   /* Abstand zum Rand aller Wege zusammen (e, innen positiv), zur nächsten festen Straße (pv), Spuren aus nahe fremder Wege (jw) */
   const rand=(x,z,q,tx,tz)=>{ Q.e=-9; Q.pv=9; Q.jw=1; const l=G.get(Math.floor(x/C)*65536+Math.floor(z/C)); if (l) for (const s of l){ const t=clamp(((x-s.ax)*s.dx+(z-s.az)*s.dz)/s.ll,0,1), d=Math.hypot(x-s.ax-s.dx*t,z-s.az-s.dz*t); if (s.un){ if (s.hw-d>Q.e) Q.e=s.hw-d; if (s.q!==q && Math.abs(s.tx*tz-s.tz*tx)>0.3) Q.jw=Math.min(Q.jw,clamp((d-s.hw)/2.2,0,1)); } else Q.pv=Math.min(Q.pv,d-s.hw); } };
-  for (const q of L){ const w=W[q]; if (!w.un) continue; const A=wgnSec(w), n=A.length/7, ix=new Int32Array(n).fill(-1), FL=new Map(), tf=w.c===9?1:0;
+  for (const q of L){ const w=W[q]; if (!w.un) continue; if (performance.now()-t0>ms0){ tz+=performance.now()-t0; yield; t0=performance.now(); } const A=wgnSec(w), n=A.length/7, ix=new Int32Array(n).fill(-1), FL=new Map(), tf=w.c===9?1:0;
     const sec=k=>{ if (ix[k]>=0) return ix[k]; const o=k*7, px=A[o], pz=A[o+1], tx=A[o+2], tz=A[o+3], od=A[o+5], r=ix[k]=pos.length/3, hb=w.hw+SH+tr(od), wd=gnForest(px,pz), fo=((wd?1:0)+(gnForest(px+7,pz)?1:0)+(gnForest(px-7,pz)?1:0)+(gnForest(px,pz+7)?1:0)+(gnForest(px,pz-7)?1:0))/5;
       const er=clamp((wrpVn(px/150,pz/150,91)-0.5)*3+0.35+(tf?0.45:0),0,1), cl=wgnFarbe(px,pz), wo=wgnPendel(q,A[o+4]), di=wgnDicht(px,pz,er);
       for (let f=0;f<K;f++){ const la=F[f]*hb; let x=px-tz*la, z=pz+tx*la; const nr=od<16?gnNear(x,z,14):null; let ov=nr&&nr.k>=0?nr.d-nr.w/2:99; if (ov<-0.3 && nr.px!==undefined && nr.d>0.05){ const g=(nr.w/2-0.3)/nr.d; x=nr.px+(x-nr.px)*g; z=nr.pz+(z-nr.pz)*g; ov=-0.3; }
@@ -8408,7 +8411,7 @@ function wgnTile(i,j){ const L=wgnIdx().get(i+','+j); if (!L) return null; const
   if (!idx.length) return null; const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); g.setAttribute('wl',new THREE.Float32BufferAttribute(wl,4));
   g.setAttribute('wg',new THREE.BufferAttribute(Int16Array.from(wg),4,true)); g.setAttribute('gc',new THREE.BufferAttribute(Uint8Array.from(gc),4,true)); g.setIndex(idx); g.computeVertexNormals();
   if (!WGN.mat){ const q=waysMat(); if (!q) return null; const t=q.userData.fx.ways.t; WGN.mat=new THREE.MeshStandardMaterial({map:t, roughness:0.95, transparent:true, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-2, polygonOffsetUnits:-2}); WGN.mat.userData.fx={ways:{t,neu:1}}; }
-  const m=new THREE.Mesh(g,WGN.mat); m.receiveShadow=true; m.renderOrder=-1; m.name='waldwege'; const ms=performance.now()-t0, st=WGN.st; st.k++; st.p+=pos.length/3; st.d=(st.d||0)+idx.length/3; st.ms+=ms; st.max=Math.max(st.max,ms); return m; }
+  const m=new THREE.Mesh(g,WGN.mat); m.receiveShadow=true; m.renderOrder=-1; m.name='waldwege'; const ms=performance.now()-t0+tz, st=WGN.st; st.k++; st.p+=pos.length/3; st.d=(st.d||0)+idx.length/3; st.ms+=ms; st.max=Math.max(st.max,ms); return m; }
 /* Farbe, Deckung und Relief der neuen Wege (aus gpuFx, fx.ways.neu) */
 function wgnCol(nm, fx, H, P){ const T=TSL, {float,vec2,vec3,mix,smoothstep,clamp,abs,dot,texture,normalize,max}=T, A=fx.ways.t, wl=T.attribute('wl','vec4'), wg=T.attribute('wg','vec4'), gc=T.attribute('gc','vec4');
   const Fk=448.0/1536.0, O=32.0/1536.0, tx=(k,q)=>texture(A, vec2((k%3)/3+O,Math.floor(k/3)/3+O).add(T.fract(q).mul(Fk))).grad(T.dFdx(q).mul(Fk),T.dFdy(q).mul(Fk)).rgb, lum=c=>dot(c,vec3(0.3,0.59,0.11)), n=(f,a,b)=>H.vnz(P.mul(f).add(vec2(a||0,b||0)));
@@ -8450,7 +8453,7 @@ function wgnCol(nm, fx, H, P){ const T=TSL, {float,vec2,vec3,mix,smoothstep,clam
 /* 0.270.0 (Heiko 20.12.: Wege am Hang so schräg wie der Hang, müssten waagerecht sein; Wege hängen in der Luft): Sächsische Schweiz quer eben auf der Mittelhöhe (Median aus Mitte und Rändern),
    je Rand höchstens 0,2 m eingeschnitten bzw. 4 cm aufgeschüttet (ganz eben bzw. 0,25 m ergaben an steilen Hängen breite braune Erdwälle; flache Hänge sind jetzt eben, steile deutlich weniger schräg), an die Hauptstraße angehoben nur noch an den Enden (Einmündung), nicht mehr ein parallel laufender Weg. Alt: window.OLD_SAXWEG */
 function saxWegOn(){ return !window.OLD_SAXWEG && !!(WORLD && WORLD.id==='sax'); }
-function gtSideMesh(i,j,fineOnly){ if (!WGN.on) return gtSideMesh0(i,j,fineOnly); if (fineOnly) return null; const a=gtSideMesh0(i,j,false); let b=null; try{ b=wgnTile(i,j); }catch(e){ console.warn('waldwege',e); } if (a && b) a.add(b); return a||b; }   /* 0.340.0 unbefestigte Wege als eigenes Netz (WGN) */
+function gtSideMesh(i,j,fineOnly){ if (!WGN.on) return gtSideMesh0(i,j,fineOnly); return fineOnly?null:gtSideMesh0(i,j,false); }   /* 0.346.0 unbefestigte Wege als eigenes Netz (WGN) */
 function gtSideMesh0(i,j,fineOnly){ let L=gtSideIdx().get(i+','+j); { const R=rgSideTile(i+','+j); if (R && R.length) L=L&&L.length?L.concat(R):R; } if (!L || !L.length) return null;
   const wm=WAYS_ON && window.GPU_MODE ? waysMat() : null;
   if (!wm && fineOnly) return null;
@@ -8471,7 +8474,7 @@ function gtSideMesh0(i,j,fineOnly){ let L=gtSideIdx().get(i+','+j); { const R=rg
         if (DOL){ const nr=gnNear(x,z,14), lim=nr.w/2-0.25; if (nr.k>=0 && nr.px!==undefined && nr.d<lim && nr.d>0.05){ const f=lim/nr.d; x=nr.px+(x-nr.px)*f; z=nr.pz+(z-nr.pz)*f; } }   /* 0.25.9: Ecken von Einfahrten ragen nicht mehr als Keil in die Fahrbahn, sie enden am Fahrbahnrand */ const yb=(SXW&&window.OLD_SAXWEG2?(()=>{ const te=terrMeshY(x,z); return clamp(yLv, te-0.2, te+0.04); })():terrMeshY(x,z))+(fine?0.07:0.09), y=lfE?wayLiftY(x,z,yb):yb; pos.push(x,y,z); if (wm){ uv.push(s,along); wl.push(ly,rut,w,ro); } else { const f=0.94+Math.random()*0.08; col.push(cc[0]*f,cc[1]*f,cc[2]*f); }
         if (wm && !window.OLD_WAYSKIRT){ const sg=s?-1:1, ctp=window.OLD_SKIRTB||y-terrMeshY(x,z)<0.07?-1e9:corrTop(x,z); let fl=Math.max(0,y-Math.max(ctp,terrMeshY(x,z))-0.06); if (fl>0 && ctp<-1e8 && (WORLD.id==='dolo'||ERZL(WORLD.id)||(WORLD.id==='zittau'&&!window.OLD_SIDEEND2)) && !window.OLD_SKIRTRD){ const nr=gnNear(x,z,14); if (nr.k>=0 && nr.d-nr.w/2<4.2) fl=0; }   /* 0.25.9: keine Böschung über dem Pflaster-/Grasstreifen der Hauptstraße (lag als Keil auf dem Randstreifen) */ SK.push([x,z,y,nx/(w/2)*sg,nz/(w/2)*sg,fl,along]); if (fl>skMax) skMax=fl; } });
       if (k){ const v=b0+k*2; idx.push(v-2,v,v-1, v-1,v,v+1); } }
-    /* 0.340.0 (Heiko 27.12.2026, Foto ERZTALER: braune Dreiecke links und rechts neben der Einmündung): die Böschung trug im Wald das braune Laubbild und begann erst 4,2 m neben der Straße, dort dafür schlagartig.
+    /* 0.346.0 (Heiko 27.12.2026, Foto ERZTALER: braune Dreiecke links und rechts neben der Einmündung): die Böschung trug im Wald das braune Laubbild und begann erst 4,2 m neben der Straße, dort dafür schlagartig.
        Jetzt hat sie die Farbe der Wiese daneben (Atlas-Schicht 9 = Farbe aus wl.yzw) und wächst aus dem Randstreifen heraus (corrTop). Alle Welten, alt window.OLD_SKIRTB */
     if (skMax>0.1){ const SKB=!window.OLD_SKIRTB, fo=gnForest(P[0][0],P[0][1])?7:6;
       for (let side=0;side<2;side++){ const s0=pos.length/3; let n=0;
