@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.371.1 (aus UEBERGABE.md verschoben am 27.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.371.1** | **Bergauf durch enge Kurven und Abbiegungen weitertreten, alle Fahrer und Welten, fest** (Heiko 27.12. 18:54: „so lassen, nur wenn's bergauf geht … bei engen Kurven und Abbiegungen halt weitertreten“; 18:53: „trotzdem leicht einlenken“). `KUR.rauf` mittelt die Steigung in Fahrtrichtung von jetzt bis hinter die Kurve; über `KUR.STEIG` (2 %, vorher erst ab 5 %) keine Tretpause, eine laufende endet ab 3 %. Gilt auch beim Wenden bergauf. Lenkung, Neigung und Häufigkeit in der Ebene und bergab unverändert (rund 60 % der engen, 35 % der mittleren Kurven). Test `tkurve.js` mit `STEIG=6`, in der Welt `tkurve_snip.js`: Dolomiten 60 enge Kurven bergauf, 0 Pausen; eben und bergab 59 von 62 (mit `KUR_P=1`). |
+
 ## Versionsnotiz 0.371.0 (aus UEBERGABE.md verschoben am 27.12.2026)
 
 | Version | Inhalt |
