@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.374.0 (aus UEBERGABE.md verschoben am 27.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.374.0** | **Getreide, Raps, Mais und Klee in echter Höhe in allen Welten, fest für alle, Schalter `fbsSel` raus** (Heiko 27.12. 14:50: „Da das mit den Feldern so gut geklappt hat“; 17:41: „unbedingt alles dorthin übertragen, auch mit den Feldern … auf allen anderen Welten“). Dreiländereck, Sächsische Schweiz, alle ERZTALER, altes Elbsandstein; Sonneninsel jetzt auch für Mitglieder. Neu dort: Mais (2,3 m, im Frühling klein, im Herbst reif) und Kleegras. **Technik:** Modul `KBD` (nach `/* ENDE Feldbestand */`) versorgt `FBS` in Welten ohne Inselkarte: 256-m-Fenster um die Kamera in 1 m (`FBS.t` Abstand zum Rand, `KBD.nt` Art und Feldnummer, `KBD.hT` Bodenhöhe), Pakete zu 8 m. In der Ferne hebt der Vertex-Shader der Kacheln das Gelände auf Pflanzenhöhe (Eckwert `luk`, `kbdHub`/`kbdPos`), im Elbsandstein eine eigene Haube (`kbdHaube`). Feldabfrage überall `feldAt(x,z)` → `FA` (Nummer, Abstand, Art). Das Dreiländereck hatte keine Schläge, nur Ackerfläche: `ZFR` legt dort Schläge an (Fenster, `saxFeldTex` mit `SXF.win`), ausgerichtet an der nächsten Straße. Äcker im kurzen Gras (`bdkAcker`) nehmen jetzt dieselbe Karte, der Streifen zwischen Straße und Feld ist grün. **Sonneninsel:** keine braunen Zacken mehr am Feldrand neben Gravelwegen (`hoch` in `fbsHeb`, alt `OLD_FBSRAND`). **Dolomiten** ausgelassen: an den Straßen nur 15 Ackerzellen auf 4.918 Punkte. **Geprüft (Cloud):** WebGPU ohne Shaderfehler in fünf Welten, Netz- und Hüllenschlüssel unverändert, 75.000–600.000 Dreiecke und 3–7 Zeichenaufrufe je Blick ins Feld (blühender Raps am teuersten), Auswahl im Mittel 0,2 ms je Bild, Arbeitsspeicher Dreiländereck 924 → 937 MB, Ladezeit gleich (Aufbau 29,4 → 30,6 s in der Cloud), Bilder Frühling bis Winter. Im Elbsandstein meldete einer von vier WebGPU-Läufen einmal einen Pipeline-Fehler (Bindung 6, Gruppe 1), danach nicht mehr nachstellbar. FPS dieser Welten am iPad ungemessen (Insel: Felder ca. 2 ms auf dem MacBook M1). Alt: `window.OLD_FBS` (alles), `window.OLD_KBD` (nur andere Welten). |
+
 ## Versionsnotiz 0.373.0 (aus UEBERGABE.md verschoben am 27.12.2026)
 
 | Version | Inhalt |

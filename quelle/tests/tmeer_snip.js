@@ -1,4 +1,4 @@
-// 0.376.0 Meer der Sonneninsel ohne Weltstart, ca. 25 s: DIR=/tmp/m W=insel BIKE=gravel GFX=1 node tbau.js &   (nach „BEREIT“ in log.txt diese Datei nach DIR/in/ kopieren)
+// 0.377.0 Meer der Sonneninsel ohne Weltstart, ca. 25 s: DIR=/tmp/m W=insel BIKE=gravel GFX=1 node tbau.js &   (nach „BEREIT“ in log.txt diese Datei nach DIR/in/ kopieren)
 // Prüft Küstentabelle (umgeschlagen = Spalten mit falschem Umlauf, muss 0 sein), Auslaufhöhe gegen den Uferweg (+2,9 m), Rechenzeit je Bild und macht je Jahreszeit ein Bild. window.__JZ=['herbst'] nur eine, MEER_H/MEER_EIS erzwingen Seegang und Eis.
 (async()=>{ const o={ver:HR_VER,an:MEER.on,bau:MEER.st}, im={}, y=waterY0(); if (!ATMO.base) ATMO.capture(); let bad=0, eng=9; for (let i=0;i<MEER.N;i++) for (const s of [-16,0,30,60,95]){ const a=meerP(i,s), b=meerP(i+1,s), c=meerP(i,s+1), k=((b[1]-a[1])*(c[0]-a[0])-(b[0]-a[0])*(c[1]-a[1]))*MEER.ori; eng=Math.min(eng,k); if (k<=0) bad++; } o.umgeschlagen=bad; o.eng=+eng.toFixed(2);
  { let hi=-9, L=7.2*1.57*1.35-1; for (let i=0;i<MEER.N;i+=4){ const p=meerP(i,-Math.min(L,16)); hi=Math.max(hi,gtxH(p[0],p[1])-y); } o.auslaufMax=+hi.toFixed(2); }
