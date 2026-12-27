@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.354.0 (aus UEBERGABE.md verschoben am 27.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.354.0** | **Sonneninsel, Querstraßen: Übergang Grünstreifen/Feld ruhiger, fest** (Heiko 27.12. 12:36: „zu stark wellig … schon keine glatte, durchgezogene Linie, aber nicht zu sehr wellig“). Ursache: `xrWelle` aus 0.305.0 schwang um bis zu 1,9 m, die kurze Welle (8,6 m) wurde auf den 2-m-Stützpunkten zu Zacken. Jetzt höchstens ±0,6 m, Wellenlängen 54/23/11 m. Die Asphaltkante ist unverändert. Alt: `window.OLD_XRWELLE`. |
+
 ## Versionsnotiz 0.353.0 (aus UEBERGABE.md verschoben am 27.12.2026)
 
 | Version | Inhalt |
