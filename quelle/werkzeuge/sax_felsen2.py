@@ -33,7 +33,7 @@ WG = {}; RW = {}
 for v, kind, w, p in WEGE:
     for i in range(0, len(p) - 2, 2):
         ax, az, bx, bz = p[i], p[i + 1], p[i + 2], p[i + 3]
-        s = (ax, az, bx, bz, w / 2 + (2.6 if kind == 'r' else 1.6 if kind == 's' else 1.1), v)
+        s = (ax, az, bx, bz, w / 2 + (2.8 if kind == 'r' else 2.3 if kind == 's' else 1.9), v)
         n = max(1, int(math.hypot(bx - ax, bz - az) / 12))
         for t in range(n + 1):
             k = (int((ax + (bx - ax) * t / n) // 24), int((az + (bz - az) * t / n) // 24)); WG.setdefault(k, set()).add(s)
@@ -112,6 +112,16 @@ def ecken(x, z, a, b, hd, f=1.0):
     return [(x + ux * a * f * p + vx * b * f * q, z + uz * a * f * p + vz * b * f * q) for p, q in ((1, 0), (.86, .86), (0, 1), (-.86, .86), (-1, 0), (-.86, -.86), (0, -1), (.86, -.86))]
 
 
+RAND = []
+for i in range(24):
+    c = math.cos(i / 24 * 6.2832); s = math.sin(i / 24 * 6.2832); RAND.append((math.copysign(abs(c) ** 0.4, c), math.copysign(abs(s) ** 0.4, s)))
+
+
+def rand(x, z, a, b, hd):  # Umriss für den Abstand zu Wegen: 24 Punkte, wie im Spiel gerundetes Rechteck
+    ux, uz, vx, vz = math.sin(hd), math.cos(hd), math.cos(hd), -math.sin(hd)
+    return [(x + ux * a * p + vx * b * q, z + uz * a * p + vz * b * q) for p, q in RAND]
+
+
 def innen(o, x, z, m=0.0):
     dx = x - o[0]; dz = z - o[1]; s = math.sin(o[4]); c = math.cos(o[4])
     return abs(dx * s + dz * c) < o[2] + m and abs(dx * c - dz * s) < o[3] + m
@@ -128,10 +138,10 @@ def belegt(x, z, a, b, hd):  # wie viele Eckpunkte stecken schon in einem Block
 def setze(x, z, a, b, hd, top, ot, form, fein, maxb=0.34, foot=None, zur=None):
     if zur:  # Weg direkt am Wandfuß: Block zur Hochseite rücken
         for _ in range(6):
-            if min(wfrei(ex, ez) for ex, ez in ecken(x, z, a, b, hd)) >= 0: break
+            if min(wfrei(ex, ez) for ex, ez in rand(x, z, a, b, hd)) >= 0: break
             x += zur[0] * 1.1; z += zur[1] * 1.1
     for _ in range(4):  # an Wegen schmaler machen, sonst weglassen
-        f = min(wfrei(ex, ez) for ex, ez in ecken(x, z, a, b, hd)); f = min(f, wfrei(x, z) - min(a, b) * 0.9)
+        f = min(wfrei(ex, ez) for ex, ez in rand(x, z, a, b, hd)); f = min(f, wfrei(x, z) - min(a, b) * 0.9)
         if f >= 0: break
         a *= 0.82; b *= 0.82
         if min(a, b) < 1.7: return False
@@ -192,27 +202,33 @@ for ot, rs, side, R, dr0, dn0, ln, big in K:
     nm, _, _, (hm, hs), (w0, w1), gap, (pt, pn, pk), row2, ueb = ORT[ot]
     n = len(rs); k = 0; lvl = rnd.gauss(0, 0.5)  # Höhe wandert langsam entlang der Kante
     nied = not big and (R < 6 or ln < 24)
-    dreh = rnd.gauss(0, 0.05)
+    dreh = rnd.gauss(0, 0.05); grp = 0; gtop = 0.0; gvor = 0.0
     while k < n - 2:
-        # Rhythmus: Pfeiler dicht an dicht, dazwischen tiefe Klüfte und ab und zu eine Schlucht
-        if rnd.random() < gap: k += 1 + int(rnd.random() ** 2 * (3 if big else 6)); continue
+        # Rhythmus: Wandabschnitte aus 1 bis 7 dicht verzahnten Pfeilern mit fast gleicher Oberkante, dazwischen Schluchten und Sprünge in Höhe und Tiefe
+        neu = grp <= 0
+        if neu:
+            grp = 1 + int(rnd.random() ** 1.3 * (ORT[ot][8] > 5 and 7 or 4)); lvl = max(-1.3, min(1.3, lvl * 0.7 + rnd.gauss(0, 0.6))); gvor = rnd.gauss(0, 1.3) if not nied else rnd.gauss(0, 0.6)
+            if rnd.random() < min(0.9, gap * 4.5): k += 1 + int(rnd.random() ** 2 * (4 if big else 7))
+            if k >= n - 2: break
+        grp -= 1
         w = w0 + (w1 - w0) * rnd.random() ** 1.5
         if rnd.random() < 0.16: w *= 0.55
         span = max(1, int(round(w * 0.96 / 2))); k1 = min(n - 1, k + span)
         (ax, az), (cx, cz) = rs[k], rs[k1]; l = math.hypot(cx - ax, cz - az)
         if l < 1.2: k = k1; continue
-        w = l * (1.14 + rnd.random() * 0.24 if big else 1.06 + rnd.random() * 0.22); tx, tz = (cx - ax) / l, (cz - az) / l; nx, nz = tz * side, -tx * side  # zur Hochseite
+        w = l * (1.24 + rnd.random() * 0.26 if big else 1.14 + rnd.random() * 0.24); tx, tz = (cx - ax) / l, (cz - az) / l; nx, nz = tz * side, -tx * side  # zur Hochseite
         mx, mz = (ax + cx) / 2, (az + cz) / 2
-        lvl = max(-1.3, min(1.3, lvl * 0.82 + rnd.gauss(0, 0.42)))
         tief = w * (0.42 + rnd.random() * 0.3); tief = max(2.4, min(9, tief))
-        vor = rnd.gauss(0, 0.9) if not nied else rnd.gauss(0, 0.5)
-        if rnd.random() < 0.12: vor += 2 + rnd.random() * 2.5  # zurückspringende Nische
+        vor = gvor + (rnd.gauss(0, 0.55) if not nied else rnd.gauss(0, 0.4))
+        if rnd.random() < 0.08: vor += 1.5 + rnd.random() * 2.5  # zurückspringende Nische
         x = mx + nx * (tief * 0.85 + vor); z = mz + nz * (tief * 0.85 + vor)
         hl = min(hh(mx - nx * 5, mz - nz * 5), hh(mx - nx * 10, mz - nz * 10)); hu = hh(mx + nx * 14, mz + nz * 14)
-        H = (min(R * 0.75, 7) + 1.5) * (0.75 + rnd.random() * 0.6) if nied else hm + hs * lvl + rnd.gauss(0, hs * 0.35)
+        H = (min(R * 0.75, 7) + 1.5) * (0.8 + 0.25 * lvl + rnd.random() * 0.25) if nied else hm + hs * lvl + rnd.gauss(0, hs * 0.08)
         if not big and not nied: H = min(H, R * 1.15 + 5)
         top = hl + max(1.8, H)
-        top = min(top, max(hu, hl) + ueb * (0.55 + rnd.random() * 0.6)); top = max(top, hu + 0.6 + rnd.random() * 1.2)
+        if neu: gtop = top
+        else: top = gtop = gtop + max(-1.5, min(1.5, top - gtop))  # Oberkante läuft im Abschnitt fast eben durch
+        top = min(top, max(hu, hl) + ueb * (0.8 + 0.2 * lvl)); top = max(top, hu + 0.7 + rnd.random() * 0.7)
         form = 5 if nied else 0; r = rnd.random()
         if not nied and top - hl > 9:
             if r < pn: form = 2; top += 2 + rnd.random() * 5
@@ -255,9 +271,23 @@ for p in net['rocks']['peak']:
 A = []
 for x, z, a, b, hd, top, foot, fl, sd in OUT:
     hd = math.atan2(math.sin(hd), math.cos(hd)); A += [round(x * 2), round(z * 2), round(a * 10), round(b * 10), round(hd * 1000), round(top * 10), round(foot * 10), fl, sd]
-raw = np.array(A, dtype='<i2').tobytes(); net['fels2'] = {'n': len(OUT), 'd': base64.b64encode(raw).decode()}
+
+# ---- Sturzblöcke am Wandfuß (nur nah am Weg sichtbar), Halbmesser in m, frei von Wegen und nicht in einem Block
+ST = []
+for o in OUT:
+    q = o[7] >> 8; ot = o[7] & 15
+    if q > 1: continue
+    gross = ot in (3, 7)
+    for _ in range(int(rnd.random() * (1.6 if q else 3.0) + (0.6 if gross else 0))):
+        t = rnd.random() * 6.283; d = 1.12 + rnd.random() * 0.5; c = math.cos(t) * (o[2] * d + 1); s = math.sin(t) * (o[3] * d + 1); sh = math.sin(o[4]); ch = math.cos(o[4])
+        x = o[0] + sh * c + ch * s; z = o[1] + ch * c - sh * s; r = 0.35 + rnd.random() ** 2.4 * (3.2 if gross else 2.3)
+        if hh(x, z) > o[6] + 4 or wfrei(x, z) < r * 1.7 - 1.0: continue
+        if any(innen(p, x, z, 0.2) for i in (-1, 0, 1) for j in (-1, 0, 1) for p in GR.get((int(x // 30) + i, int(z // 30) + j), ())): continue
+        ST += [round(x * 2), round(z * 2), round(r * 100)]
+b64 = lambda v: base64.b64encode(np.array(v, dtype='<i2').tobytes()).decode()
+net['fels2'] = {'n': len(OUT), 'd': b64(A), 'st': b64(ST)}
 json.dump(net, open(P, 'w'), separators=(',', ':'))
-print('Kanten', len(K), 'Blöcke', len(OUT), 'Gipfel', ng, 'Bytes', len(net['fels2']['d']))
+print('Kanten', len(K), 'Blöcke', len(OUT), 'Gipfel', ng, 'Sturzblöcke', len(ST) // 3, 'Bytes', len(net['fels2']['d']))
 print('Feinheit', {f: sum(1 for o in OUT if o[7] >> 8 == f) for f in (0, 1, 2)}, 'Form', {f: sum(1 for o in OUT if o[7] >> 4 & 15 == f) for f in range(6)})
 for i, o in enumerate(ORT):
     B = [q for q in OUT if q[7] & 15 == i]
