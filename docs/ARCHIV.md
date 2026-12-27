@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.363.0 (aus UEBERGABE.md verschoben am 27.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.363.0** | **Handy und Geld stecken wirklich in der Trikottasche (Überraschung, nicht verraten), Bank und Café, eigener Fahrer und Bots, fest** (Heiko 27.12. 12:44: „bitte schön, dass es … wirklich in diese Tasche reinsteckt“; Zusage aus 0.357.0, nachdem 0.359.0 echte Taschen brachte). (1) `TASCHE.huelle(r,i,Kugeln,dt)`: Stoff der Tasche i spannt sich wie eine Haut über Finger und Handy (höchstens 7 cm, zieht sich mit 0,3 m/s zusammen), `TASCHE.flaeche` = Taschenfläche in Weltkoordinaten; gerufen über `HDY.stoff`, nur solange die Hand drin ist (Cloud 0,4–2 ms je Bild). Beule des Handys kommt und geht weich. (2) Hand greift von oben hinein, zieht das Handy ganz heraus und geht erst dann nach vorn; `HDY.elb` führt den Ellbogen ruckfrei (größter Sprung beim Herausholen 16 mm statt 132). (3) **Fehler behoben:** Fahrer und Radfahrerinnen teilen sich `skinIndex`, danach merkte sich `FING.hand` die Finger. Saß zuerst eine Radfahrerin am Tisch, bekam der Fahrer ihre Fingergelenke (Finger standen bis 2,5 cm falsch, auch an der Tasse). Schlüssel ist jetzt `position` (Kopien aus `cafNetz` über `userData.fgP`). |
+
 ## Versionsnotiz 0.362.0 (aus UEBERGABE.md verschoben am 27.12.2026)
 
 | Version | Inhalt |
