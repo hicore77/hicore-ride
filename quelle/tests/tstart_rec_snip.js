@@ -1,4 +1,4 @@
-// 0.340.0 Aufzeichnung Bild für Bild ab Menü (thalt.js mit REC=1 lädt sie vor dem Start und hält genau am ersten Fahrtbild an): neue Zeichenobjekte, Pipelines, Puffer, Bilder, Zeit je Baustein. Auswertung: tstart_snip.js
+// 0.342.0 Aufzeichnung Bild für Bild ab Menü (thalt.js mit REC=1 lädt sie vor dem Start und hält genau am ersten Fahrtbild an): neue Zeichenobjekte, Pipelines, Puffer, Bilder, Zeit je Baustein. Auswertung: tstart_snip.js
 window.__REC=(()=>{ const R=renderer, B=R.backend, F=[]; let cur=null, ob=null, no=0; const mk=()=>({i:no++, run:!!S.running&&!S.probe, d:0, ms:0, ro:0, pip:[], up:0, cr:0, cn:0, cl:{}, ul:{}, tex:[], t:{}, th:0}); cur=mk();
  const pt=q=>{ const a=[]; while (q&&a.length<3){ a.push(q.name||(q.userData&&(q.userData.nm||q.userData.kind))||q.type); q=q.parent; } return a.join('<'); };
  const sz=a=>{ const x=a.isInterleavedBufferAttribute?a.data:a; return x.array?x.array.byteLength:0; }, upSz=a=>{ const x=a.isInterleavedBufferAttribute?a.data:a, r=x.updateRanges; if (r&&r.length) return r.reduce((s,q)=>s+q.count*x.array.BYTES_PER_ELEMENT,0); return sz(a); };

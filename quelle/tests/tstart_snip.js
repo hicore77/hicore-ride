@@ -1,4 +1,4 @@
-// 0.340.0 nach thalt.js REC=1: __N Bilder ab dem Start fahren (__DT ms, __JMP zusätzliche Meter je Bild, __FROM erst ab diesem Bild auswerten); nennt die ersten und die teuersten Bilder mit Ursache
+// 0.342.0 nach thalt.js REC=1: __N Bilder ab dem Start fahren (__DT ms, __JMP zusätzliche Meter je Bild, __FROM erst ab diesem Bild auswerten); nennt die ersten und die teuersten Bilder mit Ursache
 (async()=>{ const n=window.__N||240, DT=window.__DT||33.3, t0=performance.now(); renderer.setPixelRatio(0.25); renderer.setSize(innerWidth,innerHeight,false);
  for (let i=0;i<n;i++){ __STEP(1,DT); S.dist+=(window.__JMP||0); GFXR.lastF=performance.now(); if (i%4===3) await new Promise(r=>setTimeout(r,2)); if (performance.now()-t0>(window.__TM||400000)) break; }
  const F=__REC.F.filter(f=>f.run).slice(window.__FROM||0), pre=__REC.F.filter(f=>!f.run), kb=x=>Math.round(x/1024), top=(o,k)=>Object.entries(o||{}).sort((a,b)=>b[1]-a[1]).slice(0,k);
