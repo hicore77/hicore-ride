@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.372.2 (aus UEBERGABE.md verschoben am 27.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.372.2** | **Kein Staub und keine Steinchen auf Plattenwegen, alle Welten, fest für alle** (Heiko 27.12. 19:23, Plattenweg der Sonneninsel: „da staubt es auch. Das soll bitte nicht sein. Nur auf Schotter, Dreck, Waldwegen und so weiter, wo wirklich Dreck ist“). `STAUB.hart`: Betonplatten, Betonspuren, Fels, Holz; dazu Graswege der Karte (im Bild fast ganz grün). Der Wiesenweg der Sonneninsel staubt weiter, seine zwei Spuren sind blanke Erde. An der Naht hört der Staub am Plattenrand auf (`STAUB.glatt`). `tstaubnetz.js` prüft jetzt auch die Übergänge. |
+
 ## Versionsnotiz 0.372.1 (aus UEBERGABE.md verschoben am 27.12.2026)
 
 | Version | Inhalt |
