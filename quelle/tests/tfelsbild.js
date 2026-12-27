@@ -1,4 +1,4 @@
-// 0.383.0 Felsen der Sächsischen Schweiz ohne Weltstart ansehen (ca. 20 s): Daten laden, saxRockPlan + buildSaxFelsen, Gelände als Netz, Wald als einfache Kegel, dann Bilder.
+// 0.384.0 Felsen der Sächsischen Schweiz ohne Weltstart ansehen (ca. 20 s): Daten laden, saxRockPlan + buildSaxFelsen, Gelände als Netz, Wald als einfache Kegel, dann Bilder.
 // Aufruf: V='name:x,z,h,tx,tz,th;…' (Kamera h über Gelände, Ziel th über Gelände) [R=1400 Umkreis] [WALD=0 ohne Bäume] [JZ=sommer|winter] [PRE='window.OLD_SAXQ=1'] [WG=1 nur Shaderprüfung] OUT=/tmp/fb node tfelsbild.js
 const {chromium}=require('playwright'); const serve=require('./serve'); const fs=require('fs'), E=process.env;
 (async()=>{ const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']}), W=+(E.W||960), HH=+(E.HH||560), ctx=await b.newContext({viewport:{width:W,height:HH}}); await serve(ctx); const p=await ctx.newPage(), t0=Date.now();
