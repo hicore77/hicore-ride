@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.370.0 (aus UEBERGABE.md verschoben am 27.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.370.0** | **Uferweg auf der Sonneninsel (695 m), siebter Gravelweg, in beiden Großen Gravelrunden, fest für alle; daran ein verlassenes Fischerdorf als Überraschung** (Heiko 27.12. 15:18–15:20: Weg am See entlang bis zur Küste, ein Stück an der Küste und zurück; „ein kleines, verwunschenes 3-Seelen-Fischerdörfchen … nur per Gravel oder Mountainbike … kleines Easter Egg“; „in die große Gravel-Runde mit aufnehmen“). **Weg:** `IW_DEF.insel[6]`, Beginn hinter der Seebrücke, Ende nahe dem Plattenweg. Große Gravelrunde 4,26 km, gegenläufig 4,81 km. **Dorf:** Modul `FD` (`/*FD-BEGIN*/`), alles prozedural mit drei Fotokacheln (`quelle/fd`, Higgsfield, 290 KB): zwei Katen (Putz über Feldstein, löchriges Reet, Efeu), Bootsschuppen, Steg, Kutterwrack, vier Boote (eins schaukelt), Brunnen, Netze, Katze, Möwe; ein Schornstein raucht immer (`c.im` in `hxSmoke`), nachts brennt eine Kerze im Fenster, nah leises Knarren und eine Glockenboje. Ort im eigenen Rahmen (u längs der Küste, v zum Meer, `fdW`), Plätze `FD_PL`, dort wächst nichts (`fdIn` steckt in `iwNah`), keine Büsche im Blick zum Strand (`fdSicht`). Geladen erst unter 700 m und nur mit Gravel oder MTB, Bau in Zeitscheiben. Kosten: 40.000 Dreiecke, 8 Zeichenaufrufe, ca. 5 MB. Alt `window.OLD_FDORF`. Nebenbei: Strand am See ist auf der Karte kein Wasser mehr. Geprüft: 60 km Zufallsfahrt ohne Sprung, nichts steht auf den Wegen, WebGPU-Shader fehlerfrei, Rennrad lädt nichts. **Fotokacheln neuer Orte:** 512², kachelbar, normale Bildausgabe von Higgsfield; die 3D-Modelle (GLB) von dort sind in der Cloud nicht ladbar (Adresse gesperrt, siehe Schritt 0). |
+
 ## Versionsnotiz 0.369.0 (aus UEBERGABE.md verschoben am 27.12.2026)
 
 | Version | Inhalt |
