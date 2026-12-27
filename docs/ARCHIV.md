@@ -1,5 +1,29 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.376.0 (aus UEBERGABE.md verschoben am 27.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.376.0** | **Sächsische Schweiz: zehn Gravelrunden (10 bis 80 km) und zehn statt fünf Straßenrunden, fest für alle** (Heiko 27.12. 19:47: „Gravel-Runden zwischen 10 und 80 Kilometer in 10 Stück … nur angezeigt, wenn man Gravelbike ausgewählt hat“; 19:48: „jeweils 2 mit ungefähr derselben Anzahl an Kilometer“). Gravel je zwei mit ca. 10/20/35/54/80 km, Straße ca. 10/18/23/31/39 km. `RD_DEF.sax` mit `b:'road'`/`b:'gravel'`, `wg` = Prozent Wege; `rdList`/`rdKey` trennen nach Rad (Merkstelle `runde_sax_gravel`), Mountainbike zeigt die Gravelrunden; alt `window.OLD_SAXRD=1`. Nur Wege, die OSM fürs Rad nicht sperrt, keine Fußwege, Steige, Privatwege. Lange Runden nur 35 bis 40 % unbefestigt: links der Elbe gibt es nur 47 km Schotter/Erde, die sich zu Schleifen verbinden lassen. Straße endet bei 41 km (längste Schleife ohne doppelte Straße 45 km). Test `trdx_snip.js`. |
+
+## Versionsnotiz 0.375.0 (aus UEBERGABE.md verschoben am 27.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.375.0** | **Asphaltkante im Dreiländereck ungleichmäßig** (Heiko 27.12. 19:08, Nebenstraße bei Hörnitz: Ränder „sehr gerade“). Ursache 1: das Band der kleinen Nebenstraßen und Asphaltwege (`gtSideMesh0`, Shader `fx.ways`) hat `rrEdge` nie bekommen. Jetzt auf Asphalt (0) und Beton (3): Wiese wächst per Maske bis ca. 28 cm herein (`cutM`, echtes Gelände scheint durch, nicht an Böschungen), dahinter Erdsaum bis 32 cm. Dafür trägt `wl.y` auf befestigten Bändern jetzt die Höhe über dem Gelände statt der Grasnarbe. Ursache 2: auf den größeren Straßen schwankte die Tiefe je ca. 20 m bis auf 15 % herunter, jetzt mindestens 45 % (`RR_MN`), neben Splitt nur noch halb gebremst (`RR_PV`), neben Pflaster fast gerade wie bisher. Gleicher Shader, daher auch in Dolomiten, Sächsischer Schweiz und ERZTALERN (dort keine eigenen Bilder). Nur Shader, keine neuen Dreiecke. Alt: `window.OLD_RRNEB`. |
+
+## Versionsnotiz 0.374.0 (aus UEBERGABE.md verschoben am 27.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.374.0** | **Getreide, Raps, Mais und Klee in echter Höhe in allen Welten, fest für alle, Schalter `fbsSel` raus** (Heiko 27.12. 14:50: „Da das mit den Feldern so gut geklappt hat“; 17:41: „unbedingt alles dorthin übertragen, auch mit den Feldern … auf allen anderen Welten“). Dreiländereck, Sächsische Schweiz, alle ERZTALER, altes Elbsandstein; Sonneninsel jetzt auch für Mitglieder. Neu dort: Mais (2,3 m, im Frühling klein, im Herbst reif) und Kleegras. **Technik:** Modul `KBD` (nach `/* ENDE Feldbestand */`) versorgt `FBS` in Welten ohne Inselkarte: 256-m-Fenster um die Kamera in 1 m (`FBS.t` Abstand zum Rand, `KBD.nt` Art und Feldnummer, `KBD.hT` Bodenhöhe), Pakete zu 8 m. In der Ferne hebt der Vertex-Shader der Kacheln das Gelände auf Pflanzenhöhe (Eckwert `luk`, `kbdHub`/`kbdPos`), im Elbsandstein eine eigene Haube (`kbdHaube`). Feldabfrage überall `feldAt(x,z)` → `FA` (Nummer, Abstand, Art). Das Dreiländereck hatte keine Schläge, nur Ackerfläche: `ZFR` legt dort Schläge an (Fenster, `saxFeldTex` mit `SXF.win`), ausgerichtet an der nächsten Straße. Äcker im kurzen Gras (`bdkAcker`) nehmen jetzt dieselbe Karte, der Streifen zwischen Straße und Feld ist grün. **Sonneninsel:** keine braunen Zacken mehr am Feldrand neben Gravelwegen (`hoch` in `fbsHeb`, alt `OLD_FBSRAND`). **Dolomiten** ausgelassen: an den Straßen nur 15 Ackerzellen auf 4.918 Punkte. **Geprüft (Cloud):** WebGPU ohne Shaderfehler in fünf Welten, Netz- und Hüllenschlüssel unverändert, 75.000–600.000 Dreiecke und 3–7 Zeichenaufrufe je Blick ins Feld (blühender Raps am teuersten), Auswahl im Mittel 0,2 ms je Bild, Arbeitsspeicher Dreiländereck 924 → 937 MB, Ladezeit gleich (Aufbau 29,4 → 30,6 s in der Cloud), Bilder Frühling bis Winter. Im Elbsandstein meldete einer von vier WebGPU-Läufen einmal einen Pipeline-Fehler (Bindung 6, Gruppe 1), danach nicht mehr nachstellbar. FPS dieser Welten am iPad ungemessen (Insel: Felder ca. 2 ms auf dem MacBook M1). Alt: `window.OLD_FBS` (alles), `window.OLD_KBD` (nur andere Welten). |
+
+## Versionsnotiz 0.373.0 (aus UEBERGABE.md verschoben am 27.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.373.0** | **Bahnunterführung Hainewalde (Straße Charlottenruhe hinunter ins Dorf) nach Foto, fest für alle** (Heiko 27.12. 18:39: „sieht aktuell noch sehr 3D-haft aus“, mit Foto und Spielbild). Modul `HUF` in `src.html`: Blechträger mit Warnband, Widerlager und Flügelmauern aus Bruchstein, Geländer, Dammnetz, Rinne, Bord, Pflastergehweg, Hecke, 790 Pflanzen (davon 28 Bäume), Schilder 3,6 m / Vorrang / Warntafeln / Wegweiser „Bahnhof“ ohne Logo, keine Mittellinie. Baustellenabsperrung auf dem Foto weggelassen. Achsen: `hufR(u,off)` (u entlang der Straße, 0 = unter dem Gleis, + bergauf; off + = links beim Einfahren ins Dorf). Farben in den Netzen sind Faktoren auf die Textur. Sträucher bekommen Meter, nicht Skalierung; nur jeder vierte wirft Schatten (`c.ns` → `iK.w`). Dazu haben alle angehobenen Bahndämme (`dbBridges`) Grasstruktur statt glatter Fläche (`hufDammNetz`). Lichte Höhe 3,8 m, Fahrbahn frei (Test `thuf_snip.js`). Kosten an der Stelle: +5 % Dreiecke im Bild, rund +40 % in der Schattenkarte, ca. +4 MB. Alt: `window.OLD_HUF`, ohne Bewuchs `NO_HUFVEG`. |
+
 ## Versionsnotiz 0.372.2 (aus UEBERGABE.md verschoben am 27.12.2026)
 
 | Version | Inhalt |
