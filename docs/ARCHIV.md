@@ -82,6 +82,12 @@ Hinweis 0.122.0: FPS-Vergleiche „gegen Schalter alt“ gehen für die Sonnenin
 0. **0.249.0/0.253.0 am iPad (Dreiländereck):** Kurven runder? Unruhiger Straßenrand jetzt Standard: zu stark/zu schwach (Stellschrauben `rrEdge` `dw` je Material, Farbe `earth`)?
 0. **0.248.0/0.250.0/0.251.0 am iPad (Spitzkunnersdorf, Oybin, Bauden, Hochwald, Hotel, Kreuzhaus, Johannisquelle, Gruft):** Nachbauten wiedererkennbar? Farben und Größen passend? Hubertusbaude steht am Hang auf bis 5,5 m Sockel. Einzelne zurück aufs Foto-Modell: `OLD_LMPROC='name'`. Alle Foto-Häuser sind damit ersetzt; Felsen/Burg Oybin und Kelchsteine bleiben bewusst GLB.
 
+## Versionsnotiz 0.341.0 (aus UEBERGABE.md verschoben am 27.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.341.0** | **Hundebellen passend zur Größe, alle Welten, für alle** (Heiko 27.12. 10:54: „einmal tieferes Bellen und plötzlich höheres … Er muss immer dieselbe Tonlage haben … je größer der Hund, umso tiefer der Ton“). Ursache: `AMB.village('dog')` würfelte bei jedem Bellen zwischen zwei Aufnahmen, `hund` (Grundton gemessen 500 Hz) und `hund2` (770 Hz); der Dobermann sprang so zwischen ca. 400 und 625 Hz. Jetzt Grundton nur aus der Höhe des Hundes (`bellHz(h)=340·h^-1,1`, Höhe aus `PROP_FIX`): Dobermann 348 Hz, Schäferhund 406, Pudel 435, Labrador 447, Spitz 932. `bellTon` wählt dazu fest Aufnahme (unter 620 Hz `hund`, sonst `hund2`) und Tempo, keine Zufallsstreuung mehr. Abwechslung über die Zahl der Belllaute: `bellStueck` spielt ein Stück zwischen den leisen Stellen (`VLB_ON.cut`, neu `AMB.cutOv` in `sample`, weich ein und aus), der Bellruck folgt dem Stück. Dorfhunde ohne sichtbares Modell (Elbsandstein) haben je Haus eine feste Größe (`dh`). Ein neuer Hund braucht nur eine Höhe in `PROP_FIX`. Test `tests/tbellen.js`. |
+
 ## Versionsnotiz 0.339.0 (aus UEBERGABE.md verschoben am 27.12.2026)
 
 | Version | Inhalt |
