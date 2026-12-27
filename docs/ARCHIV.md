@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.394.0 (aus UEBERGABE.md verschoben am 28.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.394.0** | **Straßenmöbel in ERZTALER (alle Runden) und Sächsischer Schweiz; Drahtzäune, Mauern, Leitplanken neu in allen Welten, fest für alle** (Paket 5 von Heikos „Alle zehn der Reihe nach“, Liste: https://claude.ai/artifact/QgcomNknUNTSw95fzRg1dr). **Orte aus OpenStreetMap:** `werkzeuge/osm_auszug.py` (zieht einmal alle Objekte je Gebiet, Kopie in /mnt/project-files/osm-auszug/) → `werkzeuge/runden_objekte.py` → `quelle/{sax,erz*}/osm_obj.json` (gleiches Format wie Zittau, bis 500 m neben der Strecke) → `ZGOBJ`. `rwObj(id)` schaltet die Zittau-Objekte (Modul SMB: Laternen, Bänke, Haltestellen, Wartehäuser, Schutzhütten, Wegweiser, Infotafeln, Container, Hydranten, Briefkästen …) in diesen Welten ein: Sächsische Schweiz 7.137, ERZTALER 4.417 Objekte, keins auf der Straße, `smbRaus` schiebt sie aus Häusern. **Zäune** (Modul `ZMN`, `gtFenceGen`): Maschendraht und Doppelstabmatte mit Pfosten, Streben und Drahtbild, Mauern aus Bruchstein oder Putz mit Abdeckplatten, Leitplanken mit echtem W-Profil auf Bankett-Höhe (`zmnY`), Holzzäune der Runden-Welten wie auf der Sonneninsel. `bldAus` lässt Häuser weg, die schon als Schutzhütte dastehen (im Schlüssel BAUPRE übersprungen). Kosten Cloud: Weltstart ca. +1 s, Weltdaten +4 %, Zaunnetze höchstens 2,3 MB, nachts wie in Zittau höchstens 80 Lampen. Alt: `window.OLD_RWOBJ`, `window.OLD_ZMN` |
+
 ## Versionsnotiz 0.393.0 (aus UEBERGABE.md verschoben am 28.12.2026)
 
 | Version | Inhalt |
