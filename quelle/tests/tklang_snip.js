@@ -1,4 +1,4 @@
-// 0.348.0 Klänge bei Bedarf: jeden Klang einmal entpacken (fehl/kurz müssen leer sein), aufräumen, danach Einzelklänge spielen (nach = Anzahl ks). Für thalt.js
+// 0.349.0 Klänge bei Bedarf: jeden Klang einmal entpacken (fehl/kurz müssen leer sein), aufräumen, danach Einzelklänge spielen (nach = Anzahl ks). Für thalt.js
 (async()=>{ const r={n0:Object.keys(AMB.buf).length, raw:Object.keys(AMB.raw).length, fehl:[], kurz:[], ms:[]}; for (const k of Object.keys(AMB.raw)){ const t=performance.now(); const b=await new Promise(ok=>{ const z=setTimeout(()=>ok(null),5000); const d=AMB.need(k,b=>{ clearTimeout(z); ok(b); }); if (d){ clearTimeout(z); ok(d); } }); if (!b) r.fehl.push(k); else { r.ms.push(performance.now()-t); if (!(b.duration>0.02)) r.kurz.push(k); } }
  r.voll=Object.keys(AMB.buf).length; r.mb=Object.values(AMB.buf).reduce((a,b)=>a+b.length*b.numberOfChannels*4,0)/1048576; r.max=Math.max(...r.ms); r.mitt=r.ms.reduce((a,b)=>a+b,0)/r.ms.length; delete r.ms;
  for (const k in AMB.bt) AMB.bt[k]=-1e4; AMB.raeum(); r.rest=Object.keys(AMB.buf); r.loops=Object.keys(AMB.loops||{});

@@ -1,4 +1,4 @@
-"""0.348.0 Programmdatei beim Bau verkleinern, ohne ein einziges Zeichen Programm zu ändern.
+"""0.349.0 Programmdatei beim Bau verkleinern, ohne ein einziges Zeichen Programm zu ändern.
 
 js_klein(js): entfernt Kommentare und Einrückungen außerhalb von Texten, Vorlagentexten (Shader!) und regulären Ausdrücken.
 ascii_js(js): schreibt Zeichen über 0xFF (Anführungszeichen „“, Pfeile, Bildzeichen) als \\uXXXX. Der Browser hält einen Quelltext
