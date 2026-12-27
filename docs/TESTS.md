@@ -179,4 +179,5 @@ DIR=/tmp/w1 W=sax JZ=sommer node thalt.js; cp thalt_lib_snip.js twaldart_snip.js
 DIR=/tmp/h1 W=zittau JZ=herbst PRE='window.OLD_PREROLL=1' START='{"x":-2759,"z":-150}' node thalt.js   # 0.386.0 danach thalt_lib_snip.js, thoh_snip.js: Hohlsteinweg Jonsdorf, Soll `ok:true` (Fahrbahn frei, Höhen, Sprünge, Bäume); alt PRE='window.OLD_HOH=1'
 OUT=/tmp/ldh/ [CAM="u,v,h,Blickwinkel,Neigung,Brennweite;…"] JZ=sommer|herbst|winter|fruehling [SCHNEE=1] [NACHT=1] [WG=1] node tldh.js   # 0.388.0 Hof in Liebesdörfel (Modul LDH) ohne Weltstart in 4 s, Standardkameras = Standorte von Heikos Fotos 5 und 3
 DIR=/tmp/h1 W=zittau JZ=sommer START='{"x":-5071,"z":-25487}' node thalt.js   # 0.388.0 danach thalt_lib_snip.js, tldh_snip.js: Hof in der echten Welt, Soll `ok:true` (Fahrbahn frei, alte Häuser weg, Bäume, Kopfstein); alt PRE='window.OLD_LDH=1'
+DIR=/tmp/s1 W=zittau JZ=sommer node thalt.js; cp thalt_lib_snip.js tueb_snip.js twbr_snip.js /tmp/s1/in/   # 0.390.0 Weg- und Flussbrücken: baut alle 764 Brücken einmal (A.err muss leer sein), Bilder an zehn Brücken; W=sax: Stufen im Elbspiegel (stufenElbe muss 0 sein); alt PRE='window.OLD_WBR=1' bzw. window.OLD_SAXSTUFE=1
 ```
