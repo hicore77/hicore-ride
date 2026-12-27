@@ -120,6 +120,8 @@ if os.path.isdir(D+'fd/'):
     for f in sorted(os.listdir(D+'fd/')):
         if f.endswith('.jpg'): _fd[f[3:-4]]=imgf(D+'fd/'+f,f)
 rj=rj+'window.FD_FILES='+json.dumps(_fd)+';'
+# 0.382.0 Straßenmöbel: gemeinsame Bildtafel (Farbe, Relief, Rauheit/Metall; werkzeuge/smb_bilder.py), wird erst in Dreiländereck und Dolomiten geladen
+if os.path.isdir(D+'smb/'): rj=rj+'window.SMB_FILES='+json.dumps({_k:imgf(D+'smb/smb_'+_k+'.jpg','smb_'+_k+'.jpg') for _k in ('farbe','norm','orm')})+';'
 # 0.37.0 Versuch Sonneninsel: KTX2-Texturen (quelle/ktx, erzeugt von werkzeuge/ktx/ktx_bau.mjs) und Basis-Transcoder (aus three r187, Apache-2.0)
 _kt={}
 for _m in ('etc1s','uastc'):

@@ -1,0 +1,8 @@
+// 0.382.0 Straßenmöbel (Schnipsel für thalt.js, W=zittau oder dolo, nach thalt_lib_snip.js, tueb_snip.js): sucht je Eintrag das nächste gebaute Möbel der Art und macht ein Bild aus der Nähe (img/<Name>.jpg).
+// Eigene Orte: vorher window.__SL=[[Name,x,z,Art,Abstand,Blickhöhe,Kamerahöhe,Winkel]] setzen (Art = Anfang des Namens aus smbArten, 'haus' = Wartehaus/Schutzhütte). Alt zum Vergleich: PRE='window.OLD_SMB=1' (dort nur das Bild vom Punkt)
+(async()=>{ window.NO_LWHIDE=1; const D=WORLD.id==='dolo', S=window.__SL||(D?[['halt',6411.9,-5845.8,'halt',5,1.6],['weg',-3596.1,-4508.6,'weg',4,1.7],['huette',-5214.8,9276.7,'haus',8,1.4],['hydrant',5351.7,11810.7,'hydr',3.5,0.8]]
+  :[['wartehaus',1900.8,4729.2,'haus',7,1.3],['container',4906.5,-5028.5,'cont',6,0.8],['tor',-5647.8,-4025.9,'tfl',6,0.6,1.8,1.2],['wegweiser',-5634.5,-4633.6,'weg',4,1.8],['huette',-2728.4,-7493.4,'haus',8,1.4],['lampe',4393.6,-5371.2,'lamp',7,2.3]]);
+ const imgs={}, info={}, cam={}; for (const [n,x,z,art,ab,th,h,wi] of S){ window._camFix=__cam(x,z,ab||6,1,1.8); __STEP(1); await __still2(window.__TMS||8000); let b=null, bd=1e9; ZO.cells.forEach(c=>{ for (const r of c.sm||[]) if (r.a.startsWith(art)){ const d=Math.hypot(r.x-x,r.z-z); if (d<bd){ bd=d; b=r; } } });
+  if (b){ const a=b.yaw+(wi==null?0.5:wi), cx=b.x+Math.sin(a)*ab, cz=b.z+Math.cos(a)*ab; window._camFix=[cx,__gy(cx,cz)+(h||1.75),cz,b.x,b.y+th,b.z]; __STEP(1); await __still2(2500); info[n]=[b.a,+bd.toFixed(1),b.tx||b.hk||'']; } else info[n]='kein Möbel';
+  cam[n]=window._camFix; __STEP(2); await new Promise(r=>setTimeout(r,60)); imgs[n]=__pic(0.88); }
+ return {info, cam, st:SMB.st, on:SMB.on, fertig:SMB.fertig, imgs}; })()
