@@ -82,6 +82,12 @@ Hinweis 0.122.0: FPS-Vergleiche „gegen Schalter alt“ gehen für die Sonnenin
 0. **0.249.0/0.253.0 am iPad (Dreiländereck):** Kurven runder? Unruhiger Straßenrand jetzt Standard: zu stark/zu schwach (Stellschrauben `rrEdge` `dw` je Material, Farbe `earth`)?
 0. **0.248.0/0.250.0/0.251.0 am iPad (Spitzkunnersdorf, Oybin, Bauden, Hochwald, Hotel, Kreuzhaus, Johannisquelle, Gruft):** Nachbauten wiedererkennbar? Farben und Größen passend? Hubertusbaude steht am Hang auf bis 5,5 m Sockel. Einzelne zurück aufs Foto-Modell: `OLD_LMPROC='name'`. Alle Foto-Häuser sind damit ersetzt; Felsen/Burg Oybin und Kelchsteine bleiben bewusst GLB.
 
+## Versionsnotiz 0.331.0 (aus UEBERGABE.md verschoben am 27.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.331.0** | **Neuer Tiergang in allen Welten, fest für alle** (Heiko 27.12. 00:15: „Die Tiere laufen jetzt besser … sieht echt nicht schlecht aus“). `ani2On` = jedes Tier in `ANIM_J`, Admin-Schalter `tgSel` weg, alt nur `window.OLD_ANIM2`. **Steile Hänge:** Füße standen bergauf/bergab ab ca. 25 % bis über 1 m in der Luft oder im Boden, weil die Bodenabfrage nur ±0,6 Beinlängen zuließ; Grenze wächst jetzt mit dem Abstand, Fußziel wird bei Verschiebung nachgemessen, Beine rücken am Hang zusammen (`an.cz`), Sohle liegt am Hang an (`an.hang`). Jetzt bei 30 % ±2 cm; über ca. 70 % reichen lange Beine (Kuh, Hirsch) im Galopp bergab nicht ganz. Weit weg (`critterAnim` ab 160 m) Beine nur 15×/s, ab 450 m gar nicht. Tiere, die die Straße queren (`EGG` mit `e.A`), laufen auf `altGY` statt im Asphalt. Weiter alt: Hase, Eichhörnchen, Murmeltier, Hühner, Enten. Test `tgangwelt_snip.js` (alle Welten, vier Hangneigungen). |
+
 ## Versionsnotiz 0.330.0 (aus UEBERGABE.md verschoben am 27.12.2026)
 
 | Version | Inhalt |
