@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.380.1 (aus UEBERGABE.md verschoben am 27.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.380.1** | **Pflasterplätze ohne Flecken (Cortina)** (Heiko 27.12. 20:53 zum erhabenen Pflaster: „super, danke … kannst du sozusagen in alle Welten übernehmen, wenn es möglich oder nötig ist“). Durchsicht: Das erhabene Pflaster aus 0.379.0 ist in allen Welten mit Straßennetz schon drin (ERZTALER und Dolomiten jetzt auch im Bild geprüft), Sonneninsel und altes Elbsandstein haben kein Kopfsteinpflaster. **Gefunden und behoben:** In Cortina lagen gepflasterte Gassen und die OSM-Fläche des Platzes fast gleich hoch, die Gasse schaute in hellen Flecken durch (9.100 m² doppelt). `platzSchnitt` beendet das Band genau am Platzrand (`zoPlatz`); asphaltierte Straßen über den Platz bleiben ganz und liegen 5 cm über dem Pflaster. Rund 18.000 Dreiecke mehr in ganz Cortina. Pflasterplätze als Fläche gibt es nur in den Dolomiten (39) und einmal in Zittau. Alt `window.OLD_PFLPLATZ`. Test `tplatz_snip.js`. |
+
 ## Versionsnotiz 0.380.0 (aus UEBERGABE.md verschoben am 27.12.2026)
 
 | Version | Inhalt |
