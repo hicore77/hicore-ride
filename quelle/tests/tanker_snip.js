@@ -1,4 +1,4 @@
-/* 0.334.0 Anker + Schnellweg in Kachelwelten (thalt.js, vorher thalt_lib_snip.js und tueb_snip.js). Zwei Läufe vergleichen: ohne und mit PRE='window.OLD_ANKER=1'.
+/* 0.336.0 Anker + Schnellweg in Kachelwelten (thalt.js, vorher thalt_lib_snip.js und tueb_snip.js). Zwei Läufe vergleichen: ohne und mit PRE='window.OLD_ANKER=1'.
    zeit: Rechenzeit je Bild ohne das eigentliche Zeichnen (Zeichenaufrufe ausgelassen), stehend und fahrend, dazu Wert- und Puffer-Uploads. Bilder an festen Stellen mit angehaltener Fahrt. */
 (async()=>{ const R=renderer, B=R.backend, out={imgs:{}, zeit:{}}, C={ub:0, ua:0}, dr=B.draw, ub=B.updateBinding, au=B.attributeUtils, u0=au&&au.updateAttribute, D=window.__AD||[600,3000,20000];
   for (const d of D){ if (d>=L) continue; __go(d,3000); S.paused=true; __STEP(3,0.0001); out.imgs['a'+d]=__pic(0.92); S.paused=false; GFXR.lastF=performance.now();

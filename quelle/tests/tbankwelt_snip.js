@@ -1,4 +1,4 @@
-/* 0.334.0 Bänke aus OSM in Kachelwelten (nach thalt_lib_snip.js, tueb_snip.js, trast_insel_snip.js): sucht Bänke höchstens 9 m neben der Runde, fährt hin, hält an und filmt das Hinsetzen. */
+/* 0.336.0 Bänke aus OSM in Kachelwelten (nach thalt_lib_snip.js, tueb_snip.js, trast_insel_snip.js): sucht Bänke höchstens 9 m neben der Runde, fährt hin, hält an und filmt das Hinsetzen. */
 (async()=>{ const out={imgs:{}, log:[], b:[]}, B=[]; for (const l of ZO.idx.values()) for (const o of l) if (o.t==='p' && o.k==='bench') B.push([o.x,o.z]); out.alle=B.length; const C=[];
   for (let d=20;d<L-20;d+=4){ const p=posAt(d); for (const b of B){ const e=Math.hypot(b[0]-p.x,b[1]-p.z); if (e<9){ const c=C.find(q=>q.b===b); if (!c) C.push({b,d,e}); else if (e<c.e){ c.e=e; c.d=d; } } } } out.amWeg=C.length;
   for (const c of C.slice(0,window.__NB||4)){ __go(c.d,2500); const p=me.g.position, S0=RAST.nahe(p); let all=0; for (const z of ZO.cells.values()) if (z.g && z.rast) all+=z.rast.length; const i={d:c.d, e:+c.e.toFixed(1), gebaut:all, frei:S0.length}; out.b.push(i); if (!S0.length || out.film) continue; out.film=1;
