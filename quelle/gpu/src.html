@@ -769,7 +769,7 @@ function gqInstall(r){ if (!r || r._gq) return; const go=()=>{ try{ if (r._gq ||
   }catch(e){ console.warn('gq',e); } };
   const i0=r.init; r.init=function(){ const p=i0.apply(r,arguments); try{ Promise.resolve(p).then(go,()=>{}); }catch(_){} return p; }; }
 function gqInfo(){ if (window.OLD_GQ) return 'aus (alt)'; const S=gqS(); return S.n+' Puffer kompakt, '+Math.round(S.saved/1048576)+' MB gespart'+(S.fail?' · Float-Rückfall nach Fehler: '+S.fail:'')+(S.clamp?' · nachträglich abgeschnitten: '+Object.entries(S.clamp).map(([k,v])=>v+' '+k).join(', '):'')+(Object.keys(S.skip).length?' (nicht umgestellt: '+Object.entries(S.skip).map(([k,v])=>v+' '+k).join(', ')+')':''); }
-const HR_VER='0.370.0';   /* 0.137.0: stand seit 0.67.0 still (Ladeprotokoll und Schlüssel der Geländehülle). Bei jeder Version mit „Version 0.x.y Beta“ zusammen ändern */ try{ if (!(Error.stackTraceLimit>=60)) Error.stackTraceLimit=60; }catch(e){}   /* Chrome merkt sonst nur 10 Zeilen */
+const HR_VER='0.370.1';   /* 0.137.0: stand seit 0.67.0 still (Ladeprotokoll und Schlüssel der Geländehülle). Bei jeder Version mit „Version 0.x.y Beta“ zusammen ändern */ try{ if (!(Error.stackTraceLimit>=60)) Error.stackTraceLimit=60; }catch(e){}   /* Chrome merkt sonst nur 10 Zeilen */
 function gfxStackTxt(e){ const L=String(e&&e.stack||'').split('\n').map(l=>l.trim()).filter(l=>l && /:\d+:\d+\)?$|\[native code\]/.test(l)).map(l=>{ const m=l.match(/([^\/\s()@]*):(\d+):(\d+)\)?$/);
     const nm=(/^at /.test(l)?((l.match(/^at (?:async )?(?:new )?(.*?) \(/)||[])[1]||''):(l.indexOf('@')>=0?l.split('@')[0]:'')).slice(0,22); if (!m) return (nm||'?')+'@nativ';
     const f=m[1].split('?')[0]; return (nm||'?')+'@'+(/^index\.html$|^$/.test(f)?'':f.slice(0,10)+':')+m[2]+':'+m[3]; });
@@ -4627,6 +4627,37 @@ let TREE_LOD=null;
 /* 0.287.0 Baumvarianten: Bildbaum der Art (BV.base), auf Breite/Höhe der Variante gestreckt (gleiche Rechnung wie impAtlas) */
 function bvImp(IMPI,k,kit){ const b=BV.base[k]; if (!b || !IMPI[b] || !kit.TYPES[k]) return null; let w2=0.1, y0=1e9, y1=-1e9; kit.TYPES[k]().forEach(([g,m])=>{ if (m&&m.userData&&m.userData.deco) return; const p=g.attributes.position; for (let i=0;i<p.count;i++){ const x=p.getX(i), y=p.getY(i), z=p.getZ(i); w2=Math.max(w2,Math.hypot(x,z)); y0=Math.min(y0,y); y1=Math.max(y1,y); } });
   return BV.imp[k]=Object.assign({},IMPI[b],{w2:w2*1.02, y0, H:(y1-y0)*1.02}); }
+/*BFR-BEGIN*/
+/* ===== 0.370.1 Bäume frei von Wasser und Fahrbahn, Sonneninsel (Heiko 27.12.2026, Seebrücke: „ein Baum, der steht auch im Wasser und ragt über die Brücke mit seinen Ästen. Da fährt man durch, der stand … vorher nicht“) =====
+   Ursache: Orte, Alleen und Bäume ziehen aus einer gemeinsamen Zufallsfolge (rand). Seit 0.362.0 verbrauchten die Pflanzen am Straßenrand davor eine andere Zahl Zufallswerte, damit wanderten Häuser und Alleen;
+   eine Eichenallee endete auf der Seebrücke, dort steht der Stamm am Ufer 3 m tiefer und die Krone hängt auf Fahrerhöhe. Je Grafikstufe war es ohnehin eine andere Bepflanzung.
+   1. zufFest: Vor Orten, vor Alleen und nach den Bäumen beginnt die Zufallsfolge auf der Insel immer an derselben Stelle (Werte = Stand 0.369.0, Stufe Mittel). Neues am Straßenrand verschiebt sie nicht mehr, alle Grafikstufen haben dieselben Orte und Alleen. Alt: window.OLD_ZUFFEST
+   2. bfrRaeumen: Nach dem Pflanzen wird jeder Baum nah an einer Fahrbahn mit seiner echten Krone geprüft (tiefste Punkte je 1-m-Zelle, samt Drehung, Größe, Schiefstand). Alleebäume drehen sich oder rücken bis 3,2 m vom Rand weg,
+      sonst fällt der Baum weg; Stämme im Wasser fallen immer weg. Die Baumteile nutzt sptType danach weiter, daher keine doppelte Arbeit. Alt: window.OLD_BFR. Test: tests/tbaumfrei_snip.js */
+const ZUF_FEST={insel:{ort:1149279586, allee:975069271, danach:570295720}}, ZUF={st:{}};
+function zufFest(def,k){ ZUF.st[k]=rnd; const Z=ZUF_FEST[def.id]; if (Z && Z[k] && !window.OLD_ZUFFEST) rnd=Z[k]; }
+const BFR={P:{}, F:{}, st:null, H:{strasse:3.2, bruecke:4.5, weg:2.4}};   /* H: freie Höhe über Fahrbahn, Seebrücke samt Gehweg, Gravelweg (m) */
+function bfrForm(k,kit){ if (BFR.F[k]) return BFR.F[k]; const near=kit.TYPES[k](), C=new Map(); let R=0, Y=0; BFR.P[k]=near;
+  near.forEach(([g,mt])=>{ if (mt && mt.userData && mt.userData.deco) return; const a=g.attributes.position; for (let i=0;i<a.count;i++){ const x=a.getX(i), y=a.getY(i), z=a.getZ(i); Y=Math.max(Y,y); if (y>9) continue; R=Math.max(R,x*x+z*z); const c=Math.floor(x)*64+Math.floor(z), o=C.get(c); if (!o) C.set(c,[x,y,z]); else if (y<o[1]){ o[0]=x; o[1]=y; o[2]=z; } } });
+  return (BFR.F[k]={c:[...C.values()].filter(o=>o[1]>0.3 || o[0]*o[0]+o[2]*o[2]>1), R:Math.sqrt(R), Y}); }
+/* fehlende Höhe (m) an einem Punkt der Krone, 0 = frei */
+function bfrEng(x,y,z){ let e=0; const W0=WORLD.roadW||7, c=courseNear(x,z,8); if (c.i>=0){ const o=c.d-((ROADW&&ROADW[c.i])||W0)/2, br=seeBrD(cum[c.i]); if (o<(br?2.6:0)) e=Math.max(e,c.y+(br?BFR.H.bruecke:BFR.H.strasse)-y); }
+  if (XH){ const q=xrNear(x,z,8); if (q.k>=0 && q.d<((XR[q.k]&&XR[q.k].w)||XW)/2) e=Math.max(e,q.y+BFR.H.strasse-y); } if (IW.on && iwNah(x,z,0)){ const w=iwNear(x,z); if (w.d<IW.W[w.k].hw) e=Math.max(e,terrainH(x,z)+BFR.H.weg-y); } return e; }
+function bfrNass(x,z,bush){ const m=bush?0.03:0.15, h=terrainH(x,z); if (SEE && SEE.w===WORLD && seeQ(x,z)<1.45 && h<SEE.y+m) return true; return !!(WORLD.water && h<waterY0()+m); }
+const _bfrM=[], _bfrD=new THREE.Matrix4();
+function bfrHaengt(F,e,al,kurz){ for (let i=0;i<16;i++) _bfrM[i]=e[i]; if (BWU.on) bwLean(_bfrM,false,al); const m=_bfrM; let mx=0; for (const [x,y,z] of F.c){ if (kurz && mx>0) return mx; const wy=m[1]*x+m[5]*y+m[9]*z+m[13]; mx=Math.max(mx,bfrEng(m[0]*x+m[4]*y+m[8]*z+m[12], wy, m[2]*x+m[6]*y+m[10]*z+m[14])); } return mx; }
+function bfrRaeumen(sets, kit, def){ BFR.P={}; BFR.F={}; BFR.st=null; if (!def || def.id!=='insel' || window.OLD_BFR) return; const t0=performance.now(), r0=rnd, st={nass:0, weg:0, versetzt:0, geprueft:0, L:[]}; BWU.on=bwOn(def);
+  for (const s of Object.values(sets)){ if (!s || !s.mats || !s.mats.length || !kit.TYPES[s.k]) continue; const bush=s.k.startsWith('bush'), nm=[], nc=[], nr={}, na={}; if (s.k.startsWith('hk')) continue;
+    s.mats.forEach((mm,i)=>{ const e=mm.elements, x=e[12], z=e[14], al=!!(s.al&&s.al[i]), behalt=()=>{ if (s.rf && s.rf[i]!=null) nr[nm.length]=s.rf[i]; if (al) na[nm.length]=1; nm.push(mm); nc.push(s.cols[i]); }; if (bfrNass(x,z,bush)){ st.nass++; st.L.push(['nass',s.k,Math.round(x),Math.round(z)]); return; }
+      if (bush) return behalt();   /* Büsche stehen nie so nah, an den Gravelwegen räumt iwTrees */
+      const d=roadD(x,z), w=IW.on&&iwNah(x,z,11); if (d>17 && !w) return behalt(); const F=bfrForm(s.k,kit), rk=F.R*Math.hypot(e[0],e[1],e[2])*1.2+1.5; if (d-(def.roadW||7)/2-2.6>rk && !(IW.on && iwNah(x,z,rk))) return behalt(); st.geprueft++;
+      const g=bfrHaengt(F,e,al); if (g<=0) return behalt(); const c=courseNear(x,z,20); let ok=false, o=0, a=0;
+      if (al && c.i>=0 && c.d>1){ const alt=mm.clone(), dx=(x-c.px)/c.d, dz=(z-c.pz)/c.d; for (o=0;o<=3.21 && !ok;o+=0.8){ const nx=x+dx*o, nz=z+dz*o; if (o && (bfrNass(nx,nz,false) || inPond(nx,nz,2) || iwNah(nx,nz,1.2) || (VLA.on && (vlaIn(nx,nz,2.5) || vlaDrv(nx,nz,3))))) break;
+          for (a=0;a<8 && !ok;a++){ mm.copy(alt).multiply(_bfrD.makeRotationY(a*Math.PI/4)); e[12]=nx; e[14]=nz; if (o) e[13]=terrainMeshH(nx,nz)-0.1; ok=bfrHaengt(F,e,al,true)<=0; } } if (!ok) mm.copy(alt); }
+      st.L.push([ok?'versetzt':'weg',s.k,Math.round(x),Math.round(z),+g.toFixed(2),ok?+(o-0.8).toFixed(1):0,ok?(a-1)*45:0]); if (!ok){ st.weg++; return; } st.versetzt++; behalt(); });
+    if (nm.length!==s.mats.length){ s.mats=nm; s.cols=nc; if (s.rf) s.rf=nr; if (s.al) s.al=na; s.c=nm.length; } }
+  st.rnd=rnd!==r0; st.ms=Math.round(performance.now()-t0); BFR.st=st; }
+/*BFR-END*/
 function setupTreeLOD(sets, kit, grp, def){ const IMPI=impAtlas(ezOn(def)||ezBOn(def)||IMP.mk?def:null);
   BWU.on=bwOn(def); BWU.n=0; BWU.big=0; if (BWU.on) Object.values(sets).forEach(st=>{ if (!st||!st.mats||st.k.startsWith('hk')) return; const bush=st.k.startsWith('bush'); for (let i=0;i<st.mats.length;i++) bwLean(st.mats[i].elements, bush, !!(st.al&&st.al[i])); });   /* 0.288.0 Baumwuchs */   /* 0.96.0: Sonneninsel mit EZ-Laubbäumen braucht eigenen Bildatlas */
   const SP=spOn(def)&&!blkOn(def); if (SP) sc.layers.mask=1|(1<<SPLAY);
@@ -4707,7 +4738,7 @@ function sptBuf(cap){ const b=new THREE.InstancedInterleavedBuffer(new Float32Ar
 function sptMesh(src, idx, cnt, mat, L, grp, nm){ const g=new THREE.InstancedBufferGeometry(); for (const n in src.attributes) g.setAttribute(n,src.attributes[n]); g.setIndex(idx); g.setDrawRange(0,cnt); for (const [n,a] of L.at) g.setAttribute(n,a); g.instanceCount=0; g.boundingSphere=new THREE.Sphere(new THREE.Vector3(),1e5);
   const m=new THREE.Mesh(g,mat); m.frustumCulled=false; m.receiveShadow=mat.userData.spSh===2 && !(mat.alphaTest>0); m.castShadow=false; m.visible=false; m.name=nm; m.matrixAutoUpdate=false; grp.add(m); return m; }
 /* je Art: Teile aufbereiten. L0 volle Karten, L1/L2 kürzere Indexe, S = Schatten */
-function sptType(t, kit, grp){ const st=t.st; let near; BLKN.near=true; try{ near=kit.TYPES[st.k](); } finally{ BLKN.near=false; } const P=sptPrep(near), q=sptNetze(P, st.c, grp); q.k=st.k; t.near=[...q.M[0],...q.M[1],...q.M[2]]; t.nearS=q.M[3]; return q; }
+function sptType(t, kit, grp){ const st=t.st; let near=BFR.P[st.k]; delete BFR.P[st.k]; if (!near){ BLKN.near=true; try{ near=kit.TYPES[st.k](); } finally{ BLKN.near=false; } } const P=sptPrep(near), q=sptNetze(P, st.c, grp); q.k=st.k; t.near=[...q.M[0],...q.M[1],...q.M[2]]; t.nearS=q.M[3]; return q; }
 /* 0.332.0 geteilt: Teile einmal aufbereiten, Netze in beliebiger Platzzahl daraus (Kachelwelten, SPK) */
 function sptPrep(near){ let R=0.5, y0=1e9, y1=-1e9;
   const prep=parts=>parts.map(([g,m,vary])=>{ if (!g.attributes.normal) g.computeVertexNormals(); const dc=!!(m.userData&&m.userData.deco), leaf=m.alphaTest>0 && !dc && g.attributes.uv; let G=leaf?sptCards(g,m):null; const kind=G?G.userData.spA:vary?3:2;
@@ -12812,7 +12843,7 @@ function buildWorld(def){ XRW=null; try{ tfSet(def); }catch(e){} try{ fastSet(de
   {
     const lam=(c,flat)=>new THREE.MeshLambertMaterial({color:c, flatShading:!!flat});
     const tr=(geo,x,y,z,rx,ry,rz)=>{ geo.rotateX(rx||0); geo.rotateY(ry||0); geo.rotateZ(rz||0); geo.translate(x,y,z); return geo; };
-    const kit=treeKit(def), TYPES=kit.TYPES, mix=kit.mix; if (!def.real) planVillages(def);   // Hofstellen vor den Bäumen festlegen
+    const kit=treeKit(def), TYPES=kit.TYPES, mix=kit.mix; zufFest(def,'ort'); if (!def.real) planVillages(def);   // Hofstellen vor den Bäumen festlegen
     const n=def.real?12000:Math.round(clamp(EXT*EXT/(LU?1100:2600), 1200, LU?7000:5000));
     const clusters=[]; if (!def.real && !def.graph && def.trees!=='palm' && !LU){   /* mit Flurplan gibt es echte Waldstücke, keine Zufallshaine */ for (let k=0;k<400 && clusters.length<Math.round(L/1000*1.4);k++){ const dd=rand()*L, side=rand()<0.5?1:-1, off=45+rand()*200, pp=posAt(dd), hd=headingAt(dd), x=pp.x+Math.cos(hd)*off*side, z=pp.z-Math.sin(hd)*off*side, r=30+rand()*70; if (roadD(x,z)<r*0.6+14) continue; clusters.push({x,z,r}); } }
     if (def.real) realTreeOK(0,0);
@@ -12861,7 +12892,7 @@ function buildWorld(def){ XRW=null; try{ tfSet(def); }catch(e){} try{ fastSet(de
         if (fruit.length) for (let k=0;k<3+(rand()*3|0);k++){ const bk=10+rand()*9, lt=(rand()-0.5)*18; const fk0=fruit[(rand()*fruit.length)|0], gx=hx+bx*bk+sx*lt, gz=hz+bz*bk+sz*lt, gs=OBS?0.8+rand()*0.35:0.45+rand()*0.25; put(fk0, gx, gz, tgOn()?gs*tgSize(gx,gz,'garten',fk0):gs); }
         if (bushT.length) [-1,1].forEach(sg=>{ for (let k=0;k<2;k++){ const bk=-2+rand()*8; const bt0=bushT[(rand()*bushT.length)|0], bx2=hx+bx*bk+sx*sg*(7+rand()*2), bz2=hz+bz*bk+sz*sg*(7+rand()*2), bs2=0.7+rand()*0.4; put(bt0, bx2, bz2, tgOn()?bs2*tgSize(bx2,bz2,'busch'):bs2); } }); }); }
     if (def.real && REAL.extraTrees) REAL.extraTrees.forEach(([x,z,type,sc])=>{ const set=sets[type]; if (!set) return; q.setFromEuler(new THREE.Euler(0,rand()*6.28,0)); s.set(sc,sc*(0.95+rand()*0.1),sc); p.set(x,terrainH(x,z)-0.1,z); m.compose(p,q,s); set.mats.push(m.clone()); tcol.setRGB(0.95,1,0.95); set.cols.push(tcol.clone()); set.c++; });
-    if (!def.real && !def.graph && def.trees!=='palm'){ const sp=['linden','oak','maple','ash','beech'].filter(k=>sets[k]); const nA=Math.max(1,Math.round(L/1000*1.1));   // Alleen: Baumreihen direkt am Straßenrand, Lichtflecken auf dem Asphalt
+    zufFest(def,'allee'); if (!def.real && !def.graph && def.trees!=='palm'){ const sp=['linden','oak','maple','ash','beech'].filter(k=>sets[k]); const nA=Math.max(1,Math.round(L/1000*1.1));   // Alleen: Baumreihen direkt am Straßenrand, Lichtflecken auf dem Asphalt
       for (let a=0;a<nA && sp.length;a++){ let d0=0, ok=false; for (let t=0;t<30 && !ok;t++){ d0=rand()*L; ok=!(window._vill||[]).some(v=>{ const sd=((d0-v+L*1.5)%L)-L/2; return sd>-420 && sd<260; }); }
         if (!ok) continue; (window._alleys=window._alleys||[]).push(d0); const type=sp[(rand()*sp.length)|0], len=180+rand()*200, set=sets[type];
         for (let dd=0; dd<len; dd+=13+rand()*4){ const d=(d0+dd)%L; if (juncAt(d)>0.1) continue; const pp=posAt(d), hd=headingAt(d);
@@ -12871,11 +12902,12 @@ function buildWorld(def){ XRW=null; try{ tfSet(def); }catch(e){} try{ fastSet(de
     try{ vlaTrees(sets); }catch(e){ console.warn('villen-baeume',e); }   /* 0.111.0 */
     try{ cafTrees(sets, def); }catch(e){ console.warn('cafe-baeume',e); }
     try{ ueePlant(sets, def); }catch(e){ console.warn('uralt-eiche',e); }   /* 0.292.0 */
+    try{ bfrRaeumen(sets, kit, def); }catch(e){ console.warn('bäume frei',e); }   /* 0.370.1 */
     try{ if (inselW(def,'WINTER')) wszTrees(sets); else WSZ.tg=null; }catch(e){ console.warn('winter-baeume',e); }   /* 0.181.0 */
     try{ ngLitter(sets, worldGroup, def); }catch(e){ console.warn('zapfen/obst',e); }   /* 0.196.0 */
     try{ vlaHedges(sets, def); waHedges(sets, def); }catch(e){ console.warn('hecken',e); }   /* 0.301.0, 0.307.0 Weinauallee */
     if (IW.on) try{ iwTrees(sets); fdBusch(sets); }catch(e){ console.warn('inselwege bäume',e); }
-    setupTreeLOD(sets, kit, worldGroup, def);
+    setupTreeLOD(sets, kit, worldGroup, def); zufFest(def,'danach');
     if (!def.real) try{ buildEdgeDecals(def, worldGroup); }catch(e){ console.warn('Randdetails',e); }
     // Felsen
     const rockN = def.real?30:def.terrain==='mountains'?500:(def.terrain==='island'?120:300);
@@ -27307,7 +27339,7 @@ function rwCard(box){ if (window.OLD_RWMENU) return; const L=WORLDS.filter(w=>w.
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){} try{ if (!window.OLD_ZGKOPF) zgVorab(); }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
   try{ SZN.menu(); }catch(e){}   /* 0.163.0 */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.370.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.370.1 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();
