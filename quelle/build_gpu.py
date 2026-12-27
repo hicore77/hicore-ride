@@ -159,7 +159,7 @@ sj='window.ZGSTEPS="'+(base64.b64encode(open(D+'zg2/steps.bin','rb').read()).dec
 # 0.11.0: Weltdaten und Medien als eigene Dateien (vom Browser einzeln zwischengespeichert, index.html bleibt klein)
 import hashlib
 os.makedirs(D+'gpu/data',exist_ok=True)
-import sys; sys.path.insert(0,D); import js_klein as _jk   # 0.346.0 Kommentare raus, Zeichen über 0xFF als \uXXXX (sonst hält der Browser den ganzen Quelltext doppelt so groß)
+import sys; sys.path.insert(0,D); import js_klein as _jk   # 0.348.0 Kommentare raus, Zeichen über 0xFF als \uXXXX (sonst hält der Browser den ganzen Quelltext doppelt so groß)
 def wfile(name, js):
     js=_jk.ascii_js(js)
     open(D+'gpu/data/'+name,'w').write(js); return name+'?h='+hashlib.md5(js.encode()).hexdigest()[:8]
@@ -186,7 +186,7 @@ if os.path.exists(RGD+'net.json'):
 sj+=('window.BUSL='+open(D+'bus/bus.json').read()+';') if os.path.exists(D+'bus/bus.json') else ''   # 0.164.0 Buslinien (werkzeuge/osm_busse.py)
 sj+=('window.BUSFP='+open(D+'bus/fahrplan.json').read()+';') if os.path.exists(D+'bus/fahrplan.json') else ''   # 0.201.0 Busfahrplan (werkzeuge/gtfs_busse.py, DELFI/gtfs.de CC BY 4.0)
 sj+=('window.ZUGFP='+open(D+'bahn/fahrplan.json').read()+';') if os.path.exists(D+'bahn/fahrplan.json') else ''   # 0.206.0 Zug-/Straßenbahnfahrplan (werkzeuge/gtfs_zuege.py, DELFI/gtfs.de CC BY 4.0)
-# 0.346.0: Zittau-Daten nicht mehr im Seitenkopf, sondern erst bei Wahl/Start des Dreiländerecks (dataLoadZg). Alle window.X=... der Datei landen in window.ZGDATA, das Spiel setzt sie ein (zgAktiv).
+# 0.348.0: Zittau-Daten nicht mehr im Seitenkopf, sondern erst bei Wahl/Start des Dreiländerecks (dataLoadZg). Alle window.X=... der Datei landen in window.ZGDATA, das Spiel setzt sie ein (zgAktiv).
 zs=wfile('zittau.js', '(function(window){'+sj+'})(window.ZGDATA={});')
 # 0.137.0 Ladeumbau Zittau Schritt 2: vorberechnetes Wegenetz (quelle/zg2/netpre.bin, gzip, erzeugt von tests/tnetpre_bau.js nach einem Bau). Fehlt oder veraltet: Spiel rechnet live.
 NPJS=''
