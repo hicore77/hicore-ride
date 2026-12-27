@@ -1,5 +1,17 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.390.0 (aus UEBERGABE.md verschoben am 27.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.390.0** | **Weg- und Flussbrücken, Ufermauern und Durchlässe neu gebaut, Dreiländereck, fest für alle; dazu Elbe ohne Stufen** (Paket 4 von Heikos „Alle zehn der Reihe nach“, Liste: https://claude.ai/artifact/QgcomNknUNTSw95fzRg1dr). Modul `WBR` in `src.html`: 764 Weg-, Rad- und Fußbrücken aus OSM plus Straßenbrücken über Flüsse, Bauart nach OSM-Belag, Länge und Breite: Holzsteg, flacher Bohlenweg, Betonplatte, Granitbogen, Stahlträger; ebene Stellen behalten nur den Weg (`flach`). Mit Widerlagern schräg zum Bach, Pfeilern, Geländer mit Pfosten, Belag des Wegs läuft durch. **Wasser unter der Brücke:** `wbrOffen` lässt Bäche an 340 Stellen offen weiterlaufen, die vorher im Rohr verschwanden (`ZF.stat.offen`). **Befestigte Ufer** (`s.HD`): Bruchsteinmauer mit Granitabdeckung und Rohrgeländer (`wbrMauer`, `wbrGel`), Durchlässe mit gemauertem Bogen oder Betonrohr (`wbrDurchlass`). Werkstoffe `mauer` und `granit` in der Bildtafel `quelle/smb/`. **Sächsische Schweiz:** Der Elbspiegel sprang alle 1,2 km um bis zu 3,7 m, an der Kante stand ein grüner Strich quer über den Fluss (1.104 Netzkanten). `saxElbeGlatt` legt jetzt ein stetig fallendes Profil über die Mittellinie, Rest 0. Kosten Cloud: ca. 20 Zeichenaufrufe je Blick, höchstens 5 MB Geometrie. Alt: `window.OLD_WBR`, `window.OLD_SAXSTUFE` |
+
+## Versionsnotiz 0.389.0 (aus UEBERGABE.md verschoben am 27.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.389.0** | **Waldart wie in echt und mehr Farne, fest für alle** (Heiko 27.12. 21:38: „im Wald könnten auch mehr Farne stehen … wo wirklich fast nur oder nur Nadelbäume sind … Dass nicht überall Mischwald ist“). OSM kennt die Waldart nur bei rund 7 % der Waldfläche, darum aus Sentinel-2-Winterbildern (im Winter ist nur Nadelwald grün): `werkzeuge/wald_art.py` schreibt `quelle/zg2\|sax\|erz/nadel.png` (40-m-Raster, zusammen 0,5 MB), im Spiel `ZGNAD`/`NADD`, `nadelAt(x,z)`, `waldNadel(x,z)`. Anteil der Waldfläche Nadel/Misch/Laub: Dreiländereck 22/38/41 %, Sächsische Schweiz 41/41/18 %, ERZTALER 42/33/25 %. Danach richten sich Bäume (`waldArt` in `gtForestGen`), Fernwald, Waldboden (`bdkWald`) und Waldpflanzen (`WRP_NAD`). Fichte und Kiefer sind im Satellitenbild nicht zu trennen, dort gilt die Mischung der Welt. Modul `WFN` (Zellen 16 m, nur im Umkreis von Straße und Weg): Wurmfarn, Adlerfarn, wenige Heidelbeeren und Waldgras in Gruppen; Dolomiten ohne Adlerfarn und ohne Waldkarte (dort ohnehin Fichte/Lärche/Zirbe), Elbsandstein und Sonneninsel mit eigener Waldkarte (`BDK.el`, `bodUnterholz`). Farn hat in mittlerer Entfernung geschlossene Wedel (voller, halb so viele Dreiecke). Cloud: Bild insgesamt nicht teurer als vorher (Nadelwald ist billiger als Laubwald), Pflanzen +6 bis +56 % Dreiecke, höchstens 7 ms je Bild beim Aufbau. Alt nur `window.OLD_WALDART`, `window.OLD_FARN`. Test `tests/twaldart_snip.js`. |
+
 ## Versionsnotiz 0.388.0 (aus UEBERGABE.md verschoben am 27.12.2026)
 
 | Version | Inhalt |
