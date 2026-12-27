@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.367.0 (aus UEBERGABE.md verschoben am 27.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.367.0** | **Staub und Steinchen am Rad in allen Welten, fest für alle, Schalter raus** (Heiko 27.12. 15:16: „das sieht gut aus, das kann man so lassen. Können wir auf jeden Fall auf die anderen Welten auch übertragen, auch die ganzen Waldwiesenwege“). Befahrbare unbefestigte Wege gibt es außer auf der Sonneninsel heute nur im Dreiländereck; dort staubt es jetzt auf Schotter, Erde, Waldweg und Wiese, nicht auf Asphalt, Pflaster, Beton, Holz. Sächsische Schweiz folgt von selbst, sobald der Thread „Echte Wege nach OSM“ dort Wege befahrbar macht (Kante `kind 'w'` mit `sf`, `tt`); ERZTALER und Dolomiten haben nur sichtbare Wege (Heikos Regel 13.12.). `STAUB.weg` nimmt dieselbe Rechnung wie das Bild des Wegs (`wgnArt`, Anteil Erde wechselt alle paar hundert Meter), `STAUB.art` mischt Menge und Farbe, Farbton je Welt aus `WGN_STEIN`. `STAUB.fest`: jedes Rad staubt erst, wenn es selbst von der befestigten Fahrbahn herunter ist (Straße, Kreuzungsfläche, Nebenstraße). Belag 14/15 (Betonplatten, Betonspuren) ist als „platten“ vorgesehen. Nebenbei behoben: `wegLage`, Schotter-Nebenstraßen (ca. 27 km) galten beim Fahrgefühl als Asphalt und Verbundpflaster (30 km) als Schotter (Pfützen, Farbe des Spritzwassers). `fxOrt`: Teilchen am Rad zählen ab einem Punkt nahe am Fahrer, sonst flackern Steinchen 45 km vom Weltursprung. Kosten 0,004 ms je Bild (Cloud). Alt `window.OLD_STAUB`. Tests `tstaubnetz.js`, `tstaubnetz_bild_snip.js`. |
+
 ## Versionsnotiz 0.366.0 (aus UEBERGABE.md verschoben am 27.12.2026)
 
 | Version | Inhalt |
