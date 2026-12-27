@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.360.1 (aus UEBERGABE.md verschoben am 27.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.360.1** | **Regenjacke: Umziehen in der Ebene bis 45 statt 35 km/h, bergab weiter bis 30** (Heiko 27.12. 13:57: „bitte auf, mach mal 45 km/h ändern, oder? 40?“; 45, weil 250 W rund 40 km/h ergeben). Nur `JK2.V=[30,45]`. Gemessen (Sonneninsel, simuliert, 150/200/250/300 W): an nach 63 s Regen, aus nach 40 s trocken (150 W: 59 s), höchstens 45 km/h. Sächsische Schweiz, 302 Stellen mit 200 W: an keiner der 54 Stellen mit mehr als 4 % Gefälle (bis 79 km/h) fängt er an. |
+
 ## Versionsnotiz 0.360.0 (aus UEBERGABE.md verschoben am 27.12.2026)
 
 | Version | Inhalt |
