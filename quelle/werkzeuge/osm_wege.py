@@ -1,4 +1,4 @@
-# 0.366.0 Feld-, Wald-, Wiesen-, Platten- und Fußwege mit Belag und Wegegrad aus OSM für alle Kartenwelten
+# 0.368.0 Feld-, Wald-, Wiesen-, Platten- und Fußwege mit Belag und Wegegrad aus OSM für alle Kartenwelten
 # (Heiko 27.12.2026 15:16: „bitte überall dort entsprechende Wege machen, wo sie auch per OSM sozusagen so gekennzeichnet sind“).
 #
 #   python3 osm_wege.py karte     Weglinien je Gebiet aus Overture Maps (S3, OSM-Ableitung, ODbL): ARB/seg.pkl

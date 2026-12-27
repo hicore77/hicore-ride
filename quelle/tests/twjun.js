@@ -5,7 +5,7 @@ const {chromium}=require('playwright');
 (async()=>{ const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']});
  const ctx=await b.newContext({viewport:{width:640,height:360}}); await require("./serve")(ctx); const p=await ctx.newPage(); const errs=[]; p.on('pageerror',e=>errs.push('PE '+e.stack.slice(0,400)));
  await p.goto('http://127.0.0.1:8765/index.html?gl=1'); await p.waitForFunction(()=>window.glbRiderReady,null,{timeout:300000});
- await p.evaluate(async w=>{ if (w!=='zittau') await dataSwitch(WORLDS.find(x=>x.id===w)); selWorld=w; WORLD=WORLDS.find(x=>x.id===w); },process.env.W||'zittau');   // W=sax (0.366.0)
+ await p.evaluate(async w=>{ if (w!=='zittau') await dataSwitch(WORLDS.find(x=>x.id===w)); selWorld=w; WORLD=WORLDS.find(x=>x.id===w); },process.env.W||'zittau');   // W=sax (0.368.0)
  const r=await p.evaluate(([NS,BK])=>{ window.requestAnimationFrame=()=>0; BIKE=BK; const D=gnData(); nearD=new Float32Array((G+1)*(G+1)); nearY=new Float32Array((G+1)*(G+1)); EXT=2*Math.max(...D.reg.map(Math.abs))+1200; CELL=EXT/G; OFF=-EXT/2;
    const R=gnRG(), A=gAdj(R); const main=gRoute(R.loop.map(([e,dir])=>({e,dir})),''); NET={main, cur:main, graph:true, appl:new Set(), rc:{'':main}}; const s0=main.ents[0].n0;
    const ang=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
