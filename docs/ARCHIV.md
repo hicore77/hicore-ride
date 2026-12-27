@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.386.0 (aus UEBERGABE.md verschoben am 27.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.386.0** | **Hohlsteinweg in Jonsdorf nach Heikos Fotos, Dreiländereck, fest für alle** (Heiko 27.12. 20:49, 8 Fotos: „Das wirkt natürlich komplett anders … Kannst du das bitte so nachbauen, wie es in Wirklichkeit ist?“). Neues Modul `HOH` (Vorbild `HUF`): eigenes Gelände im Rechteck x −2840…−2690, z −270…−30 aus dem amtlichen 1-m-Höhenmodell (GeoSN DGM1), Loch im Kachelnetz (`hohLoch`), feines Straßenband; Einschnitt mit Naturfels (`fels`, Bruchflächen `bruch`), Sandstein-Quadermauer mit Pflasterstreifen, Bruchsteinmauern, Efeu, Sandsteintreppe, Garage im Hang, Geländer, Zäune, rotes Haus Nr. 23, Verkehrsinsel mit Blumenbeet und Findling, Granitrinnen. 54.000 Dreiecke, 16 Netze, Aufbau 0,2–0,5 s beim Laden der Kachel. **Ursache des alten Bildes:** Das Höhenmodell des Spiels (10–30 m) kennt den Einschnitt nicht, in Jonsdorf weicht es bis 11 m ab. **Für weitere Orte:** `OEB` (Ortseinbau) hält Geländehöhe und Straße aus dem Schlüssel von `netpre.bin`/`huelle_dolo.bin` heraus. **Gemessen:** Fahrbahn frei, größter Höhensprung 10 cm. **Zählung:** 325 der 17.651 klobigen Felsblöcke im Dreiländereck liegen näher als 20 m an einer Straße, an 19 Stellen. Alt `window.OLD_HOH`. Test `thoh_snip.js`. |
+
 ## Versionsnotiz 0.385.0 (aus UEBERGABE.md verschoben am 27.12.2026)
 
 | Version | Inhalt |
