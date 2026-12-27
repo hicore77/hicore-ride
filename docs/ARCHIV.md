@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.370.1 (aus UEBERGABE.md verschoben am 27.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.370.1** | **Sonneninsel: keine Bäume mehr im Wasser oder mit Ästen in der Fahrbahn, Bepflanzung bleibt ab jetzt fest, für alle** (Heiko 27.12. 17:51, Seebrücke: „ein Baum, der steht auch im Wasser und ragt über die Brücke mit seinen Ästen … der stand glaube ich vorher nicht“). **Ursache:** Orte, Alleen, Bäume und alles danach ziehen aus einer gemeinsamen Zufallsfolge (`rand`). Seit 0.362.0 verbraucht `buildVerge` davor weniger Zufallswerte, damit standen Häuser und alle drei Alleen woanders; eine Eichenallee endete auf der Brücke (Stamm am Ufer 3 m tiefer, Krone auf Fahrerhöhe). 0.370.0 hat sie durch den Uferweg gleich noch einmal verschoben. Je Grafikstufe war die Insel ohnehin anders bepflanzt. **Neu:** `zufFest` setzt die Zufallsfolge vor Orten, vor Alleen und nach den Bäumen auf feste Werte (`ZUF_FEST`, Stand 0.369.0 Mittel): neue Pflanzen am Straßenrand verschieben nichts mehr, alle Grafikstufen haben dieselben Orte und Alleen (auf Hoch/Ultra stehen sie damit jetzt woanders als bisher). `bfrRaeumen` prüft nach dem Pflanzen jeden Baum nah an Straße, Querstraße, Brücke und Gravelweg mit seiner echten Krone: freie Höhe 3,2 m, Brücke samt Gehweg 4,5 m, Weg 2,4 m (`BFR.H`); Alleebäume drehen sich oder rücken bis 3,2 m weg, sonst fällt der Baum weg, Stämme im Wasser immer. Mittel: 4 am See entfernt, 9 Alleebäume gedreht. Kosten: Weltstart ca. +0,5 bis 1 s (Cloud), kein Bildaufwand. Alt `window.OLD_BFR`, `window.OLD_ZUFFEST`. Test `tests/tbaumfrei_snip.js`. |
+
 ## Versionsnotiz 0.370.0 (aus UEBERGABE.md verschoben am 27.12.2026)
 
 | Version | Inhalt |
