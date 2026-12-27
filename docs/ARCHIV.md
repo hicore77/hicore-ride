@@ -1,5 +1,17 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.376.0 (aus UEBERGABE.md verschoben am 27.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.376.0** | **Sächsische Schweiz: zehn Gravelrunden (10 bis 80 km) und zehn statt fünf Straßenrunden, fest für alle** (Heiko 27.12. 19:47: „Gravel-Runden zwischen 10 und 80 Kilometer in 10 Stück … nur angezeigt, wenn man Gravelbike ausgewählt hat“; 19:48: „jeweils 2 mit ungefähr derselben Anzahl an Kilometer“). Gravel je zwei mit ca. 10/20/35/54/80 km, Straße ca. 10/18/23/31/39 km. `RD_DEF.sax` mit `b:'road'`/`b:'gravel'`, `wg` = Prozent Wege; `rdList`/`rdKey` trennen nach Rad (Merkstelle `runde_sax_gravel`), Mountainbike zeigt die Gravelrunden; alt `window.OLD_SAXRD=1`. Nur Wege, die OSM fürs Rad nicht sperrt, keine Fußwege, Steige, Privatwege. Lange Runden nur 35 bis 40 % unbefestigt: links der Elbe gibt es nur 47 km Schotter/Erde, die sich zu Schleifen verbinden lassen. Straße endet bei 41 km (längste Schleife ohne doppelte Straße 45 km). Test `trdx_snip.js`. |
+
+## Versionsnotiz 0.375.0 (aus UEBERGABE.md verschoben am 27.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.375.0** | **Asphaltkante im Dreiländereck ungleichmäßig** (Heiko 27.12. 19:08, Nebenstraße bei Hörnitz: Ränder „sehr gerade“). Ursache 1: das Band der kleinen Nebenstraßen und Asphaltwege (`gtSideMesh0`, Shader `fx.ways`) hat `rrEdge` nie bekommen. Jetzt auf Asphalt (0) und Beton (3): Wiese wächst per Maske bis ca. 28 cm herein (`cutM`, echtes Gelände scheint durch, nicht an Böschungen), dahinter Erdsaum bis 32 cm. Dafür trägt `wl.y` auf befestigten Bändern jetzt die Höhe über dem Gelände statt der Grasnarbe. Ursache 2: auf den größeren Straßen schwankte die Tiefe je ca. 20 m bis auf 15 % herunter, jetzt mindestens 45 % (`RR_MN`), neben Splitt nur noch halb gebremst (`RR_PV`), neben Pflaster fast gerade wie bisher. Gleicher Shader, daher auch in Dolomiten, Sächsischer Schweiz und ERZTALERN (dort keine eigenen Bilder). Nur Shader, keine neuen Dreiecke. Alt: `window.OLD_RRNEB`. |
+
 ## Versionsnotiz 0.374.0 (aus UEBERGABE.md verschoben am 27.12.2026)
 
 | Version | Inhalt |
