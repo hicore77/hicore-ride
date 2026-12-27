@@ -1,4 +1,4 @@
-// 0.376.0 Mülltonne an die Straße ziehen und zurückschieben. Schnipsel für thalt.js (W=zittau START='{"x":-3529,"z":-188}' oder W=insel DIREKT=1), nach thalt_lib_snip.js.
+// 0.377.0 Mülltonne an die Straße ziehen und zurückschieben. Schnipsel für thalt.js (W=zittau START='{"x":-3529,"z":-188}' oder W=insel DIREKT=1), nach thalt_lib_snip.js.
 // Ohne Vorgabe: alle erwachsenen Figuren einmal raus und einmal zurück auf dem ersten Grundstück mit Tonne in der Nähe, ohne Bilder, wenige Sekunden. Soll: hand (Abstand Hand–Griff) unter 0,08 m, vmax unter 1,8 m/s, fehler:[] leer.
 //   Dazu geh und garten je 90 s: niemand springt (vmax unter 1,3 m/s), Blick in Gehrichtung (unter 5°).
 // Bilder: window.__TON={lot:0,out:0|1,fig:'alltag_02',N:18,dT:0.7,von:'greif',du:3.4,h:1.3} setzen (von = ab welcher Phase, du = Kamera neben der Tonne); alt mit window.OLD_TONNE=1 bzw. OLD_ALTLW=1.
