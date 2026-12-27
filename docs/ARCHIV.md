@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.379.0 (aus UEBERGABE.md verschoben am 27.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.379.0** | **Ganze Straßen, Wege und Plätze aus Pflaster mit erhabenen Steinen, alle Welten, fest** (Heiko 27.12. 19:36, Jonsdorf: „dass dort das Kopfsteinpflaster noch wie ein Bild aussieht … Sollte das nicht in alle Welten schon drin sein?“, dazu „Steinpflaster halt wie auf Schotter hin und her gerüttelt werden, leicht“). Bis 0.356.0 galt es nur für die Streifen am Straßenrand. Gemeinsamer Kern `pflVor`/`pflKern`, Wege-Shader `pflWeg` (Wegeatlas Schicht 1 Kopfstein mit Tiefe, Schatten und Läuferzeile an beiden Kanten; 2 Verbundpflaster mit Fugen im Licht; 3 Platten). Die wechselnde Verlegerichtung kam von der gedrehten zweiten Aufnahme gegen Wiederholung, das macht jetzt ein Reihenversatz (`PFL_REIHE`). `pflMat(m,art)` für Plätze, Uferpflaster, Rinnen, Gehwege, Klosterhof (Ränder zugeschnitten statt 1-m-Treppen). Rütteln in `wayFeelStep`: feines Zittern für alle Räder, Verbundpflaster 40 %, Stärke `window.WF_STEIN` (1). Bild in Jonsdorf 849 statt 838 ms (Cloud), keine neuen Dateien. **Dabei gefunden:** Seit 0.352.0 kürzt `js_klein.py` Leerzeichen, `zkRingBau` suchte im Quelltext von `RB_GEN` nach `!only || only===` und fand nichts mehr: alle 68 Ring-/Wahrzeichen-Bauten (Theater, Kloster, Hochwaldturm …) fehlten online. Suche jetzt ohne feste Leerzeichen, mit Rückfall. **Regel:** nie den Quelltext eigener Funktionen nach genauer Schreibweise durchsuchen. Alt: `window.OLD_PFLWEG`, `window.OLD_WFSTEIN`. |
+
 ## Versionsnotiz 0.378.0 (aus UEBERGABE.md verschoben am 27.12.2026)
 
 | Version | Inhalt |
