@@ -6,6 +6,8 @@ Ausgelagert aus `UEBERGABE.md` (0.313.0). Alle Skripte liegen in `quelle/tests/`
 cd quelle && python3 build_gpu.py
 cd tests
 node terr2.js        # Seitenfehler, muss "none" ausgeben (liefert quelle/gpu über serve.js aus, kein eigener Server nötig)
+node tgischt.js; ALT=1 node tgischt.js; OUT=ordner BILD='150,-1,2.7,34' node tgischt.js   # 0.350.0 Gischt am Rad ohne Weltstart in 5 s: 8 Himmelsrichtungen × gerade/links/rechts/bergauf, Abstand jedes Tropfens und Wölkchens zur Spur des Hinterrads („neben“ muss 0 sein); BILD = Kurs°, Kurve (1 links), Sekunden, Bildwinkel
+W=sax node tgischtwelt.js   # 0.350.0 dasselbe in der echten Welt ohne Zeichnen (insel, elbe, sax, zittau, dolo, erz40; 0,5–2 min), dazu Gischt hinter Autos
 node tturn.js; RBP=32 node tjump.js; node tjun.js   # nach Straßenänderungen (brauchen Server auf 127.0.0.1:8765)
 W=dolo KM=5 V=11 PRE='window.__SKIP=100' node truck.js   # Ruckler: Zeit/Upload je Bild beim Abfahren (0.36.0)
 W=dolo KM=1.2 V=12 RND=2 node truck.js                    # dazu jedes 2. Bild zeichnen und neue Pipelines listen (async false = Haken), 0.36.1
@@ -109,9 +111,11 @@ DIR=/tmp/h1 PRE='window.__BOTS="3"' node thalt.js   # danach thalt_lib_snip.js, 
 PRE='window.FIG_BUF=1' DIR=/tmp/h1 node thalt.js   # 0.334.0 Personen kopieren: danach thalt_lib_snip.js, figkopie_snip.js (je Figur alt gelesen gegen Kopie: Zeiten, größte Abweichung von Knochen, Maßen, Material; soll 0 sein)
 window.__WI=1; window.__LL=[['alltag_05',.3,.3],['polizist',.5,0]];   # 0.334.0 Kleidung: diese Zeile vor kleid_snip.js setzen; __WI 1 Winter, 0 Regen; __LL [Figur, Los 0–1 (Farbe, Art), Drehung]; zeichnet dieselben Leute alt und neu
 DIR=/tmp/h1 W=erz40 node thalt.js   # 0.337.0 danach thalt_lib_snip.js, tueb_snip.js, tanker_snip.js: Rechenzeit und Schreibvorgänge je Bild ohne Zeichnen; Vergleich mit PRE='window.OLD_ANKER=1'
+DIR=/tmp/h1 W=zittau node thalt.js   # 0.347.0 Sparpaket Kachelwelten (W=zittau|sax|dolo|erz40|erz60|erz80|erz|erz150): danach thalt_lib_snip.js, kspmess_snip.js: zeichnet dieselbe Stelle je Blickrichtung neu, alt (KSP.aus), alt und zählt Aufrufe/Dreiecke im Hauptbild und im Schatten; neu_alt = [abweichende Bildpunkte, größte Abweichung], soll 0 sein. window.__GP=[[Meter,[Grad,…]],…], __GI=1 Bilder ablegen, __GMS Wartezeit. Alles alt: PRE='window.OLD_KSP=1;window.OLD_FVSEK=1'
 DIR=/tmp/h1 W=zittau node thalt.js   # 0.337.0 danach zusätzlich trast_insel_snip.js, tbankwelt_snip.js: Bänke aus OSM an der Runde, Pause, Film vom Hinsetzen
 W=insel node tbellen.js   # 0.341.0 Hundebellen: je Rasse feste Aufnahme/Tempo, Grundton des gerenderten Lauts, größer = tiefer, Einsätze zum Bellruck; alter Stand per ROOT=<Ordner mit altem Spiel>
 REC=1 W=zittau VW=640 VH=370 DIR=/tmp/h1 node thalt.js   # 0.342.0 Start Bild für Bild: hält genau am ersten Fahrtbild an, danach tstart_snip.js (vorher window.__N=90;window.__DT=33.3; optional __JMP Meter extra je Bild, __FROM): erste und teuerste Bilder mit Ursache, neue Zeichenobjekte, Puffer, Bilder, Shader; Vergleich mit PRE='window.OLD_PROBELAUF=1;window.PREROLL_MS=2500'
 DIR=/tmp/h1 W=sax node thalt.js   # 0.343.0 danach thalt_lib_snip.js, tflecken_snip.js: Ortstafeln samt entfernten Doppeln, Lage der Fahrbahnflecken über/unter der Straße (neu gegen OLD_FLECKEN)
 DIR=/tmp/h1 W=erz40 JZ=sommer VW=1700 VH=1000 node thalt.js   # 0.345.0 danach thalt_lib_snip.js, tpflaster_snip.js: Bilder vom Pflaster-/Splittrand an drei Einmündungen; alt PRE='window.OLD_PFLRAND=1;window.OLD_UVWELT=1;window.OLD_RRPFL=1;window.OLD_PFL=1', erhabene Steine in allen Welten PRE='window.PFL_NEU=1'
+DIR=/tmp/w2 W=erz40 JZ=sommer node thalt.js   # 0.346.0 Waldwege: danach thalt_lib_snip.js, tueb_snip.js, twaldwege_snip.js: await __wegbild('neu',[3,4],'qkwf') Bilder an sechs Einmündungen, __wegstat() Netze/Dreiecke/Pflanzen, __kanten() Böschungen neben der Straße (alle Welten); alt PRE='window.OLD_WGN=1;window.OLD_SKIRTB=1'
 ```

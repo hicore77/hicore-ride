@@ -1,0 +1,16 @@
+// Waldwege (WGN, ERZTALER): nach thalt_lib_snip.js und tueb_snip.js laden.
+// await __wegbild(Name,[Nummern in __MV],'qkwf') Bilder: q von der Straße quer in den Weg, k am Trichter, w auf dem Weg, f Fahrersicht; __wegstat() Netze, Dreiecke, Bauzeit, Pflanzen; __kanten() Böschungen über 0,45 m neben der Straße (alle Welten)
+// Aufruf: DIR=/tmp/w2 W=erz40 JZ=sommer node thalt.js, alt gegen neu mit PRE='window.OLD_WGN=1;window.OLD_SKIRTB=1'
+(()=>{
+ window.__MV=window.__MV||[[22180,-4527,-3638.7],[22180,-4522.1,-3634.2],[20880,-5313.3,-2934.4],[1930,-6986.5,-14189.9],[6930,-9156.5,-10381.8],[4420,-8520.9,-12477]];
+ const quer=m=>{ const g=gnNear(m[1],m[2],30); return [g,(m[1]-g.px)/g.d,(m[2]-g.pz)/g.d]; }, bod=(x,z)=>Math.max(terrainH(x,z),corrTop(x,z));
+ const V={ q:m=>{ const [g,u,v]=quer(m), x=m[1]-u*9, z=m[2]-v*9, X=m[1]+u*14, Z=m[2]+v*14; return [x,Math.max(g.y,terrainH(x,z))+2.6,z,X,terrainH(X,Z)+0.3,Z]; },
+  k:m=>{ const [g,u,v]=quer(m), b=g.w/2-1.2, x=g.px+u*b, z=g.pz+v*b, X=x+u*9, Z=z+v*9; return [x,bod(x,z)+1.9,z,X,terrainH(X,Z)+0.2,Z]; },
+  f:m=>{ const p=posAt(m[0]), q=posAt(m[0]-14), H=headingAt(m[0]); return [q.x,q.y+2.2,q.z,m[1]*0.7+(p.x+Math.sin(H)*10)*0.3,p.y+0.4,m[2]*0.7+(p.z+Math.cos(H)*10)*0.3]; },
+  w:m=>{ if (!WGN.W) return V.k(m); let b=1e9, B=null; for (const w of WGN.W){ if (!w.un) continue; const P=w.P, n=P.length/2; for (const e of [0,n-1]){ const d=Math.hypot(P[2*e]-m[1],P[2*e+1]-m[2]); if (d<b){ b=d; B=[w,e]; } } } const [w,e]=B, A=wgnSec(w), n=A.length/7, L=A[(n-1)*7+4], at=s=>{ const S=e?L-s:s; let k=0; while (k<n-1 && A[k*7+4]<S) k++; return [A[k*7],A[k*7+1]]; }, a=at(14), c=at(28); return [a[0],terrainH(a[0],a[1])+1.7,a[1],c[0],terrainH(c[0],c[1])+0.1,c[1]]; } };
+ window.__wsicht=V;
+ window.__warm=async ms=>{ const t=performance.now(); while (performance.now()-t<ms){ __STEP(1); await new Promise(r=>setTimeout(r,120)); } };
+ window.__wegbild=async(name,is,art,ms)=>{ const imgs={}; for (const i of is){ const m=__MV[i]; __go(m[0]-14,ms||7000); for (const a of (art||'qf')){ __view(V[a](m),2); await __warm(window.__wm?500:7000); window.__wm=1; imgs[name+'_'+a+i]=__pic(0.92); } } return imgs; };
+ window.__wegstat=()=>{ let n=0,t=0,b=0; scene.traverse(o=>{ if (o.name==='waldwege'){ n++; t+=o.geometry.index.count/3; b+=o.geometry.index.array.byteLength; for (const k in o.geometry.attributes) b+=o.geometry.attributes[k].array.byteLength; } }); let p=0, z=0; for (const [k,f] of WRW.cells) if (String(k)[0]==='w'){ z++; p+=f.L.length; } return {an:WGN.on, netze:n, dreiecke:t, MB:+(b/1048576).toFixed(2), bau:WGN.st, zellen:z, pflanzen:p, alle:WRW.n}; };
+ window.__kanten=()=>{ const out=[], seen=new Set(); scene.traverse(o=>{ const g=o.geometry; if (!o.isMesh||!g||!g.attributes.wl||!g.index||o.name==='waldwege') return; const wl=g.attributes.wl, p=g.attributes.position, I=g.index.array; for (let t=0;t<I.length;t+=3){ const a=I[t]; if (wl.getX(a)<8.5) continue; let lo=1e9,hi=-1e9; for (let k=0;k<3;k++){ const y=p.getY(I[t+k]); lo=Math.min(lo,y); hi=Math.max(hi,y); } if (hi-lo<0.45) continue; const x=p.getX(a), z=p.getZ(a), r=gnNear(x,z,16); if (r.k<0||r.d>12) continue; const key=Math.round(x/15)+','+Math.round(z/15); if (seen.has(key)) continue; seen.add(key); out.push([+(hi-lo).toFixed(2),+x.toFixed(1),+z.toFixed(1)]); } }); return out.sort((a,b)=>b[0]-a[0]); };
+ return __wegstat(); })()
