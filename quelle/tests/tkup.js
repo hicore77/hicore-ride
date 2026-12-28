@@ -1,4 +1,4 @@
-// 0.424.0 Sprung über die Bodenwelle (Modul KUP) ohne Welt: eigene Szene, gerader Weg mit Gefälle, Welle bei z = 0, Fahrer kommt mit festem Tempo an (10 s je Lauf).
+// 0.426.0 Sprung über die Bodenwelle (Modul KUP) ohne Welt: eigene Szene, gerader Weg mit Gefälle, Welle bei z = 0, Fahrer kommt mit festem Tempo an (10 s je Lauf).
 // Misst je Rad und Tempo: Ablauf (flug|roll), höchster Stand der Räder über Weg und Welle (cm, vorn/hinten), Sekunden mit beiden Rädern in der Luft, Flugweg hinten (m), Zeitunterschied beim Aufsetzen (ms, + = hinten zuerst), Reifen im Boden (mm, Soll 0),
 // Hand am Griff (mm Lücke, Soll unter 10), Beinstreckung (Soll höchstens 1), größter Ruck je Gelenk (mm Geschwindigkeitsänderung je Bild), Anteil Haltung.
 // Aufruf: OUT=/tmp/kup [BIKES=gravel,mtb,road] [KMH=20,38,45,53] [GEF=0.1] [BILD=1 mit XS=… oder JE=0.6 VON=-6 BIS=7] [VIEW=seite|vorn|hinten|fl|nah] [REV=1] [W=300 H=300 COLS=7] [RUCK=1] node tkup.js → OUT/<rad>_<kmh>.jpg

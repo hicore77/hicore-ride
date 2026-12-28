@@ -1,4 +1,4 @@
-// 0.424.0 Springt er auf den echten Runden über die Bodenwellen (Modul KUP)? Schnipsel für tbau.js ohne Zeichnen: DIR=/tmp/b1 W=sax BIKE=gravel GFX=0 node tbau.js; nach BEREIT cp tkup_snip.js /tmp/b1/in/s.js (ca. 1 min)
+// 0.426.0 Springt er auf den echten Runden über die Bodenwellen (Modul KUP)? Schnipsel für tbau.js ohne Zeichnen: DIR=/tmp/b1 W=sax BIKE=gravel GFX=0 node tbau.js; nach BEREIT cp tkup_snip.js /tmp/b1/in/s.js (ca. 1 min)
 // window.__TE = [i,n] jede n-te Runde ab i ([0,3]), __RW = Watt (190), __BK = gravel|mtb|road, __LM = längste Runde (50 km). Fern der Wellen grob (12 Bilder je s), an den Wellen mit 60 Bildern je s wie im Spiel, mit GEL, RUT und KUP.
 // Je Runde: s = Wellen [km, km/h beim Absprung, 'flug'|'roll', Sekunden beide Räder in der Luft, größte Höhe hinten cm, km/h 60 m vorher]; am Ende Summen. Pause mitten im Sprung (jede 4. Welle) muss erst landen.
 // Soll: fehler leer; vmax höchstens 55 km/h beim Absprung; lose höchstens rund 61; zittern (größter Höhensprung des Fahrers je Bild gegenüber dem Weg, cm) unter 6; mit __BK=road nur 'roll'

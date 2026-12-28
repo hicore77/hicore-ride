@@ -1,4 +1,4 @@
-// 0.424.0 Plätze für die Bodenwellen (KUP_DEF) suchen: Schnipsel für tbau.js ohne Zeichnen: DIR=/tmp/b1 W=sax BIKE=gravel GFX=0 PRE='window.OLD_KUP=1' node tbau.js; nach BEREIT mit (echo 'window.__TE=[0,2];'; cat tkup_orte_snip.js) > /tmp/b1/in/k0.js
+// 0.426.0 Plätze für die Bodenwellen (KUP_DEF) suchen: Schnipsel für tbau.js ohne Zeichnen: DIR=/tmp/b1 W=sax BIKE=gravel GFX=0 PRE='window.OLD_KUP=1' node tbau.js; nach BEREIT mit (echo 'window.__TE=[0,2];'; cat tkup_orte_snip.js) > /tmp/b1/in/k0.js
 // Fährt jede n-te feste Gravelrunde (window.__TE=[i,n]) mit 190 W ab, __LV bis __LM = Länge der Runden in km (0 bis 50; die langen getrennt mit __LV=51, __LM=100). Alle Teile zusammen an werkzeuge/kuppen_wahl.py geben (je Teil 1 bis 2 min).
 // s = schnelle Punkte auf losem Boden alle 1 m [Strecke, x, z, Richtung, km/h, Gefälle %, m bis zur Kreuzung, Richtungsänderung, Belag, Breite]; c = Kuppen, über denen er schon ohne Welle über 0,15 s flöge [Strecke, x, z, km/h, Knick, Flugzeit, …]
 // Nach jeder Änderung an Runden, Wegverlauf oder Höhen dieser Welt neu suchen, sonst können Wellen neben der Fahrlinie oder in Kurven liegen (tkup_snip.js zeigt dann weniger Wellen)

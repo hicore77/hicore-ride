@@ -1,5 +1,17 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.423.0 (aus UEBERGABE.md verschoben am 28.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.423.0** | **Spurwechsel wird gelenkt statt geschoben, vor Kreuzungen weniger umschauen; fest für alle Welten** (Heiko 28.12. 21:11: „schiebt er sich nur so komisch hin und her … Da soll er bitte auch Lenkbewegungen machen und dann sozusagen das Hinterrad nachgeführt werden“; 21:15: „schaut er quasi fast 6, 7, 8 Mal nach rechts und links … nur insgesamt einmal nach links und einmal nach rechts … Und erst nur, wenn er wirklich kurz vor der Straße ist“; 21:30: auch beim Überholen von Radlern, Autos und Fußgängern). **Modul `SPU`** (hinter `NL`, alle Fahrer): `zieh` führt die Wunschspur weich (Ausweichen, Überholen, Einordnen, Pfützen, schmaler werdende Wege), `fahr` lässt das Rad ihr mit gelenktem Vorderrad folgen, das Hinterrad rollt nur in Rahmenrichtung, dazu leichte Neigung; Zustand `r.sw`. Knicke der Weglinie glättet es (`GL`, `EM`), dort rutschte das Rad ebenfalls quer. Hinterrad quer beim Ausweichen auf dem Waldweg 20 → 2°, Seitenabstände und Zeiten beim Vorbeifahren wie vorher; Tempo und Strecke unberührt, enge Ecken macht weiter `NL`. Die Kamera bleibt beim Spurwechsel auf der Straßenrichtung. Alltagsradler: Hinterrad läuft nach (`cyrNach`). **Blick** (`yldBlick`, `BL`): bis 18 km/h einmal links und rechts (ab 5 bis 8 m vor der Querstraße), schneller zweimal (ab 18 m), nie öfter; muss er für ein Auto bremsen, schaut er dorthin. Alt: `OLD_SPUR`, `OLD_YLBLICK`. |
+
+## Versionsnotiz 0.422.0 (aus UEBERGABE.md verschoben am 28.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.422.0** | **Felder enden vor dem Wald, fest für alle** (Heiko 28.12. 21:14, Sächsische Schweiz: „dass … oftmals die Felder bis in den Wald hineinreichen … sollen … vor der Waldgrenze enden. Also der Wald soll Wald bleiben mit Waldboden, Grundfarben“). **Ursache:** Auf Ackerzellen (10 m) galt für Bäume und Waldboden noch das grobe 40-m-Waldraster aus OSM (`gnForest`), dadurch stand am Waldrand Wald bis 40 m weit im Korn. **Neu:** Auf Ackerzellen gilt die 10-m-Karte (`feldWald`); echte Feldgehölze, die in `lc.png` vom Acker übermalt waren, sind nach dem Satellitenbild eingetragen (`werkzeuge/wald_feld.py`). Beim Glätten der Feldgrenze bleibt eine Waldzelle Wald und wiegt mehr (`WFG`), das Korn endet 4 bis 5 m davor, der Saum ist Wiese statt Ackerbraun (`feldSaum`), kein Stamm steht im Bestand (`feldStamm`). Läuft ein Weg am Waldrand, reicht das Korn bis an den Weg. **Gemessen, Waldbäume im Korn:** Sächsische Schweiz 2.283 → 0, ERZTALER 3.556 → 0 (alle fünf Strecken), Dreiländereck 412 → 10; Sonneninsel und altes Elbsandstein waren sauber, Dolomiten ohne Feldpflanzen unverändert. Rechenzeit gleich, Schlüssel der vorberechneten Daten gültig, Mais zwischen Häusern weiter 0/0/6. Alt `window.OLD_FELDWALD`. Test `tfeldwald_snip.js`. |
+
 ## Versionsnotiz 0.421.0 (aus UEBERGABE.md verschoben am 28.12.2026)
 
 | Version | Inhalt |
