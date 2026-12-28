@@ -273,7 +273,12 @@ if os.path.exists(D+'strassenbelag.json'):
 t=t.replace('<script>/*SPK*/</script>',dlj+'<script>/*SPK*/</script>',1)
 t=t.replace('<script>/*SPK*/</script>',NPJS+'<script>window.ZG_FILE="data/'+zs+'";if(window.OLD_ZGKOPF||window.ZG_SOFORT)document.write(\'<script src="\'+ZG_FILE+\'"><\\/script>\');</script>',1)
 supa=open(D+'sbtest/package/dist/umd/supabase.js').read().replace('</script','<\\/script')
-_a=t.index('<script>\n"use strict";')+8; _e=t.index('</script>',_a); t=t[:_a]+_jk.ascii_js(t[_a:_e] if os.environ.get('KLAR') else _jk.js_klein(t[_a:_e]))+t[_e:]   # nur das Hauptskript; die Bausteine sind schon klein. KLAR=/pfad/index.html: unverkleinert dorthin (für Tests, die Messpunkte in den Quelltext setzen)
+_a=t.index('<script>\n"use strict";')+8; _e=t.index('</script>',_a)
+# 0.443.2 Zwei Funktionen gleichen Namens: der Browser meldet nichts und nimmt still die letzte (freiAuf, 0.395.0 gegen 0.412.0)
+import re as _re, collections as _co
+_dop=[_n for _n,_c in _co.Counter(_re.findall(r'^(?:async )?function\s*\*?\s*([\w$]+)\s*\(',t[_a:_e],_re.M)).items() if _c>1]
+if _dop: sys.exit('Doppelte Funktion in src.html: '+', '.join(_dop)+' (eine davon umbenennen)')
+t=t[:_a]+_jk.ascii_js(t[_a:_e] if os.environ.get('KLAR') else _jk.js_klein(t[_a:_e]))+t[_e:]   # nur das Hauptskript; die Bausteine sind schon klein. KLAR=/pfad/index.html: unverkleinert dorthin (für Tests, die Messpunkte in den Quelltext setzen)
 full=t.replace('<script>/*SUPA*/</script>','<script>'+_jk.ascii_js(supa)+'</script>',1).replace('<script>/*THREE*/</script>','<script>'+_jk.ascii_js(three)+'</script>',1).replace('<script>/*GLTF*/</script>','<script>'+_jk.ascii_js(gltf)+'</script>',1).replace('<script>/*PROPS*/</script>','<script>'+pj+'</script>',1).replace('<script>/*RIDER*/</script>','<script src="data/'+wfile('media.js',rj)+'"></script>',1)
 # 0.237.0: Kennung des Spielstands (md5 der fertigen Seite) für gemerkte Quelltext-Schlüssel (BAUPRE, localStorage)
 full=full.replace('<head>','<head><script>window.BUILD_H="'+hashlib.md5(full.encode()).hexdigest()[:12]+'";</script>',1)
