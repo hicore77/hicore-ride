@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.438.0 (aus UEBERGABE.md verschoben am 28.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.438.0** | **Dreiländereck: Der Tagebau Turów ist ein Tagebau statt Acker, fest für alle** (Heiko 28.12. 22:41: „Tagebau in Turov bitte ändern, weil es als Acker eingezeichnet ist“). Vorher stand in der Grube östlich der Neiße Getreide und Raps, dazu quer hindurch eine bis 87 m hohe senkrechte Wand (zwei Höhenmodelle verschiedener Jahre stoßen bei x 10607 aneinander). Neue Bodenklasse 7 „Abraum“ auf 2.182 ha (Grenze OSM, kahl nach 24 Sentinel-2-Bildern): kein Korn, kein Gras, kein Baum; begrünte Böschungen und Wasser bleiben. Farben der Terrassen und der Kohle aus Sentinel-2 (`zg2/tagebau.jpg`, 72 KB). Geprüft: Acker in der Grube 0 (Luftbildmaske vorher 1.514 ha), Stufe höchstens 5 m, 29 falsch erkannte Bäume weg, Netzschlüssel „eingesetzt“, WebGPU-Bodenprogramm ohne Meldung übersetzt (7 von 16 Bildern). Code: `tgbLoad`/`tgbCol`/`tgbBoden`, Alt `window.OLD_TGB` (graue Fläche). Bagger, Förderbänder und Kraftwerk sind nicht neu gebaut. |
+
 ## Versionsnotiz 0.437.0 (aus UEBERGABE.md verschoben am 28.12.2026)
 
 | Version | Inhalt |
