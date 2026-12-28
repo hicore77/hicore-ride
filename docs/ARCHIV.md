@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.421.0 (aus UEBERGABE.md verschoben am 28.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.421.0** | **Ast auf dem Waldweg dunkler und doppelt so dick, fest für alle, nur Sonneninsel** (Heiko 28.12. 21:26: „Das mit dem Ast hat super geklappt … dunkleres Holz … mindestens doppelt so dick … schon fast ein kleiner Baum … vielleicht 15 cm Durchmesser“). Modul `AST`: `R` 0,08 (auf dem Weg 18 bis 14 cm, Oberkante 15 cm), 5,5 m lang, dickere Aststummel, `HELL` 0,5 = dunkle Rinde. **Alle Höhen angepasst** (`raeder`, `tragHub`, Fußhebung in `tragNeu`): Sprung 35/30 cm, Vorder-/Hinterrad 27/26 cm, Tragen 28 cm; Reifen mindestens 6 cm, Kettenblatt mindestens 7 cm über dem Holz (vorher nicht gemessen). **Fehler aus 0.414.0 behoben:** Der Stamm war von innen nach außen gezeichnet (Dreiecke verkehrt herum), man sah die hintere Innenwand, er wirkte schmal und falsch beleuchtet. Test `tast.js` |
+
 ## Versionsnotiz 0.420.0 (aus UEBERGABE.md verschoben am 28.12.2026)
 
 | Version | Inhalt |
