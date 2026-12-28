@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.439.0 (aus UEBERGABE.md verschoben am 28.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.439.0** | **Regenpfützen auf den Wegen, Pfützen je nach Wetter, neuer Klang; fest für alle, nur Sonneninsel** (Heiko 28.12. 22:45: „wenn es regnet, sollen natürlich mehr Pfützen auf den Wegen sein“; 22:52 zu 0.429.0: „echt super … die Spiegelung … echt genial“, im Sommer „weniger Wasser, eher mehr Matsch“, nach Regen „mehr Wasser“, danach testet er noch einmal, „bevor wir in alle Welten reinmachen“; 22:57/22:58: das letzte Blubbern weg, Geräusch so lang wie die Pfütze, Schlamm „schleimiger“). **Neues Modul `RPF`** (hinter `MPF`): 141 echte Mulden auf sieben Inselwegen (nicht zwischen Platten), 1,4 bis 6,2 m lang, manche über beide Fahrspuren, nur wo Wasser stehen bleibt (`platz`). Füllen in gut 3 min Regen (erste nach etwa 10 s), trocken nach 25 min; Start im Regen: gleich voll. Shader, Spritzen, Einsinken und Klang kommen aus `MPF` (Zweig `M.r`). Die alten gemalten Flecken samt Ausweichen sind auf der Insel aus, nasse Wege dort braun statt asphaltgrau. **Waldpfütze:** Wasseranteil rund 15 % im trockenen Sommer, 33 % in den anderen Jahreszeiten, 65 % nach Regen; Schlammanteil `this.mt` färbt Spritzer braun und wirft Klumpen (`klumpen`). **Klang:** Ton endet höchstens 0,3 s nach dem Hinterrad, 0,5 s (kurze) bis 1,0 s (lange Pfütze) bei 25 km/h; Schlamm als tiefes Schmatzen (`schmatz`, Schwerpunkt rund 670 Hz statt 1.700 bis 2.300 Hz). Gemessen, nicht angehört. **Kosten:** 0,003 ms je Bild, Bau 0,55 s in der Cloud, ein Netz je Weg, trocken nichts. Shader mit `WG=1` fehlerfrei. Alt `window.OLD_RPF`. Tests `trpf.js`, `tmpf_klang.js`, `tmpf.js`, Bilder `tmpf_bild_snip.js` (`K`) |
+
 ## Versionsnotiz 0.438.0 (aus UEBERGABE.md verschoben am 28.12.2026)
 
 | Version | Inhalt |
