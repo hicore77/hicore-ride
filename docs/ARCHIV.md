@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.431.0 (aus UEBERGABE.md verschoben am 28.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.431.0** | **Kein Staub mehr bei Regen und auf nasser Strecke, fest für alle Welten** (Heiko 28.12. 22:44: „wenn ich gerade im Sommer auf dem Schotter fahre … und es gerade regnet, wenn die Strecke nass ist, soll bitte hinten kein Staub mehr aufgewirbelt werden“). **Ursache:** Der Staub (`STAUB`) hörte bei Regen schon nach 3 s auf. Was wie Staub aussah, waren die weichen hellgrauen Sprühwolken vom Hinterrad (`carSpray`, seit 0.222.0 für nassen Asphalt), rund 5 je Sekunde auch auf Schotter und Erde. **Neu:** `STAUB.locker()` = Hinterrad auf losem Boden (Schotter, Erde, Gras, Felsweg); dort keine Sprühwolke mehr und nur noch 30 % der feinen Wassertropfen (`GIS.WEG`), die mit dem Abtrocknen früher enden. Asphalt, Pflaster, Platten und Holz unverändert, Schneestaub im Winter bleibt. **Gemessen** (Sonneninsel, Sächsische Schweiz): ab 5 s nach Regenbeginn bis 10 min nach dem Regen 0 Staub und 0 Wolken auf losem Boden, nach 16 min staubt es wieder wie vorher. Alt `window.OLD_NASSW`. Test `tnassweg_snip.js`. |
+
 ## Versionsnotiz 0.430.0 (aus UEBERGABE.md verschoben am 28.12.2026)
 
 | Version | Inhalt |
