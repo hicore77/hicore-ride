@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.424.0 (aus UEBERGABE.md verschoben am 28.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.424.0** | **Pferde: Hufklang nach Boden, Reiter auf Wegen, Platz machen, Abbremsen, fest für alle** (Heiko 28.12. 21:17: kein Hufgeklapper auf dem Feld, nur „auf Asphalt oder auf Schotter“; Reiter „auch ruhig mal auf einen Schotterweg … Nicht extrem oft“; sie sollen „zur Seite gehen, damit ich vorbei kann“; er bremst vorher ab, „gerade bergab“). **Klang:** statt der Dauerschleife ein Ton je aufsetzendem Huf (`rtrHuf`, Einzelschläge aus `kutsche`), der Boden unter dem Huf entscheidet (`rtrGrund`: hart, schotter = dumpfer mit Knirschen, weich = still). **Reiter auf Wegen** (Modul `RWG`): alle 8 bis 17 min Fahrt auf unbefestigten Wegen eine Gruppe von 1 bis 3 Pferden, entgegen oder voraus, nie nachts, bei starkem Regen, im Ort, auf Straßen, Treppen, Brücken; Sonneninsel, Dreiländereck, Sächsische Schweiz (in Dolomiten/ERZTALER sind Wege nicht befahrbar). Kommt der Fahrer, ein Bot oder Mitspieler, gehen sie an den Rand oder neben den Weg, wo kein Baum, Zaun, Haus oder Wasser ist, werden langsam, bleiben stehen und schauen her. **Fahrer** (`RWG.brems`) rollt mit höchstens 17 km/h vorbei und bremst dafür früh und sanft (1,5 m/s², das Hinterrad blockiert dabei nie), Bots genauso; im Trainingsmodus bremst niemand. **Gemessen:** Feld 0 hörbare Tritte, Vorbeifahrt immer frei mit 2 bis 3 m Abstand, 45 auf 17 km/h ab gut 50 m vorher, 2 bis 3 Begegnungen in 40 min. Alt `window.OLD_HUF`, `OLD_RTRWEG`, `OLD_RTRBREMS`. Test `tpferd.js` |
+
 ## Versionsnotiz 0.423.0 (aus UEBERGABE.md verschoben am 28.12.2026)
 
 | Version | Inhalt |
