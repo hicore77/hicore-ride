@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.413.0 (aus UEBERGABE.md verschoben am 28.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.413.0** | **Hinterrad rutscht an steilen Anstiegen durch, fest für alle, alle Welten** (Heiko 28.12. 18:50: auf Waldwegen und Erde über 15 % soll „ab und zu mal“ das Hinterrad durchrutschen und Dreck oder Schlamm wegspritzen, „je nachdem ob Dreck oder Schlamm ist“). Modul `DUR` (nur eigener Fahrer, Gravel, Mountainbike, Rennrad): ab 15 % auf losem Boden und Graswegen, nie auf Asphalt oder Platten, nur beim Treten. Mitten im Pedaldruck dreht das Rad 0,2 bis 0,4 s durch (1- bis 3-mal hintereinander), die Kurbel geht mit, das Heck wandert 2 bis 5° zur Seite, danach greift es wieder. Häufiger bei mehr Steigung, Nässe und im Stehen, seltener mit dem Mountainbike. **Trocken** fliegen Krümel und im Sommer etwas Staub, **nass** Schlammtropfen, die liegen bleiben, bei Schnee Schneebrocken; dazu eine kurze Rille und ein leises Scharrgeräusch (im Browser berechnet). **Gemessen:** Sächsische Schweiz 13 Runden, 337 km: 99-mal trocken, 111-mal nass, alle 19 bis 21 s über 15 %; Dreiländereck 373 km: 10-mal; Fahrzeit und Strecke gleich, keiner auf Asphalt, 0,0001 ms je Bild, WebGPU-Shader ohne Fehler. Alt `window.OLD_DUR`, erzwingen `window.DUR_P=1`. Offen: iPad-FPS, Klang (nicht anhörbar in der Cloud). |
+
 ## Versionsnotiz 0.412.0 (aus UEBERGABE.md verschoben am 28.12.2026)
 
 | Version | Inhalt |
