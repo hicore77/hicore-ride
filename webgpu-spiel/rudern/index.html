@@ -118,7 +118,7 @@ a{color:#79c0ff}
    → Wasser (Spiegelung + Kielwasser-Simulation WK) → Spritzer (SPL) → Ton (SND) → Kamera (CAM) → HUD.
    Später: weitere Welten (WORLDS) und Boote (BOATS), Startauswahl Rad/Laufen/Rudern/Skilanglauf (Hicore E-Games).
    ===================================================================== */
-const VERSION='0.191.1';
+const VERSION='0.403.0';
 const $=id=>document.getElementById(id);
 const clamp=(v,a,b)=>v<a?a:v>b?b:v, lerp=(a,b,t)=>a+(b-a)*t, sstep=(a,b,x)=>{ const t=clamp((x-a)/(b-a),0,1); return t*t*(3-2*t); };
 const TAU=Math.PI*2, DEG=Math.PI/180;
@@ -616,6 +616,10 @@ Crew.prototype.poseGLB=function(){ const R=this.glb, PP=this.pp; if (!R||!PP) re
     else if (kids.length) gAim(HD,kids[0],W(tip)); }
 };
 </script>
+<script src="ufer_atlas.js?v=04030"></script>
+<script src="bau_felder.js?v=04030"></script>
+<script src="baukasten.js?v=04030"></script>
+<script src="ufer.js?v=04030"></script>
 <script>
 'use strict';
 /* ===================== Grafik-Grundgerüst ===================== */
@@ -889,12 +893,14 @@ function ezMats(leafK,tint,H){ const key=leafK+'|'+tint+'|'+H; if (EZB['m'+key])
   const yy=tclamp(positionLocal.y.div(H),0.0,1.2), ph=float(T_.instanceIndex).mul(1.737);
   const sway=vec3(sin(U.t.mul(0.9).add(ph)).mul(0.16).add(sin(U.t.mul(2.3).add(ph.mul(3.0))).mul(0.04)), 0, cos(U.t.mul(0.7).add(ph)).mul(0.1)).mul(yy.mul(yy)).mul(U.wind.mul(0.6).add(0.4));
   const flut=vec3(sin(U.t.mul(7.0).add(positionLocal.x.mul(4.0)).add(positionLocal.z.mul(3.0))).mul(0.025),sin(U.t.mul(8.0).add(positionLocal.y.mul(5.0))).mul(0.02),0).mul(U.wind.add(0.3));
+  if (RUF.an()) lm.normalNode=normalize(mix(T_.normalViewGeometry,T_.normalFlat,0.45));   /* 0.403.0 beide Blattseiten im Kronenlicht, vorher graue und schwarze Flecken */
   lm.positionNode=positionLocal.add(sway).add(flut); const bm=EZB.bark.clone(); bm.positionNode=positionLocal.add(sway.mul(0.8));
   return EZB['m'+key]={lm,bm}; }
 /* Vorlage bauen: Rohdaten aus ezGrow → Ast- und Blattgeometrie auf Höhe Ht (m), Blattkarten unter 2,8 m weg */
-function ezTemplate(pre,seed,Ht){ const key=pre+'#'+seed; if (EZB.tpl[key]) return EZB.tpl[key]; const P=ezRedR(EZ_P[pre]); const {B,L}=ezGrow(THREE,P,seed);
+function ezTemplate(pre,seed,Ht,E){ const key=pre+'#'+seed, busch=E&&E.busch; if (EZB.tpl[key]) return EZB.tpl[key]; const P=busch?RUF.strauchForm(EZ_P[pre]):ezRedR(EZ_P[pre]); if (E&&E.form&&RUF.ok) E.form(P); const {B,L}=ezGrow(THREE,P,seed);
   let y1=0; for (let i=1;i<L.v.length;i+=3) y1=Math.max(y1,L.v[i]); for (let i=1;i<B.v.length;i+=3) y1=Math.max(y1,B.v[i]); const s=Ht/Math.max(1,y1);
-  const hc=3.1/s, v=[], uvs=[], ix=[]; for (let q=0;q<L.v.length/12;q++){ let lo=1e9; for (let j=0;j<4;j++) lo=Math.min(lo,L.v[q*12+j*3+1]); if (lo<hc) continue; const b=v.length/3; for (let j=0;j<12;j++) v.push(L.v[q*12+j]*s); for (let j=0;j<8;j++) uvs.push(L.uv[q*8+j]); ix.push(b,b+1,b+2,b,b+2,b+3); }
+  const hc=(busch?-1:3.1)/s, v=[], uvs=[], ix=[]; for (let q=0;q<L.v.length/12;q++){ let lo=1e9; for (let j=0;j<4;j++) lo=Math.min(lo,L.v[q*12+j*3+1]); if (lo<hc) continue; const b=v.length/3; for (let j=0;j<12;j++) v.push(L.v[q*12+j]*s); for (let j=0;j<8;j++) uvs.push(L.uv[q*8+j]); ix.push(b,b+1,b+2,b,b+2,b+3); }
+  if (RUF.ok&&!busch){ const nT=(P.sections[0]+1)*(P.segments[0]+1), ni=[]; for (let i=0;i<B.i.length;i+=3){ const a=B.i[i], b=B.i[i+1], c=B.i[i+2]; if (Math.min(a,b,c)>=nT && Math.min(B.v[a*3+1],B.v[b*3+1],B.v[c*3+1])<hc*1.12) continue; ni.push(a,b,c); } B.i=ni; }
   const bg=new THREE.BufferGeometry(); bg.setAttribute('position',new THREE.Float32BufferAttribute(B.v.map(x=>x*s),3)); bg.setAttribute('normal',new THREE.Float32BufferAttribute(B.n,3)); bg.setAttribute('uv',new THREE.Float32BufferAttribute(B.uv.map((x,i)=>i&1?x*s/1.6:x),2)); bg.setIndex(B.i); bg.translate(0,-0.3,0);
   const nv=v.length/3, C=new THREE.Vector3(); for (let i=0;i<nv;i++){ C.x+=v[i*3]; C.y+=v[i*3+1]; C.z+=v[i*3+2]; } C.multiplyScalar(1/Math.max(1,nv)); let CR=0.5; for (let i=0;i<nv;i++) CR=Math.max(CR,Math.hypot(v[i*3]-C.x,(v[i*3+1]-C.y)*1.2,v[i*3+2]-C.z));
   const ln=[], lc=[]; let sd=seed*31+7; const r=()=>((sd=(sd*16807)%2147483647)/2147483647);
@@ -906,15 +912,16 @@ function ezTemplate(pre,seed,Ht){ const key=pre+'#'+seed; if (EZB.tpl[key]) retu
 const EZ_MAP=[ {pre:['aspen_large','aspen_medium'], leaf:'espe', tint:0xc9d6a4, H:19}, {pre:['ash_large','ash_medium'], leaf:'esche', tint:0xc4d39a, H:10}, {pre:['oak_large','oak_medium'], leaf:'eiche', tint:0xd2dba6, H:14}, {pre:['oak_medium','oak_small'], leaf:'eiche', tint:0xc0cf98, H:13} ];
 function ezBuild(L){ if (window.OLD_RBAUM || /[?&]altbaum=1/.test(location.search)) return; const t0=performance.now(); let tri=0, n=0;
   const per=new Map();   /* Schlüssel chunk|art|vorlage → Liste */
-  L.forEach((list,k)=>list.forEach((t,i)=>{ const cx=Math.floor(t[0]/EZB.ck), v=(i*7+k)%2, key=cx+'|'+k+'|'+v; if (!per.has(key)) per.set(key,[]); per.get(key).push([t,i]); }));
+  const NEU=RUF.an(), tief=z=>{ const a=Math.abs(z)-CRS.hw; return (z<0?-1:1)*(a<40?1:a<90?2:3); };
+  L.forEach((list,k)=>list.forEach((t,i)=>{ if (NEU&&Math.abs(t[2])>CRS.hw+90) return; const cx=Math.floor(t[0]/EZB.ck), v=(i*7+k)%2, key=cx+'|'+k+'|'+v+(NEU?'|'+tief(t[2]):''); if (!per.has(key)) per.set(key,[]); per.get(key).push([t,i]); }));
   const mm=new THREE.Matrix4(), q=new THREE.Quaternion(), col=new THREE.Color();
-  per.forEach((arr,key)=>{ const [cx,k,v]=key.split('|').map(Number), E=EZ_MAP[k], T=ezTemplate(E.pre[v],1000+k*17+v*5,E.H), MT=ezMats(E.leaf,E.tint,E.H), o=TREES[k];
+  per.forEach((arr,key)=>{ const [cx,k,v]=key.split('|').map(Number), E=EZ_MAP[k], T=ezTemplate(E.pre[v],1000+k*17+v*5,E.H,E), MT=ezMats(E.leaf,E.tint,E.H), o=TREES[k];
     const bi=new THREE.InstancedMesh(T.bg,MT.bm,arr.length), li=new THREE.InstancedMesh(T.lg,MT.lm,arr.length); bi.castShadow=li.castShadow=false; bi.receiveShadow=li.receiveShadow=GFX.q>0;   /* Schatten der Uferbäume fallen aufs Land, kosten aber den Schattendurchlauf */
     arr.forEach(([t],j)=>{ const Ht=(o.th+o.ry*1.9)*t[3], sc=Ht/E.H; q.setFromAxisAngle(_Y,t[4]); mm.compose(new THREE.Vector3(t[0],t[1]+0.15,t[2]), q, new THREE.Vector3(sc,sc,sc)); bi.setMatrixAt(j,mm); li.setMatrixAt(j,mm); tri+=T.tri; n++; });
-    bi.visible=li.visible=false; scene.add(bi); scene.add(li); let c=EZB.chunks.get(cx); if (!c){ c={m:[],items:[]}; EZB.chunks.set(cx,c); } c.m.push(bi,li); arr.forEach(([t,i])=>c.items.push([k,i])); });
+    bi.visible=li.visible=false; scene.add(bi); scene.add(li); let c=EZB.chunks.get(cx); if (!c){ c={m:[],items:[],g:[]}; EZB.chunks.set(cx,c); } c.m.push(bi,li); if (NEU){ const z=arr.map(([t])=>t[2]); c.g.push({m:E.busch?[li]:[bi,li],i:arr.map(([t,i])=>RUF.nr[k]+i),z0:Math.min(...z)-3,z1:Math.max(...z)+3,busch:!!E.busch,an:false,tri:T.tri*arr.length}); } arr.forEach(([t,i])=>c.items.push([k,i])); });
   EZB.on=true; EZB.tri=tri; EZB.n=n; log('EZ-Bäume '+n+' in '+EZB.chunks.size+' Abschnitten, '+Object.keys(EZB.tpl).length+' Vorlagen, '+Math.round(performance.now()-t0)+' ms'); }
 /* Fenster um das Boot: EZ-Bäume sichtbar, Kartenbäume dort auf 0 skaliert */
-function ezStep(bx){ if (!EZB.on) return; const c0=Math.floor((bx-EZB.win)/EZB.ck), c1=Math.floor((bx+EZB.win)/EZB.ck), key=c0+'|'+c1; if (key===EZB.cx) return; EZB.cx=key;
+function ezStep(bx){ if (!EZB.on) return; if (RUF.B){ RUF.fenster(); return; } const c0=Math.floor((bx-EZB.win)/EZB.ck), c1=Math.floor((bx+EZB.win)/EZB.ck), key=c0+'|'+c1; if (key===EZB.cx) return; EZB.cx=key;
   const hide=new Set(); EZB.chunks.forEach((c,cx)=>{ const on=cx>=c0&&cx<=c1; c.m.forEach(m=>m.visible=on); if (on) c.items.forEach(([k,i])=>hide.add(k+'|'+i)); });
   EZB.cards.forEach(({cm,tm,mats,k})=>{ for (let i=0;i<mats.length;i++){ const h=hide.has(k+'|'+i); cm.setMatrixAt(i,h?EZB.zero:mats[i]); tm.setMatrixAt(i,h?EZB.zero:mats[i]); } cm.instanceMatrix.needsUpdate=true; tm.instanceMatrix.needsUpdate=true; }); }
 
@@ -941,8 +948,8 @@ function buildGrass(){ if (window.OLD_RGRAS || /[?&]altgras=1/.test(location.sea
   per.forEach((arr,k)=>{ const im=new THREE.InstancedMesh(g,m,arr.length); im.receiveShadow=GFX.q>0; arr.forEach((a,i)=>{ q.setFromAxisAngle(_Y,a[4]); mm.compose(P.set(a[0],a[1],a[2]),q,sc.set(a[3],a[3]*(0.8+((i*7)%5)*0.1),a[3])); im.setMatrixAt(i,mm); }); im.visible=false; im.frustumCulled=true; im.computeBoundingSphere(); scene.add(im); FG.chunks.set(k,im); });
   FG.on=true; FG.n=n; log('Ufergras '+n+' Büschel in '+FG.chunks.size+' Abschnitten, '+Math.round(performance.now()-t0)+' ms'); }
 function grassStep(bx){ if (!FG.on) return; const w=FG.win[GFX.q||0], c0=Math.floor((bx-w)/FG.ck), c1=Math.floor((bx+w)/FG.ck), key=c0+'|'+c1; if (key===FG.key) return; FG.key=key; FG.chunks.forEach((m,k)=>{ m.visible=k>=c0&&k<=c1; }); }
-function buildTrees(){ const R=rng(42), L=TREES.map(()=>[]);
-  const put=(k,x,z,s)=>{ if (bdist(x,z)<6.5&&k!==1) return; L[k].push([x,terrH(x,z)-0.15,z,s,R()*TAU]); };
+function buildTrees(){ const NEU=RUF.an(); if (NEU) RUF.arten(); const R=rng(42), L=TREES.map(()=>[]);
+  const put=(k,x,z,s)=>{ if (bdist(x,z)<6.5&&k!==1) return; if (NEU&&Math.abs(z)<CRS.hw+(z>0?34:46)&&!RUF.frei(x,z)) return; L[k].push([x,terrH(x,z)-0.15,z,s,R()*TAU]); };
   /* 0.183.0 (Heiko 10.12.: Bäume nicht Reihe an Reihe, mal eine Lücke) Lückenmaske je Ufer: offene Wiesen 40–200 m, dazwischen Baumgruppen unterschiedlicher Tiefe. Alt: window.OLD_LUECKE */
   const gap=(x,side,o)=>!window.OLD_LUECKE && fbm(x/150+side*11.3+(o||0),side*4.1+(o||0)*0.7,3)<0.43, deep=(x,side)=>window.OLD_LUECKE?0:Math.max(0,fbm(x/90-side*5,side*2,2)-0.45)*70;
   for (const side of [1,-1]){
@@ -953,8 +960,9 @@ function buildTrees(){ const R=rng(42), L=TREES.map(()=>[]);
     if (!window.OLD_LUECKE) for (let x=-400;x<2450;x+=70+R()*90){ if (!gap(x,side)||R()<0.5) continue; const n=2+Math.floor(R()*4), cz=CRS.hw+16+R()*28; for (let i=0;i<n;i++) put(Math.floor(R()*4), x+(R()-0.5)*16, side*(cz+(R()-0.5)*10), 0.7+R()*0.6); }   /* einzelne Baumgruppen auf den offenen Wiesen */
   }
   for (let g=0; g<70; g++){ const cx=-1500+R()*5200, cz=(R()<0.5?-1:1)*(180+R()*900), n=4+Math.floor(R()*14); for (let i=0;i<n;i++){ const x=cx+(R()-0.5)*90, z=cz+(R()-0.5)*60; if (bdist(x,z)>70) put(1+Math.floor(R()*3),x,z,0.8+R()*0.5); } }
+  if (NEU){ RUF.straeucher(L,gap); RUF.baeume(L); }
   const out=[];
-  TREES.forEach((o,k)=>{ const list=L[k]; if (!list.length) return; const RR=rng(100+k);
+  TREES.forEach((o,k)=>{ const list=L[k]; if (!list.length||NEU) return; const RR=rng(100+k);
     const lt=ltex(o.tex,true); lt.wrapS=lt.wrapT=THREE.ClampToEdgeWrapping;
     const lm=new THREE.MeshStandardNodeMaterial({map:lt, alphaTest:0.45, side:THREE.DoubleSide, roughness:0.85});
     const bm=new THREE.MeshStandardMaterial({map:ltex(o.bark+'.jpg',true), roughness:0.95, color:0xffffff});
@@ -966,6 +974,7 @@ function buildTrees(){ const R=rng(42), L=TREES.map(()=>[]);
   log('Bäume '+L.map(l=>l.length).join('/')); try{ ezBuild(L); }catch(e){ log('EZ-Bäume: '+(e.stack||e)); }
   /* Fernwald: Kronenballen auf Hängen und Waldflecken */
   const pts=[]; for (let z=-9000; z<9000; z+=30) for (let x=-9000; x<12000; x+=30){ const jx=x+(hash2(x,z)-0.5)*26, jz=z+(hash2(z,x)-0.5)*26; const d=bdist(jx,jz); if (d<330) continue; if (!forestM(jx,jz)) continue; if (hash2(jx|0,jz|0)>sstep(300,1500,d)*-0.55+1.0) continue; pts.push([jx,jz]); }
+  if (NEU){ RUF.wald(pts); RUF.schilf(); return; }
   const NF=Math.min(pts.length,4200); const bg=new THREE.IcosahedronGeometry(1,1); const bp=bg.attributes.position; for (let i=0;i<bp.count;i++){ const v=new THREE.Vector3().fromBufferAttribute(bp,i); const f=0.85+0.3*hash2(Math.round(v.x*50),Math.round(v.y*50+v.z*30)); bp.setXYZ(i,v.x*f,v.y*f*1.25+1.1,v.z*f); } bg.computeVertexNormals();
   const fm=new THREE.MeshLambertMaterial({color:0x3b5a2a}), fi=new THREE.InstancedMesh(bg,fm,NF), mm=new THREE.Matrix4(), col=new THREE.Color(), RF=rng(5);
   for (let i=0;i<NF;i++){ const p=pts[Math.floor(i*pts.length/NF)], s=6+RF()*5; mm.compose(new THREE.Vector3(p[0],terrH(p[0],p[1])+s*0.4,p[1]), new THREE.Quaternion(), new THREE.Vector3(s,s*(1+RF()*0.6),s)); fi.setMatrixAt(i,mm); col.setRGB(0.6+RF()*0.5,0.75+RF()*0.4,0.5+RF()*0.4); fi.setColorAt(i,col); }
@@ -1000,6 +1009,7 @@ function buildCourse(){ const M=mats(), S=THREE.MeshStandardMaterial, mm=new THR
   /* Startbrücke: Pontons hinter jeder Bahn, Startturm, Bahnnummern */
   const wood=new S({color:0x8a6a47, roughness:0.9}), grey=new S({color:0x9aa3ab, roughness:0.8}), white=new S({color:0xf3f4f2, roughness:0.7}), red=new S({color:0xc8302a, roughness:0.6}), dark=new S({color:0x2a3340, roughness:0.6}), glass=new S({color:0x264a66, roughness:0.08, metalness:0.6});
   const box=(w,h,d,m,x,y,z,ry)=>{ const me=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m); me.position.set(x,y,z); if (ry) me.rotation.y=ry; me.castShadow=true; me.receiveShadow=true; scene.add(me); return me; };
+  if (RUF.an()) RUF.bauten(); else {   /* 0.403.0 Bauten aus dem Baukasten (ufer.js) */
   for (let l=1;l<=8;l++){ const z=laneZ(l); box(1.4,0.35,2.0,wood,-8.9,0.05,z); box(0.08,1.1,0.08,dark,-9.3,0.7,z+0.95); const nt=new THREE.Mesh(new THREE.PlaneGeometry(0.7,0.7),new THREE.MeshBasicMaterial({map:textTex(String(l),128,128,'#ffffff','#111')})); nt.position.set(-9.26,1.35,z+0.95); nt.rotation.y=Math.PI/2; scene.add(nt); }
   box(1.2,0.4,112,wood,-10.2,0.1,0);   /* Laufsteg hinter den Pontons (quer zur Strecke) */
   [[-34,-104]].forEach(([x,z])=>{ for (const dx of [-1.3,1.3]) for (const dz of [-1.3,1.3]) box(0.18,4.2,0.18,dark,x+dx,2.1+terrH(x,z),z+dz); box(3.4,2.6,3.4,white,x,5.4+terrH(x,z),z); box(3.5,0.6,3.5,glass,x,5.6+terrH(x,z),z+0.01); box(4,0.15,4,dark,x,6.8+terrH(x,z),z); });
@@ -1030,6 +1040,7 @@ function buildCourse(){ const M=mats(), S=THREE.MeshStandardMaterial, mm=new THR
   for (let i=0;i<3;i++){ const x=2060+i*62, z=-(CRS.hw+30), y=terrH(x,z); box(52,6,14,shed,x,y+3,z); const rf=new THREE.Mesh(new THREE.CylinderGeometry(8.3,8.3,53,3,1,false),roofM); rf.rotation.z=Math.PI/2; rf.rotation.x=Math.PI/2; rf.scale.set(1,1,0.35); rf.position.set(x,y+6.9,z); rf.castShadow=true; scene.add(rf);
     for (let d=0;d<4;d++){ const door=new THREE.Mesh(new THREE.PlaneGeometry(9,4.6),new S({color:0x3c2a22,roughness:0.9})); door.position.set(x-19.5+d*13,y+2.4,z+7.02); scene.add(door); } }
   box(4,0.25,14,wood,2150,0.25,-(CRS.hw+1)); for (let z=-(CRS.hw+7);z<-(CRS.hw-6);z+=2.4) for (const dx of [-1.8,1.8]) box(0.18,1.6,0.18,wood,2150+dx,-0.4,z);
+  }
   /* Fahnen am Zielturm */
   const fg=new THREE.PlaneGeometry(1.6,1,12,4); fg.translate(0.8,0,0); const FC=[['#1f5fbf','#ffffff','#1f5fbf'],['#c8302a','#ffffff','#c8302a'],['#ffffff','#2a8a4a','#ffffff'],['#f0c33c','#1d3463','#f0c33c'],['#1d3463','#c8302a','#ffffff'],['#2a8a4a','#f0c33c','#2a8a4a']];
   FC.forEach((cl,i)=>{ const x=2014+i*3.2, z=CRS.hw+11, y=terrH(x,z); box(0.08,9,0.08,new S({color:0xdddddd,metalness:0.6,roughness:0.3}),x,y+4.5,z);
@@ -1038,8 +1049,8 @@ function buildCourse(){ const M=mats(), S=THREE.MeshStandardMaterial, mm=new THR
     const f=new THREE.Mesh(fg,fm); f.position.set(x,y+8.3,z); f.rotation.y=-0.3; scene.add(f); });
   /* Zufahrtsstraße entlang der Pappelallee (rechts) */
   const rd=new THREE.Mesh(new THREE.PlaneGeometry(3200,5),new S({color:0x5b5e60,roughness:0.95})); rd.rotateX(-Math.PI/2); rd.position.set(1050,0,CRS.hw+64); rd.position.y=0.66; scene.add(rd);
-  log('Zuschauer '+CR.length); }
-function crowdStep(dt,bx,near){ if (!CROWD.b) return; const mm=new THREE.Matrix4(), p=CROWD.p; let any=false; const t=clock;
+  }
+function crowdStep(dt,bx,near){ if (RUF.J) RUF.J.value+=(near-RUF.J.value)*Math.min(1,dt*1.5); if (!CROWD.b) return; const mm=new THREE.Matrix4(), p=CROWD.p; let any=false; const t=clock;
   if (near<=0.001 && !CROWD.moved) return;
   for (let i=0;i<p.length;i++){ const dx=Math.abs(p[i][0]-bx); const a=near*sstep(260,40,dx); const j=a>0.02?Math.max(0,Math.sin(t*(7+((i*13)%5))+CROWD.ph[i]))*0.18*a:0; mm.makeTranslation(p[i][0],p[i][1]+j,p[i][2]); CROWD.b.setMatrixAt(i,mm); CROWD.h.setMatrixAt(i,mm); if (j) any=true; }
   CROWD.b.instanceMatrix.needsUpdate=true; CROWD.h.instanceMatrix.needsUpdate=true; CROWD.moved=any; }
@@ -1099,7 +1110,7 @@ function zsSit(W,dt){ const {B,L}=W.R, G=W.G, V=(x,y,z)=>new THREE.Vector3(x,y,z
     if (bench && !W.var) hand=knee.clone().lerp(hl,0.45).add(V(-side*0.02,0.06,0)); else if (bench) hand=V(side*(L.hipW/2+0.2),sy+0.02,-0.06); else hand=V(side*(L.hipW/2+0.12),0.02,-0.28);
     const el=ik2(sh,hand,L.upper,L.fore,(bench&&!W.var?V(side*0.6,-0.3,-0.6):V(side*0.4,0,-1)).normalize(),new THREE.Vector3()); gAim(B[s+'Arm'],B[s+'ForeArm'],Wd(el)); gAim(B[s+'ForeArm'],B[s+'Hand'],Wd(hand)); });
   zsHead(W,dt); }
-function zsBench(){ const g=new THREE.Group(), wood=new THREE.MeshStandardMaterial({color:0x8a6440,roughness:0.85}), iron=new THREE.MeshStandardMaterial({color:0x2c3033,roughness:0.6,metalness:0.4});
+function zsBench(){ if (RUF.an()) return RUF.bank(); const g=new THREE.Group(), wood=new THREE.MeshStandardMaterial({color:0x8a6440,roughness:0.85}), iron=new THREE.MeshStandardMaterial({color:0x2c3033,roughness:0.6,metalness:0.4});
   for (let i=0;i<3;i++){ const b=new THREE.Mesh(new THREE.BoxGeometry(1.7,0.035,0.11),wood); b.position.set(0,0.445,-0.17+i*0.13); g.add(b); }
   for (let i=0;i<2;i++){ const b=new THREE.Mesh(new THREE.BoxGeometry(1.7,0.1,0.03),wood); b.position.set(0,0.62+i*0.14,-0.27); b.rotation.x=-0.18; g.add(b); }
   for (const x of [-0.72,0.72]){ const l=new THREE.Mesh(new THREE.BoxGeometry(0.05,0.44,0.42),iron); l.position.set(x,0.22,-0.05); g.add(l); const r=new THREE.Mesh(new THREE.BoxGeometry(0.05,0.42,0.05),iron); r.position.set(x,0.62,-0.29); r.rotation.x=-0.18; g.add(r); }
