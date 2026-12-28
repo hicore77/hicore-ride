@@ -1,5 +1,23 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.411.0 (aus UEBERGABE.md verschoben am 28.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.411.0** | **Niemand steht mehr im Weg, Bots seltener und mit echten Watt, fest für alle, alle Welten** (Heiko 28.12. 18:09, Sächsische Schweiz „Kirchsteig und Muselweg“: Radlerin auf dem Waldpfad, kein Vorbeikommen, „Das darf auf keinen Fall sein“; Bots „kommen viel zu oft“; 245-W-Bot überholt ihn bei 280 W). **Fund:** Unter 1,8 m und auf Straßen von 3,4 bis 4 m reichte die Breite rechnerisch nie zum Überholen; Alltagsradler blieben am Ende ihres Weges mitten auf dem Weg stehen; Entgegenkommende fuhren mit 0,2 m Abstand durch. Bots wogen 75 statt 88 kg und rollten im Wald wie auf Asphalt (0,004 statt bis 0,08). **Technik:** Modul `PLATZ` (vor `altObst`): unter `B` = 4,6 m rücken Radler und Bots an den Rand und werden langsamer, der Fahrer hält sich bei Gegenverkehr rechts, Notnagel `stau`/`raus`: weicht jemand gar nicht, geht es nach 3 s knapp vorbei, notfalls 30 cm neben dem Weg. Alltagsradler nur noch auf Straßen und Radwegen im Freien (`PLATZ.wo`; Straße im Wald ein Zehntel). `BOTF.kraft`/`roll`: gleiche Masse, Luft- und Rollwiderstand wie beim Fahrer. `BOTF.takt`: eine Uhr lässt Bots einzeln kommen (`PAUSE` 540/330/180 s bei 3/6/12 Bots, auf Wegen mal 1,3). **Gemessen (Cloud):** auf Wegen von 1,3 bis 4 m kommt man immer vorbei, Abstand 1,1 bis 1,9 m (Notnagel 0,4 bis 0,6 m); gleiche Watt = gleiches Tempo; Begegnungen 21 → 7 je Stunde (6 Bots), Alltagsradler auf dieser Runde 13 → 0 in 2 h. Alt: `OLD_PLATZ`, `OLD_BOTKRAFT`, `OLD_BOTOFT`. Test `tplatz.js`. |
+
+## Versionsnotiz 0.410.0 (aus UEBERGABE.md verschoben am 28.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.410.0** | **Wege der Sächsischen Schweiz ohne Dauerwellen, fest für alle** (Heiko 28.12. 18:13, „Kirchsteig und Muselweg“: im Wald geradeaus „so wellig auf und bergab … aller gefühlt 10 Meter“; 18:14: die knackigen Rampen Richtung 20 bis 24 % mag er). **Gemessen** (`tests/twellen_snip.js`): 12 Buckel über 10 cm je km, im Dreiländereck 2,7, also nicht echt. **Zwei Ursachen:** Das Höhenmodell (Copernicus GLO-30) hat alle 30 m einen Wert und misst Baumkronen mit; das gezeichnete Gelände hat alle 10 m einen Punkt, am Hang lagen diese abwechselnd über und unter dem Weg. **Technik:** `werkzeuge/wege_glatt.py` rechnet einmal am Rechner die Verschiebung der 10-m-Geländepunkte unter allen 834 km Wegen und Nebenstraßen mit der kleinsten Krümmung, höchstens 70 cm je Punkt; neben Hauptstraßen, Wasser, Brücken, Treppen null. Ergebnis `sax/wege_glatt.png` (330 KB), im Spiel `wglDek`/`wglH` in `terrainH`. **Ergebnis:** 4,2 Buckel je km über alle 480 gemessenen km, 2,4 auf Heikos Runde; auf Heikos Runde steilste 60 m weiter 19 %, steilste 20 m 22 statt 23 bis 25 %; Höhenmeter der Runden rund 4 % weniger (Menü angepasst), Wegnetze 18 % weniger Dreiecke. Die Rampen um 24 % gehörten nicht zu den Wellen; ob sie echt sind, ist ungeprüft (Vergleich mit GeoSN DGM1 am 28.12. vom Auto-Modus gesperrt). Dreiländereck unverändert. Alt `window.OLD_WGL` |
+
+## Versionsnotiz 0.409.0 (aus UEBERGABE.md verschoben am 28.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.409.0** | **Hinterrad blockiert kurz beim harten Bremsen, fest für alle, alle Welten** (Heiko 28.12. 18:22: schnell bergab auf Schotter, vor der Kurve soll „ab und zu mal“ das Hinterrad blockieren, das Rad zur Seite rutschen, Schotter wegspritzen und eine kurze Bremsspur bleiben; 18:25: Mountainbike ebenso). Modul `RUT` (nur eigener Fahrer): ab 40 km/h und Verzögerung über 2 m/s² auf losem Boden (`STAUB.weg`, nie Asphalt, Platten, Gras) wird je Bremsung einmal gelost (40 % bei 40 km/h, 80 % ab 55 km/h, höchstens alle 20 s). Rad und Kurbel stehen 0,3 bis 0,7 s, das Heck rutscht 7 bis 17° zur Kurvenaußenseite (bis ca. 30 cm), das Vorderrad lenkt gegen, danach kleiner Gegenschwung. Dazu bis 150 Steinchen, Staub nur bei Trockenheit, Spur 2 bis 10 m (höchstens 6, verschwinden erst außer Sicht), eigenes Rutschgeräusch (im Browser berechnet, Regler „Fahrgeräusch (Reifen, Freilauf)“). Bei Schnee fliegen Schneebrocken, keine Spur. Tempo, Strecke, Watt und Zeiten bleiben gleich. **Gemessen (190 W, ohne Zeichnen):** Dreiländereck 372 km 81-mal, Sächsische Schweiz 337 km 124-mal (rund alle 9 min), Fahrzeit mit und ohne Modul gleich, 0,0003 ms je Bild. iPad-FPS nicht gemessen, Geräusch nicht angehört. Alt `window.OLD_RUT`, erzwingen `window.RUT_P=1`. Tests `trut.js`, `trut_snip.js`, `trut_bild_snip.js`. |
+
 ## Versionsnotiz 0.408.0 (aus UEBERGABE.md verschoben am 28.12.2026)
 
 | Version | Inhalt |
