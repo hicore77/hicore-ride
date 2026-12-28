@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.418.0 (aus UEBERGABE.md verschoben am 28.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.418.0** | **Sächsische Schweiz auf amtlichen Höhen, fest für alle** (Heiko 28.12. 18:57: „du kannst natürlich das Höhenmodell von Sachsen über Higgsfield Sandbox nutzen“; Anlass: Rampen bis 24 % auf „Kirchsteig und Muselweg“). **Ergebnis des Vergleichs:** Die 21 % bei km 2,0 bis 2,1 gab es nicht (in Wirklichkeit 12 %), echt sind der Anstieg bei km 1,8 (15 %), die Abfahrt bei km 3,7 (20 %) und der Anstieg bei km 4,1 (17 %, echt 19 %); 217 statt 245 Höhenmeter. **Neu:** Gelände aus dem DGM1 (GeoSN) als 10-m-Raster (`sax/dem10.png`, `D.DEM2` wie in den Dolomiten), Hauptstraßen neu eingemessen (lagen 5/95 % −9/+16 m, höchstens 32 m daneben), Wege auf echte Höhe gezogen, Felswände mit gemessener Höhe. Jeder Meter der 75 Runden (249 km Wege): 90 % höchstens 22 cm neben dem Laserscan. Außerhalb Sachsens weiter Copernicus. **Runden:** gleiche Wege wie vorher (neue Wegpunkte in `RD_DEF.sax`, weil flachere echte Höhen Abkürzungen freigaben), nur r50c, g80b (Radweg-Anschluss an der Elbbrücke, den es nicht gibt) und g70d (46 % steile Stelle) leicht geändert; Höhenmeter im Menü neu, rund 13 % weniger. 20 wirklich steile Wege (bis 33 %) bleiben über `SAXN.ja` befahrbar. **Geprüft:** Fahrlinie aller Runden frei (0 Treffer), kein Fels auf Wegen, Felsspeicher wie vorher (42 + 12,6 MB), Buckel je km 4,1. +1,8 MB Laden, +9 MB Arbeitsspeicher. Alt nicht umschaltbar (`NO_DEM10` lädt nur das grobe Gelände) |
+
 ## Versionsnotiz 0.417.0 (aus UEBERGABE.md verschoben am 28.12.2026)
 
 | Version | Inhalt |
