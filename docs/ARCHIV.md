@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.436.0 (aus UEBERGABE.md verschoben am 28.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.436.0** | **Ziehende Wolken blitzen nicht mehr auf, fest für alle Welten** (Heiko 28.12. 23:20: „die Wolken, die ziehen … blitzen manchmal wie weiß auf, also immer so im Sekundentakt“, 23:20: „wirklich nur die Wolken, die ziehen“). **Ursache:** `SZN.step` setzt bei Wetteränderung bis zu 1×/s das Wetter neu (`ATMO.apply` → `CLD.tint`); die Abdunklung unter der Wolkendecke kam erst später im selben Bild in `WK.step` dazu, da waren die Wolken schon gesetzt. Also standen alle ziehenden Wolken ein Bild lang im vollen Sonnenweiß, je dichter die Decke, desto heller. Jetzt gehört die Abdunklung fest zu `tint` (`CLD.decke`). **Dazu zwei kleinere Sprünge behoben:** Beim Lichtwechsel (neue Beleuchtung blendet 6 s über die alte) wurde eine Wolke dichter und sprang am Ende um bis zu 25 Punkte Deckkraft zurück, jetzt decken beide zusammen immer gleich; in den Dolomiten änderte sich die Bewölkung in Sekundenstufen, jetzt gleitend (`CLD.mS`). **Gemessen** (Sonneninsel, 4 min je Wetterlage): Blitzer 5 bis 50 je min mit bis zu 21 % Helligkeitssprung → 0; Sprünge beim Lichtwechsel 13 je min → 0; Dolomiten bei Wetterwechsel 138 in 2 min → 0. **Regel:** Wer `CLD.cN`/`cF` oder andere Himmelsfarben ändert, tut das in `tint`, nie erst nach `CLD.step`. Alt `window.OLD_CLDBLITZ`. Tests `twolkenblitz_snip.js` (Zahlen), `twolkenbild_snip.js` (gezeichnet). |
+
 ## Versionsnotiz 0.435.0 (aus UEBERGABE.md verschoben am 28.12.2026)
 
 | Version | Inhalt |
