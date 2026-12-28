@@ -1,5 +1,23 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.420.0 (aus UEBERGABE.md verschoben am 28.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.420.0** | **Im Gelände nicht zu schnell bergab, fest für alle, alle Welten** (Heiko 28.12. 21:13/21:14: über 50 km/h im Gelände bremst man von allein; bei über 10 % Gefälle soll er bei „vielleicht 55 oder 60 km/h, dann runterbremsen auf 50 km/h und halt hinten ein bisschen blockieren“; Mountainbike und Gravelbike, nicht auf Asphalt). Modul `GEL`: auf unbefestigten Wegen wird jedes Mal neu zwischen 55 und 60 km/h ausgelost, wann er bremst. Über 10 % fest (2 bis 2,8 m/s²), dabei blockiert in gut der Hälfte der Fälle kurz das Hinterrad (über `RUT`, kleiner und kürzer); flacher nur leicht. Bei rund 50 lässt er es wieder laufen oder hält das Tempo 1,5 bis 6 s. Kurbel ruht waagrecht. Kommt er zu schnell vom Asphalt, bremst er schon davor. **Das Tempo sinkt hier wirklich** (anders als bei `RUT`/`DUR`). Bots halten dort 51 bis 55 km/h, Rennrad unverändert. **Gemessen** (190 W, Gravelbike): Sächsische Schweiz 337 km 51 Bremsungen, 26 mit blockiertem Rad, Höchsttempo auf losem Boden 60 statt 70 km/h; Dreiländereck 373 km 36 Bremsungen, 60 statt 79 km/h; Fahrzeit je 1 min länger auf rund 20 h, keine Bremsung auf Asphalt. Dazu Bremsgeräusch tiefer (`RUT.TON` 0,87, Mountainbike 0,78). Alt `window.OLD_GEL`. |
+
+## Versionsnotiz 0.419.1 (aus UEBERGABE.md verschoben am 28.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.419.1** | **Königstein: zwei Altstadtgassen richtig steil, fest für alle** (Rest aus 0.418.0; Runden „Große Königsteiner Runde“ r50a und „Große Gohrischer Runde“ r50b). **Ursache:** Das 10-m-Gelände kann keine Stützmauer und keine 5 m hohe Böschung auf 6 m Breite zeigen, die tiefer liegende Hauptstraße zog die Gassen bis 5 m nach unten (24 statt 13 %). **Neu:** Modul `KSW` (hinter `HOH`): über dem Kachelnetz liegt an der Kreisstraße 8744 und an der B 172 (Rechteck `KSW_B`) ein feines Netz aus dem DGM1, alle 2 m längs, 24 Tabellenspalten quer (`KSW_D`, 5 KB), Fahrbahn eben, steile Stellen als Sandsteinmauer, an der B 172 mit Brüstung; `kswSenk` (in `gnCap`) senkt Kachelpunkte, die sonst durch den Asphalt stoßen. Höhen für Fahrer, Wege und Pflanzen über `OEB.y`, für Häuser über `kswT`, `terrainH` unverändert (Schlüssel der vorberechneten Daten bleiben gültig). **Gemessen:** Gassen 5 bis 14 %, über alle 249 km keine 20 m mehr über 8 Punkte steiler als echt, Fahrlinie aller 75 Runden frei, rund 4.200 Dreiecke mehr nur dort. Alt `window.OLD_KSW`. Test `tksw_snip.js`. |
+
+## Versionsnotiz 0.419.0 (aus UEBERGABE.md verschoben am 28.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.419.0** | **Drohne ohne Löcher in den Bäumen, fest für alle Welten** (Heiko 28.12. 20:31: „macht sie Löcher in die Bäume, damit sie durchschauen kann … Das ist so nicht okay … Da verschwinde ich halt hinter den Bäumen, das macht doch nichts“). Laubkegel und zusammengezogene Stämme aus 0.417.0 (`droFrei`, `droHolz`, `DRO.U`, `DRO.S.loch`) sind ganz ausgebaut, der Baum-Shader ist wieder der von 0.416.0. **Regel:** Für die Drohne nichts in der Welt ausblenden oder verformen. Flugweg, Höhe und Tempo unverändert. |
+
 ## Versionsnotiz 0.418.0 (aus UEBERGABE.md verschoben am 28.12.2026)
 
 | Version | Inhalt |
