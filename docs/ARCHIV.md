@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.441.1 (aus UEBERGABE.md verschoben am 29.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.441.1** | **Schlammton der Pfützen neu, nur Sonneninsel, fest für alle** (Heiko 28.12. 23:55 nach dem Test im trockenen Sommer: „Das Schmatzen von Schlamm klingt nicht so schön. Das klingt ganz komisch“; 23:57: „ein bisschen dumpfer und ein bisschen ein Hauch langsamer vielleicht, dass es ein bisschen zäher klingt“). Ursache: jeder Schmatzer lief durch zwei schmale, wandernde Filter, im Spektrum schräge Linien, also Töne. Jetzt eine Schleife aus weichen Klecksen (`MPF.matschTon`, beim Weltbau gerechnet, 25 bis 80 ms in der Cloud, 0,2 MB), Lautstärke und Helligkeit folgen dem Rad; der Platsch beim Eintauchen ist im Schlamm breiter und kürzer. Wasser unverändert. Gemessen mit `tmpf_klang.js`: stärkstes Drittel-Oktavband 0,21 bis 0,23 statt 0,31 bis 0,33 (wie das Wasser: 0,19 bis 0,20), Schwerpunkt rund 550 statt 710 Hz, Ton endet höchstens 0,3 s nach dem Hinterrad. Hörproben mit drei Fassungen liegen im Projektordner `matschpfuetze/klang/`, eingebaut ist Fassung 2 „dumpf und zäh“. |
+
 ## Versionsnotiz 0.441.0 (aus UEBERGABE.md verschoben am 29.12.2026)
 
 | Version | Inhalt |
