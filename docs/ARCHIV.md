@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.420.0 (aus UEBERGABE.md verschoben am 28.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.420.0** | **Im Gelände nicht zu schnell bergab, fest für alle, alle Welten** (Heiko 28.12. 21:13/21:14: über 50 km/h im Gelände bremst man von allein; bei über 10 % Gefälle soll er bei „vielleicht 55 oder 60 km/h, dann runterbremsen auf 50 km/h und halt hinten ein bisschen blockieren“; Mountainbike und Gravelbike, nicht auf Asphalt). Modul `GEL`: auf unbefestigten Wegen wird jedes Mal neu zwischen 55 und 60 km/h ausgelost, wann er bremst. Über 10 % fest (2 bis 2,8 m/s²), dabei blockiert in gut der Hälfte der Fälle kurz das Hinterrad (über `RUT`, kleiner und kürzer); flacher nur leicht. Bei rund 50 lässt er es wieder laufen oder hält das Tempo 1,5 bis 6 s. Kurbel ruht waagrecht. Kommt er zu schnell vom Asphalt, bremst er schon davor. **Das Tempo sinkt hier wirklich** (anders als bei `RUT`/`DUR`). Bots halten dort 51 bis 55 km/h, Rennrad unverändert. **Gemessen** (190 W, Gravelbike): Sächsische Schweiz 337 km 51 Bremsungen, 26 mit blockiertem Rad, Höchsttempo auf losem Boden 60 statt 70 km/h; Dreiländereck 373 km 36 Bremsungen, 60 statt 79 km/h; Fahrzeit je 1 min länger auf rund 20 h, keine Bremsung auf Asphalt. Dazu Bremsgeräusch tiefer (`RUT.TON` 0,87, Mountainbike 0,78). Alt `window.OLD_GEL`. |
+
 ## Versionsnotiz 0.419.1 (aus UEBERGABE.md verschoben am 28.12.2026)
 
 | Version | Inhalt |
