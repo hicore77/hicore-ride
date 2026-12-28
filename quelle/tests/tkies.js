@@ -1,4 +1,4 @@
-// 0.424.0 Steinchen (KIES) als Stillleben ohne Welt in 10 s: je Reihe Schotter, Erde, Schnee, dazu Schlammtropfen, liegend und schwebend auf hellem Wegstück, Maßstab = 10-cm-Karo. OUT=ordner [NAME=neu] [ALT=1 = runde Scheiben bis 0.419.0] [TOD=mittag|nacht] node tkies.js
+// 0.425.0 Steinchen (KIES) als Stillleben ohne Welt in 10 s: je Reihe Schotter, Erde, Schnee, dazu Schlammtropfen, liegend und schwebend auf hellem Wegstück, Maßstab = 10-cm-Karo. OUT=ordner [NAME=neu] [ALT=1 = runde Scheiben bis 0.419.0] [TOD=mittag|nacht] node tkies.js
 const {chromium}=require('playwright'); const serve=require('./serve'), fs=require('fs'); const E=process.env;
 (async()=>{ const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']}); const ctx=await b.newContext({viewport:{width:1180,height:682}}); await serve(ctx); const p=await ctx.newPage(); const t0=Date.now();
  p.on('pageerror',e=>console.log('PE',e.message));
