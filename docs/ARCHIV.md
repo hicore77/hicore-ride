@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.426.0 (aus UEBERGABE.md verschoben am 28.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.426.0** | **Kleine Sprünge auf schnellen Waldabfahrten, fest für alle, nur Sächsische Schweiz** (Heiko 28.12. 21:40, „Flügel-V und Elberadweg“: „da hat man ab und zu mal so eine ganz kurzen Huckel … Dort könnte eventuell auch mal kurz abheben … bei viel Geschwindigkeit … vorher abbremsen … auf keinen Fall soll er schneller wie 60 fahren … so an die 50 … oder vielleicht sogar 40“). **Befund:** Seit 0.410.0/0.418.0 sind die Wege so ruhig, dass rechnerisch fast nichts mehr abhebt (719 km: 10 Stellen, alle an Kreuzungen oder Kurven). **Neu, Modul `KUP`** (hinter `AST`): 89 flache Erdwellen quer über den Weg (rund 13 cm hoch, 2,3 m lang, `KUP_DEF`), nur auf geraden, schnellen Stücken bergab auf losem Boden, 28 m neben Kreuzungen, Teil des gezeichneten Wegs (`wgnSec`, `wgnBau`). Unter 37 km/h rollen die Räder darüber, darüber fliegt jedes Rad eine Wurfparabel: 40 km/h rund 2 m, 50 km/h gut 4 m und 19 bis 25 cm hoch, beide landen fast zugleich. Er steht vorher auf, geht tief, Kurbel waagrecht, federt ab; Steinchen und Klopfen beim Aufsetzen. Vor einer Welle bremst `GEL` schon ab 53 statt 55 bis 60 km/h. Rennrad rollt immer, Bots und Mitfahrer springen mit; Pause wirkt erst nach der Landung. **Gemessen:** 718 km Runden, 365 Wellen, 214 Sprünge (alle 3 bis 4 km einer), Absprung mit 37 bis 54 km/h, höchstens 60 auf losem Boden; Hände am Griff unter 9 mm, Knie nie durchgestreckt. Alt `window.OLD_KUP`. Tests `tkup.js`, `tkup_snip.js`, `tkup_bild_snip.js`. |
+
 ## Versionsnotiz 0.425.0 (aus UEBERGABE.md verschoben am 28.12.2026)
 
 | Version | Inhalt |
