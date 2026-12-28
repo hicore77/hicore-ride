@@ -1,4 +1,4 @@
-// 0.436.0 Bild: Fußgänger auf dem Querweg der Sonneninsel (SPZ, spzWeg). Für thalt.js, vorher thalt_lib_snip.js laden. window.__KM = Stelle in km (Vorgabe 1.75), __ART = omi|paar|familie|hund
+// 0.442.0 Bild: Fußgänger auf dem Querweg der Sonneninsel (SPZ, spzWeg). Für thalt.js, vorher thalt_lib_snip.js laden. window.__KM = Stelle in km (Vorgabe 1.75), __ART = omi|paar|familie|hund
 // Aufruf: DIR=/tmp/w5 W=insel GFX=0.8 PRE="window.OLD_PREROLL=1;localStorage.setItem('hicoreRide.runde_insel','\"sued\"')" node thalt.js
 (async()=>{ const res={imgs:{}}, halt=ms=>{ GFXR.lastF=performance.now(); return new Promise(r=>setTimeout(r,ms)); }, D=(window.__KM||1.75)*1000; $('simW').value=0; S.dir=1; S.paused=false; meP.v=0; spzClear(); WAND.clear(); WAND.t=1e9; CYR.t=1e9; SPZ.t=1e9; TRAFFIC.nextT=1e9; window.SPZ_ART=window.__ART||'paar'; S.dist=D; snapCam=true; __STEP(4);
   for (let i=0;i<400 && !SPZ.list.length;i++){ SPZ.t=0; spzStep(0.01); } SPZ.t=1e9; const w=SPZ.list[0]; if (!w) return {keine:1}; const M=w.kind?w.m:[w.fig]; for (let i=0;i<200 && !M.every(m=>m.W);i++){ spzStep(0.01); await halt(100); }
