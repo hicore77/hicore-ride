@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.397.0 (aus UEBERGABE.md verschoben am 28.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.397.0** | **Tankstellen und Ampeln neu, fest für alle** (Paket 6 von Heikos „Alle zehn der Reihe nach“, Liste: https://claude.ai/artifact/QgcomNknUNTSw95fzRg1dr). **Tankstellen** (Modul `TNK`): Dach mit Blende, Fugen und Deckenleuchten, Zapfsäulen mit Schläuchen und Bügeln auf Inseln, Laden mit Glasfront und Regalen, Preismast an der Straße, Betonhof mit Fugen, der genau an Straße und Weg endet; nachts leuchten Laden, Preise und Decke, Dach, Säulen und Hof sind ausgeleuchtet (kein Lampenobjekt: `tnkSchein` hellt den Boden mit Zielfarbe × (1 + Licht) auf). Keine Marken, Farbe aus OSM. Dreiländereck alle 134 (Zittau 23, Umland 111), **neu auch** Sächsische Schweiz 2, ERZTALER 5 (Runden 40 bis 150: 1 bis 6), Dolomiten 1; Orte aus `werkzeuge/tankstellen_runden.py` (Schlüssel `fuel` in `osm_obj.json`; danach `thuelle_bau.js` für die Dolomiten, weil der Inhalt der Weltdatei im Schlüssel der Bodenhülle steckt; nach `runden_objekte.py`/`dolo_objekte.py` erneut starten). Drei Detailstufen, gebaut erst in der Nähe und in zwei Schritten. **Ampeln** Dreiländereck (`ampBau`, Modelle in `SMB_M`): verzinkte Maste mit Ausleger und Strebe, Köpfe mit Schuten und LED-Punkten, Kontrastblende, Fußgängerampel, Taster, Schaltkasten; 160 Anlagen, 456 Maste, stehen nie mehr auf aufgeweiteten Einmündungen (vorher 11, jetzt 2). Logik unverändert (`tamp.js` gleich). Auf Tankstellenhöfen stehen keine Bäume und Büsche mehr (`tnkBaum`, `tnkKreise`). Test: `tests/ttank_snip.js`. Alt: `window.OLD_TNK`, `window.OLD_AMPBAU` |
+
 ## Versionsnotiz 0.396.0 (aus UEBERGABE.md verschoben am 28.12.2026)
 
 | Version | Inhalt |

@@ -1,0 +1,4 @@
+(()=>{ const R=gnRG(), G=R.adjG, S=new Set(), SG=new Set(); for (const l of G) for (const e of l||[]) SG.add(e); for (const l of R.adjW) for (const e of l||[]) S.add(e); const out=[]; const un={}; 
+ for (const k of S){ const E=R.edges[k], P=E.P; const xz=[], y=[]; for (const p of P){ xz.push(Math.round(p.x*2)/2, Math.round(p.z*2)/2); y.push(p.y==null?null:Math.round(p.y*10)/10); } out.push([k,E.a,E.b,E.c|0,E.kind,E.sf|0,E.tt|0,Math.round(E.len*10)/10,E.ow||0,(E.wid|0),E.zu?1:0,E.dup!=null?1:0,E.br?1:0,E.nm||"",E.ref||"",xz,y,SG.has(k)?1:0,E.inf?1:0]); }
+ const L=[]; for (let i=0;i<out.length;i+=4000) L.push(JSON.stringify(out.slice(i,i+4000)).slice(1,-1));
+ return '{"nodes":'+JSON.stringify(R.nodes.map(n=>[Math.round(n.x*10)/10,Math.round(n.z*10)/10]))+',"rgN":'+JSON.stringify(R.rgN?Array.from(R.rgN):null)+',"surf":'+JSON.stringify(typeof SURF_DE!=='undefined'?SURF_DE:null)+',"stat":'+JSON.stringify(R.stat)+',"edges":['+L.join(',')+']}'; })()
