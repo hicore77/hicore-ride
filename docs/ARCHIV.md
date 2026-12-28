@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.434.0 (aus UEBERGABE.md verschoben am 28.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.434.0** | **Nie mehr durch Alltagsradler hindurch, Alltagsradler fast nur noch in Orten, dafür Wanderer im Wald; alle Welten, fest für alle** (Heiko 28.12. 21:30: „auf der Sonneninsel … durch einen Alltagsradler durchgefahren“, „die Alltagsradler auf allen Welten viel seltener … fast nur im Dorf … Oder in den Städten“, „eher mal im Wald ein paar Fußgänger, ein paar Wanderer“). **Ursache:** Abseits der Küstenstraße führt auf der Sonneninsel `iwVerkehr` die Spur des Fahrers, dort fehlte das Ausweichen ganz: auf „Gravelrunde Platten und See“ fuhr er durch 6 von 8 Radlern hindurch (Abstand 0,15 bis 0,19 m), auf den Straßenrunden durch keinen. Jetzt gelten dort dieselben Regeln wie auf der Straße (`altRiderPlan`, `PLATZ`, dazu `TRAFFIC.altBremse`/`altSpur`): 0 Berührungen, kleinster Abstand 1,19 m. Alt `window.OLD_IWUM`. **Modul `ORT`** (vor `cyrStep`): Alltagsradler nur, wo mindestens 5 Häuser im Umkreis von 80 m stehen, im Wald nie, auf freier Landstraße zu 3 %, Pause 15 bis 30 min Fahrt (in der Stadt mal 0,6), der erste frühestens nach 2 min. Begegnungen je Stunde bei 25 km/h: Küstenrunde 9,0 → 0,8, Insel-Gravel 5,9 → 0,8, Dreiländereck Straße 11,7 → 1,8, Sächsische Schweiz Straße 7,0 → 3,4. Alt `window.OLD_ORT`. **Modul `WAND`:** 1 bis 3 Wanderer auf der eigenen Strecke im Wald, alle 3 bis 8 min Fahrt im Wald (gemessen 2 bis 7 je Stunde, Winter und schlechtes Wetter weniger), dieselbe Stelle erst nach 9 km wieder. Auf Wegen treten sie gut 4 s vorher neben den Weg und warten, an Straßen gehen sie links neben der Fahrbahn; er muss nicht bremsen, kleinster Abstand 0,99 m. Nie gleichzeitig mit Wegreitern. Alt `window.OLD_WAND`. **Nebenbei:** Figuren standen auf der Insel neben Querwegen bis 50 cm im Boden, im ERZTALER am Kiessaum 18 cm (`vlaGH`, `altRandY0`, alt `window.OLD_XRBAND`). |
+
 ## Versionsnotiz 0.433.0 (aus UEBERGABE.md verschoben am 28.12.2026)
 
 | Version | Inhalt |
