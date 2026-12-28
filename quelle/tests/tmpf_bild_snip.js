@@ -1,4 +1,4 @@
-// 0.426.0 Bilder der Matschpfütze (Modul MPF) in der echten Welt: nach thalt_lib_snip.js und tinselweg_bild_snip.js laden (Sitzung: DIR=/tmp/h1 W=insel PRE='window.OLD_PREROLL=1;window.__BIKE="gravel"' node thalt.js).
+// 0.427.0 Bilder der Matschpfütze (Modul MPF) in der echten Welt: nach thalt_lib_snip.js und tinselweg_bild_snip.js laden (Sitzung: DIR=/tmp/h1 W=insel PRE='window.OLD_PREROLL=1;window.__BIKE="gravel"' node thalt.js).
 // __mpf(Name,Liste,Optionen): Liste = [Ansicht, Meter der Radmitte hinter der Pfützenmitte (negativ = davor)]; Ansichten: f Spielkamera, n hinten nah, s seitlich, v schräg von vorn, o schräg oben, l leer ohne Fahrer, t von oben ohne Fahrer
 // Optionen: kmh (25), ri (1|-1 Fahrtrichtung), rad 'gravel'|'mtb', nass 0..1, pfu 0..1 (Pfützenstand), schnee 0..1, jz, tod ('nacht', 'nachm'), ruhig = Wasser glatt, pr = Bildpunktdichte (z. B. 1.4). Liefert je Bild [Tempo, fliegende Tropfen, Schlammtropfen, Höhe des Rads gegen den Weg in cm]
 (()=>{ const dt=1/60;

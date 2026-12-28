@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.423.0 (aus UEBERGABE.md verschoben am 28.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.423.0** | **Spurwechsel wird gelenkt statt geschoben, vor Kreuzungen weniger umschauen; fest für alle Welten** (Heiko 28.12. 21:11: „schiebt er sich nur so komisch hin und her … Da soll er bitte auch Lenkbewegungen machen und dann sozusagen das Hinterrad nachgeführt werden“; 21:15: „schaut er quasi fast 6, 7, 8 Mal nach rechts und links … nur insgesamt einmal nach links und einmal nach rechts … Und erst nur, wenn er wirklich kurz vor der Straße ist“; 21:30: auch beim Überholen von Radlern, Autos und Fußgängern). **Modul `SPU`** (hinter `NL`, alle Fahrer): `zieh` führt die Wunschspur weich (Ausweichen, Überholen, Einordnen, Pfützen, schmaler werdende Wege), `fahr` lässt das Rad ihr mit gelenktem Vorderrad folgen, das Hinterrad rollt nur in Rahmenrichtung, dazu leichte Neigung; Zustand `r.sw`. Knicke der Weglinie glättet es (`GL`, `EM`), dort rutschte das Rad ebenfalls quer. Hinterrad quer beim Ausweichen auf dem Waldweg 20 → 2°, Seitenabstände und Zeiten beim Vorbeifahren wie vorher; Tempo und Strecke unberührt, enge Ecken macht weiter `NL`. Die Kamera bleibt beim Spurwechsel auf der Straßenrichtung. Alltagsradler: Hinterrad läuft nach (`cyrNach`). **Blick** (`yldBlick`, `BL`): bis 18 km/h einmal links und rechts (ab 5 bis 8 m vor der Querstraße), schneller zweimal (ab 18 m), nie öfter; muss er für ein Auto bremsen, schaut er dorthin. Alt: `OLD_SPUR`, `OLD_YLBLICK`. |
+
 ## Versionsnotiz 0.422.0 (aus UEBERGABE.md verschoben am 28.12.2026)
 
 | Version | Inhalt |
