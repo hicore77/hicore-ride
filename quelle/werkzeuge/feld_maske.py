@@ -62,7 +62,7 @@ if __name__ == '__main__':
     zahl = len(sys.argv) > 1; B = haeuser(); print('Häuser', len(B))
     rx, rz, rc, rw, rh, rb = json.load(open(Q + 'zg2/zgres.json'))['res']; RES = np.unpackbits(np.frombuffer(base64.b64decode(rb), np.uint8))[:rw * rh].reshape(rh, rw) > 0
     # Zittau-Rechteck, 10 m
-    X0, Z0, C = -10400, -14500, 10; im = np.asarray(Image.open(Q + 'zg2/lc10.png').convert('RGB')).copy(); K = {(20, 110, 30): 1, (120, 200, 90): 2, (230, 210, 120): 3, (200, 60, 60): 4, (40, 90, 220): 5}
+    X0, Z0, C = -10400, -14500, 10; im = np.asarray(Image.open(Q + 'zg2/lc10.png').convert('RGB')).copy(); K = {(20, 110, 30): 1, (120, 200, 90): 2, (230, 210, 120): 3, (200, 60, 60): 4, (40, 90, 220): 5, (250, 120, 60): 7}
     lc = np.zeros(im.shape[:2], np.uint8)
     for f, k in K.items(): lc[(im == f).all(-1)] = k
     h, w = lc.shape; dx, dz = json.load(open(Q + 'zg2/dop_maske.json')); dop = np.asarray(Image.open(Q + 'zg2/dop_maske.png').convert('RGB')).copy()

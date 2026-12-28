@@ -29,7 +29,7 @@ SZENEN = '''2025/3/S2B_33UVS_20250308_0 2025/3/S2B_33UVS_20250328_0 2025/4/S2A_3
  2026/3/S2C_33UVS_20260318_0 2026/4/S2A_33UVS_20260429_1 2026/4/S2B_33UVS_20260422_0 2026/4/S2C_33UVS_20260407_1 2026/5/S2A_33UVS_20260529_1 2026/5/S2B_33UVS_20260502_0
  2026/6/S2C_33UVS_20260626_0 2026/8/S2A_33UVS_20260827_1 2026/8/S2B_33UVS_20260810_0 2026/8/S2C_33UVS_20260805_0 2026/8/S2C_33UVS_20260815_0 2026/9/S2A_33UVS_20260926_1'''.split()
 GRAS = {'agriculture/meadow', 'managed/grass', 'horticulture/orchard', 'horticulture/allotments', 'horticulture/garden', 'park/park', 'cemetery/cemetery', 'horticulture/plant_nursery'}
-FARBE = {1: (20, 110, 30), 2: (120, 200, 90), 3: (230, 210, 120), 4: (200, 60, 60), 5: (40, 90, 220)}
+FARBE = {1: (20, 110, 30), 2: (120, 200, 90), 3: (230, 210, 120), 4: (200, 60, 60), 5: (40, 90, 220), 7: (250, 120, 60)}
 
 def kahl():
     """zweitkleinster NDVI (in Hundertstel) je 10-m-Zelle, Wolken und Schatten ausgenommen"""
