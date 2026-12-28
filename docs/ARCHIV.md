@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.417.0 (aus UEBERGABE.md verschoben am 28.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.417.0** | **Drohnenkamera, vierte Perspektive, fest für alle Welten** (Heiko 28.12. 17:52: soll um ihn kreisen, im Wald über den Wipfeln, auf freier Fläche tiefer mit Hintergrund, vorausschauen; 17:53: nicht zu schnell, „eher so wie schöne cinematische Aufnahmen“). Umschalten wie bisher über Kamera-Knopf, Taste C oder Handy (`camNext`, blendet den Namen ein). Modul `DRO` (vor `uturnPath`), camMode 3. Höhenkarte im 4-m-Raster, nur solange die Drohne fliegt: Baumlisten der Kacheln bzw. `TREE_LOD` mit Kronenform, Häuser (`gtBldIndex`), Sachsenfelsen (`SAXB`), alles übrige Hohe aus der Szene (`droSuche`/`droNetz`); Kachel noch ohne Wald: Waldkarte mit 27 m. `droPlan` tastet 6-mal je Sekunde den eigenen Weg der nächsten 16 s ab und wählt aus vier Kreisweiten und drei Drehungen (weiter, verweilen, umkehren) den niedrigsten ruhigen Weg, dadurch bleibt sie auf der freien Straßenseite tief. Ziehen dreht, Zwei-Finger-Zoom ändert den Abstand. **Gemessen:** Sonneninsel, Sächsische Schweiz, Dreiländereck, Dolomiten nie im Baum, kleinster Abstand zu Wipfeln 2,5 m (meist über 3), Steigen in Fahrt unter 2,5 m/s; Dreiecke und Zeichenzeit im Mittel wie die normale Kamera, keine zusätzlichen Shader-Module, 0 Shaderfehler (WG=1), Rechenzeit 0,1 bis 0,4 ms je Bild. Alt: `window.OLD_DROHNE`. Dazu: Loch im Ufer unter der Seebrücke geschlossen (`buildCorridor`, im Netz des Banketts, alt `OLD_SEELOCH`), sichtbar nur aus der Drohne. Achtung beim Filmen: `DRES` senkt in der Cloud die Auflösung, vorher `renderer.setPixelRatio(1)` und danach `renderer.setPixelRatio=()=>{}`. |
+
 ## Versionsnotiz 0.416.0 (aus UEBERGABE.md verschoben am 28.12.2026)
 
 | Version | Inhalt |
