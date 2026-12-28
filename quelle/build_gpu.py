@@ -174,7 +174,19 @@ import sys; sys.path.insert(0,D); import js_klein as _jk   # 0.352.0 Kommentare 
 def wfile(name, js):
     js=_jk.ascii_js(js)
     open(D+'gpu/data/'+name,'w').write(js); return name+'?h='+hashlib.md5(js.encode()).hexdigest()[:8]
-sj+=('window.ZGOBJ='+open(D+'zg2/osm_obj.json').read()+';') if os.path.exists(D+'zg2/osm_obj.json') else ''
+# 0.400.0 Rastplätze, Tische, Bänke und Schutzhütten an den Gravelrunden (regionen/nord/rast.json, werkzeuge/gravelrunden/rast.py): p = neue Punkte (OSM-Ergänzungen und eigene), n = OSM-Namen für vorhandene Hütten, weg = Felsdächer, die OSM als Schutzhütte führt
+def _rast(o,neu):
+    r=json.load(open(D+'regionen/nord/rast.json')); nah=lambda a,b:abs(a[0]-b[0])<1 and abs(a[1]-b[1])<1; sh=o['p'].get('shelter',[])
+    sh=[q for q in sh if not any(nah(q,w) for w in r['weg'])]
+    for x,z,nm in r['n']:
+        for q in sh:
+            if nah(q,(x,z)) and len(q)<3: q.append(nm)
+    o['p']['shelter']=sh
+    if neu:
+        for k,v in r['p'].items(): o['p'][k]=o['p'].get(k,[])+v
+    return o
+_mitrast=os.path.exists(D+'regionen/nord/rast.json')
+sj+=('window.ZGOBJ='+(json.dumps(_rast(json.load(open(D+'zg2/osm_obj.json')),False),ensure_ascii=False,separators=(',',':')) if _mitrast else open(D+'zg2/osm_obj.json').read())+';') if os.path.exists(D+'zg2/osm_obj.json') else ''
 sj+=('window.ZGSPORT='+open(D+'zg2/sport.json').read()+';') if os.path.exists(D+'zg2/sport.json') else ''   # 0.82.0 Laufbahnen (werkzeuge/osm_sport.py)
 sj+=('window.ZGSCH='+open(D+'zg2/schilder.json').read()+';') if os.path.exists(D+'zg2/schilder.json') else ''   # 0.78.0 Schilder, Ortstafeln, Wegweiser-Ziele, Orte (werkzeuge/osm_schilder.py)   # 0.27.0 OSM-Objekte (werkzeuge/osm_objekte.py)
 # 0.148.0 Region Nord (Löbau/Görlitz/Bautzen, werkzeuge/region_nord.py): Ortsverbindungen in zittau.js, Höhen/Landbedeckung als eigene Dateien (erst beim Weltstart Zittau geladen)
@@ -193,7 +205,7 @@ if os.path.exists(RGD+'net.json'):
     if os.path.exists(RGD+'land.json'): sj+='window.RGLAND='+open(RGD+'land.json').read()+';'   # 0.209.0 Länderraster DE/PL/CZ (werkzeuge/region_land.py)
     if os.path.exists(RGD+'spuren.json'): sj+='window.RGZT='+open(RGD+'spuren.json').read()+';'   # 0.210.0 Abbiegespuren der Region (turn:lanes, werkzeuge/region_spuren.py, OSM ODbL)
     if os.path.exists(RGD+'schilder.json'): sj+='window.RGSCH='+open(RGD+'schilder.json').read()+';'   # 0.209.0 Schilder, Ortstafeln, Wegweiser-Ziele, Orte, Ampelpunkte der Region (werkzeuge/osm_region_schilder.py, OSM ODbL)
-    if os.path.exists(RGD+'objekte.json'): sj+='window.RGOBJ='+open(RGD+'objekte.json').read()+';'   # 0.211.0 Parkplätze, Laternen, Haltestellen, Bänke, Tankstellen, Zäune, Hecken der Region (werkzeuge/region_objekte.py, OSM ODbL)
+    if os.path.exists(RGD+'objekte.json'): sj+='window.RGOBJ='+(json.dumps(_rast(json.load(open(RGD+'objekte.json')),True),ensure_ascii=False,separators=(',',':')) if _mitrast else open(RGD+'objekte.json').read())+';'   # 0.211.0 Parkplätze, Laternen, Haltestellen, Bänke, Tankstellen, Zäune, Hecken der Region (werkzeuge/region_objekte.py, OSM ODbL)
     if os.path.exists(RGD+'tram.json'): sj+='window.RGTRAM='+open(RGD+'tram.json').read()+';'   # 0.157.0 Straßenbahn Görlitz (werkzeuge/tram_goerlitz.py)
 sj+=('window.BUSL='+open(D+'bus/bus.json').read()+';') if os.path.exists(D+'bus/bus.json') else ''   # 0.164.0 Buslinien (werkzeuge/osm_busse.py)
 sj+=('window.BUSFP='+open(D+'bus/fahrplan.json').read()+';') if os.path.exists(D+'bus/fahrplan.json') else ''   # 0.201.0 Busfahrplan (werkzeuge/gtfs_busse.py, DELFI/gtfs.de CC BY 4.0)
