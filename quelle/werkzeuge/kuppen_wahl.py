@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""0.426.0/0.439.0 Plätze für die Bodenwellen (Modul KUP in quelle/gpu/src.html, KUP_DEF) aus den Messfahrten wählen.
+"""0.426.0/0.441.0 Plätze für die Bodenwellen (Modul KUP in quelle/gpu/src.html, KUP_DEF) aus den Messfahrten wählen.
 
 Aufruf: python3 quelle/werkzeuge/kuppen_wahl.py [--ab 250] [--staemme runden.json] teil1.json teil2.json …
         (die JSON-Dateien schreibt tests/tkup_orte_snip.js nach DIR/out/, runden.json schreibt tests/tast_runden_snip.js)
