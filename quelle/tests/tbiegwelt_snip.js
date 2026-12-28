@@ -1,4 +1,4 @@
-// 0.429.0 Weiche Pflanzen an schmalen Waldwegen der Netzwelten und ihr Ausweichen (BIEG). Schnipsel für tbau.js: DIR=/tmp/k W=sax|zittau BIKE=gravel GFX=0.7 PRE='window.OLD_PREROLL=1' node tbau.js (ca. 20 s je Welt)
+// 0.437.0 Weiche Pflanzen an schmalen Waldwegen der Netzwelten und ihr Ausweichen (BIEG). Schnipsel für tbau.js: DIR=/tmp/k W=sax|zittau BIKE=gravel GFX=0.7 PRE='window.OLD_PREROLL=1' node tbau.js (ca. 20 s je Welt)
 // Nimmt window.__N (60) Stellen auf befahrbaren Waldwegen je Breitenklasse, baut die Wegnetze und Pflanzen dort wie im Spiel und zählt auf 24 m Weg: farn/zweig = Pflanzen je 10 m, nah = Pflanzenteile im Raum des Fahrers je 10 m (Reichweite Farn 0,55 m, Adlerfarn und Hasel 0,9 m, Brombeere 1,2 m, mal Größe),
 // drin = Pflanzen, deren Fuß im Weg steht (Soll 0), quer = davon auf einem anderen Weg (Soll 0), hoehe = Fuß über/unter dem gezeichneten Boden in cm (Mittel, schlechteste). paket = Kartenpäckchen im Bild (Grenze 14000) bei Blick entlang des Wegs,
 // ms = Rechenzeit der Wegkacheln und der Pflanzenliste

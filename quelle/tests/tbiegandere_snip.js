@@ -1,4 +1,4 @@
-// 0.429.0 Pflanzen weichen auch allen anderen aus (biegAndere), Rechnung ohne Zeichnen: mit tbau.js laden, NACH tbiegen_snip.js (legt die Nachrechnung des Shaders als window.__biegOff ab). fehler muss leer sein.
+// 0.437.0 Pflanzen weichen auch allen anderen aus (biegAndere), Rechnung ohne Zeichnen: mit tbau.js laden, NACH tbiegen_snip.js (legt die Nachrechnung des Shaders als window.__biegOff ab). fehler muss leer sein.
 // Je Fall gehen Körper (Gruppen wie im Spiel, angemeldet mit biegWer) einen geraden Weg entlang, links und rechts stehen Farne, deren Wedel bis in die Wegmitte reichen. rest: Punkte, die neben einem Körper noch in ihm stecken (cm) ·
 // sprung: größter Satz von Bild zu Bild (cm), sprung99: 99 von 100 bleiben darunter · beim Stehen: hält (kleinster Anteil der Verschiebung, 1 = bleibt ganz weggedrückt) · ruhe: Rest 3 s danach (cm) · ms je Bild
 (()=>{ const B=BIEG, F=[], aus={}, off=window.__biegOff; if (!B.on||!off) return {fehler:['BIEG aus oder tbiegen_snip fehlt']}; const alt=[WIND.tr.value,WIND.rsR.value,B.M]; let z=7654321; const rnd=()=>{ z=(z*1103515245+12345)&0x7fffffff; return z/0x7fffffff; }, dt=1/60; WIND.rsR.value=0;
