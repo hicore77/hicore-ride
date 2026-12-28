@@ -327,6 +327,40 @@ def psetz(name, x, y, rgb, h, rauh):
 c, h = mauer(1084, 220); psetz('mauer', 808, 1820, c, h, 0.93)
 rg = np.random.default_rng(77); gx_, gy_ = 640, 104; fl = pokt(gy_, gx_, 3, 16, 5, rg) - 0.5; st = pokt(gy_, gx_, 52, 320, 2, rg) - 0.5; c = np.array([160, 157, 149])[None, None] + (granitkorn(gy_, gx_, rg) + fl * 44 + st * 26)[..., None]; c = misch(c, [186, 188, 170], ss(pokt(gy_, gx_, 9, 54, 3, rg), 0.68, 0.80) * 0.4); c = misch(c, [92, 98, 66], ss(pokt(gy_, gx_, 4, 22, 5, rg), 0.62, 0.80) * 0.35); psetz('granit', 144, 1932, c.astype(np.float32), st * 2.6 + fl * 1.2, 0.92)
 
+# --- 0.399.0 Denkmale und Bildstöcke: verwitterte Inschrift im Stein, gemaltes Heiligenbild
+def inschrift(W, H):
+    r = np.random.default_rng(396); b = FARBE[8 + 60:8 + 60 + H, 1032 + 90:1032 + 90 + W].copy(); im = Image.new('L', (W * K, H * K), 0); d = ImageDraw.Draw(im)
+    for s in (-1, 1):      # Lorbeerzweig oben
+        for i in range(7):
+            a = math.pi / 2 + s * (0.35 + i * 0.36); x = W / 2 + math.cos(a) * 17; y = 26 + math.sin(a) * 15; u = a + s * 1.2; L_ = 4.6; q = [(x - math.cos(u) * L_, y - math.sin(u) * L_), (x - math.sin(u) * 1.8, y + math.cos(u) * 1.8), (x + math.cos(u) * L_, y + math.sin(u) * L_), (x + math.sin(u) * 1.8, y - math.cos(u) * 1.8)]; d.polygon([(p * K, z * K) for p, z in q], fill=255)
+    y = 54
+    for k, (g, br) in enumerate(((11, 0.78), (11, 0.62), (7, 0.80), (7, 0.70), (7, 0.76), (7, 0.44), (9, 0.36))):      # Zeilen: nur Buchstabenrhythmus, bewusst nicht lesbar
+        x = W / 2 - W * br / 2
+        while x < W / 2 + W * br / 2:
+            n = 2 + int(r.random() * 7)
+            for _ in range(n):
+                w = g * (0.32 + 0.26 * r.random()); t = max(1.1, g * 0.14); a = r.integers(0, 6)
+                if x + w > W / 2 + W * br / 2: break
+                R4 = lambda x0, y0, x1, y1: d.rectangle([x0 * K, y0 * K, x1 * K, y1 * K], fill=255)
+                R4(x, y, x + t, y + g)
+                if a in (0, 1, 3): R4(x, y, x + w, y + t)
+                if a in (1, 2, 4): R4(x, y + g - t, x + w, y + g)
+                if a in (0, 2, 3): R4(x, y + g / 2 - t / 2, x + w * 0.8, y + g / 2 + t / 2)
+                if a in (3, 4, 5): R4(x + w - t, y, x + w, y + g)
+                x += w + g * 0.20
+            x += g * 0.55
+        y += g + (8 if k == 1 else 5)
+    m = np.asarray(im.resize((W, H), Image.LANCZOS), np.float32) / 255; ab_ = 0.62 + 0.38 * ss(pokt(H, W, 5, 4, 3, r), 0.35, 0.6); m = m * ab_; sch = np.roll(m, (1, 1), (0, 1)); b = b * (1 - 0.52 * m)[..., None] + 26 * np.clip(sch - m, 0, 1)[..., None]
+    mo = ss(pokt(H, W, 4, 3, 4, r) + 0.25 * np.linspace(-1, 1, H)[:, None], 0.62, 0.86); return misch(b, [92, 98, 70], mo * 0.45), -1.3 * m
+c, h = inschrift(122, 162); setz('inschr', 1910, 1870, c, h, 0.88)
+def ikone(W, H):
+    r = np.random.default_rng(397); im = Image.new('RGB', (W * K, H * K), '#2b2620'); d = ImageDraw.Draw(im); P = lambda *q: [(x * K, y * K) for x, y in q]; E = lambda x, y, a, b, f: d.ellipse([(x - a) * K, (y - b) * K, (x + a) * K, (y + b) * K], fill=f)
+    d.rectangle([2 * K, 2 * K, (W - 2) * K, (H - 2) * K], fill='#9a7a35'); d.rectangle([4 * K, 4 * K, (W - 4) * K, (H - 4) * K], fill='#6f94ad'); d.rectangle([4 * K, 44 * K, (W - 4) * K, (H - 4) * K], fill='#7d8a5a')
+    E(30, 21, 12, 12, '#e3bd5a'); E(30, 21, 10, 10, '#f0d88c'); d.polygon(P((30, 10), (21, 20), (16, 40), (11, 63), (49, 63), (44, 40), (39, 20)), fill='#24457e'); d.polygon(P((30, 24), (25, 33), (24, 63), (37, 63), (35, 33)), fill='#a5302c'); E(30, 20, 5.2, 6.6, '#e2b996'); d.polygon(P((24, 14), (30, 10), (36, 14), (36.5, 18), (30, 14.5), (23.5, 18)), fill='#24457e')
+    E(38, 34, 5.5, 5.5, '#e8c878'); E(38, 34, 3.2, 3.8, '#e2b996'); d.polygon(P((33, 38), (43, 38), (44, 50), (33, 50)), fill='#ece2c8'); d.line(P((22, 44), (33, 47), (43, 45)), fill='#e2b996', width=3 * K); d.line(P((16, 40), (11, 62)), fill='#38609c', width=K); d.line(P((40, 24), (45, 42)), fill='#38609c', width=K)
+    c = np.asarray(im.resize((W, H), Image.LANCZOS), np.float32); v = pokt(H, W, 5, 5, 4, r); return misch(c * (0.86 + 0.24 * v)[..., None], [150, 142, 124], ss(v, 0.62, 0.82) * 0.4)
+setz('ikone', 8, 1972, ikone(60, 68), None, 0.62)
+
 # ---------------------------------------------------------------- Speichern
 ENDE = packen(); O = D + 'smb/'; os.makedirs(O, exist_ok=True); Image.fromarray(np.clip(FARBE + 0.5, 0, 255).astype(np.uint8)).save(O + 'smb_farbe.jpg', quality=88, subsampling=0)
 h2 = HOEHE.reshape(S // 2, 2, S // 2, 2).mean((1, 3)); gx = (np.roll(h2, 1, 1) - np.roll(h2, -1, 1)) * 0.9; gy = (np.roll(h2, 1, 0) - np.roll(h2, -1, 0)) * 0.9; l = np.sqrt(gx ** 2 + gy ** 2 + 1); Image.fromarray(np.clip(np.stack([gx / l, -gy / l, 1 / l], -1) * 127.5 + 128, 0, 255).astype(np.uint8)).save(O + 'smb_norm.jpg', quality=90, subsampling=0)

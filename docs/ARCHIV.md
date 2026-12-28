@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.396.0 (aus UEBERGABE.md verschoben am 28.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.396.0** | **Enge Ecken und spitze Abzweige: Vorderrad lenkt ein und fährt voraus, Hinterrad läuft nach, alle Fahrer, Räder und Welten, fest** (Heiko 27.12. 23:52: „Eigentlich lenkt er das Vorderrad ein und das Hinterrad sozusagen zieht nach … nicht das ganze Fahrrad tut sich im Ganzen so rumschieben“). Vorher lag die Radmitte immer auf der Fahrlinie und das Rad drehte sich um sie. **Modul `NL`** (vor `placeTurn`): an engen Stellen (`SW`, Radius unter etwa 10 m) echtes Fahrradmodell: gelenkt wird auf einen Punkt der Fahrlinie voraus, das Hinterrad rollt nur in Rahmenrichtung, Lenkung bis 32°, vor spitzen Ecken (ab 80°) holt er aus, soweit die Fahrbahn reicht. Nur Bild, `S.dist` und Strecke bleiben; er liegt dort bis etwa 5 m hinter `S.dist` und holt sie danach auf (`lag`, `HOL`). Neigung, Lenker, Schatten und Kamera (`NL.blick`) folgen dem gefahrenen Bogen; Wenden (`placeTurn`) ebenso. `curveVmax` bremst sehr spitze Ecken stärker (150°: 9 statt 14 km/h). Weite Kurven unverändert. Gemessen: Hinterrad rutschte an 14 echten Abzweigen (Dreiländereck) 16 bis 91° quer, jetzt unter 5°. Alt `OLD_NACHLAUF`. Tests `tnachlauf.js`, `tnachlauf_snip.js`. |
+
 ## Versionsnotiz 0.395.0 (aus UEBERGABE.md verschoben am 28.12.2026)
 
 | Version | Inhalt |
