@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.440.0 (aus UEBERGABE.md verschoben am 28.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.440.0** | **Zu schmal zum Wenden: Wunsch merken und an der nächsten passenden Stelle von selbst wenden; alle Welten, fest für alle** (Heiko 28.12. 23:06: „Er merkt sich das und wendet dann auf der nächsten Stelle, wo er kann, auf einer Kreuzung oder irgendwo … wo nicht gerade Bäume stehen und zu viel Sträucher sind“, nicht, wo es „links und rechts steil bergunter“ geht; 23:07: im Hinweis soll stehen, dass bei nächstmöglicher Gelegenheit gewendet wird). **Modul `UTP`** (vor `uturnPath`): `platz(d,s)` prüft jeden Punkt der Radspuren des Wendebogens (Weg, Kreuzung, Hang, Stamm, Strauch, dichter Farn, Getreide, Zaun, Haus, Wasser, Fels), ab 3,4 m Breite passt es immer; geht es über der Wegmitte nicht, probiert es Bögen links und rechts daneben (`VAR`). Sonst Wunsch in `S.utV`, Knopf grün, `step` sucht bis 70 m voraus (höchstens 0,6 ms je Bild), bremst auf 13 km/h, lässt Autos und Leute vorbei (höchstens 12 s) und wendet. Nochmal drücken bricht ab. Farnpfad auf der Insel: auf dem hohen Damm gedrückt → gewendet nach gut 100 m an der Straße. **Nebenbei behoben:** Das Rad sprang beim Umdrehen auf breiten Straßen am Anfang und Ende um bis zu 2,7 m zur Seite, in den Welten mit Straßennetz danach oft einige Meter nach vorn oder hinten (`gReverse` rastete auf den nächsten Streckenpunkt ein, jetzt `UTP.finde`). Alt: `OLD_WENDEPLATZ`. |
+
 ## Versionsnotiz 0.439.0 (aus UEBERGABE.md verschoben am 28.12.2026)
 
 | Version | Inhalt |
