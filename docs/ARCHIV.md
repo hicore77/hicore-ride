@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.404.0 (aus UEBERGABE.md verschoben am 28.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.404.0** | **Heuballen, Teiche, Start- und Zielbögen, Kilometer- und Startschilder, Fahrwassertonnen und Elbdampfer neu** (Paket 10 und damit das letzte von Heikos „Alle zehn der Reihe nach“, Liste: https://claude.ai/artifact/QgcomNknUNTSw95fzRg1dr). Modul `BTD` in src.html, gebaut mit `wbrNetz`, Materialbild `quelle/btd/` aus `werkzeuge/teich_dampfer_bilder.py` (2048×1024 Farbe, 1024×512 Normale, nur geladen, wo es gebraucht wird). Teiche mit unregelmäßigem Ufer, demselben Wasser wie die Seen, Schilf, Rohrkolben, Binsen, Seerosen, Steg mit Kahn an jedem zweiten Teich, im Winter Eis (`eisMat`, Enten und Kahn weg). In Rundwelten mit grobem Geländenetz (Elbsandstein, Hügelland, Alpenpass) legt `btdUfer` ein feines Geländestück um den Teich, das grobe Netz taucht darunter 9 m ab; `terrainMeshH` kennt es über `btdUferH`. Dampfer: 1 Netz mit 22.000 Dreiecken statt 129 Netzen, 60 Fahrgäste als Bilder der Alltagsfiguren. In Netzwelten rückt der Startbogen aus Einmündungen heraus (`btdTorOrt`). Test: `tests/tbtd_snip.js` (strasse leer, nan 0). Alt: `window.OLD_BTD`, einzeln `OLD_BTDB` Ballen, `OLD_BTDT` Teiche, `OLD_BTDA` Bögen und Schilder, `OLD_BTDE` Tonnen und Dampfer |
+
 ## Versionsnotiz 0.403.0 (aus UEBERGABE.md verschoben am 28.12.2026)
 
 | Version | Inhalt |
