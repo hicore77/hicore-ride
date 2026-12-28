@@ -174,7 +174,7 @@ import sys; sys.path.insert(0,D); import js_klein as _jk   # 0.352.0 Kommentare 
 def wfile(name, js):
     js=_jk.ascii_js(js)
     open(D+'gpu/data/'+name,'w').write(js); return name+'?h='+hashlib.md5(js.encode()).hexdigest()[:8]
-# 0.398.0 Rastplätze, Tische, Bänke und Schutzhütten an den Gravelrunden (regionen/nord/rast.json, werkzeuge/gravelrunden/rast.py): p = neue Punkte (OSM-Ergänzungen und eigene), n = OSM-Namen für vorhandene Hütten, weg = Felsdächer, die OSM als Schutzhütte führt
+# 0.400.0 Rastplätze, Tische, Bänke und Schutzhütten an den Gravelrunden (regionen/nord/rast.json, werkzeuge/gravelrunden/rast.py): p = neue Punkte (OSM-Ergänzungen und eigene), n = OSM-Namen für vorhandene Hütten, weg = Felsdächer, die OSM als Schutzhütte führt
 def _rast(o,neu):
     r=json.load(open(D+'regionen/nord/rast.json')); nah=lambda a,b:abs(a[0]-b[0])<1 and abs(a[1]-b[1])<1; sh=o['p'].get('shelter',[])
     sh=[q for q in sh if not any(nah(q,w) for w in r['weg'])]

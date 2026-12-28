@@ -1,4 +1,4 @@
-# Gravelrunden Dreiländereck (0.398.0): Suche, Wegpunkte, Rastplätze
+# Gravelrunden Dreiländereck (0.400.0): Suche, Wegpunkte, Rastplätze
 
 Alle Skripte arbeiten in `/tmp/gr` (Ordner dorthin kopieren, `mkdir out pool`). Ausgeliefert wird nur, was `eintrag.py` (Rundeneinträge für `RD_DEF.zittau`) und `rast.py` (`quelle/regionen/nord/rast.json`) schreiben.
 
@@ -18,4 +18,4 @@ Alle Skripte arbeiten in `/tmp/gr` (Ordner dorthin kopieren, `mkdir out pool`). 
 
 Neue Suche ist nicht nötig: `dump.js` neu laufen lassen, dann `python3 umziehen.py out/dump.json` (überträgt `runden_kanten.json` auf das neue Netz und meldet Lücken und Umwege), `wp.js` mit der ausgegebenen `wpin.json` (Schritt 8, muss „genau 50 von 50“ melden), `eintrag.py`. Danach `runden_kanten.json` mit den neuen Kanten speichern.
 
-`runden_kanten.json` = die ausgelieferten 50 Runden (Stand 0.398.0): Startort und je Kante Anfangsknoten x, z und Länge, unabhängig von Kantennummern.
+`runden_kanten.json` = die ausgelieferten 50 Runden (Stand 0.400.0): Startort und je Kante Anfangsknoten x, z und Länge, unabhängig von Kantennummern.
