@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # 0.418.0 Vergleicht jeden Meter der 75 Runden der Sächsischen Schweiz mit dem amtlichen Geländemodell. Aufruf: python3 sax_dgm_pruef.py AUSGABE_VON_tdgm_snip.json dgm5.npz
-# Soll: Spiel minus DGM 5/95 % innerhalb ±0,25 m; „steiler als echt“ (20 m) über 15 Prozentpunkte: 0 Stellen. Bekannt und unvermeidlich (Stützmauer neben der Bundesstraße, 10-m-Gelände): r50a/r50b in der Altstadt Königstein, 24 statt 13 % auf 20 m.
+# Soll: Spiel minus DGM 5/95 % innerhalb ±0,25 m; „steiler als echt“ (20 m) über 15 Prozentpunkte: 0 Stellen. Seit 0.419.1 (feines Gelände Königstein, KSW) auch über 8 Punkte: 0 Stellen.
 import json, sys
 import numpy as np
 from scipy import ndimage as nd
