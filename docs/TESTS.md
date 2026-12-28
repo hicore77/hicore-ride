@@ -194,4 +194,5 @@ DIR=/tmp/r1 W=zittau BIKE=gravel GFX=0 node tbau.js; (echo "window.__TEIL=[0,3];
 DIR=/tmp/w1 W=sax|zittau|dolo|erz40 BIKE=gravel GFX=0 node tbau.js; cp twgnlage_snip.js /tmp/w1/in/   # 0.401.0 liegen Waldwege, Nebenstraßen und Pfade auf dem gezeichneten Boden? alt gegen neu in 5 s: tief = % der Wegfläche unter dem Boden (Soll 0, Dreiländereck 0,03 = Treppen), hoch = % mehr als 14 cm darüber, dazu Dreiecke, MB, ms und die größten Stellen. Alte Bilder mit thalt.js und PRE='window.OLD_WGNFALT=1;window.OLD_SIDEFALT=1;window.OLD_WGNSPUR=1;window.OLD_WGNFEIN=1'
 DIR=/tmp/s1 W=dolo|zittau JZ=sommer node thalt.js; cp thalt_lib_snip.js tueb_snip.js tkrb_snip.js /tmp/s1/in/   # 0.402.0 Kirchen und Berg Oybin: schwebt = 0, auf = 0, oybin.weg = 0, fehler null; alt PRE='window.OLD_KRB=1;window.OLD_OYF=1'
 node truderbau.js   # 0.403.0 Ruderwelt: Bauten gegen Bahnen, Rückfahrbahn, Uferweg, endet mit OK; alt PRE='window.OLD_RUF=1' oder ?altufer=1
+W=elbe node thalt.js   # 0.404.0 mit Schnipsel tbtd_snip.js: Ballen, Teiche, Bögen, Tonnen, Dampfer, strasse = {}, nan = 0, warte = 0; alt PRE='window.OLD_BTD=1'
 ```
