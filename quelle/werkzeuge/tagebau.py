@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# 0.435.0 Tagebau Turów (Polen, östlich der Neiße, 2.244 ha) als Tagebau statt Acker (Heiko 28.12.2026: „Tagebau in Turov bitte ändern, weil es als Acker eingezeichnet ist“).
+# 0.436.0 Tagebau Turów (Polen, östlich der Neiße, 2.244 ha) als Tagebau statt Acker (Heiko 28.12.2026: „Tagebau in Turov bitte ändern, weil es als Acker eingezeichnet ist“).
 # WorldCover kennt nur „kahl“ (im Spiel Wiese), die Luftbildmaske „kahl“ = Acker: dort wuchs Korn in der Grube. Jetzt:
 #   1. Fläche aus OSM (landuse=quarry, über Overture). Kahl ist, was 2025/2026 nie grün war (zweitgrößter NDVI aus 24 Sentinel-2-Aufnahmen unter 0,45): neue Klasse 7 (Abraum: kein Gras, kein Korn, kein Baum).
 #      Begrünte Böschungen bleiben Wiese oder Wald, Acker gibt es in der Fläche nicht mehr.

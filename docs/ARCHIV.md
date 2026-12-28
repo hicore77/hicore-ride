@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.433.0 (aus UEBERGABE.md verschoben am 28.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.433.0** | **Baumstämme quer über den Weg auf jeder Gravel- und Mountainbike-Runde, fest für alle** (Heiko 28.12. 22:24: „Das soll bitte in jeder Gravel-Runde … und in jeder Mountainbike-Runde mindestens an einer Stelle bei den kurzen Runden und an 2 bis 3 Stellen an den längeren Runden kommen“). **Kachelwelten** (Dreiländereck 68 Runden und Zufallsrunde, Sächsische Schweiz 50): Modul `AST` legt je Runde selbst fest, `zahl(km)` = unter 15 km einer, unter 40 zwei, sonst drei. `plan(r)` (aus `rdApplyG`, höchstens 0,1 s) sucht je Abschnitt der Runde gerade, flache Waldstellen auf unbefestigten Wegen, 250 m nach dem Start, weg von Kreuzungen, Straßen, Häusern, Wasser, Baumwurzeln und 70 m von den Bodenwellen `KUP`; feste Auswahl, also immer dieselben Stellen. `pflege(dt)` baut einen Stamm erst, wenn man auf 280 m heran ist und der Wald steht (`setze`: rückt bis 12 m, bis kein Baum oder Zaun im Weg ist), und blendet ihn ab 420 m aus. **Sonneninsel** (`AST_DEF`): dazu Plattenweg bei 48 m und Farnpfad bei 76 m (dort 2,4 m Farne weggelassen), damit haben alle fünf Gravelrunden einen. Bots tragen auch und fahren so lange im Schritt (`AST.bot`), Reiter meiden die Stellen (`AST.nah`). **0.434.1:** Wanderer (`WAND.weg`) gehen nur bis kurz vor einen Stamm, nicht hindurch. Wer neue Figuren oder Dinge auf Wege setzt, fragt vorher `AST.nah(x,z,r)`. Alt ohne Stämme `window.OLD_AST`. **Ohne Stamm:** reine Asphaltrunden, Dolomiten und ERZTALER (Wege nicht befahrbar), Rennrad. Tests `tast_runden_snip.js`, `tast_frei_snip.js`, `tast_fahrt.js`, `tast_bild_snip.js` |
+
 ## Versionsnotiz 0.432.0 (aus UEBERGABE.md verschoben am 28.12.2026)
 
 | Version | Inhalt |
