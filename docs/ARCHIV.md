@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.437.0 (aus UEBERGABE.md verschoben am 28.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.437.0** | **Pflanzen und leichte Zweige weichen in allen Welten aus, und zwar jedem, der dort geht oder fährt; Farne überall dunkler; fest für alle** (Heiko 28.12. 22:24 „auch in alle Welten übertragen“; 22:40 Farne „ein Stück dunkler … auch überall … sieht zu sehr reingesetzt aus“; 23:04 „jeder Gegenstand sozusagen, der dort durchgeht, oder jede Person, egal mit Hund oder auch Tiere“). **1. Alle Welten** (`BIEG_AN`, alt `OLD_BIEGW`): Raps, Korn und Mais jetzt auch in Kachelwelten (`fbsNodes`, `kb`), am Feldrand lehnen sich einzelne Pflanzen heraus. Damit etwas zum Streifen da ist, stehen im Dreiländereck und in der Sächsischen Schweiz Farne und Zweige dicht an befahrbaren Waldpfaden bis 3,4 m Breite (`wgnBau`/`wgnPfl`, `pfpOn`, alt `OLD_PFADPFL`; je 10 m Pfad rund 10 Farne und 2 Zweige). `biegOff` rechnet mit Abständen statt Weltlagen (30 km vom Ursprung rundet der Grafikchip auf 2 bis 4 mm). **2. Alle anderen** (alt `OLD_BIEGA`): Wer sich bewegt, meldet sich dort an, wo seine Bewegung gerechnet wird (`biegWer` in `WALK.pose/idle/ride`, `animUpdate`, `animRider`): Spaziergänger, Wanderer, Hunde, Alltagsradler, Bots, Mitfahrer, Pferde, alle Tiere, ohne Listenpflege. **Neue Figuren sind damit von selbst dabei.** `biegAndere` schreibt sie ins Raster (jetzt 128 × 128 zu 0,3 m, Mitte 10 m vor dem Fahrer, Reichweite 17 m, zwei Plätze je Zelle, damit Hund und Mensch hintereinander oder Gegenverkehr nicht springen; 0,02 ms je Bild). Autos nicht, sie berühren nichts. **3. Farne** (alt `OLD_FARNHELL`): dunklere Farben, dazu Baumschatten und dunkler Fuß in `wrpNodes`. **Zeichenzeit Cloud** alt gegen neu an drei Stellen: kein messbarer Unterschied (alt 1.199 bis 1.931 ms, neu 1.173 bis 1.394 ms je Bild, Streuung rund 10 %). Speicher +0,3 MB Pflanzenbibliothek, +0,5 MB Raster. iPad-FPS ungemessen. |
+
 ## Versionsnotiz 0.436.0 (aus UEBERGABE.md verschoben am 28.12.2026)
 
 | Version | Inhalt |
