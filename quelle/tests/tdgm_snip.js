@@ -1,0 +1,5 @@
+// 0.418.0 Echte Höhen Sächsische Schweiz: Schnipsel für tbau.js (W=sax BIKE=gravel GFX=0). Fährt alle 75 Runden ohne Zeichnen ab und schreibt jedes Wegstück einmal, je Meter [x, z, Höhe des Fahrers, gezeichneter Boden].
+// Auswertung gegen das amtliche Modell: python3 ../werkzeuge/sax_dgm_pruef.py /tmp/…/out/a.json /pfad/dgm5.npz (Projektdateien saechsische-schweiz/dgm/). Lässt BIKE auf „road“ stehen, darum als letzten Schnipsel einer Sitzung laden.
+(()=>{ const def=WORLDS.find(w=>w.id===builtWorld), out=[]; const seen=new Set();
+ for (const bk of ['gravel','road']){ BIKE=bk; const K=rdKey(def.id); for (const r of rdList(def.id).filter(r=>!r.alt)){ store.set(K,r.id); resetRide(); rdApply(def); if (RD.act!==r) continue; let cur=null, l=null; const n=Math.floor(L); for (let i=0;i<n;i++){ const E=nsyKante(i); const k=E?E.i??gnRG().edges.indexOf(E):-1; if (k!==cur){ cur=k; l=null; if (!seen.has(k)){ seen.add(k); l=[]; out.push({r:r.id,s:i,k,wid:E&&E.wid,kind:E&&E.kind,br:!!(E&&(E.br||E.st)),l}); } } if (l){ const p=posAt(i); l.push([+p.x.toFixed(1),+p.z.toFixed(1),+p.y.toFixed(2),+terrMeshY(p.x,p.z).toFixed(2)]); } } } }
+ return JSON.stringify(out); })()

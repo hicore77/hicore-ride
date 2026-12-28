@@ -1,8 +1,8 @@
 # Wege ohne Dauerwellen (0.410.0, Heiko 28.12.2026: „im Wald so wellig auf und bergab … aller gefühlt 10 Meter“). Rechnet einmal am Rechner, wie die 10-m-Geländepunkte
 # unter Wegen und Nebenstraßen verschoben werden müssen, damit der Weg ruhig läuft. Das Spiel liest nur das Ergebnis (Modul WGL in src.html).
 # Aufruf: python3 wege_glatt.py DUMP.json ../sax/wege_glatt [HUB] [MU] [dgm5.npz] [LA] [../sax/net.json]     DUMP.json aus tests/twegdump_snip.js (mit window.OLD_WGL=1)
-#   0.413.0: mit dgm5.npz (amtliches Geländemodell, siehe sax_dgm.py) wird der Weg zusätzlich auf seine echte Höhe gezogen: Kurven im Höhenverlauf bleiben, wo sie echt sind, nur das Zittern des 10-m-Netzes verschwindet.
-#   LA = Gewicht der echten Höhe gegen die Ruhe: 0,3 lässt Wellen ab rund 40 m Länge stehen, größer = genauer und unruhiger. HUB darf dann groß sein (Vorgabe 2,5 m), weil das Ziel gemessen ist. Benutzt für 0.413.0: HUB 5, MU 0.01, LA 0.3 und net.json; Ränder der Hauptstraßen kommen aus dem Dump (R)
+#   0.418.0: mit dgm5.npz (amtliches Geländemodell, siehe sax_dgm.py) wird der Weg zusätzlich auf seine echte Höhe gezogen: Kurven im Höhenverlauf bleiben, wo sie echt sind, nur das Zittern des 10-m-Netzes verschwindet.
+#   LA = Gewicht der echten Höhe gegen die Ruhe: 0,3 lässt Wellen ab rund 40 m Länge stehen, größer = genauer und unruhiger. HUB darf dann groß sein (Vorgabe 2,5 m), weil das Ziel gemessen ist. Benutzt für 0.418.0: HUB 5, MU 0.01, LA 0.3 und net.json; Ränder der Hauptstraßen kommen aus dem Dump (R)
 #   Gesucht ist die Verschiebung mit der kleinsten Krümmung entlang aller Wege (samt Kreuzungen), die kein Geländepunkt um mehr als HUB Meter ändert. Kleine Wellen verschwinden dadurch ganz,
 #   echte Hügel und steile Rampen bleiben (höchstens HUB daneben). MU hält das Gelände daneben zusammen: größer = nur kurze Wellen weg.
 # Neu laufen lassen, wenn sich Höhenmodell, Wegenetz oder Hauptstraßen der Welt ändern. Danach build_gpu.py, tests/twellen_snip.js, trdx_snip.js, twgnlage_snip.js.

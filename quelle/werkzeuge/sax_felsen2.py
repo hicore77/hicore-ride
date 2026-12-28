@@ -5,7 +5,7 @@
 #   {'n':Anzahl, 'd':base64 int16 je Block [x*2, z*2, halbe Breite*10, halbe Tiefe*10, Richtung*1000, oben*10, Fuß*10, Ort | Form<<4 | Feinheit<<8, Zufall]}
 #   Ort 0–15 = ORT (eigene Schichtung, Farbe, Höhe je Massiv), Form 0 Pfeiler der Wand, 1 Turm, 2 Nadel, 3 Kopf (Türme mit eingeschnürtem Hals), 4 Barbarine, 5 niedrige Bank, Feinheit 0 nah am Weg, 1 mittel, 2 fern.
 # Vorbilder (nur angesehen, nichts kopiert): freie Fotos auf Wikimedia Commons, Kategorien Pfaffenstein, Barbarine, Papststein, Kleinhennersdorfer Stein, Bielatal, dazu Heikos Vorlagen.
-# 0.413.0: Höhen aus dem amtlichen 10-m-Raster (sax/dem10_roh.png aus sax_dgm.py, DGM1 © GeoSN). Die Wandhöhe ist damit gemessen statt je Ort geschätzt: Fuß = Gelände 6 bis 14 m vor der Kante, Oberkante = Hochfläche dahinter
+# 0.418.0: Höhen aus dem amtlichen 10-m-Raster (sax/dem10_roh.png aus sax_dgm.py, DGM1 © GeoSN). Die Wandhöhe ist damit gemessen statt je Ort geschätzt: Fuß = Gelände 6 bis 14 m vor der Kante, Oberkante = Hochfläche dahinter
 #   plus eine kleine Krone (KRONE). Die Spalten Wandhöhe und Überstand in ORT gelten nur noch außerhalb des Rasters bzw. für freistehende Gipfel. Am Ende wird das Gelände unter den Blöcken auf Fußhöhe gelegt und als
 #   sax/dem10.png geschrieben (das liest das Spiel), sonst stünde vor jeder Wand eine grüne Rampe, weil das Geländenetz nur alle 10 m einen Punkt hat.
 # Aufruf: 1. Wege: DIR=/tmp/f1 W=sax BIKE=gravel GFX=0 node tests/tbau.js, dann tests/tfelswege_snip.js nach /tmp/f1/in/ kopieren → /tmp/f1/out/tfelswege_snip.json
