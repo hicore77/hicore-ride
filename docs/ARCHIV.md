@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.402.0 (aus UEBERGABE.md verschoben am 28.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.402.0** | **Kirchen, Campanili, Basilika Cortina, Seilbahn Lagazuoi, Ossario, Burg Andraz, Kirche und Gruft Hainewalde, Johannisquelle und der ganze Berg Oybin neu, fest für alle** (Paket 8 von Heikos „Alle zehn der Reihe nach“, Liste: https://claude.ai/artifact/QgcomNknUNTSw95fzRg1dr). Modul `KRB` mit eigener Bildtafel (`werkzeuge/kirchen_bilder.py` → `quelle/krb/`, Farbe 1536 px, Relief 768 px: Schindeln, Schiefer, Putz, Bleiglas, Holztür, Uhr, Kupfer, Quader, Fels, Efeu, Sandstein): 64 Dorfkirchen und 31 Campanili nach Grundriss und Ort aus OSM, Mauern mit Fensterlaibung, Eckquadern, Vordach und Stufen nach dem Gelände; Seile und zwei Kabinen fahren weiter. Drei Stufen: nah erst in Sichtweite gebaut (`krbStep`), alles Ferne in zwei Sammelnetzen (`krbFern`, 159.000 statt 161.000 Dreiecke, 2 statt 50 Teile). **Berg Oybin**: Modul `OYF`, 310 Felskörper aus `saxqBlock` (wie Sächsische Schweiz) im Umriss des alten Modells (Höhennetz `OYF_H`), Felsengassen an den Wegen, Kiefern und Birken auf den Köpfen, lichter Wald am Fuß; Foto-Modell `oybin_berg` samt Bild wird nicht mehr geladen, die Burg bleibt. Test: `tests/tkrb_snip.js` (schwebt, auf, oybin.weg = 0). Alt: `window.OLD_KRB`, `window.OLD_OYF` |
+
 ## Versionsnotiz 0.401.0 (aus UEBERGABE.md verschoben am 28.12.2026)
 
 | Version | Inhalt |
