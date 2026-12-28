@@ -124,6 +124,8 @@ rj=rj+'window.FD_FILES='+json.dumps(_fd)+';'
 if os.path.isdir(D+'smb/'): rj=rj+'window.SMB_FILES='+json.dumps({_k:imgf(D+'smb/smb_'+_k+'.jpg','smb_'+_k+'.jpg') for _k in ('farbe','norm','orm')})+';'
 # 0.402.0 Kirchen und Einzelbauten: eigene Bildtafel (werkzeuge/kirchen_bilder.py)
 if os.path.isdir(D+'krb/'): rj=rj+'window.KRB_FILES='+json.dumps({_k:imgf(D+'krb/krb_'+_k+'.jpg','krb_'+_k+'.jpg') for _k in ('farbe','norm')})+';'
+# 0.404.0 Strohballen, Teichsteg, Tonnen, Raddampfer: eigene Bildtafel (werkzeuge/teich_dampfer_bilder.py), erst geladen, wenn die Welt etwas davon hat
+if os.path.isdir(D+'btd/'): rj=rj+'window.BTD_FILES='+json.dumps({_k:imgf(D+'btd/btd_'+_k+'.jpg','btd_'+_k+'.jpg') for _k in ('farbe','norm')})+';'
 # 0.37.0 Versuch Sonneninsel: KTX2-Texturen (quelle/ktx, erzeugt von werkzeuge/ktx/ktx_bau.mjs) und Basis-Transcoder (aus three r187, Apache-2.0)
 _kt={}
 for _m in ('etc1s','uastc'):
