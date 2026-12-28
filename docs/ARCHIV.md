@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.419.1 (aus UEBERGABE.md verschoben am 28.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.419.1** | **Königstein: zwei Altstadtgassen richtig steil, fest für alle** (Rest aus 0.418.0; Runden „Große Königsteiner Runde“ r50a und „Große Gohrischer Runde“ r50b). **Ursache:** Das 10-m-Gelände kann keine Stützmauer und keine 5 m hohe Böschung auf 6 m Breite zeigen, die tiefer liegende Hauptstraße zog die Gassen bis 5 m nach unten (24 statt 13 %). **Neu:** Modul `KSW` (hinter `HOH`): über dem Kachelnetz liegt an der Kreisstraße 8744 und an der B 172 (Rechteck `KSW_B`) ein feines Netz aus dem DGM1, alle 2 m längs, 24 Tabellenspalten quer (`KSW_D`, 5 KB), Fahrbahn eben, steile Stellen als Sandsteinmauer, an der B 172 mit Brüstung; `kswSenk` (in `gnCap`) senkt Kachelpunkte, die sonst durch den Asphalt stoßen. Höhen für Fahrer, Wege und Pflanzen über `OEB.y`, für Häuser über `kswT`, `terrainH` unverändert (Schlüssel der vorberechneten Daten bleiben gültig). **Gemessen:** Gassen 5 bis 14 %, über alle 249 km keine 20 m mehr über 8 Punkte steiler als echt, Fahrlinie aller 75 Runden frei, rund 4.200 Dreiecke mehr nur dort. Alt `window.OLD_KSW`. Test `tksw_snip.js`. |
+
 ## Versionsnotiz 0.419.0 (aus UEBERGABE.md verschoben am 28.12.2026)
 
 | Version | Inhalt |

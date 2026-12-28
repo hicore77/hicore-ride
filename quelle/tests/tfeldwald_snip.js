@@ -1,0 +1,12 @@
+// 0.422.0 Stehen Bäume im Kornfeld? Schnipsel für tbau.js (GFX=0.7, W=sax|erz|erz40|erz60|erz80|erz150|zittau, ca. 10 s nach dem Weltbau): baut die echten Kachelwälder neben den Straßen und zählt Waldbäume mitten im Bestand (imFeld) und näher als 2,5 m daran (nahFeld),
+// dazu Punkte, die zugleich Wald und Bestand sind (beide, unter 0,1 % sind schmale Streifen zwischen Weg und Acker). Soll imFeld: sax und ERZTALER 0, zittau höchstens rund 10. schlimm = [Bäume, x, z] der schlechtesten Kacheln. Einzelbäume, Hecken und Luftbild-Bäume zählen getrennt (einzelnImFeld).
+// Alt: PRE='window.OLD_FELDWALD=1' (0.419.1: sax 2.283, erz 3.556, zittau 412). window.__NK = höchstens so viele Kacheln, window.__MS = Zeitgrenze
+(async()=>{ const o={welt:WORLD.id}, t0=performance.now(), S=GT.S; saxFeldTex(); if (WORLD.id==='zittau'){ for (const k of Object.keys(window.ZGKC.t)){ const [i,j]=k.split(',').map(Number); if (Math.abs(i)<3&&Math.abs(j)<3) kcLoad(i,j); } for (let w=0;w<200&&KC.busy;w++) await new Promise(r=>setTimeout(r,50)); }
+ const T=new Map(); for (const E of gnData().edges) for (const p of E.P){ if (WORLD.id==='zittau' && (Math.abs(p.x)>7000||Math.abs(p.z)>5500)) continue; T.set(Math.floor(p.x/S)+','+Math.floor(p.z/S),1); }
+ let K=[...T.keys()]; const mx=window.__NK||260; if (K.length>mx){ const st=K.length/mx, L=[]; for (let q=0;q<mx;q++) L.push(K[Math.floor(q*st)]); K=L; }
+ Object.assign(o,{kacheln:K.length, gebaut:0, baeume:0, imFeld:0, nahFeld:0, einzeln:0, einzelnImFeld:0, punkteFeld:0, beide:0}); const B=[], alt=GT.grp; GT.grp=new THREE.Group();
+ for (const k of K){ if (performance.now()-t0>(window.__MS||40000)){ o.abbruch=true; break; } const [i,j]=k.split(',').map(Number); let g, r, c=0; g=gtForestGen(i,j); do r=g.next(); while(!r.done); if (r.value){ o.gebaut++;
+   for (const Y of r.value.types) for (const E of Y.L){ const e=E[0].elements, x=e[12], z=e[14], im=feldAt(x,z)>0, d=FA.d; if (!gnForest(x,z)){ o.einzeln++; if (im&&d>0) o.einzelnImFeld++; continue; } o.baeume++; if (im&&d>0){ o.imFeld++; c++; } if (im&&d>-2.5) o.nahFeld++; } }
+  for (let a=5;a<S;a+=10) for (let b=5;b<S;b+=10){ const x=i*S+a+2, z=j*S+b-2; if (feldAt(x,z)>0 && FA.d>0){ o.punkteFeld++; if (gnForest(x,z)) o.beide++; } }
+  if (c>2) B.push([c,i*S+S/2,j*S+S/2]); GT.grp.clear(); }
+ GT.grp=alt; o.schlimm=B.sort((a,b)=>b[0]-a[0]).slice(0,12); o.ms=Math.round(performance.now()-t0); return o; })()
