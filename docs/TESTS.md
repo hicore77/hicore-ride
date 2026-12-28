@@ -200,4 +200,5 @@ DIR=/tmp/s1 W=dolo|zittau JZ=sommer node thalt.js; cp thalt_lib_snip.js tueb_sni
 node truderbau.js   # 0.403.0 Ruderwelt: Bauten gegen Bahnen, Rückfahrbahn, Uferweg, endet mit OK; alt PRE='window.OLD_RUF=1' oder ?altufer=1
 W=elbe node thalt.js   # 0.404.0 mit Schnipsel tbtd_snip.js: Ballen, Teiche, Bögen, Tonnen, Dampfer, strasse = {}, nan = 0, warte = 0; alt PRE='window.OLD_BTD=1'
 KLAR=/tmp/r/index.html python3 ../build_gpu.py   # 0.405.0 unverkleinerte Fassung für thdach.js und thecht.js: data, props usw. aus quelle/gpu nach /tmp/r verlinken und die Tests mit ROOT=/tmp/r starten
+W=sax RD=g10a BIKE=gravel NUR=weg,bot,nagel,watt,freq,cyr MIN=40 node tplatz.js   # 0.409.0 Platz machen (ohne Zeichnen, Start 1 min, je Teil 10 bis 90 s): vorbei true und seite ≥ 0,9 auf allen Breiten, watt ohne „FALSCH“, freq = Begegnungen je Stunde (6 Bots: ca. 7), cyr weg = 0; auch W=insel BIKE=road (4-m-Straße gedacht), W=zittau RD=g_zit_20; alte Version mit ROOT=…/webgpu-spiel
 ```

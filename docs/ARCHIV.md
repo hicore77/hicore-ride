@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.406.1 (aus UEBERGABE.md verschoben am 28.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.406.1** | **0.406.0 in der Wirkung zurückgenommen** (Heiko 28.12. 16:14 bis 16:21, iPad Bluefy: Sächsische Schweiz gleich am Start ohne Straße, Häuser und Bäume, Rad an falscher Stelle; Dreiländereck bei Liebesdörfel nach 0,75 km „Grafikfehler – Fahrt läuft weiter“, dann „Grafikspeicher voll“). `TXR` und `txmRT` laufen nur noch mit `window.TXR_AN` bzw. `window.TXM_AN`, die gelernte Grenze `gspB` geht auf betroffenen Geräten einmalig auf 240 MB (die Fehlbilder hatten sie auf 154 MB gedrückt). Das Grafik-Protokoll mit km und Speicher bleibt. **Ursache sehr wahrscheinlich `txmRT`:** laut Heikos Ladeprotokoll war die Kantenglättung ohne Speicher aktiv, `TXR` hatte dagegen noch kein Bild erneuert; Zeichenfehler `GPUCommandEncoder.finish: Unable to finish`. In der Cloud (Chrome) ist alles richtig. |
+
 ## Versionsnotiz 0.406.0 (aus UEBERGABE.md verschoben am 28.12.2026)
 
 | Version | Inhalt |
