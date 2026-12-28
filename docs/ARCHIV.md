@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.414.0 (aus UEBERGABE.md verschoben am 28.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.414.0** | **Ast quer über dem Waldweg, nur Sonneninsel, Gravelbike und Mountainbike** (Heiko 28.12. 18:19: ca. 8 cm dick, der Fahrer macht je nach Tempo von allein einen Bunny Hop; 18:20: Bunny Hop erst ab 20 km/h, von 10 bis 20 km/h fahrend erst das Vorderrad, dann das Hinterrad darüber; darunter wie beim Cyclocross absteigen, Rad drübertragen, aufsitzen; 18:25: Mountainbike genauso). Modul `AST` (zwischen `/*AST-BEGIN*/` und `/*AST-END*/`): Der Ast liegt auf „Waldweg“ bei 86 m (`AST_DEF`, x −120, z −147), ein Netz mit 2.402 Dreiecken. Das Tempo kurz davor entscheidet (`AST.V`), Zustand je Fahrer `r._as` (`hop`, `zwei`, `trag`, `roll`). Alle Haltungen hängen nur an x = Meter der Radmitte hinter dem Ast, darum gilt dasselbe für Bots und Mitfahrer. Tragen dauert gut 8 s, das Rad geht dabei mit 5 km/h weiter. Pause vor dem Ast hält davor an, Pause mittendrin macht erst fertig, Wenden ist im Ablauf gesperrt (Hinweis). Trainingsmodus: nichts bremst, unter 10 km/h ebenfalls erst Vorder-, dann Hinterrad. In der Luft kein Staub, beim Landen ein kleiner Stoß; blockiertes und durchdrehendes Hinterrad (`RUT`, `DUR`) starten dort nicht. **Gemessen** (`tests/tast.js`, 4 bis 42 km/h, beide Räder, beide Richtungen): Reifen immer mindestens 8 cm über dem Holz, Hände höchstens 9 mm neben dem Griff, Füße rutschen höchstens 8 mm. iPad-FPS nicht gemessen, Geräusch nicht angehört. Alt ohne Ast `window.OLD_AST` |
+
 ## Versionsnotiz 0.413.0 (aus UEBERGABE.md verschoben am 28.12.2026)
 
 | Version | Inhalt |
