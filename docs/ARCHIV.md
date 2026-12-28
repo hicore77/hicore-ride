@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.419.0 (aus UEBERGABE.md verschoben am 28.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.419.0** | **Drohne ohne Löcher in den Bäumen, fest für alle Welten** (Heiko 28.12. 20:31: „macht sie Löcher in die Bäume, damit sie durchschauen kann … Das ist so nicht okay … Da verschwinde ich halt hinter den Bäumen, das macht doch nichts“). Laubkegel und zusammengezogene Stämme aus 0.417.0 (`droFrei`, `droHolz`, `DRO.U`, `DRO.S.loch`) sind ganz ausgebaut, der Baum-Shader ist wieder der von 0.416.0. **Regel:** Für die Drohne nichts in der Welt ausblenden oder verformen. Flugweg, Höhe und Tempo unverändert. |
+
 ## Versionsnotiz 0.418.0 (aus UEBERGABE.md verschoben am 28.12.2026)
 
 | Version | Inhalt |
