@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.403.0 (aus UEBERGABE.md verschoben am 28.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.403.0** | **Ruderwelt: Uferbäume, Sträucher, Wald, Schilf, Startsteg, Startturm, Zielturm, Tribüne, Bootshallen, Bootssteg und Zuschauer neu** (Paket 9 von Heikos „Alle zehn der Reihe nach“, Liste: https://claude.ai/artifact/QgcomNknUNTSw95fzRg1dr). Neue Dateien in `quelle/rudern/`: `ufer.js` (Modul `RUF`), `baukasten.js` (Bauteile wie `smbNetz`/`wbrNetz`), `ufer_atlas.js` und `bau_felder.js` (Bildfelder). Nah stehen echte Baummodelle, ab Kameraabstand Bilder derselben Modelle (`RUF.fenster`, rechnet mit der Brennweite der TV-Kamera), der Hangwald besteht aus 40 m breiten Waldstücken. 1.479 Zuschauer sind Bilder der 14 Alltagsfiguren (sitzt, steht, jubelt, je drei Blickrichtungen) und jubeln, wenn ein Boot kommt. Bauten zusammen 81.000 Dreiecke. Startsteg mit Finger, Startschuh, Ampel und Nummer je Bahn; Tafeln alle 250 m. Je Bild 1,4 bis 3,1 statt 3,1 bis 5,7 Mio. Dreiecke. Bilder erzeugen: `werkzeuge/rudern_atlas.js` (Bäume, Leute), `werkzeuge/rudern_bilder.py` (Baustoffe, Schilder). Test: `tests/truderbau.js` (Bahnen, Rückfahrbahn, Uferweg frei). Alt: `window.OLD_RUF` oder `?altufer=1` |
+
 ## Versionsnotiz 0.402.0 (aus UEBERGABE.md verschoben am 28.12.2026)
 
 | Version | Inhalt |
