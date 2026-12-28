@@ -7462,14 +7462,14 @@ function nadelAt(x,z){ const R=window.NADD; if (!R || window.OLD_WALDART) return
   for (let b=0;b<2;b++) for (let a=0;a<2;a++){ const p=i+a, q=j+b; if (p<0||q<0||p>=R.w||q>=R.h) continue; const k=R.b[q*R.w+p]; if (!k) continue; const w=(a?fu:1-fu)*(b?fv:1-fv); s+=w*(k/32-1)/6; g+=w; } return g>0.001?s/g:-1; }
 /* Chance auf einen Nadelbaum: über 80 % ist es reiner Nadelwald, unter 20 % reiner Laubwald, dazwischen wechseln Gruppen beider Arten (ca. 35 m) */
 function waldNadel(x,z){ const p=nadelAt(x,z); if (p<0) return -1; const t=clamp((p+(bodRa(x/34+19,z/34+7)-0.5)*0.5-0.2)/0.6,0,1); return 0.01+0.98*t*t*(3-2*t); }
-/* 0.430.0 Tagebau Turów (Heiko 28.12.2026: „Tagebau in Turov bitte ändern, weil es als Acker eingezeichnet ist“): Bodenklasse 7 = Abraum (kein Gras, kein Korn, kein Baum), in lc10.png und regionen/nord/lc.bin eingetragen von
+/* 0.435.0 Tagebau Turów (Heiko 28.12.2026: „Tagebau in Turov bitte ändern, weil es als Acker eingezeichnet ist“): Bodenklasse 7 = Abraum (kein Gras, kein Korn, kein Baum), in lc10.png und regionen/nord/lc.bin eingetragen von
    werkzeuge/tagebau.py. Die Farbe der Terrassen kommt aus Sentinel-2-Bildern (ZGTGB, 10 m). TGB_F = etwas wärmer, TGB_K = Helligkeit im neuen Boden (statt BDK.K). Alt: window.OLD_TGB (graue Fläche) */
-const TGB_F=[1.04,0.98,0.95], TGB_K=[0.70,0.68,0.64];
+const TGB_F=[1.04,0.98,0.93], TGB_K=[0.70,0.67,0.61];
 function tgbLoad(){ const D=window.ZGTGB; if (!D) return; const p=new Promise(res=>{ const im=new Image(); im.onload=()=>{ try{ const c=document.createElement('canvas'); c.width=im.width; c.height=im.height; const g=c.getContext('2d',{willReadFrequently:true}); g.drawImage(im,0,0); const d=g.getImageData(0,0,c.width,c.height).data, n=c.width*c.height, u=new Uint8Array(n*3); for (let i=0;i<n;i++){ u[i*3]=d[i*4]; u[i*3+1]=d[i*4+1]; u[i*3+2]=d[i*4+2]; } window.TGBD={x0:D.x0,z0:D.z0,c:D.c,w:c.width,h:c.height,b:u}; }catch(e){ console.warn('tagebau',e); } res(); }; im.onerror=()=>res(); im.src='data:image/jpeg;base64,'+D.jpg; }); window.DOPM_READY=Promise.all([window.DOPM_READY,p]); }
-/* Abraum im Shader: ohne die gelbgrünen Wiesenzonen und den Wiesenton (BDK.K), dafür erdige Flecken (12 bis 260 m) und an Böschungen dunklere Lagen alle paar Höhenmeter */
-function tgbBoden(P,vc,gn,n1,W){ const D=window.TGBD; if (!D || window.OLD_TGB || !WORLD || WORLD.id!=='zittau') return W;
+/* Abraum im Shader: ohne die gelbgrünen Wiesenzonen und den Wiesenton (BDK.K), dafür erdige Flecken (14 bis 260 m) und an Böschungen dunklere Lagen alle paar Höhenmeter */
+function tgbBoden(P,vc,gn,W){ const D=window.TGBD; if (!D || window.OLD_TGB || !WORLD || WORLD.id!=='zittau') return W;
   const T=TSL, {vec2,vec3,float,texture,smoothstep,mix}=T, q=P.sub(vec2(D.x0,D.z0)).div(vec2(D.w*D.c,D.h*D.c)), in4=T.step(0.0,q.x).mul(T.step(q.x,1.0)).mul(T.step(0.0,q.y)).mul(T.step(q.y,1.0)), ab=in4.mul(gn.oneMinus());
-  const g1=texture(BOD.nT,P.div(263.0)), g2=texture(BOD.nT,vec2(P.x.mul(0.8).sub(P.y.mul(0.6)),P.x.mul(0.6).add(P.y.mul(0.8))).div(41.0)), fl=g1.r.sub(0.5).mul(0.3).add(g2.g.sub(0.5).mul(0.34)).add(n1.r.sub(0.5).mul(0.3)).add(1.0);
+  const g1=texture(BOD.nT,P.div(263.0)), g2=texture(BOD.nT,vec2(P.x.mul(0.8).sub(P.y.mul(0.6)),P.x.mul(0.6).add(P.y.mul(0.8))).div(41.0)), g3=texture(BOD.nT,vec2(P.x.mul(0.36).add(P.y.mul(0.93)),P.y.mul(0.36).sub(P.x.mul(0.93))).div(13.7)), fl=g1.r.sub(0.5).mul(0.3).add(g2.g.sub(0.5).mul(0.34)).add(g3.b.sub(0.5).mul(0.2)).add(1.0);
   const steil=smoothstep(0.995,0.93,T.normalWorldGeometry.y.abs()), y=T.positionWorld.y.add(g1.b.mul(9.0)), lage=smoothstep(0.35,0.5,T.fract(y.div(7.0))).mul(smoothstep(0.95,0.8,T.fract(y.div(7.0))));
   return mix(W, vc.mul(vec3(...TGB_K)).mul(fl).mul(lage.mul(steil).mul(0.28).oneMinus()), ab); }
 function tgbCol(c,x,z){ const T=window.TGBD; if (!T || window.OLD_TGB){ c.setHSL(0.1,0.08,0.4); return; } const i=clamp(Math.floor((x-T.x0)/T.c),0,T.w-1), j=clamp(Math.floor((z-T.z0)/T.c),0,T.h-1), k=(j*T.w+i)*3; c.setRGB(T.b[k]/255,T.b[k+1]/255,T.b[k+2]/255,THREE.SRGBColorSpace); c.r*=TGB_F[0]; c.g*=TGB_F[1]; c.b*=TGB_F[2]; }
@@ -14515,7 +14515,7 @@ function bdkZonen(P,l){ const T=TSL, {vec2,vec3,float,texture,smoothstep,mix}=T,
 function bdkGruen(vc){ const T=TSL; return T.smoothstep(-0.01,0.05,vc.g.sub(T.max(vc.r,vc.b).mul(0.96))); }
 function bdkTon(vc,gn){ const T=TSL, w=vc.mul(BDK.K), lu=T.dot(w,T.vec3(0.3,0.59,0.11)); return T.mix(w,T.vec3(0.92,1.17,0.36).mul(lu),gn.mul(BDK.G)); }
 /* Boden je Bildpunkt; vc = Eckfarbe (Kachel, Fernnetz, Bankett, Randstreifen). Der Wald kommt aus kM und läuft bis 215 m zur Eckfarbe aus (so weit reicht das Fenster) */
-function bdkBoden(P,camD,vc){ const T=TSL, {vec3,float,texture,smoothstep,mix,max}=T, B=BOD, K=BDK, mk=texture(K.kM,P.div(512.0)), n1=texture(B.nT,bodN1(P)), n2=texture(B.nT,bodN2(P)), h=texture(B.dT,P.div(B.KA)).r.mul(2.0), gn=bdkGruen(vc), W0=bdkTon(vc,gn).mul(bdkZonen(P,false)), W=tgbBoden(P,vc,gn,n1,W0);
+function bdkBoden(P,camD,vc){ const T=TSL, {vec3,float,texture,smoothstep,mix,max}=T, B=BOD, K=BDK, mk=texture(K.kM,P.div(512.0)), n1=texture(B.nT,bodN1(P)), n2=texture(B.nT,bodN2(P)), h=texture(B.dT,P.div(B.KA)).r.mul(2.0), gn=bdkGruen(vc), W0=bdkTon(vc,gn).mul(bdkZonen(P,false)), W=tgbBoden(P,vc,gn,W0);
   const nah=smoothstep(12.0,40.0,camD).oneMinus().mul(B.u), gr=smoothstep(0.125,0.16,mk.r), f=mk.a.mul(smoothstep(150.0,215.0,camD).oneMinus());
   const g=W.mul(h.sub(1.0).mul(gn.mul(0.5).add(0.25)).add(1.0)).mul(mix(vec3(1.0),mix(vec3(0.93,0.97,0.96),vec3(1.07,1.03,0.92),smoothstep(0.3,0.7,n2.b)),gn)).mul(nah.mul(gr.mul(0.45).add(0.55)).mul(gn).mul(0.3).oneMinus());
   return {c:mix(g,bodWaldF(P,camD,mk.g,n1,n2,h,vec3(...BOD_F.wiese)),bodWald(f,n1,n2)), w:f, luk:null}; }
