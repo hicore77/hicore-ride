@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.430.0 (aus UEBERGABE.md verschoben am 28.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.430.0** | **Hinterrad rutscht am steilen Anstieg nur noch ganz kurz durch, fest für alle Welten** (Heiko 28.12. 22:40: „teilweise zu viel Durchdrehen … nur ganz kurz mal einen Schlupf … nicht eine halbe Pedalumdrehung …, sondern … wirklich maximal eine Viertel Pedalumdrehung“). Modul `DUR` (seit 0.413.0): Vorher lief die Kurbel vom Durchrutschen bis zum Greifen rund 290 bis 400° weiter (drei Stichproben), bis zu dreimal hintereinander. Jetzt ein einzelner Schlupf von rund 0,1 s: Kurbelweg 47 bis 79° (im Mittel 68°, das normale Treten eingerechnet, davon 21 bis 43° zusätzlich), geprüft mit 30, 60 und 120 Bildern je Sekunde und Trittfrequenz 45 bis 90, je 60 Mal. Das Heck zuckt höchstens 3,4°. Häufigkeit wie vorher: Sächsische Schweiz 337 km Gravelrunden 103 Mal, über 15 % im Schnitt alle 19 s, Fahrzeit gleich, keiner auf Asphalt. Dreck und Schlamm als kleiner Stoß statt langem Strahl. Stellschrauben: `G` (Kurbelweg rad), `T` (Dauer s), `W`, `ST`, `P`/`PAUSE` (Häufigkeit). Alt nur `window.OLD_DUR` (ganz ohne). iPad-FPS nicht gemessen, es sind weniger Teilchen als vorher. Tests: `tdur.js` (`FPS`, `TF`, `OFT=60`), `tdur_snip.js` |
+
 ## Versionsnotiz 0.429.0 (aus UEBERGABE.md verschoben am 28.12.2026)
 
 | Version | Inhalt |
