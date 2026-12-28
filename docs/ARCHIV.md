@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.398.0 (aus UEBERGABE.md verschoben am 28.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.398.0** | **Dichterer Wald in Dreiländereck, Sächsischer Schweiz, ERZTALER und Dolomiten, fest für alle** (Heiko 27.12. 23:57, MacBook, Sächsische Schweiz: läuft „überhaupt nicht“ ruckelnd, „ob man den Wald vielleicht doch noch etwas dichter machen könnte“; 28.12. 00:12 iPad-Bilder derselben Runde: 29 bis 30 FPS, Grafik bei km 2,4 33 ms, also am Limit). **Modul `WDT`** (`waldDicht`, zweiter Durchgang in `gtForestGen`): der alte Bestand bleibt stehen, dazu große Bäume bis 38 m neben Straßen und 20 m neben Wegen, in Gruppen Jungwuchs und Sträucher, tiefer im Wald weniger. Nur auf echten Waldflächen, gleiche Sperrflächen wie bisher. Gemessen „Kirchsteig und Muselweg“ km 2,4 bis 3,2: 58 bis 74 Bäume in 60 m Umkreis, jetzt 117 bis 137. **Bezahlt durch:** nahe Bäume werden zuerst gezeichnet (`renderOrder` −30 bis −27, Bildbäume mit `impSort` von nah nach fern; allein das spart 13 bis 15 % Zeichenzeit), Bäume hinter den ersten Reihen sind ab 95 m und Jungwuchs ab 70 m Bildbäume und werfen keinen eigenen Schatten. Zeichenzeit Cloud an fünf Stellen **10 bis 17 % kürzer als vorher**, Dreiecke im Bild +3 bis 5 % (ERZTALER bis +11 %, Dreiländereck +8 %, Dolomiten +2 %). Kachelbau doppelt so lang (rund 18 auf 36 ms, in Häppchen bis 2,5 ms). **Dazu behoben:** Punktraster in den Kronen (`setupTreeLOD` stellte in allen Kartenwelten die Überblendung `TFU.s` zurück, alt `OLD_KWRASTER`), glatte grüne Kerne und fast schwarze Schattenseiten der Fichten (`OLD_FICHTKERN`), Streulicht im Laubschatten (`LL.sl`, `OLD_STREULICHT`). Altes Elbsandstein und Sonneninsel haben ein eigenes Baumsystem: dort nur Fichtenfarbe und Streulicht. Alt: `window.OLD_WALDDICHT`, `window.OLD_BAUMREIHE` |
+
 ## Versionsnotiz 0.397.0 (aus UEBERGABE.md verschoben am 28.12.2026)
 
 | Version | Inhalt |
@@ -32,6 +38,7 @@
 
 ## Offene iPad-Prüffragen 0.284.0 bis 0.316.0 (aus UEBERGABE.md verschoben am 28.12.2026)
 
+- **0.358.0 am iPad (Dreiländereck, Dolomiten, Sächsische Schweiz, Wald und Feld):** Waldwege und Einfahrten überall so gut wie im ERZTALER? Wegarten (Schotter, Erde, Grasweg, Pfad) gut unterscheidbar? FPS wie vorher, vor allem mit MTB/Gravel im Dreiländereck auf Waldwegen? Stellschrauben: `wgnArt` (Belag), `WGN_STEIN` (Farbton), in `wgnCol` Spurabstand `gw` 0,7 m, Grasnarbe `dicht`.
 - **0.315.0/0.321.0/0.324.0 am iPad (Sonneninsel, am besten Sommer und Frühling):** Optik von Heiko am 26.12. 23:44 abgenommen, seitdem für alle; Bild von 23:43 im Stand: 30 FPS (max 30), CPU 10 ms. Offen: Ploppt beim Fahren noch etwas auf, und wenn ja, wie weit vorn und was (Gras, Blüten, Halme)? Menge jetzt richtig? Stellschrauben: Mindestbreite 0,38 in `wrpNodes`, Übergänge `WRP.D`, Sichtweite `WRP.E`, Menge `(2.6+R()*3.0)/dens` in `buildVerge`, Artenanteile `WRP_W`, Stöcke `WRP_HO`.
 - **0.312.1 am iPad (alle Welten, Nacht/Abend/Regen):** Rücklicht, Lichtfleck und Kegel jetzt hell und breit genug? Stellschrauben in `BKL.step`: Rücklicht `lr.emissiveIntensity` 2,0 und `sr.opacity` 0,8, Lampe 2,8/0,95, Kegel in der Luft `beam.opacity` 0,32, Breite `bw` in `BKL.one`; Straßenfleck `ATMO.apply` 6,2 (Nacht) bzw. 2, `l.angle`/`l.target`. Offen: Alltagsradler (`CYR`) haben noch keine Lampen. Beobachtet (Cloud, live umgeschaltet, nicht neu): bei Nacht + Nebel stehen ferne Bäume hellgrau vor dunklem Himmel.
 - **0.304.0 am iPad (Sonneninsel):** Verschwindet am Bildrand nichts beim schnellen Kamerawechsel? Sparpaket danach auf andere Welten.
