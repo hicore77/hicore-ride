@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.441.0 (aus UEBERGABE.md verschoben am 29.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.441.0** | **Kleine Sprünge über Bodenwellen auch im Dreiländereck und auf der Sonneninsel, Gravelbike und Mountainbike, fest für alle** (Heiko 28.12. 22:22: „Ja, bitte auch in die anderen Welten bringen“, 23:08 zur Sächsischen Schweiz: „haben übrigens geklappt. Sieht super aus, danke“). **Dreiländereck:** 630 Wellen (`KUP_DEF.zittau`), gesucht aus Messfahrten über alle 59 Gravel- und 9 Mountainbike-Runden (2.757 km): ab 43 km/h, gerade, 3 bis 17 % bergab, 28 m neben Kreuzungen, nicht an Straßen, Bahnen, Brücken, Häusern, mindestens 100 m neben jedem Baumstamm; Runden mit wenigen Sprüngen auch ab 40 km/h (`kuppen_wahl.py --fuellen --staemme`). **Sonneninsel:** 3 Wellen (`KUP_DEF.insel` = [Weg, Meter]: Uferweg 205 und 375, Feldweg 111), die Welle steckt im Netz von `iwNetz`, `iwY` bleibt ohne Welle. Pferde gehen über die Welle (`rtrWegY`). Regenpfützen (RPF) halten 6 m Abstand zur Welle. **Gemessen** (alle 59 Gravelrunden des Dreiländerecks nach dem Tagebau-Gelände 0.438.0, 190 W): 893 Sprünge auf 2.644 km, also etwa alle 3 km einer, Absprung 38 bis 54 km/h, auf losem Boden nie über 60, jede Welle im Netz gezeichnet (`tkup_netz_snip.js`), alle Baumstämme liegen wie vorher. **Ohne Sprung** (zu flach oder zu kurvig): Neißetal und Talsperre Bautzen (je Gravel und MTB), „Gravelrunde Platten und See“; am Feldweg der Insel rollt er bei 190 W darüber und springt bei 260 W. Dolomiten, ERZTALER und altes Elbsandstein haben keine Gravel- oder MTB-Runden. Alt `window.OLD_KUP`. |
+
 ## Versionsnotiz 0.440.0 (aus UEBERGABE.md verschoben am 28.12.2026)
 
 | Version | Inhalt |
