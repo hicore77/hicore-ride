@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.399.0 (aus UEBERGABE.md verschoben am 28.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.399.0** | **Spielplätze, Brunnen, Denkmale, Kreuze, Bildstöcke, Grenzsteine, Hochsitze, Feuerstellen, Quellen, Masten und Leitungen neu, fest für alle** in Dreiländereck, Sächsischer Schweiz, ERZTALER und Dolomiten (Paket 7 von Heikos „Alle zehn der Reihe nach“, Liste: https://claude.ai/artifact/QgcomNknUNTSw95fzRg1dr). Modul `SM7`: 28 Modelle in `SMB_M` (`denk0` bis `denk5`, `plak`, `stolp`, `kreuz0/1/d`, `bild0/d`, `grenz`, `feuer`, `hochs/1`, `brun0/1`, `quell`, `sptur`, `spsch`, `spwip`, `spfed`, `spsan`, `strom`, `gitt`, `funk`), Orte aus OSM. **Denkmale** nach Art: Kriegerdenkmal, Tafel an der Hauswand (am Hauseck, damit sie nicht im Fenster hängt), Findling, Stele, Statue, Stolperstein; Art je Punkt aus OSM über `werkzeuge/denkmal_art.py` (Schlüssel `dt` in `osm_obj.json`, nach `runden_objekte.py`/`dolo_objekte.py` und `tankstellen_runden.py` erneut starten, danach `thuelle_bau.js`). Schrift auf Tafeln bewusst unleserlich klein, keine erfundenen Texte. **Spielplätze**: Geräte nach Größe der OSM-Fläche, Fallschutzkreise ohne Gras und Bäume (`sm7Kahl`), Wohnwagen halten Abstand (`sm7Naehe`). **Masten** stehen quer zur Leitung, Drähte hängen durch und enden an den Isolatoren, von weitem Instanznetze (`SMB.F[5..7]`). Alles hält den Fahrraum frei (`freiOrt`): Dreiländereck 18.807 Objekte, Sächsische Schweiz 8.295, keins auf der Straße. Test: `tests/trwobj_snip.js` (jetzt auch W=zittau). Alt: `window.OLD_SM7` |
+
 ## Versionsnotiz 0.398.0 (aus UEBERGABE.md verschoben am 28.12.2026)
 
 | Version | Inhalt |
