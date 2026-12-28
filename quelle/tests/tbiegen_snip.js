@@ -1,4 +1,4 @@
-// 0.414.0 Pflanzen weichen Rad und Fahrer aus (Modul BIEG), Rechnung ohne Zeichnen: mit tbau.js (W=insel, ca. 25 s) oder thalt.js laden. Fährt mit allen drei Rädern über den Farnpfad (window.__WEG = anderer Weg), schreibt das Raster wie im Spiel
+// 0.415.0 Pflanzen weichen Rad und Fahrer aus (Modul BIEG), Rechnung ohne Zeichnen: mit tbau.js (W=insel, ca. 25 s) oder thalt.js laden. Fährt mit allen drei Rädern über den Farnpfad (window.__WEG = anderer Weg), schreibt das Raster wie im Spiel
 // und rechnet den Eckpunkt-Shader biegOff in JavaScript nach. fehler muss leer sein.
 // eng: Pflanzenteile, die 0,5 bis 1,5 m hoch im Raum von Rad und Fahrer stehen, und wie viele davon neben dem Rad noch darin sind (cm Rest) · fuss: Bewegung am Boden (cm) · sprung: größter Satz von Bild zu Bild im Moment des Loslassens (cm)
 // hn/hr: Wedel, die nach vorn bis neben das Hinterrad reichen, und wie viele davon ins Rad schwingen

@@ -1,10 +1,20 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.412.0 (aus UEBERGABE.md verschoben am 28.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.412.0** | **Sächsische Schweiz: nichts steht mehr auf den Runden** (Heiko 28.12. 18:10, iPad-Foto: am Start von „Kirchsteig und Muselweg“ fährt er durch Haus oder Terrasse). **Ursache:** `saxTerrace` (Terrasse mit Mauer und Zaun an Häusern am Hang) prüfte nur Straßen, keine Wege; `freiHaeuser` (Häuser weichen Wegen aus, 0.395.0) lief nur im Dreiländereck. **Technik:** `saxTerrace` lässt Streifen weg, die ein Weg kreuzt; `freiHaeuser` auch in `sax`; `SXECK` = elf kurze Stücke der echten Fahrlinie in engen Kehren neben Hausecken, die zusätzlich frei bleiben; Leitpfosten nicht mehr auf befestigten Wegen neben der Straße (`freiAuf`, auch Dreiländereck), Kilometer- und Startschilder rücken von Einmündungen weg (`freiOrt`), Teich 55 um 0,8 m tiefer (`SXTIEF`, stand über der Straße). Alt `window.OLD_TERRWEG`. **Gemessen (Cloud):** Fahrlinie aller 75 Runden in beide Richtungen gegen Häuser, Terrassen, Zäune, Felsen: 575 Treffer → 0. Ganzes Netz 502 → 103, höchstens 0,98 m, alle abseits der Runden. Runden, Längen und Gravelanteile unverändert. Fassade verrückter Häuser bleibt (`sx`, `sz` = alte Mitte). |
+
 ## Versionsnotiz 0.411.0 (aus UEBERGABE.md verschoben am 28.12.2026)
 
 | Version | Inhalt |
 |---|---|
 | **0.411.0** | **Niemand steht mehr im Weg, Bots seltener und mit echten Watt, fest für alle, alle Welten** (Heiko 28.12. 18:09, Sächsische Schweiz „Kirchsteig und Muselweg“: Radlerin auf dem Waldpfad, kein Vorbeikommen, „Das darf auf keinen Fall sein“; Bots „kommen viel zu oft“; 245-W-Bot überholt ihn bei 280 W). **Fund:** Unter 1,8 m und auf Straßen von 3,4 bis 4 m reichte die Breite rechnerisch nie zum Überholen; Alltagsradler blieben am Ende ihres Weges mitten auf dem Weg stehen; Entgegenkommende fuhren mit 0,2 m Abstand durch. Bots wogen 75 statt 88 kg und rollten im Wald wie auf Asphalt (0,004 statt bis 0,08). **Technik:** Modul `PLATZ` (vor `altObst`): unter `B` = 4,6 m rücken Radler und Bots an den Rand und werden langsamer, der Fahrer hält sich bei Gegenverkehr rechts, Notnagel `stau`/`raus`: weicht jemand gar nicht, geht es nach 3 s knapp vorbei, notfalls 30 cm neben dem Weg. Alltagsradler nur noch auf Straßen und Radwegen im Freien (`PLATZ.wo`; Straße im Wald ein Zehntel). `BOTF.kraft`/`roll`: gleiche Masse, Luft- und Rollwiderstand wie beim Fahrer. `BOTF.takt`: eine Uhr lässt Bots einzeln kommen (`PAUSE` 540/330/180 s bei 3/6/12 Bots, auf Wegen mal 1,3). **Gemessen (Cloud):** auf Wegen von 1,3 bis 4 m kommt man immer vorbei, Abstand 1,1 bis 1,9 m (Notnagel 0,4 bis 0,6 m); gleiche Watt = gleiches Tempo; Begegnungen 21 → 7 je Stunde (6 Bots), Alltagsradler auf dieser Runde 13 → 0 in 2 h. Alt: `OLD_PLATZ`, `OLD_BOTKRAFT`, `OLD_BOTOFT`. Test `tplatz.js`. |
+
+## Entschieden: Zittau-Teil nicht ausdünnen (aus UEBERGABE.md, Abschnitt 6, verschoben am 28.12.2026)
+
+**Zittau-Teil ausdünnen: entschieden „nicht umbauen“ (Heiko 13.12.).** Messung 12.12. (nur Cloud, kein Umbau): Wenn in Welt `zittau` nur Haupt- und Verbindungsstraßen (OSM bis unclassified) befahrbar wären, Nebenstraßen nur gezeichnet und Wege ohne Haus weg: Knoten 38.749 → 2.521, Heap nach Start −116 MB (Stadt) bzw. −138 MB (Oybin) von ca. 1 GB, Welt bauen ca. −1 s von ~10 s, Download −2,3 MB, Ruckler leicht weniger, **Grafikspeicher unverändert** (Texturen/Häuser/Wald bleiben). Nur Wege unbefahrbar: Heap bloß −13 bis −25 MB. Kosten: Gravel/MTB ohne Wege, Startkarte 0.125, Rennrad-Asphalt 0.75, Bergstraße/Eisenbahnstraße 0.74, 4 von 24 Ampelanlagen, 231 Einbahnkanten. Nächster Hebel fürs iPad: Grafikspeicher direkt (Texturen, Häuser, Wald).
 
 ## Versionsnotiz 0.410.0 (aus UEBERGABE.md verschoben am 28.12.2026)
 
