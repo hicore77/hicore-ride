@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.409.0 (aus UEBERGABE.md verschoben am 28.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.409.0** | **Hinterrad blockiert kurz beim harten Bremsen, fest für alle, alle Welten** (Heiko 28.12. 18:22: schnell bergab auf Schotter, vor der Kurve soll „ab und zu mal“ das Hinterrad blockieren, das Rad zur Seite rutschen, Schotter wegspritzen und eine kurze Bremsspur bleiben; 18:25: Mountainbike ebenso). Modul `RUT` (nur eigener Fahrer): ab 40 km/h und Verzögerung über 2 m/s² auf losem Boden (`STAUB.weg`, nie Asphalt, Platten, Gras) wird je Bremsung einmal gelost (40 % bei 40 km/h, 80 % ab 55 km/h, höchstens alle 20 s). Rad und Kurbel stehen 0,3 bis 0,7 s, das Heck rutscht 7 bis 17° zur Kurvenaußenseite (bis ca. 30 cm), das Vorderrad lenkt gegen, danach kleiner Gegenschwung. Dazu bis 150 Steinchen, Staub nur bei Trockenheit, Spur 2 bis 10 m (höchstens 6, verschwinden erst außer Sicht), eigenes Rutschgeräusch (im Browser berechnet, Regler „Fahrgeräusch (Reifen, Freilauf)“). Bei Schnee fliegen Schneebrocken, keine Spur. Tempo, Strecke, Watt und Zeiten bleiben gleich. **Gemessen (190 W, ohne Zeichnen):** Dreiländereck 372 km 81-mal, Sächsische Schweiz 337 km 124-mal (rund alle 9 min), Fahrzeit mit und ohne Modul gleich, 0,0003 ms je Bild. iPad-FPS nicht gemessen, Geräusch nicht angehört. Alt `window.OLD_RUT`, erzwingen `window.RUT_P=1`. Tests `trut.js`, `trut_snip.js`, `trut_bild_snip.js`. |
+
 ## Versionsnotiz 0.408.0 (aus UEBERGABE.md verschoben am 28.12.2026)
 
 | Version | Inhalt |
