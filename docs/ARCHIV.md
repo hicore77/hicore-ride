@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.410.0 (aus UEBERGABE.md verschoben am 28.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.410.0** | **Wege der Sächsischen Schweiz ohne Dauerwellen, fest für alle** (Heiko 28.12. 18:13, „Kirchsteig und Muselweg“: im Wald geradeaus „so wellig auf und bergab … aller gefühlt 10 Meter“; 18:14: die knackigen Rampen Richtung 20 bis 24 % mag er). **Gemessen** (`tests/twellen_snip.js`): 12 Buckel über 10 cm je km, im Dreiländereck 2,7, also nicht echt. **Zwei Ursachen:** Das Höhenmodell (Copernicus GLO-30) hat alle 30 m einen Wert und misst Baumkronen mit; das gezeichnete Gelände hat alle 10 m einen Punkt, am Hang lagen diese abwechselnd über und unter dem Weg. **Technik:** `werkzeuge/wege_glatt.py` rechnet einmal am Rechner die Verschiebung der 10-m-Geländepunkte unter allen 834 km Wegen und Nebenstraßen mit der kleinsten Krümmung, höchstens 70 cm je Punkt; neben Hauptstraßen, Wasser, Brücken, Treppen null. Ergebnis `sax/wege_glatt.png` (330 KB), im Spiel `wglDek`/`wglH` in `terrainH`. **Ergebnis:** 4,2 Buckel je km über alle 480 gemessenen km, 2,4 auf Heikos Runde; auf Heikos Runde steilste 60 m weiter 19 %, steilste 20 m 22 statt 23 bis 25 %; Höhenmeter der Runden rund 4 % weniger (Menü angepasst), Wegnetze 18 % weniger Dreiecke. Die Rampen um 24 % gehörten nicht zu den Wellen; ob sie echt sind, ist ungeprüft (Vergleich mit GeoSN DGM1 am 28.12. vom Auto-Modus gesperrt). Dreiländereck unverändert. Alt `window.OLD_WGL` |
+
 ## Versionsnotiz 0.409.0 (aus UEBERGABE.md verschoben am 28.12.2026)
 
 | Version | Inhalt |
