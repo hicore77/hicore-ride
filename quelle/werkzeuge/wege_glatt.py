@@ -1,4 +1,4 @@
-# Wege ohne Dauerwellen (0.409.0, Heiko 28.12.2026: „im Wald so wellig auf und bergab … aller gefühlt 10 Meter“). Rechnet einmal am Rechner, wie die 10-m-Geländepunkte
+# Wege ohne Dauerwellen (0.410.0, Heiko 28.12.2026: „im Wald so wellig auf und bergab … aller gefühlt 10 Meter“). Rechnet einmal am Rechner, wie die 10-m-Geländepunkte
 # unter Wegen und Nebenstraßen verschoben werden müssen, damit der Weg ruhig läuft. Das Spiel liest nur das Ergebnis (Modul WGL in src.html).
 # Aufruf: python3 wege_glatt.py DUMP.json ../sax/wege_glatt [HUB] [MU]     DUMP.json aus tests/twegdump_snip.js (mit window.OLD_WGL=1)
 #   Gesucht ist die Verschiebung mit der kleinsten Krümmung entlang aller Wege (samt Kreuzungen), die kein Geländepunkt um mehr als HUB Meter ändert. Kleine Wellen verschwinden dadurch ganz,
