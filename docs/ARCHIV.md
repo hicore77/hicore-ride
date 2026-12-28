@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.429.0 (aus UEBERGABE.md verschoben am 28.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.429.0** | **Matschpfütze im Wald, durch die man fährt und die spritzt, fest für alle, nur Sonneninsel, eine Stelle zum Testen** (Heiko 28.12. 21:41: „Stellen im Wald, wo das Wasser … auf nassen Waldboden fast immer steht … vielleicht sogar eher in Matschform. Wenn man dort immer durchfährt, soll es bitte zu Seiten richtig Wasser, Matsch wegspritzen … so real wie möglich … Und testen, ob man es woanders auch einbauen“). **Neu, Modul `MPF`** (hinter `KUP`), Platz in `MPF_DEF`: „Waldweg“ bei 101,5 m, 15 m hinter dem Ast. Rund 8 m Schlamm quer über den Weg mit zwei ausgefahrenen Rinnen, darin trübes Wasser mit Spiegelung, Wellen und treibendem Laub. Das Rad sinkt rund 5 cm ein. **Spritzen:** je Rad Tropfen, Wasserschleier und Schlammklümpchen nach links und rechts, hinten hoch; 18 km/h rund 0,6 m hoch und 1,5 m weit, 28 km/h 1 m und 3 m, 38 km/h 1,5 m und 4,5 m. Danach tropft das Hinterrad noch und zieht rund 8 m eine nasse Spur, ohne Staub. Geräusch im Browser gerechnet (Platsch je Rad, Rauschen, Tropfen, dazu die vorhandene Bachaufnahme). Nach Regen steht mehr Wasser, bei Regen Ringe, im Schnee gefroren und ohne Spritzen. Bots und Mitfahrer spritzen mit. Das Tempo bleibt gleich. **Kosten:** ein Bild 640×256 (rund 0,9 MB), 3.072 Dreiecke, 2 Zeichenaufrufe, Rechenzeit in der Cloud rund 0,1 ms je Bild und nur in der Nähe. Alt `window.OLD_MPF`. Tests `tmpf.js`, `tmpf_bild_snip.js` |
+
 ## Versionsnotiz 0.428.0 (aus UEBERGABE.md verschoben am 28.12.2026)
 
 | Version | Inhalt |
