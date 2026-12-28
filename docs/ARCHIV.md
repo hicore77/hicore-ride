@@ -1,5 +1,17 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.407.0 (aus UEBERGABE.md verschoben am 28.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.407.0** | **Shader-Programme werden nach dem Übersetzen freigegeben, fest für alle, alle Welten** (Heiko 28.12.: iPad „Grafikspeicher voll“ in Sächsischer Schweiz und Liebesdörfel). **Fund:** three hebt jedes übersetzte Shader-Modul für immer auf, beim Start 390 (Dolomiten) bis 519 (Dreiländereck). Laut [Apple-Fehlerbericht 329781](https://bugs.webkit.org/show_bug.cgi?id=329781) belegt unter iOS 27.2 jedes kleine Modul rund 0,8 MB im Grafikprozess, solange JavaScript es festhält, also grob 300 bis 400 MB, die `gspEst` nie mitgezählt hat; die vielen neuen Objekte seit Mitte Dezember haben ihre Zahl erhöht. **Technik:** Modul `SHM` (vor `gfxHook`): Modul erst anlegen, wenn eine Pipeline es braucht, 3 s nach dem letzten Gebrauch loslassen (`SHM.HALT`), bei Bedarf aus dem Text neu holen. Ladeprotokoll-Zeile „Shader-Speicher“ (gehalten, losgelassen, vom Browser weggeräumt). Alt `window.OLD_SHM`. **Gemessen (Cloud):** alle losgelassenen Module wurden weggeräumt, 4 bis 12 % neu geholt, gleiche Pipelines, gleiches Bild, keine Fehler. **Am iPad bestätigt** (Heiko 28.12. 18:07): 30 min Sächsische Schweiz ohne Absturz, 29–30 FPS, Grafik 13–19 ms, 2–15 Ruckler/min. |
+
+## Versionsnotiz 0.406.1 (aus UEBERGABE.md verschoben am 28.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.406.1** | **0.406.0 in der Wirkung zurückgenommen** (Heiko 28.12. 16:14 bis 16:21, iPad Bluefy: Sächsische Schweiz gleich am Start ohne Straße, Häuser und Bäume, Rad an falscher Stelle; Dreiländereck bei Liebesdörfel nach 0,75 km „Grafikfehler – Fahrt läuft weiter“, dann „Grafikspeicher voll“). `TXR` und `txmRT` laufen nur noch mit `window.TXR_AN` bzw. `window.TXM_AN`, die gelernte Grenze `gspB` geht auf betroffenen Geräten einmalig auf 240 MB (die Fehlbilder hatten sie auf 154 MB gedrückt). Das Grafik-Protokoll mit km und Speicher bleibt. **Ursache sehr wahrscheinlich `txmRT`:** laut Heikos Ladeprotokoll war die Kantenglättung ohne Speicher aktiv, `TXR` hatte dagegen noch kein Bild erneuert; Zeichenfehler `GPUCommandEncoder.finish: Unable to finish`. In der Cloud (Chrome) ist alles richtig. |
+
 ## Versionsnotiz 0.406.0 (aus UEBERGABE.md verschoben am 28.12.2026)
 
 | Version | Inhalt |
