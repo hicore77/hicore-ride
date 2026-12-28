@@ -770,7 +770,7 @@ function gqInstall(r){ if (!r || r._gq) return; const go=()=>{ try{ if (r._gq ||
   }catch(e){ console.warn('gq',e); } };
   const i0=r.init; r.init=function(){ const p=i0.apply(r,arguments); try{ Promise.resolve(p).then(go,()=>{}); }catch(_){} return p; }; }
 function gqInfo(){ if (window.OLD_GQ) return 'aus (alt)'; const S=gqS(); return S.n+' Puffer kompakt, '+Math.round(S.saved/1048576)+' MB gespart'+(S.fail?' · Float-Rückfall nach Fehler: '+S.fail:'')+(S.clamp?' · nachträglich abgeschnitten: '+Object.entries(S.clamp).map(([k,v])=>v+' '+k).join(', '):'')+(Object.keys(S.skip).length?' (nicht umgestellt: '+Object.entries(S.skip).map(([k,v])=>v+' '+k).join(', ')+')':''); }
-const HR_VER='0.408.0';   /* 0.137.0: stand seit 0.67.0 still (Ladeprotokoll und Schlüssel der Geländehülle). Bei jeder Version mit „Version 0.x.y Beta“ zusammen ändern */ try{ if (!(Error.stackTraceLimit>=60)) Error.stackTraceLimit=60; }catch(e){}   /* Chrome merkt sonst nur 10 Zeilen */
+const HR_VER='0.409.0';   /* 0.137.0: stand seit 0.67.0 still (Ladeprotokoll und Schlüssel der Geländehülle). Bei jeder Version mit „Version 0.x.y Beta“ zusammen ändern */ try{ if (!(Error.stackTraceLimit>=60)) Error.stackTraceLimit=60; }catch(e){}   /* Chrome merkt sonst nur 10 Zeilen */
 function gfxStackTxt(e){ const L=String(e&&e.stack||'').split('\n').map(l=>l.trim()).filter(l=>l && /:\d+:\d+\)?$|\[native code\]/.test(l)).map(l=>{ const m=l.match(/([^\/\s()@]*):(\d+):(\d+)\)?$/);
     const nm=(/^at /.test(l)?((l.match(/^at (?:async )?(?:new )?(.*?) \(/)||[])[1]||''):(l.indexOf('@')>=0?l.split('@')[0]:'')).slice(0,22); if (!m) return (nm||'?')+'@nativ';
     const f=m[1].split('?')[0]; return (nm||'?')+'@'+(/^index\.html$|^$/.test(f)?'':f.slice(0,10)+':')+m[2]+':'+m[3]; });
@@ -15688,7 +15688,7 @@ const hw=jkF?JK2.hw(r._kg):0, hu=1-hw; poseGLB(r.glb, r.g, r.crankAng, effort, {
   });
 }
 function animRider(r, cad, spd, dt, watt){ const stK=r.stairK||0; r._v=spd||0; if (stK>0.02) cad=0;
-  const cad0=cad; if (r.tp) cad=KUR.tritt(r,cad,dt);   /* 0.365.0 Tretpause in der Kurve (KUR): ab hier gilt die Trittfrequenz im Bild */
+  const cad0=cad; if (r.tp) cad=KUR.tritt(r,cad,dt); if (r.blk>0.3) cad=0;   /* 0.409.0 blockiertes Hinterrad (RUT): die Kurbel steht mit */   /* 0.365.0 Tretpause in der Kurve (KUR): ab hier gilt die Trittfrequenz im Bild */
   const dCr = cad/60*Math.PI*2*dt; r.crankAng += dCr;
   /* 0.26.1 (Heiko): beim Rollen ohne Treten vor und in der Kurve das kurveninnere Pedal nach oben (Rechtskurve rechts oben). Aus: window.NO_COASTPEDAL */
   /* 0.35.1: Seite korrigiert. turnAhead>0 = Linkskurve (Kurswinkel atan2(dx,dz) wächst nach links), lokal +x am Rad = links, crankAng 0 = linkes Pedal unten. Also Linkskurve -> crankAng PI (linkes Pedal oben). Alt (falsch herum): window.OLD_COASTSIDE */
@@ -15723,7 +15723,7 @@ function animRider(r, cad, spd, dt, watt){ const stK=r.stairK||0; r._v=spd||0; i
   else if (stK>0.02){ const dl=(((Math.PI*0.5-r.crankAng)%Math.PI)+1.5*Math.PI)%Math.PI-Math.PI/2; r.crankAng+=dl*Math.min(1,dt*4); }   /* 0.18.0: Kurbel waagrecht beim Tragen/Treppe-Fahren */
   r.crank.rotation.x = r.crankAng;
   if (r.chainUpd) r.chainUpd(r.crankAng);
-  const wr = ((stK>0.3 && r.stairM!=='ride')?0:spd)/(r.wheelR||0.335)*dt; r.wF.rotation.x += wr; r.wR.rotation.x += wr;
+  const wr = ((stK>0.3 && r.stairM!=='ride')?0:spd)/(r.wheelR||0.335)*dt; r.wF.rotation.x += wr; r.wR.rotation.x += wr*(1-(r.blk||0));
   poseRider(r, clamp(cad/100,0,1));
 }
 // ================= Realistische Fahrerfigur (GLB mit Skelett, Higgsfield/Meshy) =================
@@ -30369,6 +30369,14 @@ const AMB={ ctx:null, on:true, vol:{}, preview:0, t:0, nextBird:2, clickAcc:0, g
     let lp=0, bt=0; for (let i=0;i<n;i++){ if (i>=bt) bt=i+Math.floor(sr*(0.05+R()*0.08)); const ph=1-(bt-i)/(sr*0.1), env=Math.max(0,Math.sin(Math.PI*Math.min(1,Math.max(0,ph))));
       lp+=(R()*2-1-lp)*0.06; d[i]+=lp*0.9*env; }
     let pk=0; for (let i=0;i<n;i++) pk=Math.max(pk,Math.abs(d[i])); for (let i=0;i<n;i++) d[i]*=0.85/(pk||1); b._ls=0; b._le=n/sr; return b; },
+  /* 0.409.0 blockiertes Hinterrad auf Schotter (RUT): dichtes Prasseln kleiner Steine über einem rauen Schaben, 1,7 s Schleife, erzeugt beim Start (Rennrad erst auf Schotter). Liefert {g} zum Regeln und stop() */
+  rutBuf(c){ const sr=c.sampleRate, n=Math.floor(sr*1.7), b=c.createBuffer(1,n,sr), d=b.getChannelData(0); let sd=4711; const R=()=>((sd=(sd*16807)%2147483647)/2147483647);
+    let t=0; while (t<n){ t+=Math.floor(-Math.log(1-R()+1e-9)*sr/700); const L=Math.floor(sr*(0.002+R()*R()*0.016)), A=Math.pow(R(),4)+0.05, w=2*Math.PI*(1100+R()*3400)/sr; for (let i=0;i<L;i++) d[(t+i)%n]+=(Math.sin(w*i)*0.5+(R()*2-1)*0.5)*A*Math.exp(-i/(L*0.28)); }
+    let lo=0, hi=0; for (let i=0;i<n;i++){ const w=R()*2-1; lo+=(w-lo)*0.22; hi+=(lo-hi)*0.03; d[i]+=(lo-hi)*0.75*(0.75+0.25*Math.sin(i/n*2*Math.PI*11)); }
+    let pk=0; for (let i=0;i<n;i++) pk=Math.max(pk,Math.abs(d[i])); for (let i=0;i<n;i++) d[i]*=0.85/(pk||1); return b; },
+  rutVor(){ return this.rutB||this.ctx&&(this.rutB=this.rutBuf(this.ctx)); },
+  rut(){ const c=this.ctx; if (!c || !this.on || c.state!=='running') return null; const b=this.rutVor(), s=c.createBufferSource(), g=c.createGain(); s.buffer=b; s.loop=true; s.playbackRate.value=0.88+Math.random()*0.24; g.gain.value=0; s.connect(g); g.connect(this.master); s.start(0,Math.random()*1.5);
+    return {k:(v,tc)=>this.set(g.gain,(this.vol.sndRide??0.5)*0.8*v,tc||0.03), stop:()=>{ this.set(g.gain,0,0.08); s.stop(c.currentTime+0.6); s.onended=()=>g.disconnect(); }}; },
   /* Wie viel Schnee liegt unter den Reifen: Wege/Nebenstraßen wie das Gelände, Hauptstraße nur festgefahren (geräumt: wenig Matsch) */
   snowUnder(){ const a=SNOW.a.value, d=SNOW.d.value, m=SNOW.m.value; if (a<0.35 || window.NO_SNOWSND) return 0; let E=null; try{ if (S.running && NET && NET.graph && GN.rg) E=gEdgeAt(S.dist); }catch(e){}
     const cov=clamp((a-0.45)/0.4,0,1)*(0.35+0.65*d)*(1-0.5*m); return (!E || E.kind==='r') ? cov*(RSD.on?Math.max(0.1,clamp((SNOW.rs.value-0.15)/0.4,0,1)*(1-0.6*clamp(SNOW.rw.value,0,1))):SNOW.r.value>0.5?1:0.15) : cov; },
@@ -31166,7 +31174,7 @@ function rwCard(box){ if (window.OLD_RWMENU) return; const L=WORLDS.filter(w=>w.
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){} try{ if (!window.OLD_ZGKOPF) zgVorab(); }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
   try{ SZN.menu(); }catch(e){}   /* 0.163.0 */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.408.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.409.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();
@@ -32468,9 +32476,10 @@ function wayFeelStep(dt){ WF.add=0; WF.lat=WF.yaw=WF.roll=WF.pitch=WF.y=0; if (!
   /* Durchfahren: Spritzer */
   WF.inP=false; if (!window.NO_PUDDLE && E && E.kind!=='r' && PU>0.03 && v>1.2){ const q=wfLanePos(s,ln,rev); WF.inP=wayPudHit(q.x,q.z,unp,PU,-0.15)<0; }
   /* 3. Rutscher: selten, eher bei Kraft und auf Gravel, Mindestabstand 8 s */
-  WF.slipCd-=dt; if (!window.NO_MUD && WF.slipT<0 && WF.slipCd<=0 && WF.mud>0.35 && v>2.5){ const pw=(S.power||0)>320?1.8:1, lam=WF.mud*[0.03,0.05,0.035][bk]*pw*(1+Math.abs(me.cl||0)*4);
+  WF.slipCd-=dt; if (!window.NO_MUD && !RUT.st && WF.slipT<0 && WF.slipCd<=0 && WF.mud>0.35 && v>2.5){ const pw=(S.power||0)>320?1.8:1, lam=WF.mud*[0.03,0.05,0.035][bk]*pw*(1+Math.abs(me.cl||0)*4);
     if (Math.random()<lam*dt){ WF.slipT=0; WF.slipS=(Math.random()<0.5?-1:1)*(0.05+0.05*Math.random()); WF.slipCd=8; } }
   if (WF.slipT>=0){ WF.slipT+=dt; const t=WF.slipT; WF.slipA=WF.slipS*(t<0.15?t/0.15:Math.exp(-(t-0.15)/0.2)*Math.cos((t-0.15)*9)); if (t>1.1){ WF.slipT=-1; WF.slipA=0; } } else WF.slipA=0;
+  try{ RUT.step(dt,v); }catch(e){ RUT.aus(); if (!RUT._e){ RUT._e=1; console.warn('rutscher',e); } } if (RUT.st>1){ WF.slipA=RUT.a; WF.roll-=0.28*RUT.a; WF.pitch-=0.012*(me.blk||0); }   /* 0.409.0 */
 }
 /* 0.319.0 Teilchen bekommen das Umgebungslicht und vor dem Rad das Lampenlicht (Kegel wie die Radlampe). Schreibt die Farbe C[c…] an der Stelle x,y,z in die vier Ecken cc[k…] (st Werte je Ecke) */
 function wfLicht(o,fx,fz){ const AM=ATMO.amb().map(v=>v*(0.4+0.6*_sst(0.1,0.7,v))) /* nachts dunkler als die freie Fläche, sie fliegen im Schatten des Fahrers */, lpI=AM[1]<0.6 && ATMO.lamp && !window.OLD_TEILLICHT?(ATMO.night()?0.75:0.3):0, G=1/2.2;
@@ -32480,7 +32489,7 @@ function wfLicht(o,fx,fz){ const AM=ATMO.amb().map(v=>v*(0.4+0.6*_sst(0.1,0.7,v)
 function fxOrt(ms,o){ const x=Math.round(o.x/64)*64, z=Math.round(o.z/64)*64; if (ms.position.x!==x || ms.position.z!==z){ ms.position.set(x,0,z); ms.updateMatrix(); ms.updateMatrixWorld(true); } return [x,z]; }
 /* nach placeRider: Matsch und Spritzwasser als kleine Billboards (eigene Teilchen, Farbe je Teilchen) */
 function wayFeelFx(dt){ if (!scene || !camera || !me || !me.g || !(dt>0)) return; dt=Math.min(dt,0.1);
-  let F=WF.fx; if (!F){ const n=LITE?70:160, g=new THREE.BufferGeometry(), uv=new Float32Array(n*8), idx=new Uint32Array(n*6);
+  let F=WF.fx; if (!F){ const n=LITE?70:240, g=new THREE.BufferGeometry(), uv=new Float32Array(n*8), idx=new Uint32Array(n*6);
     for (let i=0;i<n;i++){ uv.set([0,0,1,0,1,1,0,1],i*8); const o=i*4; idx.set([o,o+1,o+2,o,o+2,o+3],i*6); }
     g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(n*12),3)); g.setAttribute('color',new THREE.BufferAttribute(new Float32Array(n*12),3)); g.setAttribute('uv',new THREE.BufferAttribute(uv,2)); g.setIndex(new THREE.BufferAttribute(idx,1));
     const c=document.createElement('canvas'); c.width=c.height=32; const gg=c.getContext('2d'); gg.fillStyle='#fff'; gg.beginPath(); for (let k=0;k<9;k++){ const a=k/9*6.283, rr=11+Math.random()*4; gg.lineTo(16+Math.cos(a)*rr,16+Math.sin(a)*rr); } gg.fill();
@@ -32585,8 +32594,8 @@ const STAUB={ms:null, n:0, i:0, tr:null, a:[0,0], sT:1, k:1, st:1, F:new THREE.V
   puff(h,x,y,z,v,dt,A,sh){ const R=Math.random, {X,Z}=GIS, i=this.i=(this.i+1)%this.n, o=i*3, t=R()*(dt*v+0.28), sd=(R()-0.5)*0.09, vf=v*(0.08+R()*0.16), sl=(R()-0.5)*(h?0.7:0.5), f=(0.93+R()*0.14)*sh;
     this.P[o]=x-Z.x*t+X.x*sd; this.P[o+1]=y-Z.y*t+0.03; this.P[o+2]=z-Z.z*t+X.z*sd; this.V[o]=Z.x*vf+X.x*sl; this.V[o+1]=0.12+R()*0.4+v*0.015; this.V[o+2]=Z.z*vf+X.z*sl; this.L[i]=this.L0[i]=0.6+R()*1.0;
     this.Z[i*2]=0.06+R()*0.05; this.Z[i*2+1]=(h?0.24:0.16)+R()*0.18+v*0.01; this.A[i]=(h?0.46:0.38)*(0.65+0.5*R())*(LITE?1.4:1); this.W[i]=R()*6.283; for (let c=0;c<3;c++) this.C[o+c]=Math.min(1,A[2][c]*f); },
-  /* Krümel oder Steinchen: hinten meist nach hinten oben, vorn flach zur Seite */
-  stein(h,x,y,z,v,A,sh){ const F=WF.fx; if (!F) return; const R=Math.random, {X,Z}=GIS, i=F.i=(F.i+1)%F.n, o=i*3, sg=R()<0.5?-1:1, sl=sg*(h?0.15+R()*1.1:0.5+R()*1.3), vf=v*(h?0.2+R()*0.45:0.45+R()*0.35), up=(h?1.2+R()*1.9:0.7+R()*1.0)*Math.min(1,0.45+v/14), f=(R()<0.65?0.5+R()*0.25:1.2+R()*0.4)*sh, hl=Math.hypot(Z.x,Z.z)||1, st=Z.y/hl;
+  /* Krümel oder Steinchen: hinten meist nach hinten oben, vorn flach zur Seite; q = [seitlich (+ links), vorwärts, hoch, 1 = Schneebrocken] in m/s gibt die Richtung vor (RUT) */
+  stein(h,x,y,z,v,A,sh,q){ const F=WF.fx; if (!F) return; const R=Math.random, {X,Z}=GIS, i=F.i=(F.i+1)%F.n, o=i*3, sg=q?Math.sign(q[0]):R()<0.5?-1:1, sl=q?q[0]:sg*(h?0.15+R()*1.1:0.5+R()*1.3), vf=q?q[1]:v*(h?0.2+R()*0.45:0.45+R()*0.35), up=q?q[2]:(h?1.2+R()*1.9:0.7+R()*1.0)*Math.min(1,0.45+v/14), f=(q&&q[3]?0.9+R()*0.15:R()<0.65?0.5+R()*0.25:1.2+R()*0.4)*sh, hl=Math.hypot(Z.x,Z.z)||1, st=Z.y/hl;
     F.P[o]=x-Z.x*0.06+X.x*sg*0.02; F.P[o+1]=y+0.03; F.P[o+2]=z-Z.z*0.06+X.z*sg*0.02; F.V[o]=Z.x*vf+X.x*sl; F.V[o+1]=up+Z.y*vf; F.V[o+2]=Z.z*vf+X.z*sl; F.L[i]=2.2; F.Z[i]=0.011+R()*R()*0.015; F.D[i]=0; for (let c=0;c<3;c++) F.C[o+c]=Math.min(1,A[3][c]*f);
     F.B[i]=R()<0.6?3:2; F.S[i*2]=Z.x/hl*st; F.S[i*2+1]=Z.z/hl*st; F.G[i]=y-F.S[i*2]*x-F.S[i*2+1]*z; },
   /* Aufprall (aus wayFeelFx, je Bild): Boden = Ebene des Wegs unter dem Rad */
@@ -32594,11 +32603,12 @@ const STAUB={ms:null, n:0, i:0, tr:null, a:[0,0], sT:1, k:1, st:1, F:new THREE.V
   step(dt){ if (!scene || !camera || !me || !me.g || !(dt>0)) return; dt=Math.min(dt,0.1); const tr=this.trocken(dt), v=Math.max(0,meP.v||0), ok=S.running && !S.ut && !RAST.my && this.an(), A=ok&&WF.sb?this.art():null; if (A && !this.ms) this.bau(); if (!this.ms) return;
     if (A && tr>0 && v>1.6 && me.wR){ GIS.lage(); GIS.nabe(me.wF,this.F); const {X,Y,Z,H}=GIS, r=GIS.R, g=tr*smooth01((v-1.6)/7);
       for (let h=0;h<2;h++){ const N=h?H:this.F, x=N.x-Y.x*r, y=N.y-Y.y*r, z=N.z-Y.z*r; if (WF.sk?this.fest(h,x,z,dt):IW.on && !iwNah(x,z,0)) continue;   /* jedes Rad für sich: auf Asphalt staubt nichts */
-        const sh=1-Math.max(0.35*clamp(szLmAt(x,z),0,1),WF.sk?0.2*this.f[h].w:0), fl=0.25+1.1*wrpVn(x/5,z/5,97);
+        const sh=this.hell(h,x,z), fl=0.25+1.1*wrpVn(x/5,z/5,97);
         this.a[h]+=dt*this.k*A[0]*g*fl*(h?1:0.55)*(8+3.4*v)*(LITE?0.5:1); while (this.a[h]>=1){ this.a[h]-=1; this.puff(h,x,y,z,v,dt,A,sh); }
         if (h===this.sh && (this.sT-=dt*A[1]*g*this.st*(0.5+fl)*(Math.abs(WF.y)>0.012?2.5:1))<=0){ this.sT=0.5+Math.random()*1.7; this.sh=Math.random()<0.68?1:0; const m=1+(Math.random()<0.5?1:0)+(Math.random()<0.22?1:0); for (let k=0;k<m;k++) this.stein(h,x,y,z,v,A,sh); } } }
     this.zeichne(dt); },
   sh:1,
+  hell(h,x,z){ return 1-Math.max(0.35*clamp(szLmAt(x,z),0,1),WF.sk?0.2*this.f[h].w:0); },   /* im Schatten von Bäumen dunkler */
   zeichne(dt){ const {n,P,V,L,L0,Z,C,W}=this, pa=this.ms.geometry.attributes.position, ca=this.ms.geometry.attributes.stc, q=pa.array, cc=ca.array, e=camera.matrixWorld.elements, cx=e[12], cy=e[13], cz=e[14], K=Math.exp(-2.6*dt), Ky=Math.exp(-1.7*dt), wx=((typeof CLD!=='undefined'&&CLD.wx)||0.91)*0.45*WIND.k.value, wz=((typeof CLD!=='undefined'&&CLD.wz)||0.41)*0.45*WIND.k.value, [ox,oz]=fxOrt(this.ms,me.g.position); let lt=null, alive=false;
     for (let i=0;i<n;i++){ const o=i*3, k=i*12; if (L[i]>0) L[i]-=dt; if (!(L[i]>0)){ if (q[k+1]>-9e3){ for (let j=0;j<12;j++) q[k+j]=-1e4; } continue; } alive=true; if (!lt){ const h=me.g.rotation.y; lt=wfLicht(me.g.position,Math.sin(h),Math.cos(h)); }
       V[o]=V[o]*K+wx*(1-K); V[o+2]=V[o+2]*K+wz*(1-K); V[o+1]*=Ky; P[o]+=V[o]*dt; P[o+1]+=V[o+1]*dt; P[o+2]+=V[o+2]*dt; W[i]+=dt*0.5*(i&1?1:-1);
@@ -32607,6 +32617,54 @@ const STAUB={ms:null, n:0, i:0, tr:null, a:[0,0], sT:1, k:1, st:1, F:new THREE.V
       q[k]=x-ax-bx; q[k+1]=y-ay-by; q[k+2]=z-az-bz; q[k+3]=x+ax-bx; q[k+4]=y+ay-by; q[k+5]=z+az-bz; q[k+6]=x+ax+bx; q[k+7]=y+ay+by; q[k+8]=z+az+bz; q[k+9]=x-ax+bx; q[k+10]=y-ay+by; q[k+11]=z-az+bz;
       lt(P[o],P[o+1],P[o+2],C,o,cc,i*16,4); const al=this.A[i]*Math.min(1,a/0.05)*Math.pow(1-a,1.3)*smooth01((d-0.9)/1.8); for (let j=0;j<4;j++) cc[i*16+j*4+3]=al; }
     if (alive || this.ms.visible){ pa.needsUpdate=true; ca.needsUpdate=true; } this.ms.visible=alive; } };
+/* 0.409.0 Hinterrad blockiert kurz beim harten Bremsen (Heiko 28.12.2026 18:22: „wenn ich da schnell bergab fahre und in eine Kurve komme, bremst er ja kurz davor ab … vielleicht ab und zu mal, wenn ich ganz schön
+   schnell bin … ab 40 km/h oder ab 50 km/h … kurz auch das Hinterrad mal blockiert und … das Fahrrad zur Seite rutscht und dabei Schotter wegspritzt und eine kurze Bremsspur zu sehen ist“). Nur eigener Fahrer, alle Welten,
+   nur wo es auch staubt (Schotter, Erde, Waldweg; nicht Asphalt, Platten, Gras).
+   Ablauf st: 1 = bremst stark und ist ausgelost (Beine ruhen schon), 2 = Hinterrad steht, das Heck rutscht zur Kurvenaußenseite, das Vorderrad lenkt gegen, 3 = Bremse gelöst, das Heck fängt sich mit einem kleinen Gegenschwung.
+   a = Winkel, um den das Rad über das Vorderrad quer steht (+ = Nase nach links), geht als WF.slipA in placeRider; me.blk = 1, solange das Hinterrad steht (animRider). Tempo, Strecke, Watt und Zeiten bleiben unberührt.
+   Ausgelöst wird es von jeder starken Verzögerung (Kurve, Ampel, Pause), nicht nur von der Kurve. Spur: höchstens MN Streifen am Boden, verschwinden erst außer Sicht. Bei Schnee fliegt Schnee, ohne braune Spur.
+   Stellschrauben: AB (m/s, ab hier möglich), P (Wahrscheinlichkeit je Bremsung bei 40 und ab 55 km/h), PAUSE (Mindestabstand s), W (Querstellung rad), T (Dauer s), ST (Steinchen je s). Alt: window.OLD_RUT, erzwingen window.RUT_P=1. Test: tests/trut.js, trut_snip.js */
+const RUT={ AB:11.1, BR:2, P:[0.4,0.8], PAUSE:20, W:[0.19,0.33], T:[0.32,0.68], ST:300, MN:6, MP:72,
+  st:0, a:0, av:0, t:0, A:0, D:0, b:0, pv:null, cd:0, ev:0, v0:0, m:null, ms:null, mi:-1, acc:0, sa:0, snd:null, zahl:0,
+  aus(){ this.st=0; this.a=this.av=0; this.ev=0; if (me) me.blk=0; this.ton(); },
+  ton(){ if (this.snd){ try{ this.snd.stop(); }catch(e){} this.snd=null; } },
+  lose(){ return !!STAUB_ART[WF.sb]; },
+  step(dt,v){ if (window.OLD_RUT || !S.running || S.ut || RAST.my || STAIR.k>0.01 || !me || !me.wR){ if (this.st || me&&me.blk) this.aus(); this.pv=null; return; }
+    const R=Math.random, b=this.pv==null?0:clamp((this.pv-v)/dt,-5,10); this.pv=v; this.b+=(b-this.b)*Math.min(1,dt*14); this.cd-=dt;
+    if (this.b>this.BR){ if (!this.ev){ this.ev=0.5; const k=smooth01((v-this.AB)/4.2), p=window.RUT_P!=null?+window.RUT_P:this.P[0]+(this.P[1]-this.P[0])*k;
+        if (!this.st && v>=this.AB && this.cd<=0 && this.lose() && R()<p){ this.st=1; this.t=0; this.v0=v; const l=me.turnAhead||0, sg=Math.abs(l)>0.05&&R()<0.88?Math.sign(l):R()<0.5?-1:1; this.A=sg*(this.W[0]+(this.W[1]-this.W[0])*(0.65*R()+0.35*k)); this.D=this.T[0]+(this.T[1]-this.T[0])*R(); if (!me.tp) KUR.pause(me,sg,3); } } else this.ev=0.5; }
+    else if (this.ev && (this.ev-=dt)<=0) this.ev=0;
+    if (!this.st){ me.blk=0; return; } this.t+=dt; const T=me.tp;
+    if (this.st===1){ if (!this.ev || v<this.AB*0.8 || !this.lose()) this.st=0; else if (v<this.v0-1){ this.st=2; this.t=0; this.zahl++; if (T&&T.m===1){ T.m=2; T.h=0; } } else return; }
+    if (this.st===2){ if (T&&T.m<3) T.T=Math.max(T.T,T.h+0.35); if (this.t>this.D || v<4.2 || this.b<0.4 || !this.lose()){ this.st=3; this.t=0; } }
+    me.blk=this.st===2?Math.min(1,(me.blk||0)+dt*18):Math.max(0,(me.blk||0)-dt*8);
+    const L=this.st===2, w=L?7.5:8.5, z=L?0.75:0.36, zi=L?this.A*(1+0.13*Math.sin(this.t*19)):0, n=Math.ceil(dt*120), h=dt/n; for (let i=0;i<n;i++){ this.av+=((zi-this.a)*w*w-2*z*w*this.av)*h; this.a+=this.av*h; }
+    if (this.st===3 && this.t>0.4 && Math.abs(this.a)<0.004 && Math.abs(this.av)<0.03){ this.aus(); this.cd=this.PAUSE*(0.8+0.8*R()); } },
+  bau(){ const n=this.MP; this.ms=[];
+    /* Spurbild (quer × längs 1,4 m, wiederholt sich): R = Rille mit Schleifstriemen, Rand und Tiefe unregelmäßig; G = aufgeworfene Steinchen, in Häufchen, nach außen weniger, einzelne in der Rille */
+    const W=64, H=512, q=new Uint8Array(W*H*4), pi2=2*Math.PI; let sd=99; const R=()=>((sd=(sd*16807)%2147483647)/2147483647), st=[], wl=(y,a)=>a.reduce((s,[f,k,o])=>s+k*Math.sin(y/H*pi2*f+o),0); for (let i=0;i<W;i++) st.push(0.55+0.45*R());
+    for (let y=0;y<H;y++){ const l=0.2+wl(y,[[3,0.022,1],[11,0.018,4],[29,0.014,2]]), r=0.2+wl(y,[[4,0.024,3],[13,0.016,1],[31,0.014,5]]), t=0.85+wl(y,[[2,0.09,0],[7,0.08,2]]); for (let x=0;x<W;x++){ const u=(x+0.5)/W-0.5, k=(y*W+x)*4; q[k]=255*clamp(((u<0?l:r)-Math.abs(u))/0.07,0,1)*Math.min(1,t*st[x]*(0.75+0.35*R())); q[k+3]=255; } }
+    for (let i=0;i<760;i++){ const sg=R()<0.5?-1:1, cy=R()*H; if (R()>0.55+wl(cy,sg>0?[[2,0.2,1],[9,0.25,3]]:[[3,0.2,5],[8,0.25,0]])) continue; const cx=(0.5+(i%14?sg*(0.21+0.25*Math.pow(R(),1.8)):(R()-0.5)*0.36))*W, r=0.7+R()*R()*2.6, e=0.6+R()*0.4, g=95+R()*150; for (let y=-4;y<=4;y++) for (let x=-4;x<=4;x++) if (Math.hypot(x,y*e)<r){ const X=Math.round(cx+x), Y=(Math.round(cy+y)+H)%H; if (X>1&&X<W-2) q[(Y*W+X)*4+1]=Math.min(255,g-y*9); } }
+    const map=new THREE.DataTexture(q,W,H,THREE.RGBAFormat); map.wrapT=THREE.RepeatWrapping; map.magFilter=THREE.LinearFilter; map.minFilter=THREE.LinearMipmapLinearFilter; map.generateMipmaps=true; map.anisotropy=4; map.needsUpdate=true;
+    const m=new THREE.MeshLambertMaterial({transparent:true, depthWrite:false, side:THREE.DoubleSide, polygonOffset:true, polygonOffsetFactor:-4, polygonOffsetUnits:-4}); m.userData={noSnow:true, noStd:true, colNode:()=>{ const t=TSL.texture(map,TSL.uv()), c=TSL.attribute('spk','vec4').rgb.pow(TSL.vec3(2.2)); return TSL.vec4(TSL.mix(c.mul(0.06),c.mul(t.g.mul(1.7)),TSL.smoothstep(0.15,0.3,t.g)),1.0); }, opaNode:()=>{ const t=TSL.texture(map,TSL.uv()); return TSL.max(t.r.mul(0.92),TSL.smoothstep(0.15,0.33,t.g).mul(0.95)).mul(TSL.attribute('spk','vec4').a); }};
+    for (let j=0;j<this.MN;j++){ const g=new THREE.BufferGeometry(), at=(k,s)=>{ const b=new THREE.BufferAttribute(new Float32Array(n*2*s),s); b.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k,b); return b.array; }, idx=new Uint16Array((n-1)*6); for (let i=0;i<n-1;i++){ const o=i*2; idx.set([o,o+1,o+2,o+1,o+3,o+2],i*6); }
+      const M={P:at('position',3), U:at('uv',2), C:at('spk',4), n:0}, N=at('normal',3); for (let i=0;i<n*2;i++) N[i*3+1]=1; g.setIndex(new THREE.BufferAttribute(idx,1)); g.setDrawRange(0,0); const ms=M.ms=new THREE.Mesh(g,m); ms.name='bremsspur'; ms.frustumCulled=false; ms.visible=false; ms.receiveShadow=true; ms.renderOrder=3; this.ms.push(M); scene.add(ms); } },
+  /* nächstes Stück der Spur: x,y,z Aufstandspunkt, hw halbe Breite, al Deckung */
+  spur(x,y,z,hw,al,A,sh){ let M=this.m; if (!M){ M=this.m=this.ms[this.mi=(this.mi+1)%this.MN]; M.n=0; M.l=0; M.x=x; M.z=z; M.ms.position.set(Math.round(x/64)*64,0,Math.round(z/64)*64); M.ms.updateMatrix(); M.ms.updateMatrixWorld(true); return; }
+    const dx=x-M.x, dz=z-M.z, d=Math.hypot(dx,dz); if (d>4){ this.m=null; return; } if (d<0.09 || M.n>=this.MP) return; const nx=dz/d*hw, nz=-dx/d*hw, i=M.n++, o=i*6, c=i*8; M.l+=d; M.x=x; M.z=z; if (i<3) al*=i/3; else if (i===this.MP-1) al=0; const px=x-M.ms.position.x, pz=z-M.ms.position.z;
+    M.P.set([px+nx,y+0.012,pz+nz,px-nx,y+0.012,pz-nz],o); M.U.set([0,M.l/1.4,1,M.l/1.4],i*4); for (let k=0;k<2;k++){ for (let j=0;j<3;j++) M.C[c+k*4+j]=A[3][j]*sh; M.C[c+k*4+3]=al; } const g=M.ms.geometry; for (const k of ['position','uv','spk']) g.attributes[k].needsUpdate=true; g.setDrawRange(0,Math.max(0,M.n-1)*6); },
+  /* je Bild nach placeRider: Steinchen, Staub, Spur und Ton am stehenden Hinterrad */
+  fx(dt){ if (!scene || !me || !me.g || !(dt>0)) return; dt=Math.min(dt,0.1); const v=Math.max(0,meP.v||0); if (!this.ms){ if (window.OLD_RUT || !S.running || BIKE==='road' && (!(v>5) || !this.lose())) return; this.bau(); setTimeout(()=>{ try{ AMB.rutVor(); }catch(e){} },400); }   /* Gravel und Mountainbike gleich beim Start hinter dem Ladebild, Rennrad erst auf Schotter */
+    if (this.w!==WORLD){ this.w=WORLD; for (const M of this.ms) M.n=0; }
+    const p=me.g.position; for (const M of this.ms) M.ms.visible=M.n>1 && Math.hypot(M.x-p.x,M.z-p.z)<110;
+    const k=me.blk||0; if (this.st<2 || k<0.04){ this.m=null; this.ton(); return; } GIS.lage(); const {X,Y,Z,H}=GIS, r=GIS.R, x=H.x-Y.x*r, y=H.y-Y.y*r, z=H.z-Y.z*r;
+    if (WF.sk?STAUB.fest(1,x,z,dt):IW.on && !iwNah(x,z,0)){ if (this.st===2){ this.st=3; this.t=0; } this.m=null; this.ton(); return; }   /* Hinterrad schon auf Asphalt */
+    let A=STAUB.art(); if (!A) return; const R=Math.random, schnee=SNOW.a.value>0.5, sh=STAUB.hell(1,x,z)*(1-0.4*clamp(WET.w.value,0,1)), qu=Math.min(1,Math.abs(this.a)/0.2), sg=-(Math.sign(this.a)||1); if (schnee) A=[A[0],1,A[2],[0.86,0.88,0.93]];
+    this.acc+=dt*this.ST*k*(0.45+0.55*qu)*Math.min(1.2,v/10)*(0.3+0.7*A[1])*(LITE?0.45:1); while (this.acc>=1){ this.acc-=1; const s=R()<0.82?sg:-sg; STAUB.stein(1,x,y,z,v,A,sh,[s*(0.35+R()*2.6*(0.35+0.65*qu)), v*(0.3+R()*0.55), 0.5+R()*R()*2.8, schnee]); const F=WF.fx; if (F) F.Z[F.i]=0.011+Math.pow(R(),3)*0.03; }
+    if (!schnee && STAUB.ms && STAUB.tr>0 && SZN.opt==='sommer'){ this.sa+=dt*42*k*A[0]*STAUB.k*(LITE?0.5:1); while (this.sa>=1){ this.sa-=1; STAUB.puff(1,x,y,z,v,dt,A,sh); const i=STAUB.i, o=i*3, u=sg*(0.3+R()*1.1); STAUB.V[o]+=X.x*u; STAUB.V[o+2]+=X.z*u; STAUB.Z[i*2+1]*=1.35; } }
+    if (!schnee) this.spur(x,y,z,([0.034,0.042,0.052][bikeIx()]+0.13*Math.abs(Math.sin(this.a)))*1.5,k,A,sh);
+    if (!this.snd && this.st===2) this.snd=AMB.rut(); if (this.snd) this.snd.k(k*(0.4+0.6*qu)*Math.min(1,v/9)*(schnee?0.35:1)); } };
+window.RUT=RUT;
 /* 0.173.0 Gischt hinter Autos (Heiko 09.12. 21:34: bei nasser Straße soll es hinter den Autos hochspritzen): je Hinterrad weiche graue Wolken, die aufsteigen, wachsen und
    vergehen. Menge nach Nässe und Tempo, nur Autos bis 70 m, nicht bei Motorrädern/Kutsche. Alle Welten. Alt: window.OLD_CSPRAY */
 const CSPR={ms:null, n:0, P:null, V:null, L:null, L0:null, Z:null, i:0, last:new Map()};
@@ -33515,6 +33573,7 @@ function frame(now, wd){
   let rk0=performance.now(); try{ iwVerkehr(dt); }   /* 0.10.6 (Hicore): auch in der Pause fährt der Verkehr weiter, nur der Fahrer steht */catch(e){ if (!TRAFFIC._err){ TRAFFIC._err=1; console.warn('verkehr',e); } }
   RK.c.Verkehr=performance.now()-rk0; try{ wayFeelStep(dt); }catch(e){ WF.add=0; if (!WF._e){ WF._e=1; console.warn('wayfeel',e); } }
   const rast=RAST.run(dt); if (rast){ if (me.nl) me.nl.an=false; } else if (S.ut) placeTurn(me, S.ut); else placeRider(me, S.dist, (TRAFFIC.rLane+WF.add)*(1-(STAIR.lc||0)), (S.dir||1)<0);
+  try{ RUT.fx(dt); }catch(e){ if (!RUT._e2){ RUT._e2=1; console.warn('bremsspur',e); } }
   try{ STAUB.step(dt); }catch(e){ if (!STAUB._e){ STAUB._e=1; console.warn('staub',e); } }
   try{ wayFeelFx(dt); }catch(e){ if (!WF._e2){ WF._e2=1; console.warn('wayfx',e); } }
   try{ carSpray(dt); GIS.step(dt); }catch(e){ if (!WF._e3){ WF._e3=1; console.warn('gischt',e); } }
