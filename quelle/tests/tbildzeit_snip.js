@@ -1,0 +1,5 @@
+// 0.398.0 Zeichenzeit je Bild (SwiftShader, wartet auf das fertige Bild), je Stelle [Name, Median ms, zweitkleinster Wert] aus 9 Bildern (nach thalt_lib_snip.js in thalt.js laden, vorher window.__WO=[[Name,Strecke m,Seite],…]).
+// Nur alt gegen neu an derselben Stelle vergleichen, sonst darf nichts anderes rechnen; Streuung unter 2 %. Kein Maß für FPS am iPad, aber es zählt Bildpunkte und Eckpunkte zusammen
+(async()=>{ const W=t=>new Promise(r=>setTimeout(r,t)), R=renderer, gl=R.backend.gl, o={p:[]}, px=new Uint8Array(4); const leer=async n=>{ const q=R.renderObject; R.renderObject=()=>{}; try{ for (let i=0;i<n;i+=10){ __STEP(10); await W(1); } } finally{ R.renderObject=q; } };
+ for (const [n,d,s] of window.__WO){ if (n==='warm') continue; __ride(d-8,4); await leer(300); await W(400); await leer(40); __STEP(2); gl.finish(); gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px); const T=[]; for (let i=0;i<9;i++){ const t0=performance.now(); __STEP(1); gl.finish(); gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px); T.push(performance.now()-t0); await W(1); } T.sort((a,b)=>a-b); o.p.push([n,Math.round(T[4]),Math.round(T[1])]); }
+ return o; })()

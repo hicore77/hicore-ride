@@ -1,5 +1,17 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.397.0 (aus UEBERGABE.md verschoben am 28.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.397.0** | **Tankstellen und Ampeln neu, fest für alle** (Paket 6 von Heikos „Alle zehn der Reihe nach“, Liste: https://claude.ai/artifact/QgcomNknUNTSw95fzRg1dr). **Tankstellen** (Modul `TNK`): Dach mit Blende, Fugen und Deckenleuchten, Zapfsäulen mit Schläuchen und Bügeln auf Inseln, Laden mit Glasfront und Regalen, Preismast an der Straße, Betonhof mit Fugen, der genau an Straße und Weg endet; nachts leuchten Laden, Preise und Decke, Dach, Säulen und Hof sind ausgeleuchtet (kein Lampenobjekt: `tnkSchein` hellt den Boden mit Zielfarbe × (1 + Licht) auf). Keine Marken, Farbe aus OSM. Dreiländereck alle 134 (Zittau 23, Umland 111), **neu auch** Sächsische Schweiz 2, ERZTALER 5 (Runden 40 bis 150: 1 bis 6), Dolomiten 1; Orte aus `werkzeuge/tankstellen_runden.py` (Schlüssel `fuel` in `osm_obj.json`; danach `thuelle_bau.js` für die Dolomiten, weil der Inhalt der Weltdatei im Schlüssel der Bodenhülle steckt; nach `runden_objekte.py`/`dolo_objekte.py` erneut starten). Drei Detailstufen, gebaut erst in der Nähe und in zwei Schritten. **Ampeln** Dreiländereck (`ampBau`, Modelle in `SMB_M`): verzinkte Maste mit Ausleger und Strebe, Köpfe mit Schuten und LED-Punkten, Kontrastblende, Fußgängerampel, Taster, Schaltkasten; 160 Anlagen, 456 Maste, stehen nie mehr auf aufgeweiteten Einmündungen (vorher 11, jetzt 2). Logik unverändert (`tamp.js` gleich). Auf Tankstellenhöfen stehen keine Bäume und Büsche mehr (`tnkBaum`, `tnkKreise`). Test: `tests/ttank_snip.js`. Alt: `window.OLD_TNK`, `window.OLD_AMPBAU` |
+
+## Versionsnotiz 0.396.0 (aus UEBERGABE.md verschoben am 28.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.396.0** | **Enge Ecken und spitze Abzweige: Vorderrad lenkt ein und fährt voraus, Hinterrad läuft nach, alle Fahrer, Räder und Welten, fest** (Heiko 27.12. 23:52: „Eigentlich lenkt er das Vorderrad ein und das Hinterrad sozusagen zieht nach … nicht das ganze Fahrrad tut sich im Ganzen so rumschieben“). Vorher lag die Radmitte immer auf der Fahrlinie und das Rad drehte sich um sie. **Modul `NL`** (vor `placeTurn`): an engen Stellen (`SW`, Radius unter etwa 10 m) echtes Fahrradmodell: gelenkt wird auf einen Punkt der Fahrlinie voraus, das Hinterrad rollt nur in Rahmenrichtung, Lenkung bis 32°, vor spitzen Ecken (ab 80°) holt er aus, soweit die Fahrbahn reicht. Nur Bild, `S.dist` und Strecke bleiben; er liegt dort bis etwa 5 m hinter `S.dist` und holt sie danach auf (`lag`, `HOL`). Neigung, Lenker, Schatten und Kamera (`NL.blick`) folgen dem gefahrenen Bogen; Wenden (`placeTurn`) ebenso. `curveVmax` bremst sehr spitze Ecken stärker (150°: 9 statt 14 km/h). Weite Kurven unverändert. Gemessen: Hinterrad rutschte an 14 echten Abzweigen (Dreiländereck) 16 bis 91° quer, jetzt unter 5°. Alt `OLD_NACHLAUF`. Tests `tnachlauf.js`, `tnachlauf_snip.js`. |
+
 ## Versionsnotiz 0.395.0 (aus UEBERGABE.md verschoben am 28.12.2026)
 
 | Version | Inhalt |
