@@ -773,7 +773,7 @@ function gqInstall(r){ if (!r || r._gq) return; const go=()=>{ try{ if (r._gq ||
   }catch(e){ console.warn('gq',e); } };
   const i0=r.init; r.init=function(){ const p=i0.apply(r,arguments); try{ Promise.resolve(p).then(go,()=>{}); }catch(_){} return p; }; }
 function gqInfo(){ if (window.OLD_GQ) return 'aus (alt)'; const S=gqS(); return S.n+' Puffer kompakt, '+Math.round(S.saved/1048576)+' MB gespart'+(S.fail?' · Float-Rückfall nach Fehler: '+S.fail:'')+(S.clamp?' · nachträglich abgeschnitten: '+Object.entries(S.clamp).map(([k,v])=>v+' '+k).join(', '):'')+(Object.keys(S.skip).length?' (nicht umgestellt: '+Object.entries(S.skip).map(([k,v])=>v+' '+k).join(', ')+')':''); }
-const HR_VER='0.441.1';   /* 0.137.0: stand seit 0.67.0 still (Ladeprotokoll und Schlüssel der Geländehülle). Bei jeder Version mit „Version 0.x.y Beta“ zusammen ändern */ try{ if (!(Error.stackTraceLimit>=60)) Error.stackTraceLimit=60; }catch(e){}   /* Chrome merkt sonst nur 10 Zeilen */
+const HR_VER='0.442.0';   /* 0.137.0: stand seit 0.67.0 still (Ladeprotokoll und Schlüssel der Geländehülle). Bei jeder Version mit „Version 0.x.y Beta“ zusammen ändern */ try{ if (!(Error.stackTraceLimit>=60)) Error.stackTraceLimit=60; }catch(e){}   /* Chrome merkt sonst nur 10 Zeilen */
 function gfxStackTxt(e){ const L=String(e&&e.stack||'').split('\n').map(l=>l.trim()).filter(l=>l && /:\d+:\d+\)?$|\[native code\]/.test(l)).map(l=>{ const m=l.match(/([^\/\s()@]*):(\d+):(\d+)\)?$/);
     const nm=(/^at /.test(l)?((l.match(/^at (?:async )?(?:new )?(.*?) \(/)||[])[1]||''):(l.indexOf('@')>=0?l.split('@')[0]:'')).slice(0,22); if (!m) return (nm||'?')+'@nativ';
     const f=m[1].split('?')[0]; return (nm||'?')+'@'+(/^index\.html$|^$/.test(f)?'':f.slice(0,10)+':')+m[2]+':'+m[3]; });
@@ -19993,7 +19993,22 @@ function spzPath(a0, a1, side, off, base, dir0){ const dir=dir0||S.dir||1, P=[];
        der eigenen Strecke (ROADW, wie die Fahrlinie). gnNear kennt nur Straßen: auf Rad-/Feldwegen fand es eine Straße bis 20 m daneben oder nichts (dann 6,5 m) → 2,6–3 m neben der Wegmitte. Alt: window.OLD_CYRWEG */
     let o=w+(off||1.3)-(!WORLD.graph && off>0?0.45:0); if (off<0 && !window.OLD_CYRWEG) o=Math.max(o, Math.min(0.3, w*0.4)); const x=p.x+Math.cos(hd)*o*side, z=p.z-Math.sin(hd)*o*side; if (altWet(x,z,0.5)) return null; if (prev && Math.hypot(x-prev[0],z-prev[1])<0.5) continue; P.push(prev=[x,z]); }
   if (P.length<10) return null; const c=[0]; for (let i=1;i<P.length;i++) c.push(c[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1])); return {P, c, L:c[c.length-1]}; }
-function spzAt(H, s){ const {P,c}=H; s=Math.max(0,Math.min(H.L,s)); let i=1; while (i<c.length-1 && c[i]<s) i++; const f=(s-c[i-1])/Math.max(1e-6,c[i]-c[i-1]), a=P[i-1], b=P[i]; return [a[0]+(b[0]-a[0])*f, a[1]+(b[1]-a[1])*f, Math.atan2(b[0]-a[0],b[1]-a[1])]; }
+/* 0.442.0 (Heiko 28.12.2026, Sonneninsel, Querweg Süd: „laufen die Passanten nicht richtig auf der Straße, sondern am Straßenrand, und der ist viel tiefer, … das ist nicht gut“): Weg der Spaziergänger entlang deiner Straße.
+   Ist der Rand so hoch wie die Straße (Gehweg, Bankett), gehen sie dort. Liegt er tiefer (TIEF) oder ist er eine Böschung, gehen sie auf der Straße, 25 cm vom Rand, bis es daneben wieder geht; der Übergang ist auf gut 10 m geglättet.
+   H.F = 1, wo sie auf der Straße gehen (dann weichen auch Autos aus, altObst fs). Auf Wegen unter 3,4 m kommt {weg:1}: dort gehen sie wie Wanderer auf dem Weg und treten zur Seite (WAND). Alt: window.OLD_SPZRAND */
+const SPR={ AB:1.1, TIEF:0.15, HOCH:0.3, INNEN:0.25, st:{str:0, rand:0, weg:0} }; window.SPR=SPR;
+function spzRand(x0,z0,x1,z1){ const u=altGY(x1,z1)-altGY(x0,z0); return u>-SPR.TIEF && u<SPR.HOCH && !altWet(x1,z1,0.5); }
+function spzWeg(a0, a1, side, off){ if (window.OLD_SPZRAND) return spzPath(a0,a1,side,off); const dir=S.dir||1, Q=[], graph=!!WORLD.graph; for (let a=a0;a<=a1;a+=2){ const d=S.dist+dir*a, p=posAt(d), hd=headingAt(d); let w=(WORLD.roadW||7)/2; try{ if (!graph || ROADW) w=roadWAt(d)/2; else { const g=gnNear(p.x,p.z,20); if (g.k>=0) w=(g.w||6)/2; } }catch(e){}
+    if (w<1.7) return {weg:1}; const nx=Math.cos(hd)*side, nz=-Math.sin(hd)*side, i=w-SPR.INNEN, r=w+off-(graph?0:0.45); Q.push({x:p.x, z:p.z, nx, nz, i, r, hd, ok:spzRand(p.x+nx*i,p.z+nz*i,p.x+nx*r,p.z+nz*r) && altGY(p.x+nx*(r+0.4),p.z+nz*(r+0.4))>altGY(p.x+nx*i,p.z+nz*i)-0.25}); }
+  const n=Q.length, Z=Q.map((q,k)=>{ let ok=true; for (let j=Math.max(0,k-3);j<=Math.min(n-1,k+3);j++) ok=ok&&Q[j].ok; return ok?q.r:q.i; }), P=[], F=[]; let prev=null;
+  for (let k=5;k<n-5;k++) if (Z[k]===Q[k].i && Math.cos(Q[k+5].hd-Q[k-5].hd)<0.88) return null;   /* nicht auf der Straße um eine Ecke: dort schneidet der Fahrer die Kurve */
+  for (let k=0;k<n;k++){ let o=0, m=0; for (let j=Math.max(0,k-3);j<=Math.min(n-1,k+3);j++){ o+=Z[j]; m++; } o/=m; const q=Q[k], x=q.x+q.nx*o, z=q.z+q.nz*o; if (altWet(x,z,0.5)) return null; if (prev && Math.hypot(x-prev[0],z-prev[1])<0.5) continue; P.push(prev=[x,z]); F.push(o<q.i+0.45?1:0); }
+  if (P.length<10) return null; const c=[0]; for (let i=1;i<P.length;i++) c.push(c[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1])); return {P, c, L:c[c.length-1], F, str:F.some(f=>f), li:side*dir}; }   /* li = Gehrichtung, in der sie links gehen */
+/* kommt ein Auto auf die Leute auf der Straße zu (oder steht es vor ihnen)? Dann treten sie auf den Rand, AB m, und gehen danach wieder auf die Straße */
+function spzAuto(x,z){ const T=TRAFFIC; for (const c of T.act.concat(T.xact||[],T.nv&&T.nv.cars||[])){ if (!c.o || !c.o.parent) continue; const q=c.o.position, dx=x-q.x, dz=z-q.z; if (Math.abs(dx)>60 || Math.abs(dz)>60) continue; const h=c.hd||0, r=dx*Math.sin(h)+dz*Math.cos(h), l=dx*Math.cos(h)-dz*Math.sin(h), hl=(T.types[c.ti]||{len:4.5}).len/2; if (Math.abs(l)<4.5 && r>-hl-1.2 && r<hl+clamp((c.v||0)*3.5,9,50)) return true; } return false; }
+function spzTritt(w,dt){ const H=w.H; if (!H.str) return; const [x,z]=spzAt(H,w.s), an=spzFs(H,w.s,1) && spzAuto(x,z), z1=an?SPR.AB:0, v=H.ab||0; if (an) w.abT=1.2; else if (v>0 && (w.abT=(w.abT||0)-dt)>0) return; H.ab=v<z1?Math.min(z1,v+0.8*dt):Math.max(z1,v-0.6*dt); }
+function spzFs(H,s,roh){ if (!H.F || (!roh && H.ab>0.7)) return 0; let i=1; while (i<H.c.length-1 && H.c[i]<s) i++; return H.F[i]|H.F[i-1]; }
+function spzAt(H, s){ const {P,c}=H; s=Math.max(0,Math.min(H.L,s)); let i=1; while (i<c.length-1 && c[i]<s) i++; const f=(s-c[i-1])/Math.max(1e-6,c[i]-c[i-1]), a=P[i-1], b=P[i], h=Math.atan2(b[0]-a[0],b[1]-a[1]), ab=H.ab?H.ab*H.li:0; return [a[0]+(b[0]-a[0])*f+Math.cos(h)*ab, a[1]+(b[1]-a[1])*f-Math.sin(h)*ab, h]; }
 /* liegt die Stelle im Ort? Sonneninsel: überall nahe der Straße, seit 0.434.0 nicht im Wald (dort gehen Wanderer, WAND); Zittau: Häuser in 45 m */
 function spzOrt(x,z){ if (!WORLD.graph) return !WAND.on() || !wwForest(x,z) || ORT.da(x,z); const BI=gtBldIndex(); if (!BI) return false; const L=BI.get(Math.floor(x/GT.S)+','+Math.floor(z/GT.S)); if (!L) return false; let n=0; for (const b of L){ if (Math.hypot(b.cx-x,b.cz-z)<45 && ++n>=2) return true; } return false; }
 function altWet(x,z,m){ try{ return inPond(x,z,m) || altGY(x,z)<waterY0()+1.0; }catch(e){ return false; } }   /* Sonneninsel: Meer = Gelände unter Wasserlinie */
@@ -20007,16 +20022,16 @@ function spzDog(fig){ const r=Object.assign({glb:1}, VLB_GLB[spzDogIdx(fig, VLB_
 function spzStep(dt){ if (window.OLD_SPZ || !altOn() || !S.running || typeof me==='undefined') { if (SPZ.list.length) spzClear(); return; } const P=me.g.position;
   SPZ.t-=dt; const MAX=LITE?1:2;
   if (SPZ.t<=0 && SPZ.list.length<MAX && altDay(true) && (Math.random()<altLate() || ((SPZ.t=20+Math.random()*20), false))){ SPZ.t=4;   /* Fehlversuch (kein Ort, Haus im Weg): bald wieder probieren; Erfolg setzt 30–75 s */ const n0=SPZ.list.length;
-    const side=Math.random()<0.5?1:-1, a=110+Math.random()*120, H=spzPath(a-70, a+70, side, 1.25);
+    const side=Math.random()<0.5?1:-1, a=110+Math.random()*120; let H=spzWeg(a-70, a+70, side, 1.25); if (H && H.weg){ H=null; if (WAND.on() && !WAND.list.length){ const q=WAND.neu(1); if (WAND.list.length){ WAND.t=Math.max(WAND.t,q); SPZ.t=(80+Math.random()*120)*((dorfNow()||{}).spz||1); SPR.st.weg++; } } }
     const rk=Math.random(), DP=dorfNow(), art=window.SPZ_ART||(window.OLD_GRU?'hund':(DP?dorfArt(DP,[['hund',0.36],['omi',0.2],['paar',0.2],['familie',0.24]]):(rk<0.36?'hund':rk<0.56?'omi':rk<0.76?'paar':'familie')));
-    if (H && art!=='hund'){ const s0=H.L*(0.35+Math.random()*0.3), [x,z]=spzAt(H,s0); if (spzOrt(x,z) && spzOk(x,z)){ SPZ.list.push(gruSpawn(art,H,s0)); SPZ.n++; } }
+    if (H && art!=='hund'){ const s0=H.L*(0.35+Math.random()*0.3), [x,z]=spzAt(H,s0); if (spzOrt(x,z) && spzOk(x,z)){ const w=gruSpawn(art,H,s0); if (H.str) w.dir=H.li; SPR.st[H.str?'str':'rand']++; SPZ.list.push(w); SPZ.n++; } }
     else if (H){ const s0=H.L*(0.35+Math.random()*0.3), [x,z]=spzAt(H,s0); if (spzOrt(x,z) && spzOk(x,z)){ const fig={fig:altPickFig(), W:null}, D=spzDog(fig.fig); if (D.o){
           const w={H, s:s0, dir:Math.random()<0.5?1:-1, v:0.95+Math.random()*0.3, fig, D, ds:s0+1.5, dog:{st:'geh', T:6+Math.random()*10, x, z, y:0, yaw:0}, poop:Math.random()<(window.SPZ_POOP?1:0.17)?{at:H.L*(0.2+Math.random()*0.6), st:0}:null, t:0, leash:null, wait:0};
-          D.o.position.set(x, altGY(x,z), z); worldGroup.add(D.o); SPZ.list.push(w); SPZ.n++; } } }
+          if (H.str) w.dir=H.li; SPR.st[H.str?'str':'rand']++; D.o.position.set(x, altGY(x,z), z); worldGroup.add(D.o); SPZ.list.push(w); SPZ.n++; } } }
     if (SPZ.list.length>n0) SPZ.t=(30+Math.random()*45)*(window.OLD_ALTHALB?1:2)*((DP&&DP.spz)||1); }   /* 0.290.0 (Heiko 26.12.2026: „viel zu viele Leute … zur Hälfte reduzieren“): halb so oft, alt window.OLD_ALTHALB */
   for (let k=SPZ.list.length-1;k>=0;k--){ const w=SPZ.list[k]; w.t+=dt; const [x,z]=spzAt(w.H,w.s), dR=Math.hypot(x-P.x,z-P.z);
     if (dR>330 || (w.t>8 && (w.s<=0.5 || w.s>=w.H.L-0.5) && dR>60)){ if (w.kind) gruFree(w); else spzFree(w); SPZ.list.splice(k,1); continue; }
-    if (w.kind){ if (dR>140 && FRC%3) continue; gruMove(w, Math.min(dt*(dR>140?3:1),0.2), P); continue; }
+    if (w.H.str && dR<200) spzTritt(w,dt); if (w.kind){ if (dR>140 && FRC%3) continue; gruMove(w, Math.min(dt*(dR>140?3:1),0.2), P); continue; }
     if (!w.fig.W){ if (altFig(w.fig)){ worldGroup.add(w.fig.W.G); } else continue; }
     if (dR>140 && FRC%3) continue; spzMove(w, Math.min(dt*(dR>140?3:1),0.2), P, dR); }
   ALT.st.spazier=SPZ.list.length; }
@@ -20258,18 +20273,18 @@ const WAND={ list:[], war:[], t:60, n:0, P:new THREE.Vector3(), VS:0.8, RAND:0.5
   on(){ return !window.OLD_WAND; },
   wald(d){ const p=posAt(d,this.P), h=headingAt(d), x=Math.cos(h)*14, z=-Math.sin(h)*14; return wwForest(p.x+x,p.z+z) && wwForest(p.x-x,p.z-z); },
   /* Lage je Person: sg = Seite des Wegs (+1 links der Strecke), W = Breite; [Seite, längs] beim Gehen und beim Platzmachen */
-  geh(i,n,W){ if (W>=3.4) return [W/2+0.5+(i%2)*0.6, i>1?-1.1:(i%2)*0.12]; if (W<1.9 || n===1) return [Math.max(0.1,W/2-0.45), -i*1.15]; return i<2?[W/2-0.35-i*0.62, i*0.12]:[W/2-0.5,-1.2]; },
-  aus(i,n,W){ return W>=3.4?this.geh(i,n,W):[W/2+this.RAND, ((n-1)/2-i)*0.75]; },
+  geh(i,n,W,b){ if (W>=3.4) return b!=null && Math.abs(b-W/2-0.5)>0.05?[b, -i*1.15]:[W/2+0.5+(i%2)*0.6, i>1?-1.1:(i%2)*0.12];   /* 0.442.0: b = Seitenlage an Straßen, bei tiefem Rand auf der Straße hintereinander */ if (W<1.9 || n===1) return [Math.max(0.1,W/2-0.45), -i*1.15]; return i<2?[W/2-0.35-i*0.62, i*0.12]:[W/2-0.5,-1.2]; },
+  aus(i,n,W,b){ return W>=3.4?this.geh(i,n,W,b):[W/2+this.RAND, ((n-1)/2-i)*0.75]; },
   /* Weg voraus: Punkte alle 4 m mit Breite, dazu die Seite, auf der man durchgehend stehen kann (kein Wasser, kein Haus, keine Böschung) */
-  weg(a0,a1,wunsch){ const s=S.dir||1, Q=[], ok={1:[],'-1':[]}; for (let a=a0;a<=a1;a+=4){ const d=S.dist+s*a, p=posAt(d), h=headingAt(d)+(s<0?Math.PI:0), W=roadWAt(d), q={x:p.x,y:p.y,z:p.z,nx:Math.cos(h),nz:-Math.sin(h),W}, st=AST.nah(p.x,p.z,4); Q.push(q);   /* 0.434.1 st: hier liegt ein Baumstamm (AST), ihr Stück endet davor */
-      for (const g of [1,-1]){ const l=(W>=3.4?W/2+1.1:W/2+this.RAND)*g, x=p.x+q.nx*l, z=p.z+q.nz*l; ok[g].push(!st && !altWet(x,z,0.6) && Math.abs(altGY(x,z)-p.y)<0.8 && !(WORLD.graph && bldHitAt(x,z))); } }
+  weg(a0,a1,wunsch,frei){ const s=S.dir||1, Q=[], ok={1:[],'-1':[]}, neu=!window.OLD_SPZRAND; for (let a=a0;a<=a1;a+=4){ const d=S.dist+s*a, p=posAt(d), h=headingAt(d)+(s<0?Math.PI:0), W=roadWAt(d), q={x:p.x,y:p.y,z:p.z,nx:Math.cos(h),nz:-Math.sin(h),W}, st=AST.nah(p.x,p.z,4); Q.push(q);   /* 0.434.1 st: hier liegt ein Baumstamm (AST), ihr Stück endet davor */
+      for (const g of [1,-1]){ const l=(W>=3.4?W/2+1.1:W/2+this.RAND)*g, x=p.x+q.nx*l, z=p.z+q.nz*l; let da=!st && !altWet(x,z,0.6) && Math.abs(altGY(x,z)-p.y)<0.8 && !(WORLD.graph && bldHitAt(x,z)); if (neu && W>=3.4){ const li=(W/2-SPR.INNEN)*g, lr=(W/2+0.5)*g, r=da && spzRand(p.x+q.nx*li,p.z+q.nz*li,p.x+q.nx*lr,p.z+q.nz*lr) && spzRand(p.x+q.nx*li,p.z+q.nz*li,x,z); (q.B||(q.B={}))[g]=r?W/2+0.5:W/2-SPR.INNEN; da=!st && (r || Math.cos(headingAt(d+8)-headingAt(d-8))>0.92); } if (da && frei && W<3.4 && fbsHoch(x,z)) da=false;   /* nicht ins hohe Korn treten */ ok[g].push(da); } }
     const m=Q.length>>1, lauf=g=>{ const o=ok[g]; if (!o[m]) return null; let i=m, k=m; while (i>0 && o[i-1]) i--; while (k<o.length-1 && o[k+1]) k++; return (k-i)*4>=56?[i,k]:null; };
-    for (const g of [wunsch,-wunsch]){ const r=lauf(g); if (!r) continue; const P=Q.slice(r[0],r[1]+1), c=[0]; for (let i=1;i<P.length;i++) c.push(c[i-1]+Math.hypot(P[i].x-P[i-1].x,P[i].z-P[i-1].z)); return {P,c,L:c[c.length-1],sg:g,s0:c[m-r[0]]}; } return null; },
+    for (const g of [wunsch,-wunsch]){ const r=lauf(g); if (!r) continue; const P=Q.slice(r[0],r[1]+1), c=[0]; for (let i=1;i<P.length;i++) c.push(c[i-1]+Math.hypot(P[i].x-P[i-1].x,P[i].z-P[i-1].z)); P.forEach((q,i)=>{ q.b=null; if (q.B){ q.b=q.B[g]; for (const t of [P[i-1],P[i+1]]) if (t && t.B) q.b=Math.min(q.b, t.B[g]-t.W/2+q.W/2); } }); return {P,c,L:c[c.length-1],sg:g,s0:c[m-r[0]]}; } return null; },
   ort(H,s,l,out){ const {P,c}=H; s=clamp(s,0,H.L); let i=1; while (i<c.length-1 && c[i]<s) i++; const f=clamp((s-c[i-1])/Math.max(1e-6,c[i]-c[i-1]),0,1), a=P[i-1], b=P[i], W=a.W+(b.W-a.W)*f, m=l*H.sg; const x=a.x+(b.x-a.x)*f+(a.nx+(b.nx-a.nx)*f)*m, z=a.z+(b.z-a.z)*f+(a.nz+(b.nz-a.nz)*f)*m; let y=a.y+(b.y-a.y)*f;
-    const k=smooth01((l-W/2+0.15)/0.45); if (IW.on) y=iwFahrY(x,z,y); if (k>0) y=y*(1-k)+altGY(x,z)*k; out.x=x; out.z=z; out.y=y; out.W=W; out.hx=(b.x-a.x); out.hz=(b.z-a.z); return out; },
-  neu(){ if (RTR.G && RTR.G.weg && !RTR.G.nb) return 30; const R=Math.random, a=130+R()*90; if (!(this.wald(S.dist+(S.dir||1)*(a-40)) && this.wald(S.dist+(S.dir||1)*a) && this.wald(S.dist+(S.dir||1)*(a+40)))) return 12;
-    const d=S.dist+(S.dir||1)*a, p=posAt(d,this.P); if (ORT.da(p.x,p.z)) return 12; const jetzt=S.odo||0; this.war=this.war.filter(q=>Math.abs(jetzt-q[2])<9000); if (this.war.some(q=>Math.hypot(q[0]-p.x,q[1]-p.z)<350)) return 20;   /* auf kurzen Runden nicht jedes Mal an derselben Stelle: erst nach 9 km wieder */ for (const h of altObst()) if (Math.hypot(h.x-p.x,h.z-p.z)<60) return 15;
-    const dir=R()<0.5?1:-1, H=this.weg(a-110,a+110,roadWAt(d)>=3.4?dir:R()<0.5?1:-1); if (!H) return 12;   /* an der Straße: links gehen */
+    const k=smooth01((l-W/2+0.15)/0.45); if (IW.on) y=iwFahrY(x,z,y); if (k>0) y=y*(1-k)+altGY(x,z)*k; out.x=x; out.z=z; out.y=y; out.W=W; out.b=a.b==null||b.b==null?null:Math.min(a.b,b.b); out.hx=(b.x-a.x); out.hz=(b.z-a.z); return out; },
+  neu(frei){ if (RTR.G && RTR.G.weg && !RTR.G.nb) return 30; const R=Math.random, a=130+R()*90; if (!frei && !(this.wald(S.dist+(S.dir||1)*(a-40)) && this.wald(S.dist+(S.dir||1)*a) && this.wald(S.dist+(S.dir||1)*(a+40)))) return 12;
+    const d=S.dist+(S.dir||1)*a, p=posAt(d,this.P); if (frei?!spzOrt(p.x,p.z):ORT.da(p.x,p.z)) return 12; const jetzt=S.odo||0; this.war=this.war.filter(q=>Math.abs(jetzt-q[2])<9000); if (this.war.some(q=>Math.hypot(q[0]-p.x,q[1]-p.z)<350)) return 20;   /* auf kurzen Runden nicht jedes Mal an derselben Stelle: erst nach 9 km wieder */ for (const h of altObst()) if (Math.hypot(h.x-p.x,h.z-p.z)<60) return 15;
+    const dir=R()<0.5?1:-1, H=this.weg(a-110,a+110,roadWAt(d)>=3.4?dir:R()<0.5?1:-1,frei); if (!H) return 12;   /* an der Straße: links gehen */
     const r=R(), n=r<0.4?1:r<0.88?2:3, w={H, s:H.s0, dir, v:1.05+R()*0.3, m:[], t:0, stop:0, aus:0}; for (let i=0;i<n;i++) w.m.push({fig:R()<0.4 && !w.m.some(m=>/^wanderer/.test(m.fig))?(R()<0.5?'wanderer_w':'wanderer_m'):altPickFig(f=>f[2]!=='k'&&f[3]!=='sw'), W:null, l:null, lon:0, gl:R()<0.45});
     this.list.push(w); this.n++; this.war.push([p.x,p.z,jetzt]); return (200+R()*280)*(SZN.on && SZN.opt==='winter'?1.6:1); },
   step(dt){ if (!this.on() || !altOn() || !S.running || typeof me==='undefined'){ if (this.list.length) this.clear(); return; } const P=me.g.position;
@@ -20279,8 +20294,8 @@ const WAND={ list:[], war:[], t:60, n:0, P:new THREE.Vector3(), VS:0.8, RAND:0.5
   geht(w, dt, q, P, dR){ const H=w.H, W=q.W, weg=W<3.4, n=w.m.length; if (!w.m[0].W.G.parent) w.m.forEach(m=>worldGroup.add(m.W.G));
     /* kommt jemand mit dem Rad? (Fahrer und Mitfahrer, von vorn oder von hinten, bis er 5 m vorbei ist) */
     let nah=false; if (weg){ const kommt=(x,z,h,v)=>{ const dx=q.x-x, dz=q.z-z, e=Math.hypot(dx,dz); return v>0.8 && e<clamp(v*4.5,16,62) && dx*Math.sin(h)+dz*Math.cos(h)>-5; }; nah=!RAST.weg && kommt(P.x,P.z,headingAtMe(),S.speed||0); if (!nah) for (const o of altObst()) if (o.bot && kommt(o.x,o.z,Math.atan2(o.hx,o.hz),o.v)){ nah=true; break; } }
-    w.stop=nah?1.6:Math.max(0,w.stop-dt); const steht=w.stop>0 || (w.s<=0.3&&w.dir<0) || (w.s>=H.L-0.3&&w.dir>0); if (!steht) w.s=clamp(w.s+w.dir*w.v*dt,0,H.L); w.vw=steht?0:w.v;
-    for (let i=0;i<n;i++){ const m=w.m[i], G=m.W.G, z=w.stop>0?this.aus(i,n,W):this.geh(i,n,W), erst=m.l==null; if (erst){ m.l=z[0]; m.lon=z[1]; } const dl=z[0]-m.l, dg=z[1]-m.lon, e=Math.hypot(dl,dg), f=e>0?Math.min(1,this.VS*dt/e):0; m.l+=dl*f; m.lon+=dg*f;
+    w.stop=nah?1.6:Math.max(0,w.stop-dt); const steht=w.stop>0 || (w.s<=0.3&&w.dir<0) || (w.s>=H.L-0.3&&w.dir>0); if (!steht) w.s=clamp(w.s+w.dir*w.v*dt,0,H.L); w.vw=steht?0:w.v; w.fs=!weg && q.b!=null && q.b<W/2+0.2?1:0; if (w.fs && spzAuto(q.x,q.z)) w.abT=1.2; else w.abT=Math.max(0,(w.abT||0)-dt); if (w.fs && w.abT>0){ q.b=W/2+0.6; if (w.m.every(m=>m.l==null || m.l>W/2+0.25)) w.fs=0; }
+    for (let i=0;i<n;i++){ const m=w.m[i], G=m.W.G, z=w.stop>0?this.aus(i,n,W,q.b):this.geh(i,n,W,q.b), erst=m.l==null; if (erst){ m.l=z[0]; m.lon=z[1]; } const dl=z[0]-m.l, dg=z[1]-m.lon, e=Math.hypot(dl,dg), f=e>0?Math.min(1,this.VS*dt/e):0; m.l+=dl*f; m.lon+=dg*f;
       const o=this.ort(H, w.s+m.lon*w.dir, m.l, _waB), vx=(o.x-G.position.x)/dt, vz=(o.z-G.position.z)/dt, v=erst?w.v:Math.hypot(vx,vz); G.position.set(o.x,o.y+0.01,o.z); m.x=o.x; m.z=o.z; const hl=Math.hypot(o.hx,o.hz)||1, fx=o.hx/hl*w.dir, fz=o.hz/hl*w.dir; if (erst) G.rotation.y=Math.atan2(fx,fz);
       const lk=(weg?m.gl && dR<34:altGlance(m,dR))?_altLook.set(P.x,P.y+1.4,P.z).clone():null;
       if (v>0.12 && v<6){ altTurn(G, erst?G.rotation.y:Math.atan2(vx,vz), dt, 3.5); m.W.look=null; m.W.v=Math.min(1.6,Math.max(0.5,v)); WALK.step(m.W,dt); if (lk) hikeHead(m.W,lk,dt); }
@@ -20291,8 +20306,8 @@ window.WAND=WAND;
 /* 0.174.0 (Heiko 09.12.2026: „bin durch ihn durchgefahren … immer drum herumfahren, wie um Autos … nie durch irgendwas durchfahren, was lebendig ist“):
    Alltagsradler und Fußgänger als Hindernisse für Fahrer (überholt links wie bei langsamen Autos), Begleitfahrer (weichen seitlich aus) und Netzautos (fahren dahinter her). Alt: window.OLD_ALTPASS */
 function altObst(){ const k=(window.FRC||0)+(TRAFFIC.clk||0); if (altObst.k===k && altObst.L) return altObst.L;   /* 0.323.0: einmal je Bild, viele fragen danach */ const L=altObst.L=[]; altObst.k=k; if (window.OLD_ALTPASS) return L; try{ for (const c of CYR.list){ if (!c.g) continue; const q=c.g.position, h=c.g.rotation.y; L.push({x:q.x, z:q.z, hx:Math.sin(h), hz:Math.cos(h), v:window.OLD_CYRPW||c.vc==null?c.v:c.vc, w:c.push?0.75:0.35}); }
-  for (const w of SPZ.list){ const M=w.kind?w.m:[w.fig]; for (const m of M){ const G=m.W&&m.W.G; if (G && G.parent) L.push({x:G.position.x, z:G.position.z, hx:Math.sin(G.rotation.y), hz:Math.cos(G.rotation.y), v:w.v||1, w:0.3}); } }
-  for (const w of WAND.list) for (const m of w.m) if (m.l!=null && m.W && m.W.G.parent) L.push({x:m.x, z:m.z, hx:Math.sin(m.W.G.rotation.y), hz:Math.cos(m.W.G.rotation.y), v:w.vw||0, w:0.3, wa:1});
+  altObst.fs=0; for (const w of SPZ.list){ const M=w.kind?w.m:[w.fig], fs=spzFs(w.H,w.s); if (fs) altObst.fs=1; for (const m of M){ const G=m.W&&m.W.G; if (G && G.parent) L.push({x:G.position.x, z:G.position.z, hx:Math.sin(G.rotation.y), hz:Math.cos(G.rotation.y), v:w.v||1, w:fs?0.35:0.3, fs}); } }
+  for (const w of WAND.list) for (const m of w.m) if (m.l!=null && m.W && m.W.G.parent) L.push({x:m.x, z:m.z, hx:Math.sin(m.W.G.rotation.y), hz:Math.cos(m.W.G.rotation.y), v:w.vw||0, w:w.fs?0.35:0.3, wa:1, fs:w.fs||0}); for (const w of WAND.list) if (w.fs) altObst.fs=1;
   if (WAND.on()) for (const h of HIKE.list){ const G=h.W.G; L.push({x:G.position.x, z:G.position.z, hx:Math.sin(G.rotation.y), hz:Math.cos(G.rotation.y), v:h.stop>0?0:h.v, w:0.3, wa:1}); }
   for (const b of bots) if (BOTF.onRoad(b)){ const q=b.r.g.position; L.push({x:q.x, z:q.z, hx:Math.sin(b.hd), hz:Math.cos(b.hd), v:b.vw||0, w:0.36, bot:b}); }
   if (RTR.G && RTR.G.weg && !RTR.G.nb) for (const m of RTR.G.M){ const q=m.h.position; L.push({x:q.x, z:q.z, hx:Math.sin(m.yaw||0), hz:Math.cos(m.yaw||0), v:RTR.G.v, w:0.5, pf:1}); }   /* 0.424.0 Reiter auf dem Weg */ }catch(e){} return L; }
@@ -20346,7 +20361,7 @@ function altCarCyA(TR, c, T, vt, W, half, p){ const hc=headingAt(c.d)+(c.cd<0?Ma
 function altCarCy(TR, c, T, vt, W, half, p){ if (window.OLD_BOTLANE || window.OLD_ALTGAP || window.OLD_CYFRONT) return altCarCyA(TR, c, T, vt, W, half, p);
   const hc=headingAt(c.d)+(c.cd<0?Math.PI:0), cw=(T.w||1.9)/2, bk=-(T.len*0.5+6), Q=[]; let onc=false;
   for (const o of altObst()){ if (o.w<0.34 || Math.abs(o.x-p.x)>115 || Math.abs(o.z-p.z)>115) continue; const r=altRelOf(o,p,hc); if (r.rel>12){ const d2=c.d+c.cd*r.rel, p2=posAt(d2); r.lat=altRelOf(o,p2,headingAt(d2)+(c.cd<0?Math.PI:0)).lat; }
-    if (Math.abs(r.lat)>half+1.2) continue; if (r.dot<-0.3){ if (r.rel>-5 && r.rel<80 && r.lat>0) onc=true; continue; }
+    if (Math.abs(r.lat)>half+1.2) continue; if (o.fs?r.lat>0:r.dot<-0.3){ if (r.rel>-5 && r.rel<80 && r.lat>0) onc=true; continue; }
     if (r.rel<bk || r.rel>110) continue; Q.push({rel:r.rel, lat:r.lat, v:o.v*Math.max(0,r.dot)}); }
   Q.sort((a,b)=>a.rel-b.rel); const back=()=>{ c.cyP=0; c.cyQ=0; if (c.mode==='drive') c.latT=TR.bLat(c,W); }, best=Q[0], f=Q.find(o=>o.rel>0);
   if (!best){ if (c.cyP) back(); return vt; }
@@ -27750,7 +27765,7 @@ const TRAFFIC={ rRight(W0){ return W0<3.4 ? -Math.max(0, Math.min(0.3, W0/2-0.6)
         if (c.blue){ const ph=(performance.now()/85|0)%8; c.blue[0].visible=!!c.blueOn&&(ph===0||ph===2); c.blue[1].visible=!!c.blueOn&&(ph===4||ph===6); } }
       /* 0.45.0: Ampel. Bei Rot (und Gelb, wenn bequem möglich) vor der Haltelinie halten; dahinter stauen sich die anderen über den Abstand. Alt: window.OLD_AMPCAR */
       c.ampW=null; if (!window.OLD_AMPCAR && AMP.n && c.mode!=='stop' && !PM){ const n=ampNext(c.d, c.cd, c.ras?Math.max(110,c.v*c.v/6+30):110); if (n && ampMustStop(n, c.v, c)){ c.ampW=n.dd; const rem=n.dd-(T.len*0.5+1.3); vt=Math.min(vt, rem<=0.3?0:Math.sqrt(2*3.0*rem)); if (c.mode==='pass' && c.lat<0.6){ c.mode='drive'; c.latT=this.bLat(c,W); } } }
-      if (!window.OLD_ALTPASS && (CYR.list.length || BOTF.any()) && c.mode!=='stop' && !PM) try{ vt=altCarCy(this, c, T, vt, W, half, p); }catch(e){ if (!this._acE){ this._acE=1; console.warn('radler auto',e); } }   /* 0.174.0 */
+      if (!window.OLD_ALTPASS && (CYR.list.length || BOTF.any() || (altObst(), altObst.fs)) && c.mode!=='stop' && !PM) try{ vt=altCarCy(this, c, T, vt, W, half, p); }catch(e){ if (!this._acE){ this._acE=1; console.warn('radler auto',e); } }   /* 0.174.0 */
       /* Fahrer als Hindernis: gleiche Richtung, Fahrer vor dem Auto */
       const ahead=RAST.weg?-1e6:same? -r : r;     /* >0: Fahrer liegt vor dem Auto (0.318.0: abseits der Straße kein Hindernis) */
       /* 0.10.16 (Hicore: Autos rollten langsam auf und über den Fahrer): Abstand wird jetzt immer geregelt, nicht nur solange das Auto schneller ist;
@@ -27764,7 +27779,7 @@ const TRAFFIC={ rRight(W0){ return W0<3.4 ? -Math.max(0, Math.min(0.3, W0/2-0.6)
           const vP=RS?Math.max(rv+5,vt):Math.max(rv+5, Math.min(vt, slow?Math.max(rv+5,8):vt)), tP=(ahead+16)/Math.max(2, vP-rv);
           let free=true; const look=Math.max((this.waveBy>0?150:slow?(pat?140:180):260)+ahead, (ahead+16)+tP*(vP+16)+70);
           for (const o of this.act){ if (o===c || o.cd===c.cd) continue; const dd=(o.d-c.d)*c.cd; const dw=((dd%L)+L)%L; if (dw<look) { free=false; break; } }
-          const GB=BOTF.any() && BOTF.onMain()?bots.filter(b=>BOTF.onRoad(b) && (b.dir||1)!==c.cd).map(b=>[((((b.d-c.d)*c.cd)%L)+L)%L, b.vw||0]):[]; if (GB.some(q=>q[0]<look)) free=false;   /* 0.330.0: auch ein entgegenkommender Mitfahrer ist Gegenverkehr */
+          const GB=BOTF.any() && BOTF.onMain()?bots.filter(b=>BOTF.onRoad(b) && (b.dir||1)!==c.cd).map(b=>[((((b.d-c.d)*c.cd)%L)+L)%L, b.vw||0]):[]; if (altObst.fs){ const hc=h0+(c.cd<0?Math.PI:0); for (const o of altObst()) if (o.fs){ const q=altRelOf(o,p,hc); if (q.rel>-2 && q.rel<220 && q.lat>-0.5 && q.lat<half+1.5) GB.push([Math.max(0,q.rel), 0]); } }   /* 0.442.0: Fußgänger, die links auf der Straße gehen, sperren die Überholspur */ if (GB.some(q=>q[0]<look)) free=false;   /* 0.330.0: auch ein entgegenkommender Mitfahrer ist Gegenverkehr */
           /* schon beim Überholen, aber Gegenverkehr kommt zu nah: noch hinter dem Fahrer -> abbrechen und wieder einscheren; schon daneben -> zügig vorbei */
           if (c.mode==='pass'){ let gO=1e9, vO=0; for (const o of this.act){ if (o===c || o.cd===c.cd) continue; const dw=((((o.d-c.d)*c.cd)%L)+L)%L; if (dw<gO){ gO=dw; vO=o.v; } } for (const q of GB) if (q[0]<gO) [gO,vO]=q;
             if (gO<1e8){ const tRest=(ahead+14)/Math.max(2, c.v-rv), tMeet=gO/Math.max(3, c.v+vO);
@@ -28112,8 +28127,8 @@ const TRAFFIC={ rRight(W0){ return W0<3.4 ? -Math.max(0, Math.min(0.3, W0/2-0.6)
       for (const o of others){ if (o===c || !o.o) continue; const q=o.o.position; if (Math.abs(q.x-p0.x)>(c.ras?300:140) || Math.abs(q.z-p0.z)>(c.ras?300:140)) continue; const pr=this.nvProjB(B,q.x,q.z,c.s-2,c.s+(c.ras?Math.max(120,c.v*c.v/10+40):120)); if (!pr || pr.s<c.s) continue;
         const ol=o.lat!=null&&o.nv?o.lat:0, dot=Math.sin(o.hd||0)*pr.tx+Math.cos(o.hd||0)*pr.tz; if ((c.ras&&dot>-0.3?Math.min(Math.abs(pr.la-c.lat),Math.abs(pr.la-c.latT)):Math.abs(pr.la-c.lat))>(c.bus&&!window.OLD_BUSLEAD?(T.w+(this.types[o.ti].w||1.9))/2+0.15:1.7)+(dot<0?0.2:0)) continue; const gap=pr.s-c.s-(this.types[o.ti].len+T.len)*0.5;   /* 0.164.0 Bus ist breiter: seitliche Reichweite nach Breite */
         if (dot>-0.3){ if (gap<lead){ lead=gap; leadV=Math.max(0,o.v*Math.max(0,dot)); } } else if (gap<opp) opp=gap; }
-      if (!window.OLD_ALTPASS && (CYR.list.length || BOTF.any())){ if (window.OLD_NVCYP) c.cyP=0; let cb=null, cla=-1e9; const BL=BOTF.on(), CQ=[];
-        for (const o of altObst()){ if (o.w<0.34) continue; if (Math.abs(o.x-p0.x)>60 || Math.abs(o.z-p0.z)>60) continue; const pr=this.nvProjB(B,o.x,o.z,c.s-T.len-8,c.s+50); if (!pr) continue; const dt2=o.hx*pr.tx+o.hz*pr.tz; if (dt2<=-0.3){ if (BL && pr.s>c.s && Math.abs(pr.la-c.lat)<T.w/2+0.6) opp=Math.min(opp, pr.s-c.s-T.len*0.5-1); continue; }
+      if (!window.OLD_ALTPASS && (CYR.list.length || BOTF.any() || (altObst(), altObst.fs))){ if (window.OLD_NVCYP) c.cyP=0; let cb=null, cla=-1e9; const BL=BOTF.on(), CQ=[];
+        for (const o of altObst()){ if (o.w<0.34) continue; if (Math.abs(o.x-p0.x)>60 || Math.abs(o.z-p0.z)>60) continue; const pr=this.nvProjB(B,o.x,o.z,c.s-T.len-8,c.s+50); if (!pr) continue; const dt2=o.hx*pr.tx+o.hz*pr.tz; if (o.fs?pr.la>0:dt2<=-0.3){ if (BL && pr.s>c.s && Math.abs(pr.la-c.lat)<T.w/2+0.6) opp=Math.min(opp, pr.s-c.s-T.len*0.5-1); continue; }
           if (BL && (pr.s<c.s-(T.len*0.5+6) || Math.abs(pr.la)>half+1.2)) continue; if (BL) CQ.push([pr.s,pr.la]);   /* 0.323.0: Reihe von Radlern, abseits Stehende übergehen */
           if (window.OLD_NVCYP){ if (pr.s<c.s || Math.abs(pr.la-c.lat)>T.w/2+0.35+0.55) continue; const gap=pr.s-c.s-T.len*0.5-1.0; if (gap<lead){ lead=gap; leadV=o.v*Math.max(0,dt2); } continue; }   /* 0.174.0 Radler: nicht hindurch, dahinter bleiben */
           if (!cb || pr.s<cb.s) cb={s:pr.s, la:pr.la, v:o.v*Math.max(0,dt2)}; }
@@ -31681,7 +31696,7 @@ function rwCard(box){ if (window.OLD_RWMENU) return; const L=WORLDS.filter(w=>w.
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){} try{ if (!window.OLD_ZGKOPF) zgVorab(); }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
   try{ SZN.menu(); }catch(e){}   /* 0.163.0 */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.441.1 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.442.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();
