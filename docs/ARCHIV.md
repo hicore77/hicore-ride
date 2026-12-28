@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.416.0 (aus UEBERGABE.md verschoben am 28.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.416.0** | **Enge Ecken: kleinerer Radius, mehr Bremsen, Vorsicht vor Verkehr, fest für alle Welten** (Heiko 28.12. 18:26: „Er holt manchmal zu weit aus … noch ein bisschen enger lenken … noch ein bisschen mehr vielleicht abbremsen … aufpassen, wenn er doch auf die Gegenfahrbahn kommt“; zu 0.396.0: „Ansonsten ist es echt super“). **`NL`:** Lenkung bis 42° (vorher 32), Ausholen beginnt später, rechtsherum höchstens 0,1 m über die Mitte, bei Verkehr gar nicht. Straße 6 m, Rechtsknick 120°: Radius 1,8 statt 2,4 m, bleibt 0,6 m auf seiner Hälfte; 150°: 1,3 statt 2,0 m, 0,4 statt 1,1 m über die Mitte. **Tempo** `eckTempo`: 90° 18 statt 20, 120° 12 statt 15, 150° 7 statt 9 km/h, vor gewählten Abzweigen bremst er schon ab 60 m. **Modul `GEG`** (nur eigener Fahrer, Welten mit Netzverkehr): schaut vor jeder engen Ecke bis 60 m voraus, rechnet Bogen und Autos vor und hinter ihm mit der Zeit voraus; kommt eins, bleibt er enger auf seiner Spur oder wartet kurz (höchstens 14 s, im Bogen 6 s, „⚠️ Auto kommt – kurz warten“), vor dem Ausholen Schulterblick. Im Trainingsmodus (`TRAIN`) hält er nie an. Dazu behoben: Er und ein Auto ließen sich an Kreuzungen bis 25 s gegenseitig vor. **Gemessen:** 15 Abzweige Dreiländereck, rund 220 Verkehrslagen: kein fahrendes Auto näher als 0,8 m, Warten höchstens 5 s; 12 Dolomiten-Kehren, 144 Lagen: nie gehalten, vorher 4 Berührungen, jetzt 1 enge Stelle (abbiegendes Auto bei km 6,25, wie vorher). Rechenzeit unter 0,05 ms je Bild. Alt `OLD_GEG`, `OLD_ECKTEMPO`, ganz alt `OLD_NACHLAUF`. Tests `tgeg_snip.js`, `tnachlauf.js`. |
+
 ## Versionsnotiz 0.414.0 (aus UEBERGABE.md verschoben am 28.12.2026)
 
 | Version | Inhalt |
