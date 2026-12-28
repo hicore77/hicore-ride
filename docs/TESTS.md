@@ -247,4 +247,5 @@ W=insel RD=gravel_see BIKE=gravel NUR=durch MIN=20 PRE='window.__NURMIT=1;window
 W=zittau RD=zzz BIKE=road NUR=leute STD=6 node tplatz.js   # 0.434.0 Begegnungen je Stunde nach Art (Alltagsradler, Spaziergänger, Wanderer) bei 25 km/h über STD Stunden; alt PRE='window.OLD_ORT=1;window.OLD_WAND=1'
 W=sax RD=g10a BIKE=gravel NUR=wald MIN=12 node tplatz.js   # 0.434.0 Wanderer im Wald: kleinster Abstand, Zahl der Bilder „dahinter gebremst“ (Soll 0), Höhe über dem Boden; EX=datei.js führt ein eigenes Prüfstück im Spiel aus
 DIR=/tmp/w4 W=sax GFX=0.8 PRE="window.OLD_PREROLL=1;window.__BIKE='gravel'" node thalt.js   # 0.434.0 Bilder der Wanderer: nach thalt_lib_snip.js twand_snip.js laden (window.__WB=[von,bis] Wegbreite, __WN Leute je Gruppe); dauert mit Zeichnen einige Minuten
+DIR=/tmp/w1 W=insel BIKE=gravel GFX=0.7 node tbau.js; cp twolkenblitz_snip.js /tmp/w1/in/   # 0.436.0 ziehende Wolken blitzen nicht (20 s, ohne Zeichnen): je Wetterlage alt gegen neu, neu muss `blitze` 0 und `plopp_je_min` 0 zeigen. Danach twolkenbild_snip.js (4 min, zeichnet nur den Himmel, Bilder in /tmp/w1/img): Bildpunkte, die nur in einem einzigen Bild springen
 ```
