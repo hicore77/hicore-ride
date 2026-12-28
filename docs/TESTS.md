@@ -247,4 +247,5 @@ W=insel RD=gravel_see BIKE=gravel NUR=durch MIN=20 PRE='window.__NURMIT=1;window
 W=zittau RD=zzz BIKE=road NUR=leute STD=6 node tplatz.js   # 0.434.0 Begegnungen je Stunde nach Art (Alltagsradler, Spaziergänger, Wanderer) bei 25 km/h über STD Stunden; alt PRE='window.OLD_ORT=1;window.OLD_WAND=1'
 W=sax RD=g10a BIKE=gravel NUR=wald MIN=12 node tplatz.js   # 0.434.0 Wanderer im Wald: kleinster Abstand, Zahl der Bilder „dahinter gebremst“ (Soll 0), Höhe über dem Boden; EX=datei.js führt ein eigenes Prüfstück im Spiel aus
 DIR=/tmp/w4 W=sax GFX=0.8 PRE="window.OLD_PREROLL=1;window.__BIKE='gravel'" node thalt.js   # 0.434.0 Bilder der Wanderer: nach thalt_lib_snip.js twand_snip.js laden (window.__WB=[von,bis] Wegbreite, __WN Leute je Gruppe); dauert mit Zeichnen einige Minuten
+W=insel RD=sued BIKE=road NUR=rand MIN=15 node tplatz.js   # 0.436.0 Fußgänger: Höhe gegen die Straßenkante (Soll: tiefer als 25 cm = 0 oder nur beim Ausweichen vor Autos), kleinster Abstand zu Fahrer (ab 0,8 m) und Autos (ab 0,35 m); auch W=sax RD=r20a, W=zittau RD=zzz, W=erz40, W=elbe; alt PRE='window.OLD_SPZRAND=1'. Bild: thalt.js mit tspz_snip.js
 ```
