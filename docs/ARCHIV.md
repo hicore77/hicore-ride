@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.435.0 (aus UEBERGABE.md verschoben am 28.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.435.0** | **Reifenspur dezenter, und sie bleibt liegen, solange man in der Welt fährt; fest für alle Welten** (Heiko 28.12. 22:59: „die Spur, die er hinterlässt, ist teilweise zu dunkel … ein kleines bisschen dezenter“, 23:00: „solange wie ich mich in dieser Welt befinde, bestehen bleiben … Außer es ist besonders sonnig, dann … wird es heller, oder es regnet, dann verwischt es“). **Dezenter:** `FSP.stark` schwächer und gleichmäßiger (die dunkelsten Stellen gekappt), Vorderrad 0,55 statt 0,8, Bremsspur gut ein Viertel schwächer; im Regen lässt eine frische Spur jetzt rund 0,55 der Bodenhelligkeit durch statt 0,2 bis 0,3. Alt `window.OLD_SPURD`. **Bleibt liegen:** neues Modul `FSG` merkt sich die Hinterradspur in Stücken von 0,6 m im normalen Arbeitsspeicher (64 Byte je Stück, höchstens 59 km feuchte Spur, dann fällt das Älteste weg); gezeichnet wird nur, was näher als 70 m liegt (`FSG.R`), in fest vielen Plätzen (`FSG.NS` 2000, kleine Geräte 700). Grafikspeicher dafür fest 0,45 MB, egal wie lang die Fahrt ist. Dieselbe Linie noch einmal gefahren ersetzt das alte Stück und wird nicht dunkler. **Wetter:** kräftige Sonne trocknet sie über 10 bis 40 min heller (`FSG.TR`, im Wald langsamer, ganz weg geht sie davon nie), normaler Regen macht sie breiter und blasser, nach gut 7 min ist sie weg (`FSG.RE`), unter Schnee unsichtbar. **Gemessen** (Sonneninsel, Sächsische Schweiz): fünf Runden auf derselben Linie gleich viele Stücke und gleich dunkel, 0,03 ms je Bild. Grenze: gilt je Fahrt (eine neue Fahrt lädt die Seite neu); die schwächere Vorderradspur läuft wie bisher nach 80 m aus. Alt `window.OLD_SPURG`. Test `tspurbleibt_snip.js`. |
+
 ## Versionsnotiz 0.434.0 (aus UEBERGABE.md verschoben am 28.12.2026)
 
 | Version | Inhalt |
