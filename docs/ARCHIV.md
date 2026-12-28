@@ -1,5 +1,17 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.395.0 (aus UEBERGABE.md verschoben am 28.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.395.0** | **Straßen und Wege frei, Brücken richtig herum, ganzes Dreiländereck, fest für alle** (Heiko 27.12. 21:28, Runde um Löbau: „ein Haufen Störsachen, Sträucher auf den Wegen und Straßen … Kannst du bitte mal alles überprüfen, ob wirklich die Straßen immer frei sind, dass die Brücken auch nicht irgendwelche Brückengeländer überstehen“; 21:52 mit 7 Fotos der B 178 bei Liebesdörfel). **Modul `HF`** (höhenfreie Kreuzungen): 678 Kreuzungen „oben/unten“ aus OSM geprüft, 363 im Spiel richtiggestellt (224 oben angehoben, 139 unten eingeschnitten, darunter 34 Rad- und Fußwegbrücken), 315 begründet ausgelassen (Liste mit allen Orten, Häusern und Resten: `docs/STRASSEN_FREI_DREILAENDERECK.md`); Daten `quelle/regionen/nord/hf.json` aus `werkzeuge/hoehenfrei.py`. B 178 bei Liebesdörfel nach den Fotos: Betonplatte auf Pfeilerpaaren, durchsichtige Schutzwand, Weg geht unten durch. Wegbrücken über Straßen baut `WBR` (0.390.0), Straßenbrücken `hfBau`. **Modul `FREI`:** jede Pflanze nah am Weg wird mit ihrer echten Form gegen den Fahrraum geprüft und weggerückt, gedreht, verkleinert, zuletzt weggelassen (im ganzen Netz vorher rund 49.500 hereinragende Pflanzen, jetzt 30 plus 13 Felskanten, höchstens 1,4 m am Rand). Ebenso Felsen, Zäune, Häuser (rund 11.700 bis 2,4 m zurückgesetzt, 164 mitten auf der Straße entlang der Fahrbahn geteilt, 25 kleine Nebenbauten entfallen; `freiHaus`, `freiTeile`), Laternen, Schilder, Ampeln, Masten, Wartehäuser (`freiOrt`). Farne, Getreide und Felswände bleiben von Wegbrücken weg (`freiBrDa`). Dazu 928 befahrbare Stücke ohne gezeichneten Belag ergänzt (`hf.g`), Grasflecken im Belag weg (`bdP`), 317 Übergänge über Gleise ohne Schotterbett im Weg (`hf.u`, `hfGleis`). Alt: `window.OLD_HF`, `window.OLD_FREI`, `window.OLD_GRASSTR` |
+
+## Versionsnotiz 0.394.0 (aus UEBERGABE.md verschoben am 28.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.394.0** | **Straßenmöbel in ERZTALER (alle Runden) und Sächsischer Schweiz; Drahtzäune, Mauern, Leitplanken neu in allen Welten, fest für alle** (Paket 5 von Heikos „Alle zehn der Reihe nach“, Liste: https://claude.ai/artifact/QgcomNknUNTSw95fzRg1dr). **Orte aus OpenStreetMap:** `werkzeuge/osm_auszug.py` (zieht einmal alle Objekte je Gebiet, Kopie in /mnt/project-files/osm-auszug/) → `werkzeuge/runden_objekte.py` → `quelle/{sax,erz*}/osm_obj.json` (gleiches Format wie Zittau, bis 500 m neben der Strecke) → `ZGOBJ`. `rwObj(id)` schaltet die Zittau-Objekte (Modul SMB: Laternen, Bänke, Haltestellen, Wartehäuser, Schutzhütten, Wegweiser, Infotafeln, Container, Hydranten, Briefkästen …) in diesen Welten ein: Sächsische Schweiz 7.137, ERZTALER 4.417 Objekte, keins auf der Straße, `smbRaus` schiebt sie aus Häusern. **Zäune** (Modul `ZMN`, `gtFenceGen`): Maschendraht und Doppelstabmatte mit Pfosten, Streben und Drahtbild, Mauern aus Bruchstein oder Putz mit Abdeckplatten, Leitplanken mit echtem W-Profil auf Bankett-Höhe (`zmnY`), Holzzäune der Runden-Welten wie auf der Sonneninsel. `bldAus` lässt Häuser weg, die schon als Schutzhütte dastehen (im Schlüssel BAUPRE übersprungen). Kosten Cloud: Weltstart ca. +1 s, Weltdaten +4 %, Zaunnetze höchstens 2,3 MB, nachts wie in Zittau höchstens 80 Lampen. Alt: `window.OLD_RWOBJ`, `window.OLD_ZMN` |
+
 ## Versionsnotiz 0.393.0 (aus UEBERGABE.md verschoben am 28.12.2026)
 
 | Version | Inhalt |
