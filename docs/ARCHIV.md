@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.428.0 (aus UEBERGABE.md verschoben am 28.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.428.0** | **Schwarze Umrisse statt Welt beim erneuten Start behoben, fest für alle** (Heiko 28.12. 21:00, iPadOS 27.4, Bluefy, Sächsische Schweiz „Flügel-V und Tafelberge“, dritter Start: nur Fahrer, eine Figur und zwei Häuser schwarz, sonst nichts, 29 FPS). **Ursache war nicht der Speicher:** three setzt für den Schattendurchlauf `scene.overrideMaterial` und einen Filter „nur Schattenwerfer“ und stellt beides nicht zurück, wenn dabei ein Fehler fällt. Mit Bloom fällt dabei auch die Nachbearbeitung weg (`POST.pipe=null`), dann stehen nur Schattenwerfer schwarz vor dem leeren Seitenhintergrund: in der Cloud nachgestellt, gleiches Bild wie Heikos Foto, ein Lauf der alten Fassung geriet von allein hinein. **Auslöser:** Holzzäune (`zgHzTile`) kamen in die Szene, bevor sie `instanceColor` hatten; three bestimmt den Shader-Schlüssel beim ersten Kontakt, baut aber später, also lag der Shader „mit Farben“ unter dem Schlüssel „ohne Farben“ (in der Cloud 8 falsche Schlüssel je Start, in etwa jedem zweiten Start ein Fehler, nur in der Konsole sichtbar). **Neu:** Modul `GZR`: Schlüssel erst beim Bauen bestimmen, Zustand nach jedem Fehler zurückstellen (`_renderScene`, `compileAsync`, Schattendurchlauf), vor jedem Bild prüfen (`gzrFrame`), Meldung im Ladeprotokoll; ein einzelnes kaputtes Teil verliert nur seinen Schatten, ein einzelner Fehler schaltet Bloom nicht mehr ab. **Nebenfund:** Mit Bloom gab jeder Auflösungswechsel des Reglers einen Grafikfehler (Schnellweg hielt das gelöschte Zwischenbild fest), und `SHM` gab danach keine Shader mehr frei; Ausgabeflächen gehen jetzt immer den vollen Weg. Dazu Bildprüfung in `GFS` (`gfsBild`: drei Streifen aus dem unteren Bild; über die Hälfte gleich oder schwarz = Seite neu laden, höchstens 2× in 10 min, vor dem Losfahren und in der Fahrt nach 3, 8, 20, 45 s, dann jede Minute), Ladebildschirm steht nach dem Neuladen sofort. Alt: `OLD_GZR`, `OLD_GFSBILD`, `OLD_GFSMUELL`. Tests `tgzr_*.js` |
+
 ## Versionsnotiz 0.427.0 (aus UEBERGABE.md verschoben am 28.12.2026)
 
 | Version | Inhalt |

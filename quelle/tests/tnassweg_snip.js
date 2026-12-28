@@ -1,4 +1,4 @@
-// 0.430.0 Kein Staub und keine Sprühwolke auf nassen Wegen: Schnipsel für tbau.js (DIR=/tmp/r2 W=insel|sax|zittau BIKE=gravel GFX=0.7 node tbau.js; nach BEREIT cp tnassweg_snip.js /tmp/r2/in/s.js), ca. 30 s
+// 0.431.0 Kein Staub und keine Sprühwolke auf nassen Wegen: Schnipsel für tbau.js (DIR=/tmp/r2 W=insel|sax|zittau BIKE=gravel GFX=0.7 node tbau.js; nach BEREIT cp tnassweg_snip.js /tmp/r2/in/s.js), ca. 30 s
 // Fährt je Belag mit 25 km/h durch: trocken, Regen beginnt (0–5 s, 5–60 s), es regnet (bis 3 min), Regen vorbei (nach 1, 5, 10 min), 16 min danach. Je Abschnitt [Staubwölkchen/s, Sprühwolken/s, Wassertropfen/s], alt = window.OLD_NASSW.
 // Auf losem Boden müssen Staub und Sprühwolke von „regnet“ bis „10 min danach“ 0 sein; auf Asphalt bleibt die Sprühwolke wie vorher
 (()=>{ const o={}, dt=1/30, v=7, sv=[S.dist,S.dir,S.running,S.ut,S.paused,SZN.opt,ATMO.wx,BIKE]; BIKE='gravel'; TRAFFIC.nextT=1e9; SZN.opt='sommer'; S.ut=null; S.paused=false; ATMO.sn='keine'; SNOW.a.value=0; if (!ATMO.spray) ATMO.setup();
