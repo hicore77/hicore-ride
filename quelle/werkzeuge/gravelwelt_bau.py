@@ -1,0 +1,230 @@
+#!/usr/bin/env python3
+"""Baut die erfundene Welt „Gravelparadies“ (Kennung gwelt) aus dem Entwurf (quelle/gwelt/entwurf.npz) im selben Datenformat wie quelle/sax.
+
+  python3 werkzeuge/gravelwelt_bau.py [--bild /tmp/ordner]      (braucht numpy, scipy, pillow, contourpy, shapely; ca. 1 min)
+
+Entwurf: Gelände 10 m (h in 5 cm), Seen, Gegenden, Wald, 133 Wege mit Höhen (höchstens 6 %), Wegarten, zehn Runden. x Ost, y Nord in m, Wegegebiet 0..10000 x 0..8000.
+Spiel: x = (Ost - 5000) * S, z = -(Nord - 4000) * S. Alles ist aus festen Zufallszahlen gerechnet: gleicher Entwurf = gleiche Welt.
+Erweitern: Entwurf um Wege/Gelände ergänzen (rundherum liegen 2,5 km fertige Landschaft ohne Wege), dieses Skript neu laufen lassen, danach build_gpu.py.
+"""
+import numpy as np, json, base64, struct, math, sys, os
+from scipy import ndimage as nd
+from scipy.spatial import cKDTree
+from scipy.sparse import coo_matrix, vstack as spv, diags
+from scipy.sparse.linalg import cg
+from PIL import Image
+import contourpy
+from shapely.geometry import Polygon, LineString
+
+HIER = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(HIER, '..', 'gwelt') + '/'
+BILD = sys.argv[sys.argv.index('--bild') + 1] + '/' if '--bild' in sys.argv else None
+S, Y0, RA = 1.025, 250.0, 2500
+GX0, GZ0, GX1, GZ1 = -7600, -6600, 7600, 6600            # 10-m-Gelände, Bodenklassen, Satellitenfarbe nah
+FX0, FZ0, FNX, FNZ, FC = -18000, -16800, 1201, 1121, 30   # Fernsicht 30 m
+D = np.load(OUT + 'entwurf.npz')
+E, OFF, T = D['E'], D['off'], D['T']
+def sp(e, n): return (np.asarray(e, float) - 5000) * S, -(np.asarray(n, float) - 4000) * S
+PW = [np.stack(sp(*D['P'][a:b].T), 1) for a, b in zip(OFF, OFF[1:])]; HW = [D['hw'][a:b].astype(float) for a, b in zip(OFF, OFF[1:])]; TW = [T[a:b].copy() for a, b in zip(OFF, OFF[1:])]
+def ent(z, x):   # Spielpunkt -> Zeile, Spalte im Entwurfsraster (Zellmitten)
+    return ((-z / S + 4000) + RA) / 10 - .5, ((x / S + 5000) + RA) / 10 - .5
+def noise(wl, seed, X, Z, o=3):
+    r = np.random.default_rng(7000 + seed); g = r.normal(size=(int(40000 / wl) + 9, int(40000 / wl) + 9)); return nd.map_coordinates(g, [(Z + 20000) / wl + 2, (X + 20000) / wl + 2], order=o, mode='nearest').astype(np.float32)
+sm01 = lambda t: (lambda q: q * q * (3 - 2 * q))(np.clip(t, 0, 1))
+
+# ---------- Wege: zwei Stellen, an denen sich Wege ohne Kreuzung fast berühren, auseinanderziehen ----------
+def auseinander(i, j, soll=17., sig=45.):
+    for _ in range(30):
+        P, Q = PW[i], PW[j]; d, q = cKDTree(Q).query(P); ends = np.vstack([P[[0, -1]], Q[[0, -1]]]); frei = cKDTree(ends).query(P)[0] > 70; d = np.where(frei, d, 1e9); k = int(d.argmin())
+        if d[k] >= soll: return round(float(d[k]), 1)
+        a = P[k]; b = Q[q[k]]; tP = P[min(k + 3, len(P) - 1)] - P[max(k - 3, 0)]; n = np.array([-tP[1], tP[0]]) / np.hypot(*tP); s = np.sign(((a - b) * n).sum()) or 1; v = n * s * min(3., (soll - d[k]) / 2 + .3)
+        for W, m, vz in ((P, a, 1), (Q, b, -1)):
+            r = np.hypot(*(W - m).T); f = np.exp(-(r / sig) ** 2) * sm01(np.hypot(*(W - W[0]).T) / 60) * sm01(np.hypot(*(W - W[-1]).T) / 60); W += vz * v * f[:, None]
+    return round(float(d[k]), 1)
+paare = []
+TR = [cKDTree(p) for p in PW]
+for i in range(len(PW)):
+    for j in range(i + 1, len(PW)):
+        if (PW[i].max(0) + 20 < PW[j].min(0)).any() or (PW[j].max(0) + 20 < PW[i].min(0)).any(): continue
+        en = np.vstack([PW[i][[0, -1]], PW[j][[0, -1]]]); d = TR[j].query(PW[i])[0]; d[cKDTree(en).query(PW[i])[0] < 70] = 1e9
+        if d.min() < 14: paare.append((i, j, round(float(d.min()), 1), 'Kreuzung' if LineString(PW[i][15:-15]).crosses(LineString(PW[j][15:-15])) else auseinander(i, j)))   # echte Kreuzung auf gleicher Höhe: das Spiel macht daraus einen Knoten
+print('Wege auseinandergezogen (Nr, Nr, vorher, nachher):', paare)
+
+# ---------- Gelände 10 m ----------
+nx, nz = (GX1 - GX0) // 10 + 1, (GZ1 - GZ0) // 10 + 1
+gx = GX0 + 10. * np.arange(nx); gz = GZ0 + 10. * np.arange(nz); X, Z = np.meshgrid(gx, gz)
+RC = ent(Z, X); hE = D['h'].astype(np.float32) / 20; lid = D['lid']; lvl = D['lvl']
+nah = lambda a, o=1: nd.map_coordinates(a.astype(np.float32), RC, order=o, mode='nearest')
+trock = np.where(lid >= 0, np.nan, hE); i0 = nd.distance_transform_edt(lid >= 0, return_distances=False, return_indices=True); hL = hE[tuple(i0)]   # Land unter dem Wasser vom Ufer aus fortgesetzt
+H = nah(nd.gaussian_filter(hL, .8), 3)
+H += .55 * noise(170, 1, X, Z) + .28 * noise(62, 2, X, Z)      # feine Unruhe, die im 10-m-Entwurf fehlt
+# Seen und Moortümpel: Uferlinie aus dem geglätteten Abstand plus Rauschen, damit nichts nach Raster aussieht
+lab, nl = nd.label(lid == 100, np.ones((3, 3))); SEEN = []
+f5x = np.arange(GX0, GX1 + 1, 5.); f5z = np.arange(GZ0, GZ1 + 1, 5.)
+def see(mask, y, name, unruhe):
+    r, c = np.where(mask); e0, e1, n0, n1 = c.min() * 10 - RA, c.max() * 10 - RA + 10, r.min() * 10 - RA, r.max() * 10 - RA + 10
+    (xa, xb), (zb, za) = sp([e0 - 60, e1 + 60], [n0 - 60, n1 + 60]); x = np.arange(math.floor(xa / 5) * 5, xb + 5, 5.); z = np.arange(math.floor(za / 5) * 5, zb + 5, 5.); XX, ZZ = np.meshgrid(x, z)
+    sd = nd.distance_transform_edt(mask) - nd.distance_transform_edt(~mask); a, b = ent(ZZ, XX); d = nd.map_coordinates(nd.gaussian_filter(sd, 1.2), [a, b], order=1, mode='nearest') * 10 * S
+    d = d + unruhe * (noise(95, 11, XX, ZZ) * .6 + noise(38, 12, XX, ZZ) * .4) + 2
+    L = [q for q in contourpy.contour_generator(x, z, d).lines(0.0) if len(q) > 8]; L = [Polygon(q).buffer(0) for q in L]; g = max(L, key=lambda q: q.area)
+    SEEN.append(dict(n=name, y=y, x=x, z=z, d=d, g=g, a=g.area))
+NAMEN = ['Langer See', 'Schilfsee', 'Waldsee', 'Spiegelsee', 'Felsensee', 'Mühlteich', 'Birkenteich', 'Forellenteich', 'Hüttenteich', 'Südsee', 'Westsee', 'Nordteich', 'Kiefernteich', 'Fuchsteich', 'Kleiner See']
+for i in range(15): see(lid == i, float(lvl[i]), NAMEN[i], 9)
+for i in range(1, nl + 1): m = lab == i; see(m, float(np.median(hE[m])) - .1, '', 7)
+print(len(SEEN), 'Gewässer', round(sum(s['a'] for s in SEEN) / 1e4), 'ha')
+SD = np.full(H.shape, -1e3, np.float32); SY = np.zeros(H.shape, np.float32)   # Abstand zum Ufer (innen positiv), Spiegel
+for s in SEEN:
+    a, b = int(round((s['x'][0] - GX0) / 5)), int(round((s['z'][0] - GZ0) / 5)); d = s['d'][b % 2::2, a % 2::2]; i, j = (b + b % 2) // 2, (a + a % 2) // 2
+    r0, r1, c0, c1 = max(i, 0), min(i + d.shape[0], nz), max(j, 0), min(j + d.shape[1], nx); d = d[r0 - i:r1 - i, c0 - j:c1 - j]; m = d > SD[r0:r1, c0:c1]; SD[r0:r1, c0:c1][m] = d[m]; SY[r0:r1, c0:c1][m] = s['y']
+klein = np.zeros(H.shape, bool)
+bett = SY - np.minimum(1.9, .30 + np.maximum(SD, 0) * .07)
+ufer = SY + .18 + np.maximum(-SD, 0) * (.05 + .05 * sm01(noise(120, 13, X, Z) * .7 + .5))   # flaches Ufer, wechselnde Neigung
+nu = SD > -60; w = sm01((-SD - 8) / 45); H = np.where(SD > 0, bett, np.where(nu, np.maximum(np.minimum(H, ufer) * (1 - w) + H * w, SY + .15 + np.minimum(-SD, 12) * .02), H))
+H0 = H.copy()
+
+# ---------- Wege formen das Gelände: 10-m-Punkte so verschieben, dass der gezeichnete Weg genau die Entwurfshöhe hat und quer eben liegt ----------
+BR = {0: 3.0, 1: 3.0, 2: 3.0, 3: 2.8, 4: 1.7, 5: 2.2, 6: 3.0}
+def dicht(P, h, t, st=2.5):
+    s = np.r_[0, np.cumsum(np.hypot(*np.diff(P, axis=0).T))]; n = max(2, int(round(s[-1] / st)) + 1); u = np.linspace(0, s[-1], n); q = np.stack([np.interp(u, s, P[:, 0]), np.interp(u, s, P[:, 1])], 1)
+    he = np.interp(u, s, h); he0 = he.copy(); he = nd.gaussian_filter1d(he, 12 / st, mode='nearest'); r = np.minimum(1, np.minimum(u, s[-1] - u) / 30); he = he * r + he0 * (1 - r)
+    tg = np.gradient(nd.gaussian_filter1d(q, 2, axis=0, mode='nearest'), axis=0); tg /= np.hypot(*tg.T)[:, None] + 1e-9; return q, he, np.stack([-tg[:, 1], tg[:, 0]], 1), t[np.clip(np.round(np.interp(u, s, np.arange(len(P)))).astype(int), 0, len(P) - 1)], u
+WD = [dicht(p, h, t) for p, h, t in zip(PW, HW, TW)]
+def ueberWasser(q, he, u):   # am und über Wasser liegt der Weg mindestens 0,45 m über dem Spiegel, weich angehoben
+    ko = np.stack([(q[:, 1] - GZ0) / 10, (q[:, 0] - GX0) / 10]); sd, sy = (nd.map_coordinates(a, ko, order=0) for a in (SD, SY)); d = np.where(sd > -22, np.maximum(sy + .45 - he, 0), 0)
+    if d.max() <= 0: return he
+    k = max(1, int(round(12 / (u[1] - u[0])))); return he + nd.gaussian_filter1d(nd.maximum_filter1d(d, 2 * k + 1), k * .6, mode='nearest')
+WD = [(q, ueberWasser(q, he, u), nn, t, u) for q, he, nn, t, u in WD]
+def maschen(q):   # Gewichte der drei Eckpunkte im Geländenetz (Diagonale wie im Spiel: u + v <= 1)
+    u, v = (q[:, 0] - GX0) / 10, (q[:, 1] - GZ0) / 10; i, j = np.floor(u).astype(int), np.floor(v).astype(int); u, v = u - i, v - j; o = j * nx + i; k = u + v <= 1
+    idx = np.where(k[:, None], np.stack([o, o + 1, o + nx], 1), np.stack([o + nx + 1, o + nx, o + 1], 1)); w = np.where(k[:, None], np.stack([1 - u - v, u, v], 1), np.stack([u + v - 1, 1 - u, 1 - v], 1)); return idx, w
+Q = np.vstack([w[0] for w in WD]); dW, nW = cKDTree(Q).query(np.stack([X.ravel(), Z.ravel()], 1), distance_upper_bound=46); frei = np.where(np.isfinite(dW))[0]; nr = np.full(nx * nz, -1); nr[frei] = np.arange(len(frei))
+A, B_ = [], []
+for q, he, nn, t, u in WD:
+    b = np.array([BR[k] for k in t]) / 2
+    for o, g in ((0, 6.), (1, 2.5), (-1, 2.5), (1.8, 1.), (-1.8, 1.)):
+        off = np.sign(o) * (b + (0 if abs(o) < 1.5 else 1.4)) if o else np.zeros(len(q)); p = q + nn * off[:, None]; idx, w = maschen(p); z = he - (0 if abs(o) < 1.5 else .06); r = np.repeat(np.arange(len(p)), 3)
+        A.append(coo_matrix((g * w.ravel(), (r, nr[idx.ravel()])), shape=(len(p), len(frei)))); B_.append(g * (z - (H0.ravel()[idx] * w).sum(1)))
+c, r = frei % nx, frei // nx
+for dx_, dz_ in ((1, 0), (0, 1)):   # Verschiebung soll weich auslaufen
+    a, b = nr[np.clip(r - dz_, 0, nz - 1) * nx + np.clip(c - dx_, 0, nx - 1)], nr[np.clip(r + dz_, 0, nz - 1) * nx + np.clip(c + dx_, 0, nx - 1)]; n = len(frei); I = np.arange(n); g = .22
+    A.append(coo_matrix((np.r_[np.full(n, -2 * g), np.full((a >= 0).sum(), g), np.full((b >= 0).sum(), g)], (np.r_[I, I[a >= 0], I[b >= 0]], np.r_[I, a[a >= 0], b[b >= 0]])), shape=(n, n))); B_.append(np.zeros(n))
+A.append(diags(.02 + .5 * sm01((dW[frei] - 12) / 34)).tocoo()); B_.append(np.zeros(len(frei)))
+A = spv(A).tocsr(); B_ = np.concatenate(B_); x, info = cg(A.T @ A, A.T @ B_, rtol=1e-7, maxiter=6000); H = H0.ravel().copy(); H[frei] += x; H = H.reshape(nz, nx); print('Wegbank: %d Punkte, Lösung %d, größte Verschiebung %.1f / %.1f m' % (len(frei), info, x.min(), x.max()))
+H16 = np.round(H / .02).astype(int); HG = H16 * .02
+def netzH(q): idx, w = maschen(q); return (HG.ravel()[idx] * w).sum(1)
+def steig(h, u, l=20): k = max(1, int(round(l / (u[1] - u[0])))); return np.abs(h[k:] - h[:-k]) / (u[k:] - u[:-k]) * 100 if len(h) > k else np.zeros(1)
+fe = np.concatenate([netzH(w[0]) - w[1] for w in WD]); st = np.concatenate([steig(netzH(w[0]), w[4]) for w in WD]); qu = np.concatenate([np.abs(netzH(w[0] + w[2]) - netzH(w[0] - w[2])) for w in WD])
+print('Weg gegen Entwurf: 95 %% unter %.2f m, größte Abweichung %.2f m; Steigung über 20 m: 99,9 %% unter %.1f, höchste %.1f %%; quer (2 m) 95 %% unter %.1f %%' % (np.percentile(np.abs(fe), 95), np.abs(fe).max(), np.percentile(st, 99.9), st.max(), np.percentile(qu, 95) * 50))
+uw = np.concatenate([netzH(w[0]) for w in WD]); i, j = np.round((Q[:, 1] - GZ0) / 10).astype(int), np.round((Q[:, 0] - GX0) / 10).astype(int); nass = SD[i, j] > -15; print('Wege am/über Wasser: %.0f m, tiefster Abstand zum Spiegel %.2f m' % (nass.sum() * 2.5, (uw - SY[i, j])[nass].min()))
+
+# ---------- Fernsicht 30 m: Entwurf innen, außen Mittelgebirge, das den Rand verdeckt ----------
+fx = FX0 + FC * np.arange(FNX); fz = FZ0 + FC * np.arange(FNZ); XF, ZF = np.meshgrid(fx.astype(float), fz.astype(float)); XC, ZC = np.clip(XF, GX0, GX1), np.clip(ZF, GZ0, GZ1)
+def weit(XF, ZF):
+    XC, ZC = np.clip(XF, GX0, GX1), np.clip(ZF, GZ0, GZ1); out = np.hypot(XF - XC, ZF - ZC); w = np.arctan2(ZF, XF)
+    rand = nd.map_coordinates(nd.gaussian_filter(H, 25), [(ZC - GZ0) / 10, (XC - GX0) / 10], order=1, mode='nearest'); innen = nd.map_coordinates(nd.gaussian_filter(H, 1.2), [(ZC - GZ0) / 10, (XC - GX0) / 10], order=1, mode='nearest')
+    ring = sm01((out - 700) / 6200) * (190 + 70 * np.sin(w * 2 + .6) + 60 * np.sin(w * 3 - 1.1)) * (1 - .30 * sm01((out - 8200) / 2500))
+    hu = 62 * noise(4200, 21, XF, ZF) + 40 * noise(1900, 22, XF, ZF) + 17 * noise(820, 23, XF, ZF) + 5.5 * noise(330, 24, XF, ZF) + 1.6 * noise(130, 25, XF, ZF)
+    f = sm01(out / 2600); return np.where(out <= 0, innen, innen * (1 - sm01(out / 500)) + rand * sm01(out / 500) + ring + hu * f), out
+HF, AUS = weit(XF, ZF); HF = np.maximum(HF, 150); print('Fernsicht %.0f bis %.0f m, Außenrand im Mittel %.0f m' % (HF.min(), HF.max(), np.concatenate([HF[0], HF[-1], HF[:, 0], HF[:, -1]]).mean()))
+
+# ---------- Bodenklassen 10 m ----------
+xm, zm = X[:-1, :-1] + 5, Z[:-1, :-1] + 5; RM = ent(zm, xm); lw, lh = nx - 1, nz - 1
+mit = lambda a, o=1: nd.map_coordinates(a.astype(np.float32), RM, order=o, mode='nearest')
+reg = mit(D['reg'], 0).astype(int); GE = np.stack([nd.gaussian_filter(mit(D['reg'] == i), 14) for i in range(6)]); GE /= GE.sum(0)
+wald = nd.gaussian_filter(mit(D['forest']), 1.0) + .13 * noise(48, 31, xm, zm) + .05 * noise(21, 32, xm, zm) > .5
+nassK = mit(D['wet']) > .5; SDM = nd.zoom(SD, 1, order=1)[:-1, :-1] * .5 + SD[1:, 1:] * .5; wasser = SDM > -2; wald &= ~wasser & (SDM < -9)
+WAD, _ = cKDTree(Q).query(np.stack([xm.ravel(), zm.ravel()], 1), distance_upper_bound=60); WAD = np.where(np.isfinite(WAD), WAD, 60).reshape(xm.shape)
+# Felder: verzerrte Rechtecke, zwei Drittel Acker, sonst Wiese; Ränder am Wald und am Wasser bleiben Wiese
+def parzellen(x, z, s): ux = x + 330 * noise(3300, 41 + s, x, z) + 70 * noise(900, 42 + s, x, z) + 16 * noise(330, 46 + s, x, z); uz = z + 330 * noise(3300, 43 + s, x, z) + 70 * noise(900, 44 + s, x, z) + 16 * noise(330, 47 + s, x, z); fa = (ux * .94 + uz * .34) / 430; fb = (-ux * .34 + uz * .94) / 270; fb = fb + .37 * (np.floor(fa) % 3); i, j = np.floor(fa).astype(np.int64), np.floor(fb).astype(np.int64); return ((i * 73856093) ^ (j * 19349663)) & 0xffff
+hp = parzellen(xm, zm, 0); offen = ~wald & ~wasser; wd = nd.distance_transform_edt(~wald)
+acker = offen & (((GE[5] > .5) & (hp % 11 < 7)) | ((GE[5] <= .5) & ((GE[0] > .5) | (GE[3] > .5)) & (hp % 11 < 2))) & (wd > 1.5) & (SDM < -45) & ~nassK
+acker = nd.binary_opening(acker, np.ones((3, 3)), iterations=2)
+lc = np.zeros((lh, lw), np.uint8); lc[acker] = 3; lc[wald] = 1; lc[wasser] = 5
+print('Boden: Wald %.0f, Acker %.0f, Wasser %.1f, Wiese %.0f %%' % tuple(100 * (lc == k).mean() for k in (1, 3, 5, 0)))
+
+# ---------- kleiner Ring im Randwald: das Spiel braucht eine Hauptstrecke; vom Wegenetz aus nicht erreichbar ----------
+QT = cKDTree(Q); best = None; hs = nd.gaussian_filter(H, 3); gr = np.hypot(*np.gradient(hs, 10.)); wm = nd.uniform_filter((lc == 1).astype(float), 61); gm = nd.maximum_filter(gr, 41); sdm = nd.maximum_filter(SD, 45)
+for a in np.arange(-6200, 6201, 100.):
+    for b in np.arange(-5400, 5401, 100.):
+        i, j = int((b - GZ0) / 10), int((a - GX0) / 10); d = QT.query((a, b))[0]
+        if d < 800 or sdm[i, j] > -40: continue
+        k = wm[i, j] * 2 - gm[i, j] * 12 - max(0, d - 1400) / 2000 - max(abs(a), abs(b)) / 20000
+        if best is None or k > best[0]: best = (k, a, b, d)
+_, RX, RZ, d = best; print('Ring bei %d,%d, %.0f m neben dem nächsten Weg, Wald %.0f %%' % (RX, RZ, d, 100 * wm[int((RZ - GZ0) / 10), int((RX - GX0) / 10)]))
+w = np.linspace(0, 2 * np.pi, 209)[:-1]; ring = np.stack([RX + 160 * np.cos(w), RZ + 160 * np.sin(w)], 1); rh = nd.map_coordinates(hs, [(ring[:, 1] - GZ0) / 10, (ring[:, 0] - GX0) / 10], order=1); rh = nd.gaussian_filter1d(rh, 14, mode='wrap')
+for i in range(int((RZ - GZ0) / 10) - 24, int((RZ - GZ0) / 10) + 25):
+    for j in range(int((RX - GX0) / 10) - 24, int((RX - GX0) / 10) + 25):
+        p = (GX0 + 10 * j, GZ0 + 10 * i); a = math.atan2(p[1] - RZ, p[0] - RX) % (2 * math.pi); e = abs(math.hypot(p[0] - RX, p[1] - RZ) - 160); f = 1 - sm01((e - 9) / 40); H[i, j] += (rh[int(a / (2 * math.pi) * 208) % 208] - H[i, j]) * f
+H16 = np.round(H / .02).astype(int); HG = H16 * .02
+
+# ---------- Satellitenfarbe (Mittelwerte und Streuung an quelle/sax gemessen) ----------
+def farbe(k, x, z, h, ge, feucht, hp, fein):
+    n1, n2, n3 = noise(700, 51, x, z), noise(210, 52, x, z), noise(70, 53, x, z); n4 = noise(24, 54, x, z, 1) if fein else 0; v = .45 * n1 + .35 * n2 + .3 * n3; F = np.zeros(k.shape + (3,), np.float32)
+    wi = np.stack([56 + 13 * v, 80 + 9 * v, 40 + 8 * v], -1) + (ge[3] * 9 - ge[1] * 0)[..., None] * [1.2, .5, .4]; wi = wi * (1 - .55 * feucht[..., None]) + np.stack([70 + 9 * v, 70 + 7 * v, 44 + 5 * v], -1) * .55 * feucht[..., None]
+    nd_ = nadel(x, z, ge); wa = np.stack([31 - 9 * nd_, 47 - 9 * nd_, 24 - 4 * nd_], -1) * (1 + .13 * v + .10 * n4)[..., None]
+    pal = np.array([[150, 126, 84], [128, 108, 74], [176, 148, 98], [74, 88, 44], [60, 82, 40], [164, 140, 92], [112, 96, 66], [138, 118, 80]], np.float32); ac = pal[hp % 8] * (1 + .05 * v)[..., None]
+    F[:] = wi; F[k == 1] = wa[k == 1]; F[k == 3] = ac[k == 3]; F[k == 5] = (30, 39, 25); return F * (1 + (.05 * n4 if fein else 0))[..., None] if fein else F
+def nadel(x, z, ge): return np.clip(sum(ge[i] * v for i, v in enumerate((.34, .46, .76, .34, .72, .24))) + .24 * noise(950, 61, x, z) + .10 * noise(300, 62, x, z), 0, 1)
+feu = nd.gaussian_filter(nassK.astype(np.float32), 2)
+SN = farbe(lc, xm, zm, None, GE, feu, hp, True); SN = np.stack([nd.gaussian_filter(SN[..., i], .6) for i in range(3)], -1)
+xg, zg = XF[:-1, :-1] + 15, ZF[:-1, :-1] + 15; hf = HF[:-1, :-1]; gf = np.hypot(*np.gradient(nd.gaussian_filter(HF, 2), 30.))[:-1, :-1]
+ku = noise(1500, 71, xg, zg) * .55 + noise(520, 72, xg, zg) * .40 + noise(180, 73, xg, zg) * .2 + np.clip((gf - .09) * 7, -.7, 1.4) + np.clip((hf - 330) / 160, -.3, .7) > -.05; pf = parzellen(xg, zg, 0); kf = np.where(ku, 1, np.where((pf % 11 < 5) & (noise(2600, 75, xg, zg) > -.35), 3, 0)).astype(np.uint8)
+in_ = (xg > GX0) & (xg < GX1) & (zg > GZ0) & (zg < GZ1); li, lj = np.clip(((zg - GZ0) / 10).astype(int), 0, lh - 1), np.clip(((xg - GX0) / 10).astype(int), 0, lw - 1); rau = noise(260, 74, xg, zg) * 260 + 250; ran = np.minimum(np.minimum(xg - GX0, GX1 - xg), np.minimum(zg - GZ0, GZ1 - zg)); kf = np.where(in_, lc[li, lj], kf)
+gE = np.stack([np.where(in_, GE[i][li, lj], (0, 0, .15, .35, .3, .2)[i]) for i in range(6)]); SF = farbe(kf, xg, zg, None, gE, np.where(in_, feu[li, lj], 0), pf, False)
+
+# ---------- Ausgabe ----------
+png = lambda a, f, **k: Image.fromarray(a).save(OUT + f, optimize=True, **k)
+png(lc, 'lc.png'); Image.fromarray(np.clip(SN, 0, 255).astype(np.uint8)).save(OUT + 'sat_near.jpg', quality=78); Image.fromarray(np.clip(SF, 0, 255).astype(np.uint8)).save(OUT + 'sat_far.jpg', quality=78)
+basis = int(H16.min()) - 50; u = H16 - basis; assert 0 <= u.min() and u.max() < 65536; png(np.stack([(u >> 8).astype(np.uint8), (u & 255).astype(np.uint8), np.zeros(u.shape, np.uint8)], -1), 'dem10.png')
+fw, fh = (GX1 - GX0) // 40, (GZ1 - GZ0) // 40; xn, zn = np.meshgrid(GX0 + 20. + 40 * np.arange(fw), GZ0 + 20. + 40 * np.arange(fh)); png(np.where(True, 1 + np.round(6 * nadel(xn, zn, GE[:, 2::4, 2::4])), 0).astype(np.uint8), 'nadel.png'); json.dump([GX0, GZ0, 40, fw, fh], open(OUT + 'nadel.json', 'w'))
+b64 = lambda b: base64.b64encode(b).decode()
+wb = (lc == 1).reshape(fh, 4, fw, 4).mean((1, 3)) > .5; json.dump({'res': [GX0, GZ0, 40, fw, fh, b64(np.packbits(np.zeros(fw * fh, np.uint8)).tobytes())], 'forest': [GX0, GZ0, 40, fw, fh, b64(np.packbits(wb.astype(np.uint8).ravel()).tobytes())], 'cl': [], 'climbs': []}, open(OUT + 'res.json', 'w'), separators=(',', ':'))
+# Seen: Rand 7 m ins Land hinaus, dort steht das Gelände über dem Spiegel und schneidet das Wasser ab
+lakes, lakeY = [], []
+for s in SEEN:
+    g = s['g'].buffer(7).simplify(1.2); g = max(g.geoms, key=lambda q: q.area) if g.geom_type != 'Polygon' else g; lakes.append([round(float(v), 1) for p in list(g.exterior.coords)[:-1] for v in p]); lakeY.append(round(s['y'] - Y0 - .25, 2))   # das Spiel zeichnet Teiche 25 cm über diesem Wert
+R16 = np.round((HF - Y0) * 10).astype(np.int32); dd = np.diff(np.c_[np.zeros(FNZ, np.int32), R16], axis=1); assert np.abs(dd).max() < 32767
+KN = [0, 52, 104, 156]; YR = lambda i: round(float(rh[i]) - Y0, 2)
+def encp(P, hh):
+    out = []; px, pz, py = round(P[0][0] * 4), round(P[0][1] * 4), 0
+    for (x_, z_), y in zip(P, hh): ix, iz, iy = round(x_ * 4), round(z_ * 4), round((y - Y0) * 10); out += [ix - px, iz - pz, iy - py]; px, pz, py = ix, iz, iy
+    return b64(struct.pack('<%dh' % len(out), *out))
+ED = []
+for a in range(4):
+    ii = [i % 208 for i in range(KN[a], KN[a] + 53)]; P = ring[ii]; ED.append([a, (a + 1) % 4, 4, 'Randweg', round(float(np.hypot(*np.diff(P, axis=0).T).sum()), 1), encp(P.tolist(), rh[ii].tolist()), 3.0, round(P[0][0] * 4), round(P[0][1] * 4)])
+alle = np.vstack([Q, ring]); REG = [int(math.floor(alle[:, 0].min())) - 50, int(math.floor(alle[:, 1].min())) - 50, int(math.ceil(alle[:, 0].max())) + 50, int(math.ceil(alle[:, 1].max())) + 50]
+net = {'lat0': -26.3, 'lon0': -129.6, 'Y0': Y0, 'reg': REG, 'nodes': [[round(float(ring[i][0]), 2), round(float(ring[i][1]), 2), YR(i)] for i in KN], 'edges': ED, 'loop': [[a, 0] for a in range(4)], 'pois': [], 'streams': [], 'lakes': lakes, 'lakeY': lakeY, 'crosses': [], 'dem': {'x0': FX0, 'z0': FZ0, 'cell': FC, 'nx': FNX, 'nz': FNZ, 'd': b64(dd.astype('<i2').tobytes())}, 'rocks': {'cliff': [], 'bare': [], 'peak': []}, 'rails': []}
+json.dump(net, open(OUT + 'net.json', 'w'), separators=(',', ':'), ensure_ascii=False)
+json.dump({'lc': [GX0, GZ0, 10, lw, lh], 'satN': [GX0, GZ0, 10, lw, lh], 'satF': [FX0, FZ0, FC, FNX - 1, FNZ - 1], 'peaks': [], 'runde': {'km': 1.0, 'up': 2, 'start': [round(float(v), 1) for v in ring[0]]}, 'netz_km': round(sum(len(w[0]) for w in WD) * 2.5 / 1000, 1), 'dem2': [GX0, GZ0, 10, nx, nz, round(basis * .02 + 1200 - Y0, 2), .02]}, open(OUT + 'meta.json', 'w'))
+open(OUT + 'side.bin', 'wb').write(struct.pack('<I', 0)); open(OUT + 'bld.b64', 'w').write('')
+# (das Spiel rechnet beim 10-m-Modell immer H*s + b - 1200, siehe gdemH0 und sax_dgm.py)
+# Wege: je zusammenhängende Wegart ein Eintrag. (Klasse, Belag, Wegegrad): Wiesenweg = Feinschotter mit Grasstreifen, Holzsteg = Holzbelag
+ART = {0: (10, 5, 2), 1: (10, 4, 2), 2: (10, 5, 3), 3: (10, 5, 4), 4: (11, 5, 0), 5: (11, 11, 0), 6: (10, 0, 1)}
+WAYS = []; STK = {}; kmT = np.zeros(7)
+def glatt(t, m=16):   # Stücke unter 80 m dem längeren Nachbarn zuschlagen (Stege bleiben)
+    t = t.copy()
+    while True:
+        c = np.r_[0, np.where(np.diff(t))[0] + 1, len(t)]; l = np.diff(c); k = [i for i in range(len(l)) if l[i] < m and t[c[i]] != 5]
+        if not k or len(l) == 1: return t
+        i = min(k, key=lambda i: l[i]); n = i + 1 if i == 0 or (i + 1 < len(l) and l[i + 1] > l[i - 1]) else i - 1; t[c[i]:c[i + 1]] = t[c[n]]
+for w, (P, t) in enumerate(zip(PW, TW)):
+    t = glatt(t); c = np.r_[0, np.where(np.diff(t))[0] + 1, len(t) - 1]; c[-1] = len(t) - 1; c = [k for i, k in enumerate(c) if i == 0 or k > c[i - 1]]
+    for a, b in zip(c, c[1:]):
+        k = int(t[a]); q = P[a:b + 1]; STK.setdefault(w, []).append((q[0], q[len(q) // 2] if len(q) > 2 else (q[0] + q[-1]) / 2, q[-1])); kmT[k] += np.hypot(*np.diff(q, axis=0).T).sum(); s = np.array(LineString(q).simplify(.3).coords); r = [s[0]]
+        for p in s[1:]:
+            m = max(1, math.ceil(math.hypot(*(p - r[-1])) / 22)); f = r[-1]; r += [f + (p - f) * i / m for i in range(1, m + 1)]
+        r = np.round(np.array(r) * 2).astype(int); r = r[np.r_[True, np.abs(np.diff(r, axis=0)).sum(1) > 0]]; WAYS.append((ART[k], BR[k], r))
+bin_ = b'WAY2' + struct.pack('<I', len(WAYS))
+for i, ((c, sf, tt), b, r) in enumerate(WAYS): bin_ += struct.pack('<BBBBBBHIii', c, round(b * 10), sf, tt, 0, 0, len(r), 900001 + i, *map(int, r[0])) + np.diff(r, axis=0).astype('<i2').tobytes()
+open(OUT + 'ways.bin', 'wb').write(bin_); print(len(WAYS), 'Wegstücke, km je Art', dict(zip(('Schotter', 'Feldweg', 'Waldweg', 'Wiesenweg', 'Pfad', 'Holz', 'Asphalt'), np.round(kmT / 1000, 1).tolist())))
+# Runden: je Wegstück Anfang und ein Punkt in der Mitte (erzwingt genau dieses Stück, siehe rdgVia), Ausgabe für RD_DEF.gwelt
+o = np.r_[0, np.cumsum(D['rn'])]; RU = []
+for a, b in zip(o, o[1:]):
+    ps, hh, w = [], [], []
+    for k, d in D['ro'][a:b]:
+        q, z = WD[k][0], netzH(WD[k][0]); q, z = (q, z) if d else (q[::-1], z[::-1]); ps.append(q); hh.append(z); w += [[*np.round(p[0 if d else 2]).astype(int).tolist(), 2, *np.round(p[1]).astype(int).tolist()] for p in (STK[k] if d else STK[k][::-1])]
+    ps, hh = np.vstack(ps), np.concatenate(hh); g = nd.gaussian_filter1d(hh, 4, mode='wrap'); RU.append({'km': round(float(np.hypot(*np.diff(ps, axis=0).T).sum()) / 1000, 1), 'up': int(round(np.maximum(np.diff(g), 0).sum())), 'w': w, 'k': [[int(E[k][0 if d else 1]), int(E[k][1 if d else 0])] for k, d in D['ro'][a:b]], 'sprung': round(float(np.hypot(*(np.diff(ps, axis=0)).T).max()), 1)})
+json.dump({'runden': RU, 'knoten': [[round(float(v), 1) for v in sp(*n)] for n in D['N']]}, open(OUT + 'runden.json', 'w'), separators=(',', ':')); print('Runden', [(r['km'], r['up'], r['sprung']) for r in RU])
+print({f: os.path.getsize(OUT + f) for f in sorted(os.listdir(OUT))})
+if BILD:
+    os.makedirs(BILD, exist_ok=True); gy, gxx = np.gradient(H, 10.); sh = np.clip(1 + 2.2 * (gxx * .7 + gy * .7), .4, 1.6)[:-1, :-1]; im = np.clip(SN * 1.7 * sh[..., None], 0, 255).astype(np.uint8); im[WAD < 9] = (240, 60, 40); Image.fromarray(im).save(BILD + 'nah.png')
+    gy, gxx = np.gradient(HF, 30.); sh = np.clip(1 + 2.2 * (gxx * .7 + gy * .7), .4, 1.6)[:-1, :-1]; Image.fromarray(np.clip(SF * 1.7 * sh[..., None], 0, 255).astype(np.uint8)).save(BILD + 'fern.png')
