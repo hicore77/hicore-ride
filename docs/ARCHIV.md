@@ -1,5 +1,17 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.406.0 (aus UEBERGABE.md verschoben am 28.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.406.0** | **Grafikspeicher in langer Fahrt am iPad** (Heiko 28.12. 09:06: iPad auf der Gravelrunde „Kirchsteig und Muselweg“ bei km 2,4 abgestürzt, „Grafikspeicher voll“). **Gemessen:** Der dichtere Wald (0.398.0) braucht nur 1 MB mehr, alles seit 0.399.0 zusammen 12 MB, kein Sprung bei km 2,4, kein Leck im Spiel. **Wahrscheinliche Ursache** (in der Cloud nicht beweisbar, dort läuft kein WebKit): WebKit-Fehler https://bugs.webkit.org/show_bug.cgi?id=329399, jede Ansicht eines Bildes merkt sich jeden Befehlspuffer, der sie benutzt hat, bis das Bild weg ist. Nachgebaut (`view_pre` in `tests/tbuch_pre.js`): 68 MB nach 18.000 gezeichneten Bildern (10 min bei 30 FPS), wächst sprunghaft weiter, je Bild verdoppeln sich die Tabellen zugleich. **Modul `TXR`** (nur WebKit mit WebGPU, sonst aus): jedes Bild wird nach `TXR.F` = 7.400 gezeichneten Bildern auf dem Grafikchip in ein neues kopiert und das alte freigegeben, alle 20 Bilder ein Stapel bis 12 MB samt neuer Bindungsgruppen; damit höchstens 21 MB. Kosten 145 ms auf 18.000 Bilder, höchstens 5 ms auf einmal. Schaltet sich bei einem Fehler des Grafikchips selbst ab. Bleiben: Schattenkarte, DFG_LUT und Zeichenziele (wenige MB). **`txmRT`:** die vierfach abgetasteten Zwischenbilder der Kantenglättung werden nicht gespeichert (`TRANSIENT_ATTACHMENT`, wo der Browser es kennt, iPad unbekannt; Zeile „Bilder erneuern“ im Ladeprotokoll zeigt es). **Gelernte Grenze** `gspB` einmalig wieder auf 296 MB (`gspB406`), weil jeder Absturz sie senkt und dann Fernsicht fehlt. Grafik-Protokoll nennt bei einem Verlust jetzt Version, km, Speicher und Stand der Erneuerung (`gfxWo`). Geprüft mit WebGPU in fünf Weltarten: 201 bis 364 Bilder getauscht, Inhalt gleich, Leinwand gleich, 0 Fehler; dazu Bloom, Auflösungswechsel, „⟳ Grafik“. Alt `OLD_TXR`, `OLD_TXM`. |
+
+## Versionsnotiz 0.405.0 (aus UEBERGABE.md verschoben am 28.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.405.0** | **Hochwaldschanze neu, keine blinden Haussockel am Hang mehr** (Nachtrag zu Heikos „Alle zehn der Reihe nach“: zwei Punkte der Liste https://claude.ai/artifact/QgcomNknUNTSw95fzRg1dr waren offen geblieben). **Schanze** über der Neuen Hainstraße: Modul `HWS` (`hwsBau`, vor `buildSchanze`), ein Netz mit 21.500 Dreiecken aus `wbrNetz`: Bohlenbahn, Querhölzer, Stützjoche mit Zangen, Bolzen und Betonfüßen, Treppe neben der Spur, Treppenturm mit Bretterwand und Satteldach, Schanzentisch aus Schalbeton mit Tür und Leiter, Bretter am Aufsprunghang, Kampfrichterturm (gab es laut skisprungschanzen.com, Form ist Annahme). Lage und Neigung wie bisher. **Sockel** (`gtHousesGen`, alle Kachelwelten außer Alpenhäusern): vorher höchstens drei Hanggeschosse, Hallen, Ställe, Scheunen und Garagen gar keine, dadurch bis 13 m Stein ohne Fenster. Jetzt so viele Geschosse, bis weniger als eines übrig ist; Nutzbauten bekommen gemauerte Untergeschosse. Überspannt ein Grundriss mehr als 8,3 m Höhe, steht das Haus tiefer und steckt hinten im Hang (`tief`, Zähler `HST.tief`), außer die Straße liegt oberhalb. `KLAR=/pfad/index.html python3 build_gpu.py` schreibt eine unverkleinerte Fassung, die brauchen `thdach.js` und `thecht.js` seit 0.352.0. Alt: `window.OLD_HWS`, `window.OLD_HANG2` |
+
 ## Versionsnotiz 0.404.0 (aus UEBERGABE.md verschoben am 28.12.2026)
 
 | Version | Inhalt |
