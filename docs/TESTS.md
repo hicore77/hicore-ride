@@ -195,4 +195,5 @@ DIR=/tmp/w1 W=sax|zittau|dolo|erz40 BIKE=gravel GFX=0 node tbau.js; cp twgnlage_
 DIR=/tmp/s1 W=dolo|zittau JZ=sommer node thalt.js; cp thalt_lib_snip.js tueb_snip.js tkrb_snip.js /tmp/s1/in/   # 0.402.0 Kirchen und Berg Oybin: schwebt = 0, auf = 0, oybin.weg = 0, fehler null; alt PRE='window.OLD_KRB=1;window.OLD_OYF=1'
 node truderbau.js   # 0.403.0 Ruderwelt: Bauten gegen Bahnen, Rückfahrbahn, Uferweg, endet mit OK; alt PRE='window.OLD_RUF=1' oder ?altufer=1
 W=elbe node thalt.js   # 0.404.0 mit Schnipsel tbtd_snip.js: Ballen, Teiche, Bögen, Tonnen, Dampfer, strasse = {}, nan = 0, warte = 0; alt PRE='window.OLD_BTD=1'
+KLAR=/tmp/r/index.html python3 ../build_gpu.py   # 0.405.0 unverkleinerte Fassung für thdach.js und thecht.js: data, props usw. aus quelle/gpu nach /tmp/r verlinken und die Tests mit ROOT=/tmp/r starten
 ```
