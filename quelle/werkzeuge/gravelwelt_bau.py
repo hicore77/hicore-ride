@@ -32,6 +32,16 @@ def noise(wl, seed, X, Z, o=3):
 sm01 = lambda t: (lambda q: q * q * (3 - 2 * q))(np.clip(t, 0, 1))
 
 # ---------- Wege: zwei Stellen, an denen sich Wege ohne Kreuzung fast berühren, auseinanderziehen ----------
+def tausch(i, j, leg=42.):   # zwei Wege vom selben Knoten kreuzen sich unterwegs: Enden tauschen, an der Stelle zwei weite Bögen (Abstand rund 25 m). So kreuzt sich keine Runde selbst (40er und 50er)
+    a0, a1 = D['E'][i][:2]; b0, b1 = D['E'][j][:2]; n = ({int(a0), int(a1)} & {int(b0), int(b1)}).pop(); fa, fb = int(a0) == n, int(b0) == n
+    A, B = [[W[i] if fa else W[i][::-1] for W in (PW, HW, TW)], [W[j] if fb else W[j][::-1] for W in (PW, HW, TW)]]; X = LineString(A[0]).intersection(LineString(B[0])); X = max(getattr(X, 'geoms', [X]), key=lambda q: LineString(A[0]).project(q))
+    def teil(W, von, bis): s = np.r_[0, np.cumsum(np.hypot(*np.diff(W[0], axis=0).T))]; m = (s >= von) & (s <= bis); return [w[m] for w in W]
+    sa, sb = LineString(A[0]).project(X), LineString(B[0]).project(X); x = np.array([X.x, X.y])
+    def fuege(U, V): t = np.linspace(0, 1, 16)[1:-1, None]; p, q = U[0][-1], V[0][0]; b = (1 - t) ** 2 * p + 2 * t * (1 - t) * x + t ** 2 * q; return [np.vstack([U[0], b, V[0]]), np.r_[U[1], U[1][-1] + (V[1][0] - U[1][-1]) * t[:, 0], V[1]], np.r_[U[2], np.where(t[:, 0] < .5, U[2][-1], V[2][0]), V[2]]]
+    NA, NB = fuege(teil(B, 0, sb - leg), teil(A, sa + leg, 1e9)), fuege(teil(A, 0, sa - leg), teil(B, sb + leg, 1e9))
+    for k, N, f in ((i, NA, fa), (j, NB, fb)): PW[k], HW[k], TW[k] = [w if f else w[::-1].copy() for w in N]
+    print('Enden getauscht', i, j, 'Knoten', n, 'bei', np.round(x).tolist(), 'Abstand %.0f m' % LineString(NA[0][20:]).distance(LineString(NB[0][20:])))
+for i, j in ((55, 98), (106, 123)): tausch(i, j)
 def auseinander(i, j, soll=17., sig=45.):
     for _ in range(30):
         P, Q = PW[i], PW[j]; d, q = cKDTree(Q).query(P); ends = np.vstack([P[[0, -1]], Q[[0, -1]]]); frei = cKDTree(ends).query(P)[0] > 70; d = np.where(frei, d, 1e9); k = int(d.argmin())
