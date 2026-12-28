@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.405.0 (aus UEBERGABE.md verschoben am 28.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.405.0** | **Hochwaldschanze neu, keine blinden Haussockel am Hang mehr** (Nachtrag zu Heikos „Alle zehn der Reihe nach“: zwei Punkte der Liste https://claude.ai/artifact/QgcomNknUNTSw95fzRg1dr waren offen geblieben). **Schanze** über der Neuen Hainstraße: Modul `HWS` (`hwsBau`, vor `buildSchanze`), ein Netz mit 21.500 Dreiecken aus `wbrNetz`: Bohlenbahn, Querhölzer, Stützjoche mit Zangen, Bolzen und Betonfüßen, Treppe neben der Spur, Treppenturm mit Bretterwand und Satteldach, Schanzentisch aus Schalbeton mit Tür und Leiter, Bretter am Aufsprunghang, Kampfrichterturm (gab es laut skisprungschanzen.com, Form ist Annahme). Lage und Neigung wie bisher. **Sockel** (`gtHousesGen`, alle Kachelwelten außer Alpenhäusern): vorher höchstens drei Hanggeschosse, Hallen, Ställe, Scheunen und Garagen gar keine, dadurch bis 13 m Stein ohne Fenster. Jetzt so viele Geschosse, bis weniger als eines übrig ist; Nutzbauten bekommen gemauerte Untergeschosse. Überspannt ein Grundriss mehr als 8,3 m Höhe, steht das Haus tiefer und steckt hinten im Hang (`tief`, Zähler `HST.tief`), außer die Straße liegt oberhalb. `KLAR=/pfad/index.html python3 build_gpu.py` schreibt eine unverkleinerte Fassung, die brauchen `thdach.js` und `thecht.js` seit 0.352.0. Alt: `window.OLD_HWS`, `window.OLD_HANG2` |
+
 ## Versionsnotiz 0.404.0 (aus UEBERGABE.md verschoben am 28.12.2026)
 
 | Version | Inhalt |
