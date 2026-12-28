@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.427.0 (aus UEBERGABE.md verschoben am 28.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.427.0** | **Dreiländereck: keine Bäume und Sträucher mehr in Getreide, Raps und Mais, auf Grasland bleiben sie, fest für alle** (Heiko 28.12. 21:57: „nur wegmachen, wenn sie wirklich in richtigen Feldern wie Getreide, Raps oder so weiter sind … Wenn es irgendwie nur Grasland ist …, dann kann natürlich auch ein Baum stehen. Oder ein Strauch.“). **Prüfung, was Nutzfeld ist:** 24 wolkenfreie Sentinel-2-Bilder 2025/2026, Acker liegt irgendwann kahl (NDVI unter 0,3), Grasland nie, dazu OSM-Landnutzung. **Entfernt** (alle 139 Kacheln, nicht nur die gemessenen Straßen): 56.871 von 699.551 Einträgen, davon 22.853 Luftbild-Sträucher, 31.115 Luftbild-Bäume, 2.903 einzelne OSM-Büsche/-Bäume. **Geblieben:** 8.815 auf Dauergrün, 3.058 in Hecken und Feldgehölzen, 1.784 direkt an Wegen und Straßen, OSM-Baumreihen und -Hecken. **Karten:** 834 ha, die das Spiel als Acker führte, sind Dauergrün und jetzt Wiese (178 ha davon Wald), 87 ha Hecken/Gehölze sind als Gehölz eingetragen, das Korn endet davor. Neben den Straßen 3.804 → 186 im Korn, der Rest steht am Straßenrand. `feldStamm` hält im Dreiländereck Waldbäume 3 m vom Acker weg. Skript `werkzeuge/feld_baeume.py`, kein Schalter (Daten). |
+
 ## Versionsnotiz 0.426.0 (aus UEBERGABE.md verschoben am 28.12.2026)
 
 | Version | Inhalt |
