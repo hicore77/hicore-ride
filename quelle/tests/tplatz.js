@@ -1,4 +1,4 @@
-// 0.409.0 Platz machen: kommt der Fahrer auf schmalen Wegen an Alltagsradlern und Mitfahrer-Bots vorbei? Dazu Bot-Tempo gegen eigene Watt, Häufigkeit der Begegnungen, wo Alltagsradler auftauchen. Ohne Zeichnen.
+// 0.411.0 Platz machen: kommt der Fahrer auf schmalen Wegen an Alltagsradlern und Mitfahrer-Bots vorbei? Dazu Bot-Tempo gegen eigene Watt, Häufigkeit der Begegnungen, wo Alltagsradler auftauchen. Ohne Zeichnen.
 // Aufruf: W=sax RD=g10a [BIKE=gravel] [NUR=weg,bot,nagel,watt,freq,cyr] [BOTS=6] [MIN=20 Minuten für freq/cyr] [ROOT=…/webgpu-spiel = andere Version] [PRE='window.OLD_PLATZ=1'] node tplatz.js   (Start ca. 1 min, dann je Teil 10 bis 60 s)
 // Soll: weg/bot: vorbei true, gehalten höchstens ein paar Bilder, seite ≥ 0,9 m; watt: wer weniger Watt hat, überholt nie (wer mehr hat, hängt auf Pfaden evtl. hinter mir fest, dann „mehr Watt, aber hinten“); cyr: weg und wald 0
 const {chromium}=require('playwright'); const serve=require('./serve');

@@ -1,5 +1,17 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.408.0 (aus UEBERGABE.md verschoben am 28.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.408.0** | **Zweiter Start nach einer Fahrt sicher, fest für alle** (Heiko 28.12. 18:05, iPad Air M1, iPadOS 27.2: nach 30 min neue Runde in derselben Welt, nur Himmel und Grün, „Grafik nicht vollständig“). **Fund:** Das Neuladen vor dem zweiten Start (0.258.0) hat gegriffen, aber der Grafikchip nahm danach nichts mehr an (Ladeprotokoll: Geometrie 0 MB, 1.186 leere Bilder); das Spiel fuhr trotzdem los. Nachgestellt: scheitert `createCommandEncoder` ab „Grafik wird vorbereitet“, zeigt 0.407.0 genau dieses Fenster. Wahrscheinliche Ursache (am iPad nicht bewiesen): der Browser räumt den Speicher der alten Seite erst später weg, alte und neue Welt liegen kurz zugleich im Grafikprozess. **Technik:** Modul `GFS` (vor `gfxHook`): `gfsFrei` zerstört vor jedem Neuladen, beim Verlassen und beim Grafik-Neustart alle Puffer, Bilder und das Gerät (WeakRef-Liste, sax 9.700 Teile), dann 1,2 s Pause. `gfsTor` prüft vor dem Laden, nach dem Aufbau und vor dem Losfahren mit 16 Byte hin und zurück, ob der Chip antwortet und Geometrie angekommen ist; sonst Seite neu laden und Start (oder fortgesetzte Fahrt) von allein wiederholen, höchstens 2× in 10 min, danach Hinweis „Grafik startet nicht“ mit „Trotzdem starten“. Ladeprotokoll: Zeilen „Grafikprüfung“ und oben „Meldung der Grafik“. Alt `window.OLD_GFS`. |
+
+## Versionsnotiz 0.407.0 (aus UEBERGABE.md verschoben am 28.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.407.0** | **Shader-Programme werden nach dem Übersetzen freigegeben, fest für alle, alle Welten** (Heiko 28.12.: iPad „Grafikspeicher voll“ in Sächsischer Schweiz und Liebesdörfel). **Fund:** three hebt jedes übersetzte Shader-Modul für immer auf, beim Start 390 (Dolomiten) bis 519 (Dreiländereck). Laut [Apple-Fehlerbericht 329781](https://bugs.webkit.org/show_bug.cgi?id=329781) belegt unter iOS 27.2 jedes kleine Modul rund 0,8 MB im Grafikprozess, solange JavaScript es festhält, also grob 300 bis 400 MB, die `gspEst` nie mitgezählt hat; die vielen neuen Objekte seit Mitte Dezember haben ihre Zahl erhöht. **Technik:** Modul `SHM` (vor `gfxHook`): Modul erst anlegen, wenn eine Pipeline es braucht, 3 s nach dem letzten Gebrauch loslassen (`SHM.HALT`), bei Bedarf aus dem Text neu holen. Ladeprotokoll-Zeile „Shader-Speicher“ (gehalten, losgelassen, vom Browser weggeräumt). Alt `window.OLD_SHM`. **Gemessen (Cloud):** alle losgelassenen Module wurden weggeräumt, 4 bis 12 % neu geholt, gleiche Pipelines, gleiches Bild, keine Fehler. **Am iPad bestätigt** (Heiko 28.12. 18:07): 30 min Sächsische Schweiz ohne Absturz, 29–30 FPS, Grafik 13–19 ms, 2–15 Ruckler/min. |
+
 ## Versionsnotiz 0.406.1 (aus UEBERGABE.md verschoben am 28.12.2026)
 
 | Version | Inhalt |
