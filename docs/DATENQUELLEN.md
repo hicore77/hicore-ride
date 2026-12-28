@@ -14,6 +14,7 @@ Stand 28.11.2026 (0.27.0). Maßstab: Alles muss auch bei kommerzieller Nutzung e
 | Copernicus DEM GLO-30 | Höhen (Zittau; Dolomiten bis 0.25.5) | frei, auch kommerziell | „© DLR e.V. 2010–2014 und © Airbus Defence and Space GmbH 2014–2018, bereitgestellt unter COPERNICUS durch die Europäische Union und ESA“ |
 | Copernicus Sentinel-2 | Dolomiten, Geländefarben | frei, auch kommerziell | „Enthält veränderte Copernicus-Sentinel-Daten 2025“ |
 | ESA WorldCover 2021 | Landbedeckung beide Welten | CC BY 4.0 | „© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium“ |
+| Digitales Geländemodell DGM1 Sachsen (GeoSN) | Ab 0.418.0: alle Höhen der Sächsischen Schweiz auf deutscher Seite (Gelände 10 m, Hauptstraßen, Wege, Felswände; `werkzeuge/sax_dgm.py`), außerhalb Copernicus DEM GLO-30 | Datenlizenz Deutschland Namensnennung 2.0 | „© GeoSN, dl-de/by-2-0“ |
 | Luftbild Sachsen DOP20 (GeoSN) | Zittau, Einzelbäume | Datenlizenz Deutschland Namensnennung 2.0 | „© GeoSN, dl-de/by-2-0“ |
 | Orthofoto ČÚZK | Zittau, Bäume auf tschechischer Seite | CC BY 4.0 | „© ČÚZK“ |
 | Orthofoto Polen (GUGiK, Geoportal) | Zittau, Bäume auf polnischer Seite (Oststreifen ab 0.43.0) | seit Juli 2020 kostenfrei und ohne Nutzungsbeschränkung (Prawo geodezyjne Art. 40a); vor Verkauf noch einmal prüfen | „© GUGiK“ |

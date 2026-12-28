@@ -5,10 +5,14 @@
 #   {'n':Anzahl, 'd':base64 int16 je Block [x*2, z*2, halbe Breite*10, halbe Tiefe*10, Richtung*1000, oben*10, Fuß*10, Ort | Form<<4 | Feinheit<<8, Zufall]}
 #   Ort 0–15 = ORT (eigene Schichtung, Farbe, Höhe je Massiv), Form 0 Pfeiler der Wand, 1 Turm, 2 Nadel, 3 Kopf (Türme mit eingeschnürtem Hals), 4 Barbarine, 5 niedrige Bank, Feinheit 0 nah am Weg, 1 mittel, 2 fern.
 # Vorbilder (nur angesehen, nichts kopiert): freie Fotos auf Wikimedia Commons, Kategorien Pfaffenstein, Barbarine, Papststein, Kleinhennersdorfer Stein, Bielatal, dazu Heikos Vorlagen.
+# 0.418.0: Höhen aus dem amtlichen 10-m-Raster (sax/dem10_roh.png aus sax_dgm.py, DGM1 © GeoSN). Die Wandhöhe ist damit gemessen statt je Ort geschätzt: Fuß = Gelände 6 bis 14 m vor der Kante, Oberkante = Hochfläche dahinter
+#   plus eine kleine Krone (KRONE). Die Spalten Wandhöhe und Überstand in ORT gelten nur noch außerhalb des Rasters bzw. für freistehende Gipfel. Am Ende wird das Gelände unter den Blöcken auf Fußhöhe gelegt und als
+#   sax/dem10.png geschrieben (das liest das Spiel), sonst stünde vor jeder Wand eine grüne Rampe, weil das Geländenetz nur alle 10 m einen Punkt hat.
 # Aufruf: 1. Wege: DIR=/tmp/f1 W=sax BIKE=gravel GFX=0 node tests/tbau.js, dann tests/tfelswege_snip.js nach /tmp/f1/in/ kopieren → /tmp/f1/out/tfelswege_snip.json
-#         2. python3 werkzeuge/sax_felsen2.py /tmp/f1/out/tfelswege_snip.json   3. python3 build_gpu.py
+#         2. python3 werkzeuge/sax_felsen2.py /tmp/f1/out/tfelswege_snip.json [dgm5.npz]   3. python3 build_gpu.py
 import base64, json, math, os, random, struct, sys
 import numpy as np
+from PIL import Image
 
 Q = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 P = os.path.join(Q, 'sax', 'net.json')
@@ -21,7 +25,17 @@ HG = np.cumsum(_d, axis=1) / 10.0
 X0, Z0, C, NX, NZ = dm['x0'], dm['z0'], dm['cell'], dm['nx'], dm['nz']
 
 
+_m = json.load(open(os.path.join(Q, 'sax', 'meta.json')))['dem2']; _q = np.asarray(Image.open(os.path.join(Q, 'sax', 'dem10_roh.png')).convert('RGB')).astype(np.int64)
+XF, ZF, CF, NXF, NZF, BF, SF = _m; BF += net['Y0'] - 1200; HF = (_q[..., 0] * 256 + _q[..., 1]) * SF + BF - net['Y0']
+
+
+def fein10(x, z): return XF < x < XF + (NXF - 1) * CF and ZF < z < ZF + (NZF - 1) * CF
+
+
 def hh(x, z):
+    if fein10(x, z):
+        u = (x - XF) / CF; v = (z - ZF) / CF; i = int(u); j = int(v); fu = u - i; fv = v - j
+        return float((HF[j, i] * (1 - fu) + HF[j, i + 1] * fu) * (1 - fv) + (HF[j + 1, i] * (1 - fu) + HF[j + 1, i + 1] * fu) * fv)
     u = (x - X0) / C; v = (z - Z0) / C; i = int(u); j = int(v)
     if i < 0 or j < 0 or i >= NX - 1 or j >= NZ - 1: return 0.0
     fu = u - i; fv = v - j
@@ -104,7 +118,7 @@ def ort(x, z):
 
 
 rnd = random.Random(27122)
-OUT = []; GR = {}
+OUT = []; GR = {}; BANK = []  # BANK: Block, Richtung zur Hochseite, Höhe davor und dahinter
 
 
 def ecken(x, z, a, b, hd, f=1.0):
@@ -157,7 +171,7 @@ def setze(x, z, a, b, hd, top, ot, form, fein, maxb=0.34, foot=None, zur=None):
 
 def fein(dr, dn, ot):
     d = min(dr, dn * 1.6)
-    return 0 if d < 26 else 1 if d < 130 else 2
+    return 0 if d < 13 else 1 if d < 45 else 2
 
 
 # Barbarine (43 m, freistehend am Südrand des Pfaffensteins) zuerst, mit angelehnter Schulter
@@ -188,20 +202,20 @@ for L in net['rocks']['cliff']:
     R = abs(R)
     # Auswahl nach Sicht: im Wald sieht man niedrige Felsen nur vom Weg aus (rund 100 bis 200 m), die Massive auch von weitem
     if ot == 13:
-        if ln < 30 or R < 9: continue
+        if ln < 30 or R < 14: continue
     elif weit:
         if dr > 1500 and dn > 400 and R < 10: continue
         if dr > 500 and dn > 120 and (R < 6 or ln < 20): continue
-    elif dr > 90 + R * 7 and dn > 25 + R * 2: continue
+    elif dr > 40 + R * 1.6 and dn > 11 + R * 0.5: continue  # R ist jetzt die echte Stufe (rund doppelt so hoch wie im groben Modell)
     if not big and R < 3 and ln < 14 or dr > 60 and dn > 30 and ln < 12: continue
     K.append([ot, rs, side, R, dr, dn, ln, big])
 # lange, hohe und wegnahe Kanten zuerst, damit sie den Platz bekommen
 K.sort(key=lambda s: -(min(s[6], 120) * (0.4 + s[3] / 12) * (1.6 if s[7] else 1) * math.exp(-min(s[4], s[5] * 1.5) / 500)))
-stat = {}
+stat = {}; KRONE = 2.2; STUFE = []; ohne = 0
 for ot, rs, side, R, dr0, dn0, ln, big in K:
     nm, _, _, (hm, hs), (w0, w1), gap, (pt, pn, pk), row2, ueb = ORT[ot]
     n = len(rs); k = 0; lvl = rnd.gauss(0, 0.5)  # Höhe wandert langsam entlang der Kante
-    nied = not big and (R < 6 or ln < 24)
+    nied = nied0 = not big and (R < 6 or ln < 24)
     dreh = rnd.gauss(0, 0.05); grp = 0; gtop = 0.0; gvor = 0.0
     while k < n - 2:
         # Rhythmus: Wandabschnitte aus 1 bis 7 dicht verzahnten Pfeilern mit fast gleicher Oberkante, dazwischen Schluchten und Sprünge in Höhe und Tiefe
@@ -222,13 +236,22 @@ for ot, rs, side, R, dr0, dn0, ln, big in K:
         vor = gvor + (rnd.gauss(0, 0.55) if not nied else rnd.gauss(0, 0.4))
         if rnd.random() < 0.08: vor += 1.5 + rnd.random() * 2.5  # zurückspringende Nische
         x = mx + nx * (tief * 0.85 + vor); z = mz + nz * (tief * 0.85 + vor)
-        hl = min(hh(mx - nx * 5, mz - nz * 5), hh(mx - nx * 10, mz - nz * 10)); hu = hh(mx + nx * 14, mz + nz * 14)
-        H = (min(R * 0.75, 7) + 1.5) * (0.8 + 0.25 * lvl + rnd.random() * 0.25) if nied else hm + hs * lvl + rnd.gauss(0, hs * 0.08)
-        if not big and not nied: H = min(H, R * 1.15 + 5)
-        top = hl + max(1.8, H)
-        if neu: gtop = top
-        else: top = gtop = gtop + max(-1.5, min(1.5, top - gtop))  # Oberkante läuft im Abschnitt fast eben durch
-        top = min(top, max(hu, hl) + ueb * (0.8 + 0.2 * lvl)); top = max(top, hu + 0.7 + rnd.random() * 0.7)
+        amt = fein10(mx, mz); nied = nied0
+        if amt:  # gemessene Wand
+            hl = min(hh(mx - nx * d, mz - nz * d) for d in (6, 10, 14)); hu = max(hh(mx + nx * d, mz + nz * d) for d in (9, 15)); J = hu - hl
+            if J < 1.3: k = k1; grp = 0; ohne += 1; continue  # hier ist in Wirklichkeit keine Stufe
+            nied = J < 4.5; kr = (0.5 + rnd.random() * 0.8) if nied else max(0.8, KRONE + 0.9 * lvl + rnd.gauss(0, 0.5)); top = hu + kr
+            if neu or nied: gtop = top
+            else: top = gtop = gtop + max(-1.8, min(1.8, top - gtop))
+            top = max(hu + 0.6, min(top, hu + 2 * KRONE + 1)); STUFE.append((ot, J))
+        else:
+            hl = min(hh(mx - nx * 5, mz - nz * 5), hh(mx - nx * 10, mz - nz * 10)); hu = hh(mx + nx * 14, mz + nz * 14)
+            H = (min(R * 0.75, 7) + 1.5) * (0.8 + 0.25 * lvl + rnd.random() * 0.25) if nied else hm + hs * lvl + rnd.gauss(0, hs * 0.08)
+            if not big and not nied: H = min(H, R * 1.15 + 5)
+            top = hl + max(1.8, H)
+            if neu: gtop = top
+            else: top = gtop = gtop + max(-1.5, min(1.5, top - gtop))  # Oberkante läuft im Abschnitt fast eben durch
+            top = min(top, max(hu, hl) + ueb * (0.8 + 0.2 * lvl)); top = max(top, hu + 0.7 + rnd.random() * 0.7)
         form = 5 if nied else 0; r = rnd.random()
         if not nied and top - hl > 9:
             if r < pn: form = 2; top += 2 + rnd.random() * 5
@@ -239,11 +262,12 @@ for ot, rs, side, R, dr0, dn0, ln, big in K:
         if form == 2: a *= 0.72; b = a * (0.8 + rnd.random() * 0.4)
         ok = setze(x, z, a, b, hd, top, ot, form, fe, zur=(nx, nz))
         if not ok and not nied: ok = setze(mx + nx * b * 0.5, mz + nz * b * 0.5, a * 0.9, b * 0.55, hd, top, ot, 0, fe, zur=(nx, nz))  # schmaler Streifen zwischen zwei Wegen (Patrouillenweg am Königstein)
+        if ok and amt: BANK.append((OUT[-1], nx, nz, hl, hu))
         # zweite Reihe: nach hinten versetzt und meist höher (Stufen am Papststein, Kronen am Pfaffenstein)
         if ok and not nied and rnd.random() < row2:
             q = tief * (1.75 + rnd.random() * 0.5) + vor; s = (rnd.random() - 0.5) * w * 0.8; x2 = mx + nx * q + tx * s; z2 = mz + nz * q + tz * s
             t2 = max(hh(x2, z2) + 0.8 + rnd.random() * 2, top + (2 + rnd.random() * 5 if ot in (5, 2, 4) else rnd.gauss(0, 2)))
-            setze(x2, z2, a * (0.7 + rnd.random() * 0.45), tief * (0.7 + rnd.random() * 0.4), hd + rnd.gauss(0, 0.12), min(t2, hh(x2, z2) + ueb * 1.25), ot, 0, max(fe, 1), 0.3)
+            setze(x2, z2, a * (0.7 + rnd.random() * 0.45), tief * (0.7 + rnd.random() * 0.4), hd + rnd.gauss(0, 0.12), min(t2, hh(x2, z2) + (6.5 if amt else ueb * 1.25)), ot, 0, max(fe, 1), 0.3)
         k = k1
     s = stat.setdefault(nm, [0, 0.0]); s[0] += 1; s[1] += ln / 1000
 
@@ -261,6 +285,7 @@ for p in net['rocks']['peak']:
     l = nm.lower(); form = 2 if 'nadel' in l or 'spitze' in l else 3 if any(s in l for s in ('kopf', 'kappe', 'wächter', 'zwerg', 'papst', 'kelch')) else 1
     r = 2.6 if form == 2 else 3.2 + rnd.random() * 1.8; e = 2.0 if 'scheibe' in l else 1.0 + rnd.random() * 0.4
     H = max(7, min(ORT[ot][3][0] * (0.8 + rnd.random() * 0.35), 38)); top = h0 + H
+    if fein10(x, z): um = max(hh(x + d * math.cos(a), z + d * math.sin(a)) for d in (0, 8, 16) for a in np.linspace(0, 6.28, 9)); top = max(um + 1, min(top, um + 9))
     fe = fein(sicht(x, z, 2, 330), sicht(x, z, 1, 220), ot)
     if innen(nb, x, z, 1.0):  # Gipfel sitzt auf einem Block der Wand: diesen Block zum Turm machen
         f0 = nb[7] >> 4 & 15
@@ -284,6 +309,43 @@ for o in OUT:
         if hh(x, z) > o[6] + 4 or wfrei(x, z) < r * 1.7 - 1.0: continue
         if any(innen(p, x, z, 0.2) for i in (-1, 0, 1) for j in (-1, 0, 1) for p in GR.get((int(x // 30) + i, int(z // 30) + j), ())): continue
         ST += [round(x * 2), round(z * 2), round(r * 100)]
+# ---- Gelände unter den Wänden: Netzpunkte unter und dicht vor einem Block auf Fußhöhe, dicht dahinter auf Höhe der Hochfläche. Der Sprung liegt so im Block und nicht als Rampe davor
+HB = HF.copy(); nu = no = 0; tief = {}; hoch = {}
+for o, nx, nz, hl, hu in BANK:
+    x, z, a, b, hd, top, foot = o[:7]; r = math.hypot(a + 5, b + 11); tx, tz = nz, -nx
+    for j in range(max(0, math.ceil((z - r - ZF) / CF)), min(NZF, int((z + r - ZF) / CF) + 1)):
+        for i in range(max(0, math.ceil((x - r - XF) / CF)), min(NXF, int((x + r - XF) / CF) + 1)):
+            dx = XF + i * CF - x; dz = ZF + j * CF - z; q = dx * nx + dz * nz; l = abs(dx * tx + dz * tz)
+            if l > a + 4: continue
+            if -b - 9 < q < 0.45 * b: tief[(j, i)] = min(tief.get((j, i), 1e9), hl + 0.3)
+            elif 0.45 * b <= q < b + 7 and l < a + 1: hoch[(j, i)] = max(hoch.get((j, i), -1e9), min(hu - 0.3, top - 1.0))
+# Wege behalten ihre echte Höhe: ein Netzpunkt im Abstand d darf höchstens 0,25 d über oder unter die Höhe des nächsten Wegs verschoben werden (Weg am Wandfuß: Punkt darf runter, Weg auf der Kante: nicht)
+_g = np.load(sys.argv[2])['h'].astype(float) / 10 - net['Y0'] if len(sys.argv) > 2 else None
+def hweg(x, z):
+    if _g is not None:
+        u = (x - XF) / 5; w = (z - ZF) / 5; i = int(u); j = int(w); q = _g[j:j + 2, i:i + 2]
+        if q.shape == (2, 2) and q.min() > -250: return float((q[0, 0] * (1 - u + i) + q[0, 1] * (u - i)) * (1 - w + j) + (q[1, 0] * (1 - u + i) + q[1, 1] * (u - i)) * (w - j))
+    return hh(x, z)
+def grenze(x, z):  # (tiefste, höchste) erlaubte Höhe
+    lo, ho = -1e9, 1e9
+    for a in (-1, 0, 1):
+        for c in (-1, 0, 1):
+            for s in WG.get((int(x // 24) + a, int(z // 24) + c), ()):
+                dx = s[2] - s[0]; dz = s[3] - s[1]; l = dx * dx + dz * dz; t = 0 if l == 0 else max(0, min(1, ((x - s[0]) * dx + (z - s[1]) * dz) / l)); px = s[0] + dx * t; pz = s[1] + dz * t; d = math.hypot(x - px, z - pz)
+                if d < 15: y = hweg(px, pz); lo = max(lo, y - 0.25 * d - 0.2); ho = min(ho, y + 0.25 * d + 0.2)
+    return lo, ho
+for (j, i), v in hoch.items():
+    if (j, i) in tief or v <= HB[j, i]: continue
+    v = min(v, HB[j, i] + 12, max(HB[j, i], grenze(XF + i * CF, ZF + j * CF)[1]))
+    if v > HB[j, i]: HB[j, i] = v; no += 1
+for (j, i), v in tief.items():
+    v = max(v, min(HB[j, i], grenze(XF + i * CF, ZF + j * CF)[0]))
+    if v < HB[j, i]: HB[j, i] = v; nu += 1
+v = np.clip(np.round((HB + net['Y0'] - BF) / SF), 0, 65535).astype(np.uint16); Image.fromarray(np.dstack([v >> 8, v & 255, 0 * v]).astype(np.uint8), 'RGB').save(os.path.join(Q, 'sax', 'dem10.png'), optimize=True)
+print('Gelände an Wänden: Punkte tiefer', nu, 'höher', no, '| Kanten ohne Stufe ausgelassen', ohne)
+for i, o in enumerate(ORT):
+    J = [q[1] for q in STUFE if q[0] == i]
+    if J: print(f'  gemessene Wandhöhe {o[0]:26s} 10/50/90 % {np.percentile(J, [10, 50, 90]).round(1)} m')
 b64 = lambda v: base64.b64encode(np.array(v, dtype='<i2').tobytes()).decode()
 net['fels2'] = {'n': len(OUT), 'd': b64(A), 'st': b64(ST)}
 json.dump(net, open(P, 'w'), separators=(',', ':'))
