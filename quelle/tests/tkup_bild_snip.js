@@ -1,5 +1,5 @@
 // 0.426.0 Sprung über die Bodenwellen (Modul KUP) in der echten Welt: Hilfen für thalt.js (W=sax|zittau|insel PRE='window.__BIKE="gravel";window.OLD_PREROLL=1'), nach thalt_lib_snip.js laden.
-// Dreiländereck z. B. id:'g_zit_20', km:16.39, Sonneninsel id:'gravel_gr', km:0.84 (0.434.0)
+// Dreiländereck z. B. id:'g_zit_20', km:16.39, Sonneninsel id:'gravel_gr', km:0.84 (0.436.0)
 // (async()=>await __ku({id:'g80b', km:0.33, kmh:50, rad:'gravel'|'mtb', xs:[Meter für Bilder, 0 = Welle], sicht:'fahrt'|'seite'|'schraeg'|'boden', tag, warm:s, film:[x0,x1], je:2, k:[links,hoch,voraus], f:Anteil Kamera fährt mit, pr:1.5 = schärfer}))()
 // fährt mit der echten Bildschleife über die Welle, die in Fahrtrichtung der Runde bei km liegt. 'boden' = Blick von der Fahrbahn aus auf die Welle ohne Sprung. Liefert Ablauf, Tempo, Zeit in der Luft, größten Höhensprung von Rad und Kamera je Bild, gezeichnete Höhe der Welle.
 (()=>{ const still=(n,ms)=>{ const rr=renderer.render; renderer.render=function(){}; try{ __STEP(n,ms||16.667); } finally{ renderer.render=rr; } }, V=THREE.Vector3; let rid=null;

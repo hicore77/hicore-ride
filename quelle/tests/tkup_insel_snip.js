@@ -1,4 +1,4 @@
-// 0.434.0 Bodenwellen auf der Sonneninsel (Modul KUP, KUP_DEF.insel): Schnipsel für tbau.js ohne Zeichnen: DIR=/tmp/bi W=insel BIKE=gravel GFX=0 node tbau.js; nach BEREIT cp tkup_insel_snip.js /tmp/bi/in/k.js (ca. 1 min)
+// 0.436.0 Bodenwellen auf der Sonneninsel (Modul KUP, KUP_DEF.insel): Schnipsel für tbau.js ohne Zeichnen: DIR=/tmp/bi W=insel BIKE=gravel GFX=0 node tbau.js; nach BEREIT cp tkup_insel_snip.js /tmp/bi/in/k.js (ca. 1 min)
 // Fährt alle Gravelrunden mit Gravelbike und Mountainbike, 190 und 260 W. Je Runde s = Wellen [Weg, km, km/h, 'flug'|'roll', Sekunden beide Räder in der Luft, größte Höhe hinten cm]
 // netz: je Welle gezeichnete Höhe über dem Weg in der Mitte und größte Abweichung von KUP.hoch (cm), Schnitte im Bereich der Welle. Soll: fehler leer, netz-Abweichung unter 1,5, zittern (cm je Bild) unter 6
 (()=>{ const sv=[S.dist,S.dir,S.running,S.ut,BIKE,TRAFFIC.nextT,performance.now], o={netz:[],r:[],fehler:[]}, f1=x=>+x.toFixed(1), key=rdKey('insel'), alt=store.get(key,null), t0=toast; window.toast=()=>{}; S.running=true; S.paused=false; S.ut=null; S.time=0; TRAFFIC.nextT=1e9; let uhr=performance.now(), zit=0; performance.now=()=>uhr;

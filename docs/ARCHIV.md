@@ -1,5 +1,17 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.432.0 (aus UEBERGABE.md verschoben am 28.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.432.0** | **Reiter auf Wegen auch in den Dolomiten und auf allen ERZTALER-Runden; ERZTALER 40/60/80/150 mit Landleben; fest für alle** (Heiko 28.12. 22:24: „Dann bitte Reiter auf Schotterwegen begegnen lassen, das kann auch in alle Welten“). Dort ist nur die Straße befahrbar (Regel Runden-Welten), darum reiten sie auf den **sichtbaren Wegen daneben** (`RWG.neben`, Wege aus `WGN.W`, Fortsetzung über Einmündungen `RWG.kette`): neben der Straße her, von ihr weg oder auf sie zu, dann warten sie mindestens 4,5 m vor der Fahrbahn, bis er vorbei ist, und schauen her. Start 110 bis 350 m voraus so, dass er sie bei der Vorbeifahrt sieht; nie im Ort, über Straßen, durch Bäume, Zäune, Häuser. Stehen sie näher als 8 m an der Fahrbahn, rollen er und die Bots mit höchstens 30 km/h vorbei (`VPN`), im Trainingsmodus nicht. **Fehler behoben:** `PROP_PLAN` kannte nur `erz` (100 km), auf 40/60/80/150 brach `addProps` ab: keine Reiter, Weidetiere, Feldtraktoren, Mähdrescher, kein Wildwechsel. **Gemessen** (60 min, 170 W): ERZTALER 40 fünf Gruppen auf Wegen und vier auf Feldern, Dolomiten vier; Abstand zur Fahrbahn 4,7 bis 30 m; Suche im Mittel 0,5 ms, höchstens 16; Landleben +0,1 ms je Bild, Speicher gleich. **Ausgelassen:** altes Elbsandstein hat keine Wege, dort weiter Reiter auf Wiesen; Dolomiten ohne Feldreiter (keine passende flache Wiese an der Straße). Alt `window.OLD_RTRNEB`, `OLD_ERZPLAN`. Test `tpferd.js` (`NUR=neben,last`). |
+
+## Versionsnotiz 0.431.0 (aus UEBERGABE.md verschoben am 28.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.431.0** | **Kein Staub mehr bei Regen und auf nasser Strecke, fest für alle Welten** (Heiko 28.12. 22:44: „wenn ich gerade im Sommer auf dem Schotter fahre … und es gerade regnet, wenn die Strecke nass ist, soll bitte hinten kein Staub mehr aufgewirbelt werden“). **Ursache:** Der Staub (`STAUB`) hörte bei Regen schon nach 3 s auf. Was wie Staub aussah, waren die weichen hellgrauen Sprühwolken vom Hinterrad (`carSpray`, seit 0.222.0 für nassen Asphalt), rund 5 je Sekunde auch auf Schotter und Erde. **Neu:** `STAUB.locker()` = Hinterrad auf losem Boden (Schotter, Erde, Gras, Felsweg); dort keine Sprühwolke mehr und nur noch 30 % der feinen Wassertropfen (`GIS.WEG`), die mit dem Abtrocknen früher enden. Asphalt, Pflaster, Platten und Holz unverändert, Schneestaub im Winter bleibt. **Gemessen** (Sonneninsel, Sächsische Schweiz): ab 5 s nach Regenbeginn bis 10 min nach dem Regen 0 Staub und 0 Wolken auf losem Boden, nach 16 min staubt es wieder wie vorher. Alt `window.OLD_NASSW`. Test `tnassweg_snip.js`. |
+
 ## Versionsnotiz 0.430.0 (aus UEBERGABE.md verschoben am 28.12.2026)
 
 | Version | Inhalt |
