@@ -1,5 +1,17 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.406.1 (aus UEBERGABE.md verschoben am 28.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.406.1** | **0.406.0 in der Wirkung zurückgenommen** (Heiko 28.12. 16:14 bis 16:21, iPad Bluefy: Sächsische Schweiz gleich am Start ohne Straße, Häuser und Bäume, Rad an falscher Stelle; Dreiländereck bei Liebesdörfel nach 0,75 km „Grafikfehler – Fahrt läuft weiter“, dann „Grafikspeicher voll“). `TXR` und `txmRT` laufen nur noch mit `window.TXR_AN` bzw. `window.TXM_AN`, die gelernte Grenze `gspB` geht auf betroffenen Geräten einmalig auf 240 MB (die Fehlbilder hatten sie auf 154 MB gedrückt). Das Grafik-Protokoll mit km und Speicher bleibt. **Ursache sehr wahrscheinlich `txmRT`:** laut Heikos Ladeprotokoll war die Kantenglättung ohne Speicher aktiv, `TXR` hatte dagegen noch kein Bild erneuert; Zeichenfehler `GPUCommandEncoder.finish: Unable to finish`. In der Cloud (Chrome) ist alles richtig. |
+
+## Versionsnotiz 0.406.0 (aus UEBERGABE.md verschoben am 28.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.406.0** | **Grafikspeicher in langer Fahrt am iPad** (Heiko 28.12. 09:06: iPad auf der Gravelrunde „Kirchsteig und Muselweg“ bei km 2,4 abgestürzt, „Grafikspeicher voll“). **Gemessen:** Der dichtere Wald (0.398.0) braucht nur 1 MB mehr, alles seit 0.399.0 zusammen 12 MB, kein Sprung bei km 2,4, kein Leck im Spiel. **Wahrscheinliche Ursache** (in der Cloud nicht beweisbar, dort läuft kein WebKit): WebKit-Fehler https://bugs.webkit.org/show_bug.cgi?id=329399, jede Ansicht eines Bildes merkt sich jeden Befehlspuffer, der sie benutzt hat, bis das Bild weg ist. Nachgebaut (`view_pre` in `tests/tbuch_pre.js`): 68 MB nach 18.000 gezeichneten Bildern (10 min bei 30 FPS), wächst sprunghaft weiter, je Bild verdoppeln sich die Tabellen zugleich. **Modul `TXR`** (nur WebKit mit WebGPU, sonst aus): jedes Bild wird nach `TXR.F` = 7.400 gezeichneten Bildern auf dem Grafikchip in ein neues kopiert und das alte freigegeben, alle 20 Bilder ein Stapel bis 12 MB samt neuer Bindungsgruppen; damit höchstens 21 MB. Kosten 145 ms auf 18.000 Bilder, höchstens 5 ms auf einmal. Schaltet sich bei einem Fehler des Grafikchips selbst ab. Bleiben: Schattenkarte, DFG_LUT und Zeichenziele (wenige MB). **`txmRT`:** die vierfach abgetasteten Zwischenbilder der Kantenglättung werden nicht gespeichert (`TRANSIENT_ATTACHMENT`, wo der Browser es kennt, iPad unbekannt; Zeile „Bilder erneuern“ im Ladeprotokoll zeigt es). **Gelernte Grenze** `gspB` einmalig wieder auf 296 MB (`gspB406`), weil jeder Absturz sie senkt und dann Fernsicht fehlt. Grafik-Protokoll nennt bei einem Verlust jetzt Version, km, Speicher und Stand der Erneuerung (`gfxWo`). Geprüft mit WebGPU in fünf Weltarten: 201 bis 364 Bilder getauscht, Inhalt gleich, Leinwand gleich, 0 Fehler; dazu Bloom, Auflösungswechsel, „⟳ Grafik“. Alt `OLD_TXR`, `OLD_TXM`. |
+
 ## Versionsnotiz 0.405.0 (aus UEBERGABE.md verschoben am 28.12.2026)
 
 | Version | Inhalt |
