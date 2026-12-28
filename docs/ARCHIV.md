@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.412.0 (aus UEBERGABE.md verschoben am 28.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.412.0** | **Sächsische Schweiz: nichts steht mehr auf den Runden** (Heiko 28.12. 18:10, iPad-Foto: am Start von „Kirchsteig und Muselweg“ fährt er durch Haus oder Terrasse). **Ursache:** `saxTerrace` (Terrasse mit Mauer und Zaun an Häusern am Hang) prüfte nur Straßen, keine Wege; `freiHaeuser` (Häuser weichen Wegen aus, 0.395.0) lief nur im Dreiländereck. **Technik:** `saxTerrace` lässt Streifen weg, die ein Weg kreuzt; `freiHaeuser` auch in `sax`; `SXECK` = elf kurze Stücke der echten Fahrlinie in engen Kehren neben Hausecken, die zusätzlich frei bleiben; Leitpfosten nicht mehr auf befestigten Wegen neben der Straße (`freiAuf`, auch Dreiländereck), Kilometer- und Startschilder rücken von Einmündungen weg (`freiOrt`), Teich 55 um 0,8 m tiefer (`SXTIEF`, stand über der Straße). Alt `window.OLD_TERRWEG`. **Gemessen (Cloud):** Fahrlinie aller 75 Runden in beide Richtungen gegen Häuser, Terrassen, Zäune, Felsen: 575 Treffer → 0. Ganzes Netz 502 → 103, höchstens 0,98 m, alle abseits der Runden. Runden, Längen und Gravelanteile unverändert. Fassade verrückter Häuser bleibt (`sx`, `sz` = alte Mitte). |
+
 ## Versionsnotiz 0.411.0 (aus UEBERGABE.md verschoben am 28.12.2026)
 
 | Version | Inhalt |
