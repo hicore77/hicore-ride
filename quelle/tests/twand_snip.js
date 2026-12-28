@@ -1,4 +1,4 @@
-// 0.431.0 Bilder: Wanderer im Wald (WAND) gehen, treten zur Seite, stehen neben dem Weg. Für thalt.js, vorher thalt_lib_snip.js laden.
+// 0.432.0 Bilder: Wanderer im Wald (WAND) gehen, treten zur Seite, stehen neben dem Weg. Für thalt.js, vorher thalt_lib_snip.js laden.
 // Aufruf: DIR=/tmp/w1 W=insel PRE="window.__BIKE='gravel';localStorage.setItem('hicoreRide.runde_insel','\"gravel_gr\"')" node thalt.js; window.__WB=[von,bis] = Wegbreite in m (Vorgabe 0 bis 3,4), window.__WN = Leute je Gruppe (Vorgabe 2)
 (async()=>{ const res={imgs:{}}, B=window.__WB||[0,3.4], NN=window.__WN||2, halt=ms=>{ GFXR.lastF=performance.now(); return new Promise(r=>setTimeout(r,ms)); };
   $('simW').value=0; S.dir=1; S.paused=false; WAND.clear(); cyrClear(); CYR.los=1; CYR.t=1e9; SPZ.t=1e9; WAND.t=1e9; S.speed=6; let D=null, w=null; const von=window.__AB||0;
