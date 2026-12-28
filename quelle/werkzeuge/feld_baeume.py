@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# 0.426.0 Dreiländereck: Bäume und Sträucher aus den Nutzfeldern nehmen, auf Grasland stehen lassen (Heiko 28.12.2026: „nur wegmachen, wenn sie wirklich in richtigen Feldern wie Getreide,
+# 0.427.0 Dreiländereck: Bäume und Sträucher aus den Nutzfeldern nehmen, auf Grasland stehen lassen (Heiko 28.12.2026: „nur wegmachen, wenn sie wirklich in richtigen Feldern wie Getreide,
 # Raps oder so weiter sind … Wenn es irgendwie nur Grasland ist …, dann kann natürlich auch ein Baum stehen. Oder ein Strauch.“)
 # Die meisten sind Fehlerkennungen aus dem Luftbild (dop_baeume.py hält Maisreihen und Ackerstruktur für kleine Kronen). Ob eine Fläche wirklich beackert wird, sagt der Verlauf über das Jahr:
 # Acker liegt irgendwann kahl (Grünwert NDVI unter 0,3), Grasland nie. Zweitkleinster NDVI aus 24 wolkenfreien Sentinel-2-Aufnahmen 2025/2026; sichere Äcker liegen zu 99,5 % unter 0,33,
