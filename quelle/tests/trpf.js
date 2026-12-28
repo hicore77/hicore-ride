@@ -1,4 +1,4 @@
-// 0.431.0 Regenpfützen auf den Inselwegen (Modul RPF), Schnipsel für tbau.js ohne Zeichnen: DIR=/tmp/f1 W=insel BIKE=gravel GFX=0 node tbau.js; nach BEREIT cp trpf.js /tmp/f1/in/s.js (ca. 10 s)
+// 0.435.0 Regenpfützen auf den Inselwegen (Modul RPF), Schnipsel für tbau.js ohne Zeichnen: DIR=/tmp/f1 W=insel BIKE=gravel GFX=0 node tbau.js; nach BEREIT cp trpf.js /tmp/f1/in/s.js (ca. 10 s)
 // wege: je Weg [Pfützen, Länge m, mittlere/größte Wassertiefe cm, kleinster Wasseranteil]; runden: je Gravelrunde [km, Pfützen, durch die das Rad fährt, je km, erste drei Stellen in km, Tropfen, tiefster Stand cm]
 // zeit: Sekunden Regen bis zur ersten sichtbaren / halb / voll, Minuten bis trocken; trocken: Tropfen und Netze ohne Regen (0). weich: mit und ohne Regen gleiche Spur (Ausweichen aus). Soll: fehler 0, nan 0
 (()=>{ const o={n:RPF.L.length,st:RPF.st,wege:{},runden:{}}, dt=1/60, sv=[S.dist,S.dir,S.running,S.ut,S.paused,SZN.opt,SNOW.a.value,ATMO.rainAmt,WET.tw]; if (!o.n) return o; TRAFFIC.nextT=1e9; SZN.opt='sommer'; SNOW.a.value=0; S.ut=null; const pn=performance.now.bind(performance); let uhr=pn(); performance.now=()=>uhr;
