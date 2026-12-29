@@ -1,4 +1,4 @@
-/* 0.482.0 Wintersonne (WSO): alte und neue Fassung im selben Bild vergleichen (window.WSO_W=0 = alt) und ausgebrannte Bildpunkte zählen (rot >= 250 und grün >= 225, ohne Himmel).
+/* 0.485.0 Wintersonne (WSO): alte und neue Fassung im selben Bild vergleichen (window.WSO_W=0 = alt) und ausgebrannte Bildpunkte zählen (rot >= 250 und grün >= 225, ohne Himmel).
    Aufruf in docs/TESTS.md, vorher thalt_lib_snip.js. Danach eigene Schnipsel mit:
    __klar() klarer Himmel · __weg(n) Stellen mit Hang oder Wald voll in der Sonne [Wert, d] · __hin(d,n,ms) Kacheln laden · __tage(vorsatz,[[name,d,Kamera|null]],['abend','mittag'])
    Ohne eigenen Schnipsel läuft unten die Probe an der besten Stelle. Heikos Graben vom 29.12.: W=zittau START='{"x":-1700,"z":-9300}', d=6980, Blick 25 m voraus, 20 m links. */
