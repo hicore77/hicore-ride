@@ -1,4 +1,4 @@
-# Gravelparadies (Welt `gwelt`), Stand 0.477.0
+# Gravelparadies (Welt `gwelt`), Stand 0.483.0
 
 Erfundene Welt nur für Gravelbike und Mountainbike (Heiko 28.12.2026 23:35 bis 29.12.2026 00:44). Wegegebiet 10 × 8 km, Landschaft 15 × 13 km, 155 km Wege, höchstens 6 %, zehn Runden (je zwei mit 10, 20, 30, 40, 50 km). Keine Autos, keine Alltagsradler, keine richtigen Häuser. Nur für Admins sichtbar, Wetter wie Zittau, Strava-Punkt im Meer.
 
@@ -102,6 +102,25 @@ Wunsch Heiko 29.12. 12:54. `GWP` kennt je See nur ein grobes Bild je Himmelsrich
 - **Falle:** ein getauschter `geometry.index` wird auf WebGPU nicht von selbst hochgeladen, darum `renderer._attributes.update(index,2)`. Im WebGL-Rückfall fällt das nicht auf, immer mit `WG=1` prüfen (`SPG.aus` muss 0 sein).
 - **Falle:** Uferentfernung nie direkt mit dem Wellenstrahl abfragen, das gibt harte Kanten und Punkte im Wasser.
 - `gwRing`: die Netzdaten verlangen eine Hauptrunde, im Gravelparadies ein 1-km-Ring weitab der Wege. Er wurde mit 16.000 Punkten als Straße samt Böschung gebaut. Jetzt mit 64 Punkten gerechnet und weggeworfen. Alt `OLD_GWRING`.
+
+## Zugefrorene Teiche (0.483.0, Modul `GWE`)
+
+Wunsch Heiko 29.12. 13:31 und 13:35. Jahreszeit Winter (`SZN.opt`). Alle Wasserflächen (`see`, 120 Stücke) bekommen das Material `see_eis`: derselbe Wasser-Shader (`seeWaterMat(…,true)`) mit Eis darüber.
+
+| Teil | Was |
+|---|---|
+| `gweFeld` | Dicke des Eises: Größe des Sees (steckt schon als `fe` in den Eckpunkten, s = fe / 1,3 = Kantenlänge) + flaches Ufer + Rauschen; unter 0 ist offen |
+| `gweUeber` | Aussehen: vom Wind gestreifter Schnee (Menge = `SNOW.a`, auf dünnem Eis keiner), dunkles bis milchiges Eis, Risse, heller Reif am Rand der Löcher |
+| `gweRuhe` | auf zugefrorenen Seen fast keine Wellen, damit die Löcher ruhig spiegeln |
+| `gweOffen` | Gewicht für `spgSuche`: bis 60 m Kantenlänge kein eigenes Spiegelbild |
+| `gweZu` | auf zugefrorenen Teichen (unter 230 m) sitzt niemand am Steg oder im Schilf, im Winter springt auch nichts aus dem Wasser |
+| `gweStep` | Wechsel der Jahreszeit während der Fahrt |
+
+- Anteil offen (gemessen, `tgwelt_eisoffen_snip.js`): 50 m 0 %, 100 m 2 bis 5 %, 150 m rund 15 %, 196 m 45 %, 261 m 76 %, ab 360 m 97 %.
+- Kosten in der Cloud: Bildzeit am Teich gleich wie mit Wasser (im Mittel 696 gegen 696 ms im Software-Zeichner), Dreiecke und Speicher unverändert.
+- Ufer: Das Geländenetz hat 10-m-Maschen, darum ist die Uferlinie in Wahrheit eine gerade Zackenlinie. Auf dem hellen Eis fiel das auf. Das Eis endet jetzt ausgefranst (`uk`, bis 0,5 m Tiefe, per `alphaTest`), darunter kommt der Boden durch. Dafür steht in dieser Welt im sonst ungenutzten Eckpunktwert `wk` die Tiefe mit Vorzeichen; `dep` ist an Land auf 0 gekappt und am Ufer deshalb nie 0.
+- **Falle:** Winterbilder immer mit `JZ=winter` starten. Wird die Jahreszeit erst im laufenden Spiel umgestellt, bleiben Schilf und Kraut grün.
+- **Falle:** Überlastete Testsitzungen lassen Bilder aus (`LAST.st`), `__pic` liefert dann Schwarz: Bild wiederholen, bis die Datei größer als 6 kB ist.
 
 ## Fallen
 
