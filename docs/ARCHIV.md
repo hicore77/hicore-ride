@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.443.0 (aus UEBERGABE.md verschoben am 29.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.443.0** | **Schlamm klingt nach echtem Matsch, nur Sonneninsel, fest für alle** (Heiko 29.12. 00:30 nach den Hörproben B bis F: „D klingt am besten. D, echter Matsch. Das kannst du jetzt auch übernehmen“). `sfx/matsch.mp3` (48 kB, 7,9 s): 15 aufgenommene Matschgeräusche (OpenGameArt, CC0) und eine leise Reifenschleife (Freesound 563021, CC0). `MPF.matsch` spielt je Rad ein Geräusch nach dem anderen, dichter bei mehr Tempo, langsamer und dumpfer bei wenig Tempo. Anteil Matsch gegen Plätschern folgt dem Wasserstand (`matschig`), das Plätschern bei viel Wasser ist das alte aus 0.439.0. Die Klänge aus 0.441.1 und 0.442.1 sind heraus. Gemessen (`tmpf_klang.js`, 12 bis 40 km/h): Schwerpunkt Schlamm 470 bis 690 Hz, Wasser 1.200 bis 1.460 Hz, Ton endet höchstens 0,3 s nach dem Hinterrad, gleich laut wie das Wasser. `tmpf.js`, `trpf.js` ohne Fehler. Alt `window.OLD_MATSCHTON` (nur Plätschern). Offen: Heikos Urteil im Spiel. |
+
 ## Versionsnotiz 0.442.1 (aus UEBERGABE.md verschoben am 29.12.2026)
 
 | Version | Inhalt |
