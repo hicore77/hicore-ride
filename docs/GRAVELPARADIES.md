@@ -65,6 +65,10 @@ Wunsch Heiko 29.12. 10:37, „richtig massiv … mittendrin durchfahren … durc
 - `schHit` muss vor jeder Streuung gefragt werden (`saxFelsHit` tut das), Pfützen lassen die Schlucht aus (`wwSpot`).
 - Prüfung `tests/tschlucht_snip.js`: Abstand zum Fels, Gelände vor der Wand, Kamera in fünf Einstellungen und beiden Richtungen, Steine und Bäume am Weg.
 
+## GPS-Lage (0.458.1)
+
+Heiko 29.12. 11:59: „Könntest du dir eine Insel irgendwo aussuchen, die ungefähr die Topografie und die Größe hat“. Gewählt: **Anticosti** (Kanada, Sankt-Lorenz-Golf, 222 mal 56 km, rund 200 Einwohner, Nadelwald, Moor, Schotterstraßen, Vauréal-Schlucht). Weltmitte 49,40° N, 63,05° W als `GEO.gwelt`; dort liegt das echte Gelände auf der 50-km-Runde zwischen 183 und 294 m (Median 245), im Spiel 201 bis 355 m (Median 239), kein Punkt im Wasser. `net.lat0/lon0` bleibt auf dem alten Wert: `D.lat0<48` schaltet die Kurvenglättung. Strava zeigt virtuelle Fahrten unabhängig vom Ort in der Zeitzone des Fahrers (an seinen Sonneninsel-Fahrten geprüft).
+
 ## Fallen
 
 - `lwHide` blendet neue Objektarten bis zu 6 s aus: Kurze Ereignisse (Karpfen) vorher anlegen und unter dem Gelände parken.
