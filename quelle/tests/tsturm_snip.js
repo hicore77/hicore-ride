@@ -1,0 +1,8 @@
+// 0.468.0 Schneesturm und Wind (Modul STW): nach thalt_lib_snip.js laden (thalt.js W=insel|gwelt JZ=winter). __sturm(b,w) Schneesturm- und Windstärke sofort setzen, __sbild(name,m,g,seite) Bild an Streckenmeter m bei Bö g, Wind von 'l'|'r'|'v'|'h'
+// __neig(seite,g,kmh) Schräglage nach dem Einschwingen in Grad
+(()=>{
+ window.__sturm=(b,w)=>{ SZN.stN=1e12; SZN.shw=null; SZN.fxo=b>0?{t0:SZN.t-60,len:1e9,f:0.92}:{t0:SZN.t,len:1e9,f:0}; SZN.blz=b>0?{t0:SZN.t-600,len:1e5}:null; SZN.wnd=w>0?{t0:SZN.t-600,len:1e5,s:w}:null; const c=SZN.c; c.b=b; c.w=w||0; c.x=b>0?1:0; c.cl=b>0?1:0.6; c.r=c.g=c.f=0; SZN.acc=0; SZN.step(1.01,true); c.b=b; c.w=w||0; STW.ruh=false; return SZN.windF; };
+ window.__wind=(seite,hd)=>{ const f={h:0,v:Math.PI,l:-Math.PI/2,r:Math.PI/2}[seite], th=hd+f; window.STW_A=Math.atan2(Math.cos(th),Math.sin(th)); };   /* Wind weht nach hd (von hinten), gegen hd (von vorn), nach rechts (kommt von links), nach links (kommt von rechts) */
+ window.__sbild=(m,g,seite,n)=>{ window.STW_G=g; const hd=headingAt(m); __wind(seite,hd); if (S.dist!==m) __ride(m,4); STW.g=STW.g1=g; STW.a1=0; for (let i=0;i<(n||20);i++) __STEP(1,33); return __pic(0.86); };
+ window.__neig=(seite,g,kmh)=>{ const r=me, hd=me._hd||0; window.STW_G=g; __wind(seite,hd); STW.g=STW.g1=g; for (let i=0;i<4;i++) STW.step(0.016); const q={_clv:kmh/3.6}, pn=performance.now; let t=pn.call(performance), mx=0; const N=()=>t; performance.now=N; let y=0; try{ for (let i=0;i<400;i++){ t+=16.7; y=STW.neig(q,hd); mx=Math.max(mx,Math.abs(y)); } }finally{ performance.now=pn; } return {seite,g,kmh,wind:+STW.v.toFixed(1),grad:+(y*57.3).toFixed(2),spitze:+(mx*57.3).toFixed(2),ducken:+q._wk.toFixed(2)}; };
+ return 'ok'; })()
