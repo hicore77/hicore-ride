@@ -1,4 +1,4 @@
-# Gravelparadies (Welt `gwelt`), Stand 0.458.0
+# Gravelparadies (Welt `gwelt`), Stand 0.466.0
 
 Erfundene Welt nur für Gravelbike und Mountainbike (Heiko 28.12.2026 23:35 bis 29.12.2026 00:44). Wegegebiet 10 × 8 km, Landschaft 15 × 13 km, 155 km Wege, höchstens 6 %, zehn Runden (je zwei mit 10, 20, 30, 40, 50 km). Keine Autos, keine Alltagsradler, keine richtigen Häuser. Nur für Admins sichtbar, Wetter wie Zittau, Strava-Punkt im Meer.
 
@@ -68,6 +68,22 @@ Wunsch Heiko 29.12. 10:37, „richtig massiv … mittendrin durchfahren … durc
 ## GPS-Lage (0.458.1)
 
 Heiko 29.12. 11:59: „Könntest du dir eine Insel irgendwo aussuchen, die ungefähr die Topografie und die Größe hat“. Gewählt: **Anticosti** (Kanada, Sankt-Lorenz-Golf, 222 mal 56 km, rund 200 Einwohner, Nadelwald, Moor, Schotterstraßen, Vauréal-Schlucht). Weltmitte 49,40° N, 63,05° W als `GEO.gwelt`; dort liegt das echte Gelände auf der 50-km-Runde zwischen 183 und 294 m (Median 245), im Spiel 201 bis 355 m (Median 239), kein Punkt im Wasser. `net.lat0/lon0` bleibt auf dem alten Wert: `D.lat0<48` schaltet die Kurvenglättung. Strava zeigt virtuelle Fahrten unabhängig vom Ort in der Zeitzone des Fahrers (an seinen Sonneninsel-Fahrten geprüft).
+
+## Einkehr am See (0.466.0)
+
+Wunsch Heiko 29.12. 11:39/11:40. Vier Plätze im Generator als `['einkehr', x, z, yaw, hb, art]` in `net.orte` (Wege 3, 85, 125, 88), Gelände dort eingeebnet. `art` bestimmt Fensterläden und Lack des Pickups. Die Kaffeepause (Pause direkt vor der Hütte) ist **Überraschung**, nie verraten; Hütte und Pickup darf man zeigen.
+
+| Teil | Was | Aus |
+|---|---|---|
+| `GEK` (`gekBau`) | Hütte, Vorplatz, Geländer, Tische, Schirm, Tafel, Lichterkette; Rahmen u längs des Wegs, v zur Hütte, Dielen `GEK.DK` 4,5 cm hoch | `OLD_GWEINKEHR` |
+| `gekPickup`, `gekStaub` | Pickup (Modell aus dem Straßenverkehr), Lack je Platz (`GEK.LK`), Staub von unten | `OLD_GWPICKUP`, `OLD_GWPICKSTAUB` |
+| `gekLeben`, `gekWeg` | hängt das Leben des Inselcafés (`CAF`) an den nächsten Platz und wieder ab: Gäste, Räder, Bedienung, Tassen, Mitfahrer | `OLD_CAFE`, `OLD_CAFEBOT` |
+| `CAF.gm`, `CAF.gu` | warmer Schein im Dunkeln: Räume addierend, Wand und Boden verstärkend (Maserung bleibt), kein eigenes Licht | |
+| `gwAutolos` | keine Automodelle, leerer Verkehr in dieser Welt | `OLD_GWAUTOS` |
+
+- `TRAFFIC.entlasten` leert die Geometrie nicht genutzter Automodelle: `veh_n_pickup` ist davon ausgenommen, sonst ist der Pickup unsichtbar.
+- Prüfungen im Zeitraffer (`__STEP` ohne Zeichnen) lassen Mitfahrer in engen Ecken scheinbar 9 m springen, weil `NL` das Tempo aus der echten Uhr nimmt. Kein Fehler im Spiel.
+- `tests/tgwelt_luecke_snip.js` meldet die Stege als Lücken, weil sie eigene Bohlen haben.
 
 ## Fallen
 
