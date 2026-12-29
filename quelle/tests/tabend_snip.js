@@ -1,4 +1,4 @@
-// 0.447.0 Abendstimmung (nach thalt_lib_snip.js in einer thalt.js-Sitzung mit Tageszeit „abend“, Aufruf in docs/TESTS.md).
+// 0.449.0 Abendstimmung (nach thalt_lib_snip.js in einer thalt.js-Sitzung mit Tageszeit „abend“, Aufruf in docs/TESTS.md).
 // Fährt die Hauptrunde ohne Zeichnen in beide Richtungen ab (8,5 m/s, 30 Bilder/s): wie oft und wie lange die Sonne blendet, wie schnell sich der Schleier ändert (Soll: höchstens 2/s, keine Wechsel über 3 Hz),
 // dazu Rechenzeit je Bild, „Echte Tageszeit“ zu verschiedenen Sonnenhöhen und Rückstellung auf den Tag.
 (()=>{ GFXR.lastF=performance.now()+1e6; const S0={d:S.dist,p:camera.position.clone(),q:camera.quaternion.clone()}, r={}; window.ABD_G=undefined; ATMO.apply(); ABD.g=ABD.ad=0; ABD.vT=0;
