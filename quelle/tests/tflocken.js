@@ -1,6 +1,6 @@
-// 0.473.0 Schneeflocken (FLK) ohne Weltstart in ca. 10 s: Flocken vor dunklem Wald, Schnee und Himmel in der Lichtstimmung des Spiels, dazu das Formenblatt und Nahaufnahmen.
+// 0.474.0 Schneeflocken (FLK) ohne Weltstart in ca. 7 s: Flocken vor dunklem Wald, Schnee und Himmel in der Lichtstimmung des Spiels, dazu das Formenblatt und Nahaufnahmen.
 // Aufruf: OUT=/tmp/fk [TOD=nachm|mittag|abend|nacht|morgen] [AMT=1 Stärke] [STURM=1] [GRAUPEL=1] [V=8 m/s Fahrt] [FERN=45000 m vom Weltursprung] [ALT=1 = alte Scheiben] [NAME=neu] [WG=1 = WebGPU mit WGSL-Prüfung] [PRE='…'] node tflocken.js
-// Meldet: Flocken im Bild, Bildfläche der Flocken je Entfernung, mittlere Helligkeit der Flocken gegen den Schnee am Boden (Soll 0,8 bis 1,3), Rechenzeit je Bild, Sprünge (Soll 0).
+// Meldet: Fläche der Flocken in Prozent des Bilds (Soll 0,5 bis 1,3), hellste Flocke über dem Wald (Soll tags unter 240), Schnee am Boden zum Vergleich, Licht, Anzahl, ms je Bild (alles ATMO.update). „himmel“ ist nur Kulisse. Schreibt NAME_a, _b (kurz danach), _nah, _formen.png.
 const {chromium}=require('playwright'); const serve=require('./serve'), fs=require('fs'); const E=process.env;
 (async()=>{ const t0=Date.now(), b=await chromium.launch({args:E.WG?['--enable-unsafe-webgpu','--use-webgpu-adapter=swiftshader','--enable-features=Vulkan']:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']}); const ctx=await b.newContext({viewport:{width:1100,height:640}}); await serve(ctx); const p=await ctx.newPage();
  p.on('pageerror',e=>console.log('PE',e.message)); p.on('console',m=>{ const t=m.text(); if (/flocken|wetter|WGSLERR|GPU-Mat|TSL|error/i.test(t) && !/favicon|404|ERR_|GL Driver/.test(t)) console.log('>',t.slice(0,400)); });
