@@ -1,4 +1,4 @@
-// 0.464.0 Reiter auf dem Pferd ohne Weltstart (ca. 10 s, Szene aus tradlicht.js): drei Reiter nebeneinander, echte Bausteine rtrNeu/rtrStep, Bilder und Maße der Armhaltung.
+// 0.465.0 Reiter auf dem Pferd ohne Weltstart (ca. 10 s, Szene aus tradlicht.js): drei Reiter nebeneinander, echte Bausteine rtrNeu/rtrStep, Bilder und Maße der Armhaltung.
 // Aufruf: OUT=/tmp/reiter/ [V=1.6 Schritt | 3.3 Trab | 7 Galopp | 0 steht] [T=4 Sekunden Ritt] [NAME=r] [LOOK=1 = schaut zur Seite] [CAM="x,y,z,zx,zy,zz,Bildwinkel;…"] [ALT=1 = alte Armhaltung] [WG=1] node treiter.js
 // Ausgabe je Reiter: hand = Höhe der Hand über dem Sattel (cm), vor = Hand vor dem Körper (cm), ob = Oberarm gegen die Senkrechte (Grad), ell = Ellbogenwinkel (Grad, 180 = gestreckt), seit = Ellbogen seitlich neben der Schulter (cm), ruck = größte Bewegung der Hand gegen den Sattel je 1/60 s (mm)
 const {spawnSync}=require('child_process'), E=process.env; const o={V:+(E.V==null?1.6:E.V), T:+(E.T||4), LOOK:+(E.LOOK||0), ALT:!!E.ALT};
