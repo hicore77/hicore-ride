@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.445.1 (aus UEBERGABE.md verschoben am 29.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.445.1** | **Dreiländereck: An keiner festen Runde streift die Fahrlinie noch ein Haus oder eine Mauer, fest für alle** (Heikos Auftrag 27.12. „ob wirklich die Straßen immer frei sind“, Rest aus 0.395.0). `trundenfrei_snip.js` lief bisher nur für die Sächsische Schweiz; im Dreiländereck fand er auf 78 Runden 113 Treffer an 65 Stellen (Hausecke näher als 0,42 m an der echten Fahrlinie). Jetzt 0. **Technik:** `ECKEN` (früher `SXECK`) hält je Welt die Fahrlinienstücke an engen Stellen, `freiEck()` legt sie in Zellen, `freiSegs` und `freiZaun` zählen sie als Fahrraum. 34 Häuser rücken 0,1 bis 1,5 m zurück, drei davon werden 15 bis 16 % kleiner, keines verschwindet, Farbe und Dach bleiben (`freiEckDa`, Würfel aus der alten Mitte). netpre.bin unverändert gültig. Alt `window.OLD_ECKEN` (Dreiländereck), `OLD_TERRWEG` (Sächsische Schweiz). **Nach neuen Runden:** `trundenfrei_snip.js` (Soll 0), Treffer mit `teckliste_snip.js` in `ECKEN` umrechnen. |
+
 ## Versionsnotiz 0.445.0 (aus UEBERGABE.md verschoben am 29.12.2026)
 
 | Version | Inhalt |

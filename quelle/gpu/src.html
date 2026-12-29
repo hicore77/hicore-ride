@@ -10734,7 +10734,7 @@ function gwoWahl(c){ let b=null, w=1; for (const I of GWO.L){ const d=Math.hypot
   if (GWS.on) for (const l of GWS.C.values()){ const d=Math.hypot(l.x-c.x,l.z-c.z); if (l.g){ if (d>GWS.R+170){ GWO.G.remove(l.g); l.g.children.forEach(m=>m.dispose()); l.g=null; l.P=null; } continue; } if (d>=GWS.R+80) continue; const f=d/(GWS.R+80); if (f<w || !b){ w=f; b={k:'schilf',l}; } } return b; }
 /* Bohlen klopfen unter den Rädern: rund alle 1,3 m eine lockere, jede etwas anders laut, erst das Vorderrad, 1,02 m später das Hinterrad. Alt: window.OLD_GWKLOPF */
 const GWH={d:0, v:null, h:null, B:1.3, n:0};
-function gwhStep(dt){ if (!S.running || S.paused || !WF.sk || WF.sk.sf!==11 || AST.luft(0) || KUP.luft(0) || window.OLD_GWKLOPF){ GWH.v=null; return; } const v=meP.v||0; GWH.d+=v*dt; if (v<0.6) return; for (const [k,o] of [['v',0],['h',1.02]]){ const i=Math.floor((GWH.d-o)/GWH.B); if (GWH.v!=null && GWH[k]!=null && i!==GWH[k]){ GWH.n++; iwKlopf((0.16+0.5*wrpZ(i,3,29))*clamp(v/6.5,0.35,1.15),k==='v'); } GWH[k]=i; } }
+function gwhStep(dt){ if (!S.running || S.paused || !WF.sk || WF.sk.sf!==11 || AST.luft(0) || KUP.luft(0) || window.OLD_GWKLOPF || RTON.an()===2){ GWH.v=null; return; } const v=meP.v||0; GWH.d+=v*dt; if (v<0.6) return; for (const [k,o] of [['v',0],['h',1.02]]){ const i=Math.floor((GWH.d-o)/GWH.B); if (GWH.v!=null && GWH[k]!=null && i!==GWH[k]){ GWH.n++; iwKlopf((0.16+0.5*wrpZ(i,3,29))*clamp(v/6.5,0.35,1.15),k==='v'); } GWH[k]=i; } }
 function gwoStep(dt){ const O=GWO; if (!O.on || !O.TX) return; if (dt>0.002) try{ gwhStep(dt); }catch(e){ if (!GWH.e){ GWH.e=1; console.warn('steg',e); } } const c=window._camFix?{x:window._camFix[0],z:window._camFix[2]}:camera.position, ms=S.running?(window.GWO_MS||1.6):12;
   if (O.job){ const t0=performance.now(); try{ do { if (O.job.next().done){ O.job=null; O.st.fertig=(O.st.fertig||0)+1; break; } } while (performance.now()-t0<ms); }catch(e){ O.job=null; console.warn('gwo-bau',e); O.st.fehl=String(e.stack||e).slice(0,300); } O.st.max=Math.max(O.st.max||0,performance.now()-t0); }
   else if (++O.k%(S.running?6:1)===0){ const I=gwoWahl(c); O.voll=!I; if (I) O.job=gwoBau(I); }
@@ -31210,9 +31210,9 @@ const AMB={ ctx:null, on:true, vol:{}, preview:0, t:0, nextBird:2, clickAcc:0, g
   lp(k){ this.loops=this.loops||{}; if (this.loops[k]) return this.loops[k]; const b=this.buf&&this.buf[k]; if (!b) return null; const c=this.ctx, g=c.createGain(), R=Math.random; g.gain.value=0; g.connect(this.master);
     const mk=(rate)=>{ const s=c.createBufferSource(), sg=c.createGain(); s.buffer=b; s.loop=true; if (b._le>b._ls){ s.loopStart=b._ls; s.loopEnd=b._le; } s.playbackRate.value=rate; s.connect(sg); sg.connect(g); s.start(0, (b._ls||0)+R()*((b._le||b.duration)-(b._ls||0))*0.9); return {s,sg}; };
     const A=mk(1), B=mk(0.89+R()*0.04);   /* zweite Kopie leicht langsamer: beide laufen auseinander, das Muster wiederholt sich erst nach Minuten */
-    return (this.loops[k]={g, s:A.s, s2:B.s, a:A.sg, b:B.sg, r2:B.s.playbackRate.value, p1:R()*6, p2:R()*6, w1:0.05+R()*0.05, w2:0.13+R()*0.08}); },
+    return (this.loops[k]={g, solo:k==='r_holz' /* zwei Kopien verwischen den Takt der Bohlen */, s:A.s, s2:B.s, a:A.sg, b:B.sg, r2:B.s.playbackRate.value, p1:R()*6, p2:R()*6, w1:0.05+R()*0.05, w2:0.13+R()*0.08}); },
   /* langsam wandernde Überblendung zwischen beiden Kopien */
-  drift(L, dt){ L.p1+=dt*L.w1; L.p2+=dt*L.w2; const x=clamp(0.5+0.32*Math.sin(L.p1)+0.18*Math.sin(L.p2),0,1); this.set(L.a.gain, Math.cos(x*1.5708), 0.4); this.set(L.b.gain, Math.sin(x*1.5708), 0.4); },
+  drift(L, dt){ if (L.solo){ this.set(L.a.gain,1,0.05); this.set(L.b.gain,0,0.05); return; } L.p1+=dt*L.w1; L.p2+=dt*L.w2; const x=clamp(0.5+0.32*Math.sin(L.p1)+0.18*Math.sin(L.p2),0,1); this.set(L.a.gain, Math.cos(x*1.5708), 0.4); this.set(L.b.gain, Math.sin(x*1.5708), 0.4); },
   /* Aufnahme statt Synthese: setzt die Schleife und stellt die künstlichen Kanäle stumm */
   mixL(k, v, tc, syn, rate){ let L=this.loops&&this.loops[k]; if (!L){ if (!this.has(k)) return false; if (v>1e-4 && this.need(k)) L=this.lp(k); }
     (syn||[]).forEach(n=>{ const o=window.OLD_SFXALL?this[n]:this[n+'_an']; if (o) this.set(o.g.gain,0,0.3); }); if (!L) return true;
@@ -31988,7 +31988,7 @@ function rwCard(box){ if (window.OLD_RWMENU) return; const L=WORLDS.filter(w=>w.
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){} try{ if (!window.OLD_ZGKOPF) zgVorab(); }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
   try{ SZN.menu(); }catch(e){}   /* 0.163.0 */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.447.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.448.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();
@@ -34306,18 +34306,22 @@ const STAUB={ms:null, n:0, i:0, tr:null, a:[0,0], sT:1, k:1, st:1, F:new THREE.V
     if (alive || this.ms.visible){ pa.needsUpdate=true; ca.needsUpdate=true; } this.ms.visible=alive; } };
 /* 0.447.0 (Heiko 29.12.2026 07:45: „dieses typische Schottergeräusch, wenn die Reifen darüber rollen“; 08:02: „F und H passen … wenn der Fahrer auf die Mittellinie kommt, wo kein Schotter ist, soll es leiser werden, bis gar nicht mehr … wirklich nur, wenn er richtig auf den Schotter und so weiter fährt“;
    08:02: „ein Geräusch für Waldboden … wenn es über Erde fährt“): Rollgeräusch auf losem Boden. Jedes Rad fragt alle 0,1 s seinen Untergrund ab (STAUB.boden, gleiche Rechnung wie das Bild des Wegs), daraus vier Aufnahmen: r_fein (fester Weg mit etwas Erde),
-   r_grob (reiner, loser Schotter), r_erde (dumpf), r_laub (nur im Wald, mit r_erde). Still auf Asphalt, Platten, Gras, in der Luft und in Pfützen (dort klingt MPF). Nur Sonneninsel (W). Regler: k = Lautstärke, M = Anteil je Aufnahme. Alt: window.OLD_REIFENTON. Bau der Aufnahmen: werkzeuge/reifenton.py, Test: tests/treifenton.js */
-const RTON={ W:{insel:1}, k:0.6, N:['r_fein','r_grob','r_erde','r_laub'], M:[1,1,0.75,0.3], A:[[0,0,0,0],[0,0,0,0]], s:[0,0,0,0], r:1, F:new THREE.Vector3(),
-  an(){ return !window.OLD_REIFENTON && !!WORLD && !!this.W[WORLD.id] && IW.on; },
+   r_grob (reiner, loser Schotter), r_erde (dumpf), r_laub (nur im Wald, mit r_erde). Still auf Asphalt, Platten, Gras, in der Luft und in Pfützen (dort klingt MPF). Nur Sonneninsel (W = 1).
+   0.448.0 (Heiko 29.12.2026 08:16: „für den Steg so eine Geräusche, wie man über Bretter drüber fährt“): W = 2, Gravelparadies, vorerst nur die Holzstege: r_holz, ein Schlag je Bohle (15,8 cm wie im Bild), ab und zu eine lockere, ersetzt dort das leise Klopfen von GWH. Regler: k = Lautstärke, M = Anteil je Aufnahme. Alt: window.OLD_REIFENTON. Bau der Aufnahmen: werkzeuge/reifenton.py, Test: tests/treifenton.js */
+const RTON={ W:{insel:1, gwelt:2}, k:0.6, N:['r_fein','r_grob','r_erde','r_laub','r_holz'], M:[1,1,0.75,0.3,1.5], A:[[0,0,0,0,0],[0,0,0,0,0]], s:[0,0,0,0,0], r:1, F:new THREE.Vector3(),
+  an(){ if (window.OLD_REIFENTON || !WORLD) return 0; const w=this.W[WORLD.id]||0; return w===1 ? (IW.on?1:0) : w===2 ? (window.OLD_BRETTERTON || !GWO.on?0:2) : 0; },
+  /* steht das Rad h auf den Bohlen eines Stegs? Vorderrad 0,6 m vor, Hinterrad 0,42 m hinter S.dist */
+  steg(h,o){ o[0]=o[1]=o[2]=o[3]=0; let E=null; try{ if (NET && NET.graph && GN.rg) E=gEdgeAt(S.dist+(h?-0.42:0.6)*((S.dir||1)<0?-1:1)); }catch(e){} o[4]=E && E.sf===11 && E.kind!=='r' ? 1-0.15*WET.w.value : 0; return o; },
   /* Anteile (Amplitude 0..1) unter dem Rad h am Aufstandspunkt x,z */
-  rad(h,x,z,o){ o[0]=o[1]=o[2]=o[3]=0; const n=iwNear(x,z); if (!n || n.od<0) return o; const w=IW.W[n.k], ra=smooth01((w.hw+iwTr(n.od)-n.d+0.05)/0.2); if (w.art==='platten' || ra<=0) return o;
+  rad(h,x,z,o){ o.fill(0); const n=iwNear(x,z); if (!n || n.od<0) return o; const w=IW.W[n.k], ra=smooth01((w.hw+iwTr(n.od)-n.d+0.05)/0.2); if (w.art==='platten' || ra<=0) return o;
     const b=STAUB.boden(h,x,z), gras=w.art==='wiese'?Math.max(b.mi,1-b.sp):b.mi, l=ra*(1-gras)*(1-clamp(MPF.nass(h)/0.15,0,1)); if (l<0.03) return o;
     const st=1-smooth01((b.e-0.3)/0.4), gr=smooth01((0.24-b.e)/0.2)*(0.6+0.4*(1-b.sp)), fe=Math.max(WET.w.value,b.u);   /* loser liegt der Schotter dort, wo keine Erde dazwischen ist, und neben der festgefahrenen Spur */
     o[0]=l*Math.sqrt(st*(1-gr))*(1-0.3*fe); o[1]=l*Math.sqrt(st*gr)*(1-0.3*fe); o[2]=l*Math.sqrt(1-st)*(1-0.15*fe); o[3]=o[2]*b.w*(1-0.7*fe)*(SZN.opt==='herbst'?1.35:1); return o; },
   /* aus AMB.update: V = Regler Fahrgeräusch, v = m/s, su = Schnee unter den Reifen (dort knirscht die Schneeaufnahme) */
-  ton(A,V,v,su){ const s=this.s, ok=this.an() && v>0.3 && S.running && !S.ut && !RAST.my && me && me.g && me.wF && me.wR; s[0]=s[1]=s[2]=s[3]=0;
-    if (ok){ GIS.lage(); GIS.nabe(me.wF,this.F); const {Y,H}=GIS, r=GIS.R; for (let h=0;h<2;h++){ const N=h?H:this.F, a=this.A[h]; if (AST.luft(h) || KUP.luft(h)){ a.fill(0); continue; } this.rad(h,N.x-Y.x*r,N.z-Y.z*r,a); for (let i=0;i<4;i++) s[i]+=a[i]*a[i]*(h?0.55:0.45); } }
-    const km=v*3.6, l=V*this.k*(1-clamp(su,0,1))*Math.min(1.3,Math.pow(km/25,0.85)); this.r=clamp(0.78+0.0128*(km-10),0.72,1.28); for (let i=0;i<4;i++){ s[i]=Math.sqrt(s[i])*this.M[i]*l; A.mixL(this.N[i], s[i]<1e-3?0:s[i], 0.1, null, i>1?0.6+0.4*this.r:this.r); } } };
+  ton(A,V,v,su){ const s=this.s, w=this.an(), ok=w && v>0.3 && S.running && !S.ut && !RAST.my && me && me.g && me.wF && me.wR; s.fill(0);
+    if (ok){ GIS.lage(); GIS.nabe(me.wF,this.F); const {Y,H}=GIS, r=GIS.R; for (let h=0;h<2;h++){ const N=h?H:this.F, a=this.A[h]; if (AST.luft(h) || KUP.luft(h)){ a.fill(0); continue; } if (w===2) this.steg(h,a); else this.rad(h,N.x-Y.x*r,N.z-Y.z*r,a); for (let i=0;i<5;i++) s[i]+=a[i]*a[i]*(h?0.55:0.45); } }
+    const km=v*3.6, l=V*this.k*(1-clamp(su,0,1))*Math.min(1.3,Math.pow(km/25,0.85)), R=this.r=clamp(0.78+0.0128*(km-10),0.72,1.28), rh=clamp(Math.pow(km/25,0.8),0.5,1.4);   /* Holz: das Klappern folgt dem Tempo, darum weiter gespreizt */
+    for (let i=0;i<5;i++){ s[i]=Math.sqrt(s[i])*this.M[i]*l; A.mixL(this.N[i], s[i]<1e-3?0:s[i], i===4?0.05:0.1, null, i===4?rh:i>1?0.6+0.4*R:R); } } };
 /* 0.409.0 Hinterrad blockiert kurz beim harten Bremsen (Heiko 28.12.2026 18:22: „wenn ich da schnell bergab fahre und in eine Kurve komme, bremst er ja kurz davor ab … vielleicht ab und zu mal, wenn ich ganz schön
    schnell bin … ab 40 km/h oder ab 50 km/h … kurz auch das Hinterrad mal blockiert und … das Fahrrad zur Seite rutscht und dabei Schotter wegspritzt und eine kurze Bremsspur zu sehen ist“). Nur eigener Fahrer, alle Welten,
    nur wo es auch staubt (Schotter, Erde, Waldweg; nicht Asphalt, Platten, Gras).

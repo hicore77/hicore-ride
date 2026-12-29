@@ -15,7 +15,7 @@ Erfundene Welt nur für Gravelbike und Mountainbike (Heiko 28.12.2026 23:35 bis 
 | Modul | Inhalt | Alt-Schalter |
 |---|---|---|
 | `GWO` | Orte: Hütten, Bänke, Felsen, Boote, Dorf; baut in Zeitscheiben von 1,6 ms, nur in der Nähe | `OLD_GWO`, `OLD_GWHUETTEN`, `OLD_GWFELS`, `OLD_GWDORF` |
-| `GWO.S` | Holzstege, Rad fährt auf den Bohlen; `GWH` klopfende Bohlen | `OLD_GWSTEG`, `OLD_GWKLOPF` |
+| `GWO.S` | Holzstege, Rad fährt auf den Bohlen; seit 0.448.0 klingen sie mit `RTON` (`r_holz`), `GWH` klopfende Bohlen nur noch als Rückweg | `OLD_GWSTEG`, `OLD_BRETTERTON`, `OLD_GWKLOPF` |
 | `GWS` | Schilf an Ufern und Stegen | `OLD_GWSCHILF` |
 | `GWR` | Moor- und Wiesenpflanzen (Heide, Wollgras, Seggen, Blumen), 60 m um den Fahrer | `OLD_GWKRAUT` |
 | `GWP` | Spiegelung der Ufer im Wasser: je See ein kleines Bild mit Entfernung, Höhe und Farbe der Baumreihe je Himmelsrichtung, im Wasser-Shader gerechnet; nichts wird doppelt gezeichnet | `OLD_GWSPIEGEL` |
