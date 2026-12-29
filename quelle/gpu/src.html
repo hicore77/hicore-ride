@@ -7584,7 +7584,7 @@ function dataLoadW(id){ if (id==='dolo') return dataLoadDolo(); if (DATA_LDW[id]
     D.DLMETA=M; D.NO_WAYNET=SXL(id) && !window.OLD_SAXNETZ?undefined:1; D.ZGSIDE_S=1; }); return DATA_LDW[id]; }   /* 0.368.0: Sächsische Schweiz mit befahrbaren Wegen (Gravel, MTB), Runden-Welten nicht. Alt: window.OLD_SAXNETZ */
 function dataObj(id){ return id==='dolo'?window.DLDATA:id==='erz'?window.ERDATA:ERZW(id)?window['ERDATA'+id.slice(3)]:id==='sax'?window.SXDATA:GWL(id)?window.GWDATA:null; }
 function dataReset(){ MOUTH=null; GT.hm=undefined; GN.bed=undefined; GT.mh=undefined; GN.d=null; GN.dem=null; GN.rg=null; GN.res=null; GN.fo=null; GN.mainEnts=null; window.WAYS=undefined; window.STAIRS=undefined; SIDE_IDX=null; WAYS_H.clear(); STAIR_END=null; RAILSEG=null;
-  ZSB.lines=null; ZSB.grid=null; GT.bi=undefined; GT.ot=undefined; GT.rk=undefined; GT.fn=undefined; KC.st.forEach(s=>{ try{ rgObjDrop(s); }catch(e){} }); KC.st.clear(); RGO.m=null; MM.key=null; MM.net=null; try{ BM.net=null; BM.cl=null; }catch(e){} }
+  ZSB.lines=null; ZSB.grid=null; GT.bi=undefined; GT.ot=undefined; GT.rk=undefined; GT.fn=undefined; KC.st.forEach(s=>{ try{ rgObjDrop(s); }catch(e){} }); KC.st.clear(); RGO.m=null; MM.key=null; MM.net=null; try{ BM.net=null; BM.cl=null; BM.rl=null; kgwFrei(); }catch(e){} }
 async function dataSwitch(def){ const want=def.data||'zittau'; if (!def.graph || want===DATA.cur) return; if (want==='zittau') await dataLoadZg();
   await Promise.all([window.LC_READY, window.PARK_READY, window.DOPM_READY, window.NAD_READY].map(p=>p||Promise.resolve()));   /* Zittau-Raster erst fertig dekodieren, sonst überschreiben sie später die Dolomiten */
   if (want!=='zittau') await dataLoadW(want);
@@ -31715,11 +31715,11 @@ function mapOrte(){ if (window.OLD_ORTE || typeof DATA==='undefined' || DATA.cur
 const ORTE_ST=[['bold 20px system-ui','#fff',0],['bold 16px system-ui','#fff',0.011],['600 13px system-ui','#f2f2f2',0.03],['500 11.5px system-ui','rgba(225,230,225,.92)',0.09],['italic 500 11.5px system-ui','rgba(215,225,235,.88)',0.05]];
 /* g in CSS-Pixeln, toX/toY Welt → Bildpunkt, sc = Bildpunkte je Meter; boxes = schon belegte Flächen (wird ergänzt); max = höchstens so viele Namen */
 function mapOrtePaint(g, L, toX, toY, sc, W, H, boxes, opt){ opt=opt||{}; const ST=opt.st||ORTE_ST, mul=opt.mul||1; let n=0; g.textAlign='center'; g.textBaseline='middle'; g.lineJoin='round';
-  for (const o of L){ const st=ST[o.r]; if (!st || sc<st[2]*mul) continue; const x=toX(o.x), y=toY(o.z); if (x<-80||y<-20||x>W+80||y>H+20) continue; g.font=st[0];
+  for (const o of L){ const st=ST[o.r]; if (!st || sc<st[2]*mul) continue; let x, y; if (opt.pt){ const q=opt.pt(o.x,o.z); x=q[0]; y=q[1]; } else { x=toX(o.x); y=toY(o.z); } if (x<-80||y<-20||x>W+80||y>H+20) continue; g.font=st[0];
     const w=g.measureText(o.n).width, fh=parseFloat(/(\d+(\.\d+)?)px/.exec(st[0])[1]), b=[x-w/2-3, y-fh*0.62, x+w/2+3, y+fh*0.62];
     if (opt.clip && Math.hypot(x-W/2,y-H/2)>opt.clip-Math.max(w/2,8)) continue;
     if (boxes.some(q=>b[0]<q[2]&&b[2]>q[0]&&b[1]<q[3]&&b[3]>q[1])) continue; boxes.push(b);
-    g.strokeStyle='rgba(0,0,0,.78)'; g.lineWidth=o.r<=1?4:3; g.strokeText(o.n,x,y); g.fillStyle=st[1]; g.fillText(o.n,x,y); n++; if (opt.max && n>=opt.max) break; }
+    g.strokeStyle='rgba(0,0,0,.78)'; g.lineWidth=o.r<=1?4:3; g.strokeText(o.n,x,y); g.fillStyle=st[1]; g.fillText(o.n,x,y); n++; if (opt.hat) opt.hat.add(o); if (opt.max && n>=opt.max) break; }
   return n; }
 function bmRgOn(){ return !window.OLD_MAPALL && BM.pick && selWorld==='zittau' && DATA.cur==='zittau' && !!GN.rg; }
 /* 0.380.0 Kartenfelder des Wegenetzes (1 km): gemerkt wird je Feld nur die Liste der Kanten, Pfade entstehen erst, wenn das Feld ins Bild kommt (die Startkarte hielt vorher alle Wege als Pfade und dazu ein 50-m-Raster, ca. 55 MB).
@@ -31766,7 +31766,8 @@ function bmDraw(){ if (!BM.on) return; const cv=$('bmCv'), dpr=Math.min(2,device
   if (ML) mapPaint(g, ML, sc, [BM.cx-W/2/sc, BM.cx+W/2/sc, BM.cz-H/2/sc, BM.cz+H/2/sc], false, !!RL);
   if (RL) bmRgPaint(g, RL, sc, [BM.cx-W/2/sc, BM.cx+W/2/sc, BM.cz-H/2/sc, BM.cz+H/2/sc]);
   if (SRCd.weg){ g.strokeStyle='rgba(222,196,140,.9)'; g.lineWidth=Math.max(1.5/sc,3.5); g.stroke(SRCd.weg); }   /* 0.362.0 Gravelwege Sonneninsel */
-  g.strokeStyle='rgba(235,238,240,.75)'; g.lineWidth=Math.max(2.2/sc,6); g.stroke(BM.net);
+  const KG=BM.pick||SRCd.sat?null:kgwLayer(); if (KG) kgwPaint(g, KG, sc, [BM.cx-W/2/sc, BM.cx+W/2/sc, BM.cz-H/2/sc, BM.cz+H/2/sc], false);   /* 0.453.0 */
+  g.strokeStyle='rgba(235,238,240,.75)'; g.lineWidth=Math.max(2.2/sc,6); if (!KG || !GWL(WORLD.id)) g.stroke(BM.net);
   if (BM.cl){ g.strokeStyle='rgba(255,70,70,.85)'; g.lineWidth=Math.max(3.2/sc,8); g.stroke(BM.cl); }
   g.restore();
   if (ML && sc>0.07){ g.font='italic 600 13px system-ui'; g.textAlign='center'; ML.lbl.forEach(l=>{ const x=W/2+(l.x-BM.cx)*sc, y=H/2+(l.z-BM.cz)*sc; g.fillStyle='rgba(205,230,255,.95)'; g.strokeStyle='rgba(0,0,0,.6)'; g.lineWidth=3; g.strokeText(l.t,x,y); g.fillText(l.t,x,y); }); }
@@ -31864,25 +31865,65 @@ function mapPaint(g, L, sc, bb, mini, noWays){ if (!L) return; if (L.wat){ g.fil
   g.strokeStyle=mini?'rgba(200,205,210,.5)':'rgba(205,210,214,.6)'; g.lineWidth=px(mini?1.6:Math.max(1.4,Math.min(4,sc*5))); list.forEach(o=>g.stroke(o.sid));
   g.strokeStyle=mini?'rgba(214,190,140,.75)':'rgba(222,196,140,.85)'; g.lineWidth=px(mini?1.3:Math.max(1.2,Math.min(3,sc*3.5))); list.forEach(o=>g.stroke(o.trk));
   g.setLineDash([px(mini?3:4), px(mini?2.5:3)]); g.strokeStyle=mini?'rgba(214,190,140,.65)':'rgba(222,196,140,.8)'; g.lineWidth=px(mini?1:Math.max(1,Math.min(2.4,sc*2.6))); list.forEach(o=>g.stroke(o.pth)); g.setLineDash([]); }
+/* 0.453.0 (Heiko 29.12.2026 10:18: „beim Gravel-Paradies ist bis jetzt noch keine Karte zu sehen, wenn man drauf drückt“): Karte der Kachelwelten außer Zittau (gwelt, sax, erz*, dolo). Sie hatten nur die Straßen aus GN.d auf leerem Grund (Dolomiten: große Karte mit Satellitenbild, bleibt so),
+   das Gravelparadies hat aber keine Straßen (GN.d enthält nur den technischen Randweg außerhalb der Wege), also blieb allein die eigene Runde übrig. Jetzt gezeichneter Grund (Landnutzung LCD, Farbe der Felder und des Moors
+   aus DLSAT, Schummerung aus DEM2), Seen und Flüsse als Flächen, dazu alle Wege aus gnRG (kfNetz). Der Grund wird nur für den sichtbaren Ausschnitt gerechnet (höchstens 420 Felder breit), nichts bleibt dauerhaft liegen.
+   Hütten, Bänke, Rastplätze und alles andere aus ZGNET.orte stehen absichtlich nicht auf der Karte (Überraschungen, docs/GRAVELPARADIES.md). Alt: window.OLD_KARTEGW */
+const KGW={R:null, net:null, wat:null, riv:null, cv:null}, KGW_C=[[116,146,86],[62,98,50],[176,160,146],[168,160,98],[176,160,146],[66,136,196],[158,150,138]];   /* 0 Wiese, 1 Wald, 2/4 Ort, 3 Feld, 5 Wasser, 6 Fels */
+function kgwFrei(){ KGW.R=null; KGW.net=null; KGW.wat=null; KGW.riv=null; }
+function kgwLayer(){ if (window.OLD_KARTEGW || !WORLD || !WORLD.graph || WORLD.id==='zittau' || builtWorld!==WORLD.id || !window.LCD || !window.ZGNET) return null; const R=gnRG(); if (!R) return null; if (KGW.R===R) return KGW; KGW.R=R;
+  KGW.net=kfNetz(R,E=>E.kind!=='r' && !E.zu,300);
+  const W=new Path2D(); (ZGNET.lakes||[]).forEach(a=>{ if (a.length<6) return; W.moveTo(a[0],a[1]); for (let i=2;i+1<a.length;i+=2) W.lineTo(a[i],a[i+1]); W.closePath(); }); KGW.wat=W;
+  const Q=new Path2D(); (ZGNET.streams||[]).forEach(a=>{ for (let i=1;i+1<a.length;i+=2) i>1?Q.lineTo(a[i],a[i+1]):Q.moveTo(a[i],a[i+1]); }); KGW.riv=Q; return KGW; }
+function kgwGrund(g, bb, max){ const R=window.LCD, S=window.DLSAT&&DLSAT.n&&DLSAT.n.d?DLSAT.n:null, F=window.DLSAT&&DLSAT.f&&DLSAT.f.d?DLSAT.f:null, T=window.DEM2, c=Math.max(R.c,(bb[1]-bb[0])/max,(bb[3]-bb[2])/max), i0=Math.floor(bb[0]/c), j0=Math.floor(bb[2]/c), nx=Math.ceil(bb[1]/c)-i0, nz=Math.ceil(bb[3]/c)-j0;
+  if (!(nx>0&&nz>0)) return; const cv=KGW.cv||(KGW.cv=document.createElement('canvas')); cv.width=nx; cv.height=nz; const q=cv.getContext('2d'), im=q.createImageData(nx,nz), d=im.data, h=T?Math.max(1,Math.round(c/T.c)):1, ks=T?T.s/(2*h*T.c)*1.5:0;
+  for (let j=0,o=0;j<nz;j++){ const z=(j0+j+0.5)*c; for (let i=0;i<nx;i++,o+=4){ const x=(i0+i+0.5)*c, lx=Math.floor((x-R.x0)/R.c), lz=Math.floor((z-R.z0)/R.c), drin=lx>=0&&lz>=0&&lx<R.w&&lz<R.h, k=drin?R.b[lz*R.w+lx]:-1; let r=62, gg=98, b=50, sh=1;
+      if (drin){ const C=KGW_C[k]||KGW_C[0]; r=C[0]; gg=C[1]; b=C[2]; if (S && (k===0||k===3)){ const sx=Math.floor((x-S.x0)/S.c), sz=Math.floor((z-S.z0)/S.c); if (sx>=0&&sz>=0&&sx<S.w&&sz<S.h){ const m=(sz*S.w+sx)*4; r=r*0.45+S.d[m]*0.72; gg=gg*0.45+S.d[m+1]*0.72; b=b*0.45+S.d[m+2]*0.72; } } }
+      else if (F){ const sx=Math.floor((x-F.x0)/F.c), sz=Math.floor((z-F.z0)/F.c); if (sx>=0&&sz>=0&&sx<F.w&&sz<F.h){ const m=(sz*F.w+sx)*4, R1=F.d[m], G1=F.d[m+1], B1=F.d[m+2], u=Math.max(0,Math.min(1,(R1+G1+B1-105)/70)), W1=KGW_C[1]; r=W1[0]+(R1*0.85+34-W1[0])*u; gg=W1[1]+(G1*0.85+44-W1[1])*u; b=W1[2]+(B1*0.85+24-W1[2])*u; } }
+      if (T && k!==5){ const tx=Math.round((x-T.x0)/T.c), tz=Math.round((z-T.z0)/T.c); if (tx>=h&&tz>=h&&tx<T.nx-h&&tz<T.nz-h){ const p=tz*T.nx+tx, w=h*T.nx; sh=1-((T.H[p+h]-T.H[p-h])+(T.H[p+w]-T.H[p-w]))*ks; sh=sh<0.62?0.62:sh>1.35?1.35:sh; } }
+      d[o]=r*sh; d[o+1]=gg*sh; d[o+2]=b*sh; d[o+3]=255; } }
+  q.putImageData(im,0,0); g.imageSmoothingEnabled=true; g.drawImage(cv, i0*c, j0*c, nx*c, nz*c); }
+/* g mit Welt→Pixel-Abbildung wie bei mapPaint; mini = Minikarte */
+function kgwPaint(g, K, sc, bb, mini){ g.save(); if (mini) g.globalAlpha=0.85; kgwGrund(g,bb,mini?180:420); g.globalAlpha=1; g.lineJoin='round'; g.lineCap='round';
+  g.strokeStyle='rgba(64,132,196,.9)'; g.lineWidth=Math.max(3,(mini?1.4:1.6)/sc); if (sc>(mini?0:0.05)) g.stroke(K.riv); g.fillStyle='rgb(66,136,196)'; g.fill(K.wat);
+  const px=v=>v/sc, L=kfFelder(K.net,bb,true), W=(w,f)=>px(mini?w:Math.max(w*0.8,Math.min(w*2,sc*f)));
+  if (sc>=(mini?0:KF_SC)){ g.strokeStyle='rgba(215,220,224,.75)'; g.lineWidth=W(1.6,5); L.forEach(o=>g.stroke(o.sid)); }
+  if (GWL(WORLD.id)){ g.strokeStyle='rgba(40,30,16,.5)'; g.lineWidth=W(4,11); L.forEach(o=>g.stroke(o.trk)); }   /* dunkler Saum: helle Schotterwege heben sich von den Feldern ab */
+  if (GWL(WORLD.id) || sc>=(mini?0:KF_SC)){ g.strokeStyle=GWL(WORLD.id)?'rgb(240,220,172)':'rgba(230,204,148,.9)'; g.lineWidth=GWL(WORLD.id)?W(2.4,8):W(1.6,4.5); L.forEach(o=>g.stroke(o.trk));
+    if (sc>0.05) g.setLineDash([px(4),px(3)]); g.strokeStyle=GWL(WORLD.id)?'rgba(246,206,150,.95)':'rgba(236,190,130,.8)'; g.lineWidth=GWL(WORLD.id)?W(1.8,5):W(1.2,3); L.forEach(o=>g.stroke(o.pth)); }
+  g.restore(); }
 const MM_ORTE_ST=[['bold 24px system-ui','#fff',0],['bold 22px system-ui','#fff',0],['600 20px system-ui','#f2f2f2',0],['500 18px system-ui','rgba(225,230,225,.92)',0],null];   /* Orts-/Stadtteile nicht auf der kleinen Minikarte */
-function mmDraw(){ const cv=$('mmap'); if (!cv) return; const on=!!(S.running && builtWorld && pts.length>1); document.body.classList.toggle('mmOn',on); if (!on || !cv.getClientRects().length) return;
-  const g=cv.getContext('2d'), W=cv.width, H=cv.height, R=900, sc=W/(2*R), dir=(S.dir||1)<0?-1:1, a=posAt(S.dist), b=posAt(S.dist+6*dir); let hx=b.x-a.x, hz=b.z-a.z; const hl=Math.hypot(hx,hz)||1; hx/=hl; hz/=hl;
-  const PW=wmapOn()?wmapBase():null, D=(typeof GN!=='undefined' && GN.d && (window.OLD_WMAP || WORLD.graph))?GN.d:null, nk=builtWorld+'|'+(D?D.edges.length:0)+'|'+(PW?XR.length+'|'+IW.W.length:-1); if (MM.key!==nk){ MM.key=nk; MM.net=null; MM.weg=PW?iwPfad():null; if (D){ const P=new Path2D(); D.edges.forEach(E=>{ E.P.forEach((q,i)=>i?P.lineTo(q.x,q.z):P.moveTo(q.x,q.z)); }); MM.net=P; } else if (PW){ const P=new Path2D(); XR.forEach(r=>(r.P||[]).forEach((q,i)=>i?P.lineTo(q.x,q.z):P.moveTo(q.x,q.z))); if (IW.on) NET.main.pts.forEach((q,i)=>i?P.lineTo(q.x,q.z):P.moveTo(q.x,q.z)); MM.net=P; } }
+/* 0.453.0 (Heiko 29.12.2026 10:18: „auf allen Karten, dass die Minimap … sich immer mitdreht, also immer in die Richtung …, wie man fährt“): Fahrtrichtung ist oben, der Pfeil steht fest, das N wandert am Rand mit.
+   Richtung = wirkliche Richtung des Rades (me._hd, beim Wenden das Rad selbst), geglättet über MM.GL s, damit kleine Schlenker die Karte nicht zittern lassen. Grund, Wege und Straßen (MM.bg) und die eigene Strecke (MM.rc)
+   liegen fertig in zwei Bildern (3,6 km, Norden oben) und werden nur neu gezeichnet, wenn man sich 700 m entfernt oder die Strecke wechselt; je Takt wird nur gedreht aufgelegt, und nur wenn sich sichtbar etwas geändert hat.
+   Vorher zeichnete jede Welt außer Zittau alle 250 ms ihr ganzes Netz neu. Alles Teure (Sichtbarkeit, Schlüssel, Ortsliste) weiter nur alle 250 ms. Alt (Norden oben): window.OLD_MMDREH */
+Object.assign(MM,{GL:0.3, hd:null, t:0, n:0, on:false, sig:'', bg:null, rc:null, or:null, hat:new Set(), v:null});
+function mmRichtung(){ if (S.ut && me.g){ const v=(MM.v||(MM.v=new THREE.Vector3())).set(0,0,1).applyQuaternion(me.g.quaternion); if (Math.hypot(v.x,v.z)>0.2) return Math.atan2(v.x,v.z); } return headingAtMe(); }
+/* alle 250 ms: was ist zu zeichnen? */
+function mmLage(cv){ const on=!!(S.running && builtWorld && pts.length>1); document.body.classList.toggle('mmOn',on); MM.on=on && !!cv.getClientRects().length; if (!MM.on) return;
+  const PW=wmapOn()?wmapBase():null, D=(typeof GN!=='undefined' && GN.d && (window.OLD_WMAP || WORLD.graph))?GN.d:null, nk=builtWorld+'|'+(D?D.edges.length:0)+'|'+(PW?XR.length+'|'+IW.W.length:-1);
+  if (MM.key!==nk){ MM.key=nk; MM.net=null; MM.bgk=null; MM.hd=null; MM.weg=PW?iwPfad():null; if (D && !GWL(builtWorld)){ const P=new Path2D(); D.edges.forEach(E=>{ E.P.forEach((q,i)=>i?P.lineTo(q.x,q.z):P.moveTo(q.x,q.z)); }); MM.net=P; } else if (PW){ const P=new Path2D(); XR.forEach(r=>(r.P||[]).forEach((q,i)=>i?P.lineTo(q.x,q.z):P.moveTo(q.x,q.z))); if (IW.on) NET.main.pts.forEach((q,i)=>i?P.lineTo(q.x,q.z):P.moveTo(q.x,q.z)); MM.net=P; } }
   if (MM.rk!==L+'|'+pts.length+'|'+pts[0].x){ MM.rk=L+'|'+pts.length+'|'+pts[0].x; const P=new Path2D(); for (let i=0;i<pts.length;i+=2) i?P.lineTo(pts[i].x,pts[i].z):P.moveTo(pts[i].x,pts[i].z); MM.rt=P; }
-  g.setTransform(1,0,0,1,0,0); g.clearRect(0,0,W,H); g.save(); g.beginPath(); g.arc(W/2,H/2,W/2-2,0,7); g.clip(); g.fillStyle='rgba(30,38,30,.55)'; g.fillRect(0,0,W,H);
-  g.setTransform(sc,0,0,sc,W/2-a.x*sc,H/2-a.z*sc); g.lineJoin='round'; g.lineCap='round';
-  const ML=mapLayers();
-  if (ML){ const BW=W*2, need=!MM.bg || MM.bgk!==MAPL.key+'|'+nk || Math.abs(a.x-MM.bx)>700 || Math.abs(a.z-MM.bz)>700;   /* 0.30.1: Hintergrund vorgezeichnet */
-    if (need){ if (!MM.bg){ MM.bg=document.createElement('canvas'); MM.bg.width=BW; MM.bg.height=BW; } MM.bgk=MAPL.key+'|'+nk; MM.bx=Math.round(a.x); MM.bz=Math.round(a.z); const q=MM.bg.getContext('2d'); q.setTransform(1,0,0,1,0,0); q.clearRect(0,0,BW,BW);
-      q.setTransform(sc,0,0,sc,BW/2-MM.bx*sc,BW/2-MM.bz*sc); q.lineJoin='round'; q.lineCap='round'; const hw=BW/2/sc; mapPaint(q, ML, sc, [MM.bx-hw,MM.bx+hw,MM.bz-hw,MM.bz+hw], true);
-      if (MM.net){ q.strokeStyle='rgba(225,230,234,.7)'; q.lineWidth=5/sc*0.5; q.stroke(MM.net); } MM.nbg=(MM.nbg||0)+1; }
-    g.setTransform(1,0,0,1,0,0); g.drawImage(MM.bg, W/2-(a.x-MM.bx)*sc-BW/2, H/2-(a.z-MM.bz)*sc-BW/2); g.setTransform(sc,0,0,sc,W/2-a.x*sc,H/2-a.z*sc); }
-  else { if (PW){ g.globalAlpha=0.8; g.drawImage(PW.cv, PW.x0-PW.c/2, PW.z0-PW.c/2, PW.w+PW.c, PW.h+PW.c); g.globalAlpha=1; } if (MM.weg){ g.strokeStyle='rgba(226,200,146,.9)'; g.lineWidth=3.4/sc*0.5; g.stroke(MM.weg); } if (MM.net){ g.strokeStyle='rgba(220,225,230,.55)'; g.lineWidth=5/sc*0.5; g.stroke(MM.net); } }
-  if (MM.rt){ g.strokeStyle='#ff8a1f'; g.lineWidth=9/sc*0.5; g.stroke(MM.rt); }
-  g.setTransform(1,0,0,1,0,0); { const OR=WORLD.graph?mapOrte():null; if (OR){ const r0=W/2, bx=[[W/2-34,H/2-34,W/2+34,H/2+34],[W/2-14,8,W/2+14,40]]; MM.orN=mapOrtePaint(g, OR, x=>W/2+(x-a.x)*sc, z=>H/2+(z-a.z)*sc, 1, W, H, bx, {st:MM_ORTE_ST, clip:r0-6, max:4}); g.textBaseline='alphabetic'; } }   /* 0.160.0 Ortsnamen auch auf der Minikarte */
-  g.translate(W/2,H/2); g.rotate(Math.atan2(hx,-hz)); g.fillStyle='#fff'; g.strokeStyle='#111'; g.lineWidth=3; g.beginPath(); g.moveTo(0,-20); g.lineTo(13,14); g.lineTo(0,7); g.lineTo(-13,14); g.closePath(); g.fill(); g.stroke(); g.restore();
-  g.fillStyle='rgba(255,255,255,.85)'; g.font='bold 26px system-ui'; g.textAlign='center'; g.fillText('N',W/2,30); }
-setInterval(()=>{ try{ mmDraw(); }catch(e){} }, 250);
+  MM.PW=PW; MM.ML=mapLayers(); MM.KG=MM.ML?null:kgwLayer(); const OR=WORLD.graph?mapOrte():null; if (OR){ const a=posAt(S.dist), da=OR.filter(o=>Math.abs(o.x-a.x)<1100 && Math.abs(o.z-a.z)<1100); MM.or=da.filter(o=>o.r<2).concat(da.filter(o=>o.r>=2&&MM.hat.has(o)),da.filter(o=>o.r>=2&&!MM.hat.has(o))); } else MM.or=null;   /* schon gezeigte Namen zuerst, sonst springen sie beim Drehen */ }
+/* Bild 3,6 × 3,6 km um den Fahrer, Norden oben */
+function mmBild(a, sc, BW){ const key=MM.key+'|'+(MM.ML?MAPL.key:'')+(MM.KG?'k':'')+(MM.PW?WMAP.k:''), weit=!MM.bg || Math.abs(a.x-MM.bx)>700 || Math.abs(a.z-MM.bz)>700, neu=weit || MM.bgk!==key, neuR=weit || MM.rck!==MM.rk; if (!neu && !neuR) return;
+  if (!MM.bg) for (const k of ['bg','rc']){ const c=MM[k]=document.createElement('canvas'); c.width=c.height=BW; } if (weit){ MM.bx=Math.round(a.x); MM.bz=Math.round(a.z); }
+  const auf=c=>{ const q=c.getContext('2d'); q.setTransform(1,0,0,1,0,0); q.globalAlpha=1; q.setLineDash([]); q.clearRect(0,0,BW,BW); q.setTransform(sc,0,0,sc,BW/2-MM.bx*sc,BW/2-MM.bz*sc); q.lineJoin='round'; q.lineCap='round'; return q; }, hw=BW/2/sc, bb=[MM.bx-hw,MM.bx+hw,MM.bz-hw,MM.bz+hw], PW=MM.PW;
+  if (neu){ MM.bgk=key; MM.nbg=(MM.nbg||0)+1; const q=auf(MM.bg); if (MM.ML) mapPaint(q, MM.ML, sc, bb, true); else if (MM.KG) kgwPaint(q, MM.KG, sc, bb, true);
+    else { if (PW){ q.globalAlpha=0.8; q.drawImage(PW.cv, PW.x0-PW.c/2, PW.z0-PW.c/2, PW.w+PW.c, PW.h+PW.c); q.globalAlpha=1; } if (MM.weg){ q.strokeStyle='rgba(226,200,146,.9)'; q.lineWidth=3.4/sc*0.5; q.stroke(MM.weg); } }
+    if (MM.net){ q.strokeStyle=MM.ML||MM.KG?'rgba(225,230,234,.7)':'rgba(220,225,230,.55)'; q.lineWidth=5/sc*0.5; q.stroke(MM.net); } }
+  if (neuR){ MM.rck=MM.rk; const q=auf(MM.rc); if (MM.rt){ q.strokeStyle='#ff8a1f'; q.lineWidth=9/sc*0.5; q.stroke(MM.rt); } } MM.sig=''; }
+function mmDraw(voll){ const cv=$('mmap'); if (!cv) return; if (voll!==false || MM.n%5===0) mmLage(cv); MM.n++; if (!MM.on || !MM.key || !pts.length) return;
+  const W=cv.width, H=cv.height, sc=W/1800, a=posAt(S.dist), t=performance.now(), h=mmRichtung(), dt=Math.min(0.5,(t-MM.t)/1000); MM.t=t;
+  if (MM.hd==null || !isFinite(MM.hd)) MM.hd=h; else { const d=h-MM.hd; MM.hd+=Math.atan2(Math.sin(d),Math.cos(d))*(1-Math.exp(-dt/MM.GL)); }
+  const nord=!!window.OLD_MMDREH, th=Math.PI-(nord?h:MM.hd), dreh=nord?0:-th, co=Math.cos(dreh), si=Math.sin(dreh); mmBild(a,sc,W*2);
+  const sig=Math.round(a.x*sc*4)+'|'+Math.round(a.z*sc*4)+'|'+Math.round(Math.atan2(Math.sin(th),Math.cos(th))*300); if (sig===MM.sig && voll===false) return; MM.sig=sig; MM.nd=(MM.nd||0)+1;
+  const g=cv.getContext('2d'); g.setTransform(1,0,0,1,0,0); g.clearRect(0,0,W,H); g.save(); g.beginPath(); g.arc(W/2,H/2,W/2-2,0,7); g.clip(); g.fillStyle='rgba(30,38,30,.55)'; g.fillRect(0,0,W,H);
+  g.translate(W/2,H/2); g.rotate(dreh); const bx=(MM.bx-a.x)*sc-W, bz=(MM.bz-a.z)*sc-W; g.imageSmoothingEnabled=true; g.drawImage(MM.bg,bx,bz); g.drawImage(MM.rc,bx,bz); g.setTransform(1,0,0,1,0,0);
+  if (MM.or){ MM.hat.clear(); MM.orN=mapOrtePaint(g, MM.or, null, null, 1, W, H, [[W/2-34,H/2-34,W/2+34,H/2+34]], {st:MM_ORTE_ST, clip:W/2-6, max:4, hat:MM.hat, pt:(x,z)=>{ const u=(x-a.x)*sc, v=(z-a.z)*sc; return [W/2+u*co-v*si, H/2+u*si+v*co]; }}); g.textBaseline='alphabetic'; }   /* 0.160.0 Ortsnamen auch auf der Minikarte, bleiben beim Drehen waagerecht */
+  g.translate(W/2,H/2); g.rotate(th+dreh); g.fillStyle='#fff'; g.strokeStyle='#111'; g.lineWidth=3; g.beginPath(); g.moveTo(0,-20); g.lineTo(13,14); g.lineTo(0,7); g.lineTo(-13,14); g.closePath(); g.fill(); g.stroke(); g.restore();
+  const nx=W/2+si*(W/2-20), ny=H/2-co*(H/2-20); g.fillStyle='rgba(13,17,23,.6)'; g.beginPath(); g.arc(nx,ny,16,0,7); g.fill(); g.fillStyle='rgba(255,255,255,.92)'; g.font='bold 23px system-ui'; g.textAlign='center'; g.textBaseline='middle'; g.fillText('N',nx,ny+1); g.textBaseline='alphabetic'; }
+setInterval(()=>{ try{ mmDraw(false); }catch(e){} }, 50);
 const HUDK={vHud:'hHud',vSide:'hSide',vProf:'hProf',vBoard:'hBoard',vCtrl:'hCtrl'}; let hudMode=+store.get('hudMode',0)||0;
 function applyHud(){ const b=document.body; for (const k in HUDK){ const off=$(k).value==='0' || hudMode===2 || (hudMode===1 && k!=='vHud'); b.classList.toggle(HUDK[k],off); }
   b.classList.toggle('hPure',hudMode===2); b.classList.toggle('hl2',!window.OLD_HUDLAY); $('bHud').textContent=hudMode===0?'👁 Anzeige':hudMode===1?'👁 nur oben':'👁'; }
