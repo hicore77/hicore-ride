@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.443.2 (aus UEBERGABE.md verschoben am 29.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.443.2** | **Brücken im Dreiländereck: Geländer und Widerlager stehen wieder nicht im Weg, fest für alle** (Fund beim Durchsehen, betrifft Heikos Auftrag 27.12. „dass die Brücken auch nicht irgendwelche Brückengeländer überstehen“). **Ursache:** `freiAuf` gab es zweimal, mit sieben Werten aus 0.395.0 (Geländer, Widerlager, Pfeiler gegen untere Wege) und mit drei Werten aus 0.412.0 (Leitpfosten). Der Browser nimmt still die letzte, darum griff die Brückenprüfung seit 0.412.0 nicht. Die dreiwertige heißt jetzt `freiBelegt`. **Gemessen an 213 Orten (`tfrei_objekte_snip.js`):** Geländer in Straße oder Weg 9 → 0, Beton 10 → 6, damit wieder genau der Stand von 0.395.0. Sächsische Schweiz: Runden weiter 0 Treffer. **Neu im Bau:** `build_gpu.py` bricht ab, wenn zwei Funktionen in `src.html` gleich heißen. |
+
 ## Versionsnotiz 0.443.1 (aus UEBERGABE.md verschoben am 29.12.2026)
 
 | Version | Inhalt |
