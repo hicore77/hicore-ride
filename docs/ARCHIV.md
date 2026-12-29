@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.454.0 (aus UEBERGABE.md verschoben am 29.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.454.0** | **Rad und Fahrer werden unterwegs schmutzig, nur Sonneninsel (Regel neue Optik), fest für alle** (Heiko 29.12. 09:16: auf Schotter „immer staubiger und dreckiger“, „das kommt ja alles von unten“, „bei einem Neustart … wieder frisch und sauber“, „irgendwann nicht komplett verdreckt“; 09:17: Spritzer „hinten hochspritzen auf die Hose und Richtung Trikot“, frisch dunkel, später heller, „nicht übertreiben“; 09:20: bei Regen „erstmal nur wieder feucht … dann so langsam ein bisschen sauberer … von oben herab“). **Modul `DRK`**, nur der eigene Fahrer: Staub, Schlammkleckse und Spritzer rechnet der Shader aus einem selbst erzeugten Bild (256²), kein zusätzliches Netz und kein zusätzlicher Zeichenaufruf. Reihenfolge von unten: Reifen, Felge, Schuhe, Unterrohr, Gabel, Waden, dann Hose und Trikot; die Regenjacke fängt ihre eigenen Spritzer. Quelle des Drecks ist der Untergrund aus `STAUB.boden` und die Matschpfütze `MPF`. **Gemessen** (`tdreck_snip.js`): Staub 1 km 15 %, 5 km 53 %, 20 km 81 % (Obergrenze 82 %), 5 km Asphalt 0; Spritzer nach knapp 5 min hell; Regen: nach 30 s feucht, nach 4 min oben 37 % und unten 9 % weniger, nach 30 min bleiben oben die Hälfte und unten 80 %; 0,002 ms je Bild. „Große Gravelrunde“ einmal: Staub 34 %, Schlamm 22 %. Stand übersteht das Fortsetzen einer Fahrt (`rideSave`, Feld `dr`), neue Fahrt = sauber. WebGPU-Shader geprüft, FPS am iPad nicht gemessen. Bots und Mitfahrer bleiben sauber. Alt: `window.OLD_DRECK`. |
+
 ## Versionsnotiz 0.453.0 (aus UEBERGABE.md verschoben am 29.12.2026)
 
 | Version | Inhalt |
