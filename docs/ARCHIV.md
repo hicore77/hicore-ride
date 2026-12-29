@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.461.0 (aus UEBERGABE.md verschoben am 29.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.461.0** | **Rad und Fahrer werden in allen Welten schmutzig, Felswände im Dreiländereck wieder da, fest für alle** (Heiko 29.12. 11:36: „Wenn du damit fertig bist, kannst du das bitte auch in die anderen Welten übernehmen“). `DRK.an` gilt jetzt überall, `MPF.bau` legt das Tropfennetz auch in Welten ohne Pfützen an. Schmutz gibt es nur auf Schotter, Erde und in Matschstellen; Asphalt, Platten, Pflaster, Gras und Holz bleiben sauber, darum bleibt man in Dolomiten, ERZTALER und Elbsandstein (nur Straße) sauber. **Gemessen** (`tdrecknetz_snip.js`, je Wegart bis 1 km): Schotter 15 bis 22 % Staub je km, Erde rund 10 %, Straßen 0; 0,006 bis 0,01 ms je Bild, WebGPU-Shader in Gravelparadies und Sächsischer Schweiz ohne Fehler, FPS am iPad nicht gemessen. **Behoben:** Seit 0.458.0 fehlten im Dreiländereck alle Felswände, weil die Felsenschlucht die Felsart-Nummer 16 aus `SAXQ_ORT` übernahm; Schlucht jetzt 20. **Falle:** 16 bis 19 gehören `zfwOrt` und `oyfPlan`, neue Felsarten ab 21. Alt: `window.OLD_DRECKW` (nur Sonneninsel). |
+
 ## Versionsnotiz 0.460.0 (aus UEBERGABE.md verschoben am 29.12.2026)
 
 | Version | Inhalt |
