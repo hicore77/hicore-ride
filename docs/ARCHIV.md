@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.460.0 (aus UEBERGABE.md verschoben am 29.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.460.0** | **Pfützen, Matschstellen und Reifengeräusche jetzt auch in der Sächsischen Schweiz und im Dreiländereck, manche Pfützen trocknen im Sommer aus, fest für alle** (Heiko 29.12. 11:39: „Ja, Pfützen, Matsch und Reifengeräusche kannst du loslegen.“; 28.12. 22:57: im Herbst eher stehende, im Sommer „eher mal auch ausgetrocknete Pfützen“). **Matschstellen:** 100 (`quelle/sax/nass.json`) und 1.500 (`quelle/zg2/nass.json`), gesucht nach echtem Gelände: wohin das Wasser läuft (Feuchteindex aus `terrainH`), Mulde im Weg, dichter Wald, weicher Boden, Bach in der Nähe; je Gravelrunde etwa eine je 2 km losem Weg, dann das übrige Netz. Eintrag `[x, z, Richtung, Art]`: 1 offen an Bach oder Senke, 2 nasser Wald, 3 trocknet im Sommer aus (29 bzw. 298). Neu suchen, wenn sich Wege, Höhen oder Runden ändern: `tests/tmatsch_orte_snip.js`, dann `werkzeuge/matsch_orte.py`; Stellen ohne passenden Weg lässt das Spiel weg. **Ausgetrocknet:** `M.tr` und `MPF.U.tk` (1 = trockener Sommer, nach Regen 0): kein Wasser, heller Lehm mit Rissen (`MPF.risse`), kein Spritzen. Gilt auch für 40 % der Waldstellen im Gravelparadies. **Regenpfützen** wie dort, stückweise beim Fahren. **Reifen:** `RTON.W` 4 für `sax` und `zittau` (Wegenetz). **Falle:** Die Liste vom Dreiländereck liegt in `window.ZGNASS`, nicht in `ZGNET.nass`: `ZGNET` gehört zum Schlüssel von `netpre.bin`, sonst „veraltet“. Alt `OLD_WPF`, `OLD_REIFENNETZ`, `OLD_TROCKEN`. **Geprüft (Cloud):** beide Welten 0 Fehler, größte Unebenheit einer Stelle 13 cm, Rechenzeit 0,01 ms je Bild (99 % unter 0,5 ms), Reifenton auf Platten und Asphalt still; Gravelparadies und Sonneninsel wie vorher; `netpre` „eingesetzt“. Grafikspeicher etwa +5 MB je Welt. **Nicht geprüft:** iPad-FPS. Aufgefallen, älter: in der Sächsischen Schweiz stehen neben Waldwegen einzelne eckige Teichstücke (z. B. x −621, z 822; `saxWaterGrid`, 10-m-Zellen). |
+
 ## Versionsnotiz 0.459.0 (aus UEBERGABE.md verschoben am 29.12.2026)
 
 | Version | Inhalt |
