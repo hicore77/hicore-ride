@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.483.0 (aus UEBERGABE.md verschoben am 29.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.483.0** | **Gravelparadies: im Winter frieren Teiche und kleine Seen zu, mit verwehtem Schnee und offenen Stellen, je nach Größe** (Heiko 29.12. 13:31/13:35: „Ein bisschen Schnee liegen, dass es nicht unbedingt spiegelt … wenn halt auch ringsrum Schnee liegt. Ein paar leicht offene Stellen, wo noch ein bisschen Wasser durchschimmert, dass es dort spiegelt. Je nach Größe vom See“). Modul `GWE`: Zusatz im Wasser-Shader, kein neues Netz, kein neues Bild. Bis rund 60 m Kantenlänge ganz zu, darüber immer mehr offene Stellen, um 200 m halb offen, ab 300 m nur ein Rand aus Eis. In den Löchern spiegelt `SPG`; ganz zugefrorene Teiche zeichnen kein Spiegelbild. Alt: `OLD_GWEIS`. Einzelheiten `docs/GRAVELPARADIES.md`, Prüfung `tests/tgwelt_eis_snip.js` |
+
 ## Versionsnotiz 0.481.0 (aus UEBERGABE.md verschoben am 29.12.2026)
 
 | Version | Inhalt |
