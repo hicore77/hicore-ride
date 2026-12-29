@@ -1,4 +1,4 @@
-// 0.473.0 Spuren im Schnee in allen Welten (TRK, RSD): Lagen fest einstellen, wirklich fahren, Bilder, Gedächtnis. In thalt.js nach thalt_lib_snip.js und tueb_snip.js laden (Aufruf in docs/TESTS.md), dann z. B.
+// 0.477.0 Spuren im Schnee in allen Welten (TRK, RSD): Lagen fest einstellen, wirklich fahren, Bilder, Gedächtnis. In thalt.js nach thalt_lib_snip.js und tueb_snip.js laden (Aufruf in docs/TESTS.md), dann z. B.
 //   __spur([[12013,60,'feld']],[['voll',{}],['tau',{a:0.75,d:0.75,m:0.8}]],['f','z'])   Kante, Start m, Name; Lage siehe __winter; f = Spielkamera, z = Blick zurück auf die Spur, n = nah
 //   __gemerkt(12013,60,'feld')   frisch, gemerkt (Runde 2), viermal gefahren, gemerkt bei Tauwetter, alle vom selben Punkt
 //   __lang()   45 s ohne Zeichnen: Zellen, Stücke, ms je Bild
