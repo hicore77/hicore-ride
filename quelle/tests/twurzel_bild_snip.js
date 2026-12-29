@@ -1,4 +1,4 @@
-// 0.466.0 Bilder zu den Wurzeln (Modul WUR), nach thalt_lib_snip.js und tinselweg_bild_snip.js: DIR=/tmp/h1 W=insel JZ=sommer PRE='window.__BIKE="gravel";window.OLD_PREROLL=1' node thalt.js
+// 0.467.0 Bilder zu den Wurzeln (Modul WUR), nach thalt_lib_snip.js und tinselweg_bild_snip.js: DIR=/tmp/h1 W=insel JZ=sommer PRE='window.__BIKE="gravel";window.OLD_PREROLL=1' node thalt.js
 // __wurzel(name,[[Weg,Meter,Art],…]) Art d = nah über dem Boden, n/w/o wie __iwsicht; __wurzelfahrt({tag,k:0,s:36,kmh:20,n:10,je:2,sicht:'s'|'h'|'n'|'f'|'v'}) rollt mit der echten Bildschleife über die Wurzeln, je „je“ Bilder ein Foto
 // FALLE: neue Stoffe werden erst im Hintergrund übersetzt, darum vor den Bildern warten; WUR.pt=0 schaltet die Sichtbarkeit nach einem Kamerasprung sofort um
 (()=>{ const at=(w,s,la)=>{ const c=iwAt(w,s); return [c.x-c.tz*(la||0),c.y,c.z+c.tx*(la||0)]; }, V=Object.assign({},__iwsicht,{ d:(w,s)=>{ const a=at(w,s-0.6,0.5), b=at(w,s+2.2,-0.1); return [a[0],a[1]+0.85,a[2],b[0],b[1],b[2]]; } }), still=n=>{ const r=renderer.render; renderer.render=()=>{}; try{ __STEP(n); } finally{ renderer.render=r; } };
