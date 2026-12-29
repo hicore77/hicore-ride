@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.480.0 (aus UEBERGABE.md verschoben am 29.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.480.0** | **Schnee spritzt leicht von Vorder- und Hinterrad, Hinterrad rutscht auf Schnee öfter kurz durch, alle Welten, alle Räder, fest für alle** (Heiko 29.12. 14:27: „Im Winter sollte auch Schnee hinten vom Reifen spritzen und vorne vom vorderen Reifen. Nicht so extrem, aber es soll schon ein bisschen zu sehen sein“; 14:34: „bei Schnee und Eis kann es ruhig des Öfteren mal das Hinterrad durchrutschen. Gerade wenn ich vielleicht auch mal in Wiegetritt gehe … nur einmal kurz einen kleinen Schlitter“). **Spritzer:** Modul `SPS` in `src.html`. Hinten lösen sich Krümel und etwas Pulverschnee vom hinteren Rand des Reifens, vorn schiebt der Reifen sie flach zu beiden Seiten weg; ungleichmäßig, mehr mit Tempo und Schneehöhe, auf geräumter Straße nichts. Dünner Schnee: ab und zu dunkle Krümel; angetaut: graue Matschtropfen statt Pulver. Auf weißer Straße ersetzt das die alten Wölkchen am Hinterrad. Nutzt die vorhandenen Teilchen (`WF.fx`/`KIES`, `STAUB`), kein neuer Shader. Stellschrauben `SPS.k` (gesamt), `KR` (Krümel je s vorn, hinten), `PU` (Pulver). Alt `window.OLD_SPRITZSCHNEE`. **Durchrutschen:** mehr vereiste Flecken, kürzere Pausen, dazu im Wiegetritt je Phase mit `DUR.WP` einmal ein Schlupf, frühestens alle `WPAUSE` s (`DUR.wiege`). Gemessen Sächsische Schweiz, 8 Runden, 168 km: flach alle 58 s (vorher 129), bergauf alle 41 bis 46 s (vorher 75 bis 94), in 128 von 271 Wiegetritt-Phasen (vorher 44 von 223), nie mehr als einer je Phase; Dauer des Schlupfs und Fahrzeit unverändert. Alt `window.OLD_DURI`. **Tests:** `tspritzschnee_snip.js` (Bilder), `tdur_snip.js` (Häufigkeit). **Offen:** Heikos Urteil, iPad-FPS; Bots spritzen keinen Schnee. |
+
 ## Versionsnotiz 0.479.0 (aus UEBERGABE.md verschoben am 29.12.2026)
 
 | Version | Inhalt |
