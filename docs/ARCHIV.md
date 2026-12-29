@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.463.0 (aus UEBERGABE.md verschoben am 29.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.463.0** | **Abendstimmung (tiefe Sonne, Abendrot, lange Schatten, Blenden, ruhiges Laub) jetzt in allen Welten, fest für alle** (Heiko 29.12. 11:36: „Ja, passt so. Die Abendstimmung kann jetzt bitte auch in die anderen Welten übernommen werden.“). Dreiländereck, Sächsische Schweiz, fünf ERZTALER-Runden, Gravelparadies, Dolomiten, Elbsandstein, dazu die ausgeblendeten Hügelland und Alpenpass. Aufbau des Moduls `ABD` in `docs/ARCHIV.md` (0.449.0, Laub 0.452.0, Bodenpflanzen 0.456.0). Neu für die großen Welten: Himmelskuppel hinter den fernen Bergen (0,92 × Fernsicht), Sonnenscheibe geht hinter Bergen unter, `frei` prüft das Gelände bis 13 km. **Häuser und Felsen in der Lichtkarte** (`koerper`: Grundrisse, Felsblöcke, Felsen, Berg Oybin, Wände der Felsenschlucht), nur abends: Sonst blendet die Sonne durch die Wand, und Straßenrandpflanzen leuchten im Hausschatten. `rinde`: Baumstämme leuchteten orange durch die Fichten. Dolomiten: `ABD.TW` (rötere Sonne, Wände glühen), `foto` holt die Wolken aus dem Fotohimmel in den Abendhimmel. **Geprüft** je Welt mit alt/neu, Sommer, Herbst, Winter, Handy-Stufe (ohne Lichtkarte Sonne × 0,72); Tag, Morgen und Nacht unverändert; Dolomiten ganze Runde: 6-mal geblendet, zusammen 62 s von 12 min; 0,01 ms je Bild, Lichtkarte höchstens 0,1 s mehr je Neubau, verteilt auf viele Bilder. WebGPU-Shader Dolomiten ohne Fehler, in der Sächsischen Schweiz nur die bekannte Meldung einer Figur, die sich selbst behebt (Abschnitt 6). iPad-Bildrate in den großen Welten nicht gemessen. **Fallen:** `IMP.mat` (Bildbäume) wurde im Hausschatten schwarz, darum auch dort `ABD.schatten` vor dem ersten Übersetzen; `llShadow` an fertigen Node-Materialien wirkt nicht; Prüfbilder in Kachelwelten erst nach einigen hundert Leerbildern, sonst stehen Ersatzkugeln statt Bäumen. Alt: `window.OLD_ABWELT` (nur Sonneninsel), `OLD_ABEND` (ganz aus). Vorschau 986. |
+
 ## Versionsnotiz 0.462.0 (aus UEBERGABE.md verschoben am 29.12.2026)
 
 | Version | Inhalt |

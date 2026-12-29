@@ -278,6 +278,7 @@ DIR=/tmp/h1 W=gwelt PRE='window.OLD_GFS=1;window.OLD_PREROLL=1;localStorage.setI
 cp tgwelt_grob_snip.js /tmp/h1/in/   # 0.455.0 Gravelparadies: liegt das grobe Geländenetz über einem Weg (Wiese auf dem Weg)? Soll verdeckt 0; 3 s. Übrige Kachelwelten: tgrobkachel_snip.js (baut die betroffenen Kacheln, Soll nachher 0)
 cp tgwelt_luecke_snip.js /tmp/h1/in/   # 0.455.0 Lücken im gezeichneten Wegenetz entlang der Runde, Soll 0
 cp tschlucht_snip.js /tmp/h1/in/   # 0.458.0 Felsenschlucht im Gravelparadies (Runde gw10b oder gw20a): Fels mindestens 2,2 m von der Wegmitte, Gelände vor der Wand 0, Kamera verdeckt 0, Steine und Bäume unter 2 m 0; rund 2 min
+cp tgwelt_einkehr_snip.js /tmp/h1/in/   # 0.466.0 Einkehr am See (Runde gw20b): vier Fahrten an der Hütte vorbei mit Mitfahrern, zählt Einkehren und Bildzeit; err leer, be und e 0; „sprung“ bei km 6,09 ist ein Zeitraffer-Artefakt; 95 s
 cp terdstaub_snip.js /tmp/h1/in/   # 0.455.0 Staub je Untergrund (Schotter, Übergang, Erde; Feld, Wald): Wölkchen je Sekunde neu und alt; 7 s, jede Welt mit Wegenetz
 cp tballon_snip.js /tmp/h1/in/   # 0.455.0 Heißluftballon 60-mal im Zeitraffer: entsteht und verschwindet nie im Bild, bleibt über dem Boden; 3 s, jede Welt
 cp tgwelt_nacht_snip.js /tmp/h1/in/   # 0.455.0 Pause am Shelter in 19 Lagen starten und beenden; nur gwelt
