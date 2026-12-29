@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.473.0 (aus UEBERGABE.md verschoben am 29.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.473.0** | **Klick beim Einrasten ins Pedal, alle Welten, alle Räder, fest für alle** (Heiko 29.12. 14:01: „Ja, mach das so.“ auf den Vorschlag, den Klick beim Losfahren zu ergänzen). `SCHUH.klick`: ein Ton, wenn ein Fuß, der sichtbar weg war (über 8 cm), wieder auf dem Pedal sitzt (unter 1,5 cm). Den Abstand liefern `poseGLB` und beim Tragen über den Ast `AST.tragPose` (`R._pd`, links und rechts). Losfahren nach dem Halt: 1 Klick, 0,5 bis 0,6 s nach dem Anrollen; nach dem Tragen (Ast, Treppe) links und rechts je einer; nach einer Rast rechts beim Aufsteigen, links beim Losfahren; beim Fahren keiner. **Ton:** keine Klickpedal-Aufnahme erreichbar (Freesound 403), deshalb echtes Federschloss (BigSoundBank 1506, 0656, CC0) plus harter Schuh, neues Fach `klick` in `sfx/schuh.mp3` (+4 KB), Bau `werkzeuge/schuhton.py`. Lautstärke `SCHUH.G.klick`. Alt `window.OLD_KLICK`. Test `tklick_snip.js` (Insel, Dreiländereck, Gravelparadies): fehlerfrei. Hörprobe Y. iPad und Heikos Urteil offen. |
+
 ## Versionsnotiz 0.472.0 (aus UEBERGABE.md verschoben am 29.12.2026)
 
 | Version | Inhalt |
