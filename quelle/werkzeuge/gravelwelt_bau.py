@@ -202,6 +202,8 @@ H16 = np.round(H / .02).astype(int); HG = H16 * .02
 
 # ---------- Orte: Bänke, Schutzhütten, alte Hütten, Aussichtstürme, Angler, Felsen, fernes Dorf, nasse Stellen ----------
 from PIL import ImageDraw
+# kleine Teiche: Grund tiefer, sonst deckt das 10-m-Gelände die Hälfte der Fläche zu (nur abseits der Wege)
+tb_ = (SD > 0) & (np.pad(WAD, ((0, 1), (0, 1)), 'edge')[:H.shape[0], :H.shape[1]] > 14); H = np.where(tb_, np.minimum(H, SY - np.minimum(2.6, 1.25 + SD * .07)), H); H16 = np.round(H / .02).astype(int); HG = H16 * .02
 Rn = np.random.default_rng(2912); lcat = lambda a, x, z: a[np.clip(((np.asarray(z) - GZ0) / 10).astype(int), 0, lh - 1), np.clip(((np.asarray(x) - GX0) / 10).astype(int), 0, lw - 1)]
 def abt(a, x, z): z = np.asarray(z, float); q = nd.map_coordinates(a, [(np.atleast_1d(z) - GZ0) / 10, (np.atleast_1d(np.asarray(x, float)) - GX0) / 10], order=1, mode='nearest'); return q if z.ndim else float(q[0])
 hat = lambda x, z: abt(HG, x, z); sdat = lambda x, z: abt(SD, x, z)
