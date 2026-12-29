@@ -1,4 +1,4 @@
-# Gravelparadies (Welt `gwelt`), Stand 0.466.0
+# Gravelparadies (Welt `gwelt`), Stand 0.477.0
 
 Erfundene Welt nur für Gravelbike und Mountainbike (Heiko 28.12.2026 23:35 bis 29.12.2026 00:44). Wegegebiet 10 × 8 km, Landschaft 15 × 13 km, 155 km Wege, höchstens 6 %, zehn Runden (je zwei mit 10, 20, 30, 40, 50 km). Keine Autos, keine Alltagsradler, keine richtigen Häuser. Nur für Admins sichtbar, Wetter wie Zittau, Strava-Punkt im Meer.
 
@@ -19,7 +19,7 @@ Erfundene Welt nur für Gravelbike und Mountainbike (Heiko 28.12.2026 23:35 bis 
 | `RTON.netz` | Rollgeräusch auf Schotter, Erde und Laub je Belag (seit 0.450.0), Regler `RTON.GR` | `OLD_REIFENNETZ` |
 | `GWS` | Schilf an Ufern und Stegen | `OLD_GWSCHILF` |
 | `GWR` | Moor- und Wiesenpflanzen (Heide, Wollgras, Seggen, Blumen), 60 m um den Fahrer | `OLD_GWKRAUT` |
-| `GWP` | Spiegelung der Ufer im Wasser: je See ein kleines Bild mit Entfernung, Höhe und Farbe der Baumreihe je Himmelsrichtung, im Wasser-Shader gerechnet; nichts wird doppelt gezeichnet | `OLD_GWSPIEGEL` |
+| `GWP` | Spiegelung der Ufer im Wasser: je See ein kleines Bild mit Entfernung, Höhe und Farbe der Baumreihe je Himmelsrichtung, im Wasser-Shader gerechnet; nichts wird doppelt gezeichnet. Seit 0.477.0 nur noch für Seen, die nicht der Hauptsee im Bild sind | `OLD_GWSPIEGEL` |
 | `DUR.weich` | Hinterrad rutscht kurz auf Matsch (`W1`) und bergauf auf nassem Boden (`W2`) statt ab 15 % | `OLD_DURW` |
 | `gwnMat`, `gwnNetz` | „Weiche Büschel“ (0.451.0): Kraut und Schilf wachsen und schrumpfen im Shader stufenlos mit der Entfernung. **Regel (Heiko 29.12. 08:14/08:21): neben der Strecke darf nichts sichtbar auf- oder abgebaut werden.** Auswahl immer 5 bis 12 m weiter als sichtbar | `OLD_GWWEICH` |
 | `wgnStoss`, `wgnBogen` | Übergänge zwischen zwei Wegarten und ausgefahrene Bögen an Abzweigen (0.451.0); Stege (`sf` 11) behalten ihre Kante, so gewollt | `OLD_GWUEBER` |
@@ -84,6 +84,24 @@ Wunsch Heiko 29.12. 11:39/11:40. Vier Plätze im Generator als `['einkehr', x, z
 - `TRAFFIC.entlasten` leert die Geometrie nicht genutzter Automodelle: `veh_n_pickup` ist davon ausgenommen, sonst ist der Pickup unsichtbar.
 - Prüfungen im Zeitraffer (`__STEP` ohne Zeichnen) lassen Mitfahrer in engen Ecken scheinbar 9 m springen, weil `NL` das Tempo aus der echten Uhr nimmt. Kein Fehler im Spiel.
 - `tests/tgwelt_luecke_snip.js` meldet die Stege als Lücken, weil sie eigene Bohlen haben.
+
+## Echte Spiegelungen (0.477.0, Modul `SPG`)
+
+Wunsch Heiko 29.12. 12:54. `GWP` kennt je See nur ein grobes Bild je Himmelsrichtung, darin fehlten Boot, Steg, Hütte, und hinter Landzungen lag grüne Fläche im Wasser. Jetzt:
+
+| Teil | Was |
+|---|---|
+| `spgSuche` | alle 0,16 s: welcher See nimmt am meisten Bild ein (Fächer aus Punkten, Gelände und Wald verdecken), Wechsel erst ab dem 1,4-fachen, weich über 0,4 s; kurz verdeckt bleibt er 2 s |
+| `spgKamera` | gespiegelte Kamera, blickt waagerecht mit schiefem Ausschnitt, der genau die gespiegelten Sehstrahlen umfasst; vordere Ebene = Wasser minus 12 cm |
+| `spgListe`, `SPG.OHNE` | was im Spiegelbild fehlt: Gras, Kraut, Blüten, Wegrand, Schilder, Straßenmöbel, Schilf ab 170 m |
+| `spgSpar`, `SPG.D` | gröberer Index auf dieselben Eckpunkte, nur für diesen Durchgang eingesetzt: ferne Bäume 66 auf 14 Dreiecke, Gelände jede zweite Reihe, Schilf jeder zweite Halm, Rinde wie Stufe 2 |
+| `spgFarbe` | im Wasser-Shader: Wasserpunkt mit Wellenversatz ins Spiegelbild; Versatz wächst mit der Entfernung des Ufers (aus `GWP`, über drei Richtungen gemittelt) |
+| Takt | jedes zweite Bild (`SPG.TAKT`), bei Lastbremse jedes dritte; bei Sprung oder schneller Drehung sofort |
+
+- Aus: `OLD_GWSPIEGELBILD` (dann überall `GWP`), auf Grafik Niedrig/MINI nie an. Fehler schalten es für die Fahrt ab (`SPG.aus`, Warnung „spiegelbild“).
+- **Falle:** ein getauschter `geometry.index` wird auf WebGPU nicht von selbst hochgeladen, darum `renderer._attributes.update(index,2)`. Im WebGL-Rückfall fällt das nicht auf, immer mit `WG=1` prüfen (`SPG.aus` muss 0 sein).
+- **Falle:** Uferentfernung nie direkt mit dem Wellenstrahl abfragen, das gibt harte Kanten und Punkte im Wasser.
+- `gwRing`: die Netzdaten verlangen eine Hauptrunde, im Gravelparadies ein 1-km-Ring weitab der Wege. Er wurde mit 16.000 Punkten als Straße samt Böschung gebaut. Jetzt mit 64 Punkten gerechnet und weggeworfen. Alt `OLD_GWRING`.
 
 ## Fallen
 

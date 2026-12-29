@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.474.0 (aus UEBERGABE.md verschoben am 29.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.474.0** | **Im Winter keine Traktoren und Mähdrescher mehr auf den Feldern, alle Welten, fest für alle** (Heiko 29.12. 13:50: „Im Winter bitte keine Traktoren auf den Feldern und auch keine Mähdrescher und so was.“). Der Feldtraktor ruhte bisher nur auf der Sonneninsel (0.167.0). In Dreiländereck, Sächsischer Schweiz, ERZTALER, Gravelparadies und Elbsandstein eggte er im Schnee weiter. Auf der Insel und im Elbsandstein fuhr außerdem der einfache alte Traktor weiter, wenn beim Weltbau kein passender Schlag für den neuen gefunden wurde. Ein im Sommer gebauter Mähdrescher blieb beim Wechsel auf Winter mit seinem stehenden Korn auf dem Feld. Jetzt entscheidet eine Regel für alles: `feldRuhe()` = Jahreszeit Winter oder Schnee liegt (auch „Echtes Wetter“ und Handauswahl). Kachelwelten bauen Traktor bzw. Mähdrescher samt Feld ab und suchen im Winter nicht, Rundwelten blenden aus (`MDR.weg`). Motorklang ebenso aus, nach dem Winter kommt alles wieder. Nebenbei behoben: Eine früher von Hand gewählte Schneelage hielt Traktor und Mähdrescher auch im Sommer an. **Bleibt:** Traktoren mit Anhänger im Straßenverkehr, Schneepflug, Strohballen. **Regel: neue Feldarbeit immer an `feldRuhe()` hängen.** Alt: `window.OLD_FELDRUHE`. Test `tests/tfeldruhe_snip.js` (Sommer, Winter alt und neu, Handauswahl). |
+
 ## Versionsnotiz 0.473.0 (aus UEBERGABE.md verschoben am 29.12.2026)
 
 | Version | Inhalt |
