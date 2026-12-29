@@ -1,4 +1,4 @@
-// 0.452.0 Rad und Fahrer werden schmutzig (Modul DRK), Schnipsel für tbau.js ohne Zeichnen: DIR=/tmp/f1 W=insel BIKE=gravel GFX=0 node tbau.js; nach BEREIT cp tdreck_snip.js /tmp/f1/in/s.js (ca. 20 s)
+// 0.454.0 Rad und Fahrer werden schmutzig (Modul DRK), Schnipsel für tbau.js ohne Zeichnen: DIR=/tmp/f1 W=insel BIKE=gravel GFX=0 node tbau.js; nach BEREIT cp tdreck_snip.js /tmp/f1/in/s.js (ca. 20 s)
 // staub: Stand unten/oben und Reifen nach 0,5 … 20 km trockenem Weg; asphalt: Zuwachs nach 5 km Hauptstraße (0) und Reifen (fast sauber); pfuetze: eine Durchfahrt mit 20 km/h durch die Matschpfütze [Schlamm unten, oben, Hose, Trikot]
 // trocknen: Sekunden, bis 90 % der Spritzer hell sind; regen: Feuchte nach 10/30/60 s, Stände vorher und nach 1/4/10/30 min Regen auf Asphalt (oben schneller, ein Rest bleibt); nassweg: 5 km nasser Weg im Regen; jacke: Spritzer landen auf der Jacke, nicht auf dem Trikot
 // neu: nach resetRide alles 0; sichern: Stand übersteht rideSave und Fortsetzen; netz: Rad im Schmutzmaterial, andere Räder nicht; ms: Rechenzeit je Bild. Soll: nan 0, fehler 0
