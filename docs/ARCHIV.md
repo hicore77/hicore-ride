@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.456.0 (aus UEBERGABE.md verschoben am 29.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.456.0** | **Abendstimmung: Grasbüschel, Blumen und Farne im Wald leuchten nicht mehr, nur Sonneninsel, fest für alle** (Heiko 29.12. 10:49 mit Bild vom Querweg Süd, 26 m vor dem Waldweg: „Ein paar Pflanzen leuchten immer noch“). Ursache: Pflanzen am Boden empfangen keinen Schatten, standen unter den Kronen mit voller Eigenfarbe und durchscheinend da, gemessen in seinem Bild bis zu dreimal so hell wie der Waldboden. Neu `llFuss(col, vis)`: im Baumschatten (`vis` aus der Lichtkarte `LL.t`) abends dunkler und matter, Durchscheinen nur noch, wo wirklich Sonne hinkommt. Regler in `ABD.L`: `gs` Helligkeit im vollen Schatten (0,45, kleiner = dunkler), `gw` matter (0,55), `gb` Durchscheinen nur in der Sonne (1), `qg` Büschel allgemein (0,48). Am Tag 1/0/0/1, Bild wie vorher. Baumlaub ist seit 0.452.0 gedämpft (Zeile in `docs/ARCHIV.md`). **Geprüft (Cloud):** seine Stelle und der Farnpfad in Sommer, Herbst, Winter, dazu Nachmittag; WebGPU-Shader ohne Fehler. iPad: sein Bild zeigt mit 0.452.0 30 FPS bei Grenze 30, Auflösung 90 %, 10 Ruckler/min. Test `tests/tabend_snip.js`. Alt: `window.OLD_ABLAUB`. |
+
 ## Versionsnotiz 0.455.0 (aus UEBERGABE.md verschoben am 29.12.2026)
 
 | Version | Inhalt |
