@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.467.0 (aus UEBERGABE.md verschoben am 29.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.467.0** | **Pflanzen liegen beim Vorbeifahren wirklich an Rad und Körper an, alle Welten, alle Räder, fest für alle** (Heiko 29.12. 12:54: „noch ein bisschen dichter an mich heran, also dass sie wirklich am Rad und am Körper dran sind? Momentan sieht es aus, als wenn 5 oder 10 cm Abstand wäre.“). Gemessen waren es 12 bis 17 cm an den Beinen und bis 30 cm am Vorderrad: Das Rad galt als gleichmäßig 50 bis 76 cm breiter Klotz mit 34 cm weichem Rand. Jetzt gilt der gemessene **Umriss** je Höhe und Lage längs (Vorderrad 4 cm, Beine und Hüfte 18 bis 20 cm, Lenker 25/28/38 cm für Rennrad/Gravelbike/Mountainbike, Ellbogen 31 cm, Hinterrad 4 cm; `BIEG.M0` und `unten`/`oben` in `biegOff`) mit 7 cm weichem Rand, samt Schräglage und Steigung (`biegRad`, `BIEG.s`). Er wird auf die schon schwingende Pflanze gerechnet, darum liegt sie an und kommt nicht hindurch. Abstand jetzt im Mittel 1 bis 2 cm, 90 von 100 Pflanzenteilen unter 4 cm. **Andere** (Spaziergänger, Radler, Bots): an den Beinen 18 cm, ab Handhöhe breiter (`HM/HR`, `KM/KR`; steht im Raster als 8 × Stufe beim Abstand). Alt `window.OLD_BIEGD`. Test `tbiegumriss_snip.js` vergleicht Umriss und Modell: nach jedem neuen Rad- oder Fahrermodell laufen lassen. Rechenzeit je Bild unverändert, iPad-FPS ungemessen. |
+
 ## Versionsnotiz 0.466.0 (aus UEBERGABE.md verschoben am 29.12.2026)
 
 | Version | Inhalt |
