@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.470.0 (aus UEBERGABE.md verschoben am 29.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.470.0** | **Schuhe hört man beim Fußabsetzen und zu Fuß, Schnee klingt nach Schnee, alle Welten, fest für alle** (Heiko 29.12. 13:21: „wenn er den Fuß absetzt, dass es dann auch … so ein Knistern, schottermäßiges Knistern gibt“; 13:22: Asphalt „bleibt natürlich nicht still … wie, wenn man ein Stück Holz … oder Stück Plastik …, nicht direkt klappern, aber so“; 13:30 zum Winter: „zu holprig … eher wie ein Störgeräusch“, angetauter Schnee darf „an einigen Stellen … ein bisschen matschig klingen“). **Schuhe:** Modul `SCHUH` (nach `RTON`), ein Ton je sichtbarem Aufsetzen: linker Fuß im Stand (rund 1,7 s nach dem Halt, wenn die Sohle wirklich am Boden ist), jeder Schritt zu Fuß, Absteigen, Rad tragen, Treppen. Boden je Fuß wie bei den Reifen: Schotter fein/grob, Erde, Laub, Holz, Asphalt und Platten (Ferse und Platte), Gras leise, Schnee, Matschschnee. Datei `schuh.mp3` (122 KB, 42 Klänge), Bau `werkzeuge/schuhton.py`. **Winter:** Die Schneeaufnahme `schnee` stand seit jeher im Code, die Datei gab es nie. Zu hören waren nur Schotter und `nassreifen` (nasser Asphalt, schwankt um 19 dB). Jetzt `r_schnee` und `r_tau` aus echten Schnee- und Matschschritten (`werkzeuge/schneeton.py`), Anteile in `RTON.schnee`: Schnee deckt den Schotter zu, matschige Stellen fleckig alle paar Meter, je nach Schneelage 1 bis 33 % des Wegs, bei Tauwetter rund 80 %. Ohne Schnee alles wie vorher. Geprüft in der Cloud: Insel, Gravelparadies, Dreiländereck; jeder Tritt hat genau einen Ton, höchstens 0,03 s daneben; 0,0001 ms je Bild; Download + 240 KB. Nicht gehört, nur gemessen. Alt: `OLD_SCHUH`, `OLD_SCHNEETON`. Tests `tschuh_snip.js`, `tschuhgang_snip.js`, `tschuhtragen_snip.js`, `tschneeton_snip.js` |
+
 ## Versionsnotiz 0.469.0 (aus UEBERGABE.md verschoben am 29.12.2026)
 
 | Version | Inhalt |
