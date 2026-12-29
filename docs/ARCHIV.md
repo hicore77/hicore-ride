@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.481.0 (aus UEBERGABE.md verschoben am 29.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.481.0** | **Dreiländereck auf echte Höhen aus dem amtlichen Laserscan (Sachsen DGM1, Tschechien DMR 5G), fest für alle** (Heiko 29.12. 11:49: „mit dieser 1 Meter Topografie … ob wir dort zu steile Rampen drin haben oder zu viel Wellen“). Bisher 30-m-Satellitenhöhen. Neu gesetzt: Gelände (25-m-Raster), Straßen, Wege, Seespiegel, Flüsse, Bahn, 136 statt 60 offene Bahnunterführungen. Falsche Rampen auf den 78 festen Runden 723 an 353 Orten → 12 an 8 Orten, falsche Buckel über 1 m 2,1 → 0,05 je km, Höhenmeter im Menü neu. MTB-Runden Lausche, Hochwald und Töpfer neu geführt (Gipfel bleiben), 542 Bodenwellen und alle Matschstellen neu gesetzt. **Polnische Seite unverändert** (Server mapy.geoportal.gov.pl bricht die Verbindung ab, östlich der Neiße weiter SRTM). Liste mit Gründen: `docs/HOEHEN_DREILAENDERECK.md`. Ablauf nach Änderungen an Wegen oder Höhen: `docs/TESTS.md` (Suche „Höhen Dreiländereck neu rechnen“), Rohdaten in den Projektdateien `dreilaendereck/dgm/`. Download +0,8 MB. Alt nur teilweise: `OLD_ZDAMM`, `OLD_TBBAND`, `OLD_BBRRAND` (die alten Höhen selbst liegen nur in Git, Commit 1d721d7) |
+
 ## Versionsnotiz 0.480.0 (aus UEBERGABE.md verschoben am 29.12.2026)
 
 | Version | Inhalt |

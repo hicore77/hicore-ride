@@ -787,7 +787,7 @@ function gqInstall(r){ if (!r || r._gq) return; const go=()=>{ try{ if (r._gq ||
   }catch(e){ console.warn('gq',e); } };
   const i0=r.init; r.init=function(){ const p=i0.apply(r,arguments); try{ Promise.resolve(p).then(go,()=>{}); }catch(_){} return p; }; }
 function gqInfo(){ if (window.OLD_GQ) return 'aus (alt)'; const S=gqS(); return S.n+' Puffer kompakt, '+Math.round(S.saved/1048576)+' MB gespart'+(S.fail?' · Float-Rückfall nach Fehler: '+S.fail:'')+(S.clamp?' · nachträglich abgeschnitten: '+Object.entries(S.clamp).map(([k,v])=>v+' '+k).join(', '):'')+(Object.keys(S.skip).length?' (nicht umgestellt: '+Object.entries(S.skip).map(([k,v])=>v+' '+k).join(', ')+')':''); }
-const HR_VER='0.484.0';   /* 0.137.0: stand seit 0.67.0 still (Ladeprotokoll und Schlüssel der Geländehülle). Bei jeder Version mit „Version 0.x.y Beta“ zusammen ändern */ try{ if (!(Error.stackTraceLimit>=60)) Error.stackTraceLimit=60; }catch(e){}   /* Chrome merkt sonst nur 10 Zeilen */
+const HR_VER='0.485.0';   /* 0.137.0: stand seit 0.67.0 still (Ladeprotokoll und Schlüssel der Geländehülle). Bei jeder Version mit „Version 0.x.y Beta“ zusammen ändern */ try{ if (!(Error.stackTraceLimit>=60)) Error.stackTraceLimit=60; }catch(e){}   /* Chrome merkt sonst nur 10 Zeilen */
 function gfxStackTxt(e){ const L=String(e&&e.stack||'').split('\n').map(l=>l.trim()).filter(l=>l && /:\d+:\d+\)?$|\[native code\]/.test(l)).map(l=>{ const m=l.match(/([^\/\s()@]*):(\d+):(\d+)\)?$/);
     const nm=(/^at /.test(l)?((l.match(/^at (?:async )?(?:new )?(.*?) \(/)||[])[1]||''):(l.indexOf('@')>=0?l.split('@')[0]:'')).slice(0,22); if (!m) return (nm||'?')+'@nativ';
     const f=m[1].split('?')[0]; return (nm||'?')+'@'+(/^index\.html$|^$/.test(f)?'':f.slice(0,10)+':')+m[2]+':'+m[3]; });
@@ -829,6 +829,21 @@ sun.castShadow = true; sun.shadow.mapSize.set(1024,1024); if (window.GPU_MODE){ 
   if (!window.OLD_SPAR) try{ let m=null; Object.defineProperty(sun.shadow,'map',{configurable:true, enumerable:true, get:()=>m, set:v=>{ m=v; if (v && v.texture) v.texture.format=THREE.RedFormat; }}); }catch(e){} }   /* WebGPU: keine Selbstverschattung an Hängen */
 const sc=sun.shadow.camera; sc.left=-30; sc.right=30; sc.top=30; sc.bottom=-30; sc.near=1; sc.far=300;   // enger = schärferer Fahrerschatten
 scene.add(sun); scene.add(sun.target);
+/* 0.485.0 Wintersonne (Heiko 29.12.2026 14:29 mit zwei Bildern, Dreiländereck, Abend, Schnee: „Einige Stellen im Winter sind mir zu weiß, zu glänzend, zu überzogen, also zu ausgebrannt sozusagen“). Die Abendsonne steht 7,5° hoch und ist
+   kräftig, damit flacher Boden noch etwas abbekommt. Alles, was zu ihr hin geneigt ist (Böschungen, Bäume, Hauswände, Socken), bekam das Fünf- bis Siebenfache; auf Schnee lief das über Weiß hinaus, jede Struktur war weg.
+   (1) Bei Schnee steigt das Sonnenlicht mit der Neigung nur noch sanft: g(s) = s·(1+a)/(1+a·s/s0), s = Kosinus zur Sonne, s0 = Wert von flachem Boden. Flacher Schnee bleibt genau gleich hell, ein Hang höchstens (1+a)/a-mal so hell. Sitzt im Licht selbst
+       (sun.colorNode), gilt also für jedes Material. FALLE: Wer Sonnenlicht von Hand abzieht oder dazurechnet (llLeaf), muss dieselbe Kurve nehmen (WSO.k), sonst wird es negativ (dunkelblaue Flecken).
+   (2) Tonwerte: der hellste Farbkanal läuft weich gegen Weiß aus statt abzuschneiden, der Farbton bleibt. Wirkt auf das fertige Bild, also auch auf den Himmel: abends darum nur schwach (H), sonst verliert die Sonne ihren Hof.
+   (3) Struktur: im Streiflicht zeigt der Schnee am Boden flache Windwellen (ST = Stärke), nah auch Körnung.
+   Am hellen Tag dasselbe schwächer (TG): mittags lag flacher Schnee bei 250 von 255, Struktur war kaum zu sehen. Ohne Schnee und nachts sind alle Werte neutral, das Bild ist dann rechnerisch gleich. Kein neuer Shader beim Umschalten. Alt: window.OLD_WSO (vor dem Weltbau) */
+const WSO={ A:0.85, H:0.25, T:0.62, ST:0.24, TG:{a:0.5,h:0.7,s:0.7}, w:0, y:-9, on:!!window.GPU_MODE && typeof TSL!=='undefined' && !window.OLD_WSO,
+  k(s){ return this.on?s.mul(this.f(s)):s; }, f(s){ return this.p.div(s.mul(this.q).add(1.0)); },
+  ton(c){ if (!this.on) return c; const T=TSL, m=T.max(c.r,T.max(c.g,c.b)), t=this.T, o=T.max(m.sub(t),0.0), z=T.min(m,t).add(T.exp(o.div(t-1)).oneMinus().mul(1-t)); return c.mul(T.mix(T.float(1.0),z.div(T.max(m,1e-4)),this.g)); },
+  bau(){ if (!this.on) return; const T=TSL, U=v=>T.uniform(v).setGroup(T.renderGroup); this.p=U(1); this.q=U(0); this.h=U(0); this.g=U(0); const C=new THREE.Color(), c=U(C).onRenderUpdate(()=>{ C.copy(sun.color).multiplyScalar(sun.intensity); });
+    sun.colorNode=T.Fn(()=>c.mul(this.f(T.max(T.dot(T.normalView,T.lightTargetDirection(sun)),0.0))))(); },
+  step(){ if (!this.on) return; const s=clamp(ABD.s,0,1), hi=ATMO.T().hi, sn=window.WSO_W!=null?+window.WSO_W:clamp((SNOW.a.value||0)/0.5,0,1), t=(1-s)*clamp(((hi==null?1:hi)-0.3)/0.4,0,1), w=sn*(s+t*this.TG.s); if (Math.abs(w-this.w)<0.002 && (w||!this.w) && this.y===SUN_DIR.y) return;
+    this.w=w; this.y=SUN_DIR.y; const a=this.A*sn*(s+t*this.TG.a); this.p.value=1+a; this.q.value=a/Math.max(0.09,SUN_DIR.y); this.h.value=w; this.g.value=sn*(s*this.H+t*this.TG.h); GURtouch(); } };
+WSO.bau();
 const AZ0=Math.atan2(SUN_DIR.z,SUN_DIR.x);
 // ================= PBR-Paket: lineares Licht, ACES, Himmels-Umgebungslicht, Normalmaps, Boden-AO =================
 let PBR_SAFE=false, PBR_Q0=0.7; try{ PBR_SAFE=localStorage.getItem('hicoreRide.pbrSafe')==='1'; PBR_Q0=+JSON.parse(localStorage.getItem('hicoreRide.gfx')||'0.7'); }catch(e){}
@@ -3147,7 +3162,7 @@ function gpuSetup(){ const lib=renderer.library, orig=lib.fromMaterial.bind(lib)
   lib.fromMaterial=m=>{ const nm=orig(m); if (nm && !m.isNodeMaterial){ nm._org=m; try{ gpuFx(nm, m); if (LL.on && m.userData.fsm) llGround(nm, m); }catch(e){ console.warn('GPU-Material',e); } }
     return nm; };
   try{ const {Fn,vec3,dot,mix,max,float}=TSL;
-    const custom=Fn(([c,ex])=>{ const col=c.mul(ex); const l=dot(col,vec3(0.2126,0.7152,0.0722)); const cc=mix(vec3(l),col,0.92).mul(vec3(1.02,1.0,0.97)); const lt=l.mul(l.div(2.6).add(1.0)).div(l.add(1.0)); return max(cc.mul(lt.div(max(l,1e-4))),vec3(0.0)); });
+    const custom=Fn(([c,ex])=>{ const col=c.mul(ex); const l=dot(col,vec3(0.2126,0.7152,0.0722)); const cc=mix(vec3(l),col,0.92).mul(vec3(1.02,1.0,0.97)); const lt=l.mul(l.div(2.6).add(1.0)).div(l.add(1.0)); return WSO.ton(max(cc.mul(lt.div(max(l,1e-4))),vec3(0.0)).toVar()); });
     lib.addToneMapping(custom, THREE.CustomToneMapping); }catch(e){ console.warn('Tonemapping',e); } }
 let _gpuH=null;
 function gpuHelpers(){ if (_gpuH) return _gpuH; const T=TSL, {Fn,vec2,vec3,float,fract,sin,dot,floor,mix,smoothstep}=T;
@@ -3724,6 +3739,8 @@ function gpuFx(nm, m){ const T=TSL, u=m.userData||{}, fx=u.fx||{}; if (u.wrpFx){
     /* 0.223.0 (Heiko 11.12.2026: Schnee soll überall denselben Farbton und dieselbe Helligkeit haben; Wegrand, Dächer, Leute, Hunde waren heller als Wiese und Straße):
        Standard-Materialien bekommen zusätzlich zum Himmelslicht das Umgebungslicht, einfache (Gelände, Straße) nicht. Der Schnee darauf wird um diesen Anteil gedämpft (SNOW.ek, je Bild aus den Lichtstärken). Alt: window.OLD_SNOWEK */
     if (m.isMeshStandardMaterial && !window.OLD_SNOWEK) scol=scol.mul(S.ek);
+    if (sk==='t' && WSO.on){ const wv=H.vnz(vec2(P.x.mul(0.8).add(P.y.mul(0.6)).mul(0.42),P.y.mul(0.8).sub(P.x.mul(0.6)).mul(2.1)).add(H.vnz(P.mul(0.23)).mul(2.4))), kn=smoothstep(34.0,6.0,length(P.sub(cameraPosition.xz)));
+      scol=scol.mul(wv.sub(0.5).add(fn.sub(0.5).mul(kn).mul(0.7)).mul(WSO.h).mul(WSO.ST).add(1.0)); }   /* 0.485.0 Windwellen im Streiflicht, nur bei Abendsonne auf Schnee (WSO) */
     /* 0.223.0 (Heiko 11.12.2026, Seebrücke: Gehweg „sehr weiß, sieht nicht schneemäßig aus“): Betonplatte der Brücke ist ein Standard-Material (bekommt zusätzlich Umgebungslicht) und trug eine glatte, volle Decke.
        Jetzt begangener Schnee: etwas dunkler, grau festgetretene Flecken, Körnung, stellenweise scheint der Beton durch. Alt: window.OLD_BRWALK */
     if (u.snowWalk && !window.OLD_BRWALK){ const t1=H.vnz(P.mul(0.8).add(vec2(7.0,3.0))).mul(0.55).add(H.vnz(P.mul(3.4)).mul(0.45)), trod=smoothstep(0.36,0.6,t1), gr=H.vnz(P.mul(11.0)).mul(0.6).add(fn.mul(0.4));
@@ -5494,7 +5511,7 @@ function llLeaf(nm, col, N0, vis, kd, tr, dap, gras, fuss){ const T=TSL, {vec3,v
   /* 0.452.0 Abend (nur Welten mit ABD, sonst derselbe Shader wie vorher): Laub nimmt weniger von der kräftigen tiefen Sonne an (LL.q) und wird matter (LL.qs), siehe ABD.laub. FALLE: Was auf der Schattenkarte liegt (Feldpflanzen), hat dort schon kein Sonnenlicht
      mehr; würde es hier noch einmal abgezogen, wird die Farbe negativ (dunkelblaue Flecken). Solche Materialien bekommen den Anteil über ABD.schatten (receivedShadowNode) und nur, wenn Schatten ganz aus sind (LL.ns), hier */
   const ab=WORLD && ABD.geht(WORLD), rs=ab && nm._org && nm._org._abS; if (rs) nm._org._abf=sv.mul(LL.q);
-  const nl0=rs?max(nl,0.0).mul(LL.ns):max(nl,0.0); let e=nl0.mul(ab?sv.mul(LL.q):sv.sub(1.0)); let ex=vec3(e); if (tr){ const fs=pow(max(dot(vd,SUNU),0.0),3.0), ed=float(1.0).sub(T.abs(dot(N,vd))); const sn=float(1.0).sub(smoothstep(0.0,0.12,SNOW.a).mul(0.75)); ex=ex.add(vec3(0.92,1.12,0.42).mul(LL.tr.mul(float(0.55).sub(nl.mul(0.45))).add(fs.mul(LL.fs).mul(ed.mul(ed).mul(0.9).add(0.25)))).mul(ab&&(gras||fuss)?mix(sv,vis.mul(vis),LL.gb):sv).mul(sn).mul(tr===true?1.0:tr)); }
+  const nlw=WSO.k(max(nl,0.0)), nl0=rs?nlw.mul(LL.ns):nlw; let e=nl0.mul(ab?sv.mul(LL.q):sv.sub(1.0)); let ex=vec3(e); if (tr){ const fs=pow(max(dot(vd,SUNU),0.0),3.0), ed=float(1.0).sub(T.abs(dot(N,vd))); const sn=float(1.0).sub(smoothstep(0.0,0.12,SNOW.a).mul(0.75)); ex=ex.add(vec3(0.92,1.12,0.42).mul(LL.tr.mul(float(0.55).sub(nl.mul(0.45))).add(fs.mul(LL.fs).mul(ed.mul(ed).mul(0.9).add(0.25)))).mul(ab&&(gras||fuss)?mix(sv,vis.mul(vis),LL.gb):sv).mul(sn).mul(tr===true?1.0:tr)); }
   if (!gras) ex=ex.add(vec3(0.075,0.09,0.06).mul(LL.sl).mul(float(1.0).sub(vis)));   /* 0.398.0 Streulicht zwischen den Kronen: im dichten Bestand standen Fichten sonst fast schwarz da (iPad-Bilder Heiko 28.12.2026). Alt: window.OLD_STREULICHT */
   if (ab) nm.emissiveNode=mix(col.rgb,vec3(dot(col.rgb,vec3(0.3,0.59,0.11))).mul(vec3(1.08,1.0,0.74)),LL.qs).mul(LL.sun).mul(gras?ex.mul(LL.qg):ex).sub(col.rgb.mul(LL.sun).mul(nl0));
   else nm.emissiveNode=col.rgb.mul(LL.sun).mul(ex); }
@@ -18290,7 +18307,7 @@ const ATMO={ tod:_ls('tod','nachm'), wx:_ls('wx','sonne'), sn:_ls('snow','keine'
       const og=o*(1-0.55*(W.gray||0)); let si=(this.sunI||0)*(1-0.85*og); if (WK.on){ const T=this.T(); si+=(T.si||0)*Math.max(0,1-(W.si||0))*(1-o)*Math.max(0.2,Math.min(0.85,1.2-(W.gray||0))); } if (STW.bb>0) si*=1-0.94*STW.bb;   /* 0.478.0 Schneesturm: keine Sonne, keine Schatten */ sun.intensity=si;   /* nur einmal zuweisen: sun.intensity rechnet beim Setzen um */   /* 0.149.0: Lücke in der Decke = Sonne blinzelt durch */
       if (!(this.flashT>0)) hemi.intensity=this.hi*(1-0.2*og); if (SUN_SPR) SUN_SPR.material.opacity=WK.on?Math.max(0,1-0.97*o):1-0.85*o;
         if (W.rain){ const t=CLD.t; this.rainAmt=W.rain*(0.72+0.38*(0.5+0.3*Math.sin(t/37+1.3)+0.2*Math.sin(t/13+0.4))); } }catch(e){ if (!window._cldErr){ window._cldErr=1; console.warn('wolken',e); } } }
-    try{ ABD.step(dt, CLD.on?window.CLD_OCC!=null?+window.CLD_OCC:WK.on?1-(1-CLD.occ)*(1-(WK.occS||0)):CLD.occ:0); }catch(e){ if (!window._abdErr){ window._abdErr=1; console.warn('abend',e); } }
+    try{ ABD.step(dt, CLD.on?window.CLD_OCC!=null?+window.CLD_OCC:WK.on?1-(1-CLD.occ)*(1-(WK.occS||0)):CLD.occ:0); }catch(e){ if (!window._abdErr){ window._abdErr=1; console.warn('abend',e); } } WSO.step();
     if (W.bolt){ this.nextBolt-=dt; if (this.nextBolt<=0) this.strike(); }
     else if (this.boltG && this.boltG.visible) this.boltG.visible=false;
     /* Blitz: mehrere Entladungen mit Pausen; Helligkeit nach Entfernung */
@@ -32889,7 +32906,7 @@ function rwCard(box){ if (window.OLD_RWMENU) return; const L=WORLDS.filter(w=>w.
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){} try{ if (!window.OLD_ZGKOPF) zgVorab(); }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
   try{ SZN.menu(); }catch(e){}   /* 0.163.0 */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.484.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.485.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();
