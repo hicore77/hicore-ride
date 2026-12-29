@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.465.0 (aus UEBERGABE.md verschoben am 29.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.465.0** | **Reiter halten die Arme locker, Reithelm sitzt richtig, alle Welten, fest für alle** (Heiko 29.12. 12:57: „alle Reiter in allen Welten sollen etwas ihre Arme entspannter halten. Die sind sehr steif nach oben.“). Bisher standen die Hände 36 cm über dem Sattel und bewegten sich nie. Jetzt im Schritt 14 cm, im Trab 18, im Galopp 23 (kommt im Spiel derzeit nicht vor), Oberarme hängen fast senkrecht, die Hände gehen leicht mit dem Nicken des Pferdes mit, 40 % der Reiter reiten einhändig, davon die meisten mit einer Hand auf dem Oberschenkel. Technik: `rtrSitz(m,dt,o)` rechnet aus den Gangart-Gewichten des Pferdes die Haltung, `walkSeat` hat neue freiwillige Werte (`sch`, `hb`, `fing`, `auf`, `ella`, `dreh`), Kutscher und Fahrgäste sitzen unverändert. Regler `RTR_ARM` (`s`, `t`, `g` = Hand seitlich, hoch, vor in m je Gangart). Mit behoben: Der Reithelm saß 7 cm zu tief und verdeckte die Augen (`landHelm`, auch Kutscher); im Winter schwebte der Schal über den Reitern und die Bommel der Mütze ragte durch den Helm (`altWinterGear` läuft jetzt auch nach `walkSeat`, mit Helm keine Mütze). Rechenzeit je Haltung gleich (0,09 bis 0,1 ms, im Winter 0,14). Test `tests/treiter.js`. Alles alt: `window.OLD_RTRARM=1`. |
+
 ## Versionsnotiz 0.464.0 (aus UEBERGABE.md verschoben am 29.12.2026)
 
 | Version | Inhalt |
