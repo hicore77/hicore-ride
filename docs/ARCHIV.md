@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.472.0 (aus UEBERGABE.md verschoben am 29.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.472.0** | **Winter: Hinterrad rutscht ab und zu ganz kurz durch, bergab fährt er langsamer und bremst öfter, Laub und Dreck kommen unter dem Schnee hervor, alle Welten, alle Räder, fest für alle** (Heiko 29.12. 13:39: „das Hinterrad durchschlupfen … nicht zu viel, bloß mal ganz kurz … leicht vereist drunter … wenn er auf Schnee fährt“; 13:45: „bergab viel langsamer fahren, wenn alles verschneit und vereist ist. Und auch öfter mal … bremsen und vielleicht ein leichtes Hinterrad blockieren. Und dann soll unter den Schnee … ein bisschen Laub und Dreck hervorgespritzt kommen“; 13:46: „40 bis 45 km/h abbremsen auf 35 bis 40“, auf den Vorschlag 25 bis 30 für vereiste oder steile Waldwege: „Mach bitte verschiedene Werte“). Maß ist immer der Schnee unter dem Rad (`DUR.sw`, `DUR.dicht`): Wege und Nebenstraßen wie das Gelände, große Straßen nur, wenn die Fahrbahn weiß ist und die Reifenspuren noch nicht frei sind. **Schlupf** (`DUR.glatt`, Regler `EP`, `ET`, `EL`, `EPAUSE`, alt `OLD_DURS`): gleicher kurzer Schlupf wie seit 0.430.0, nur an festen unsichtbaren Eisflecken und auf der zugefrorenen Matschpfütze, flach im Schnitt alle zwei Minuten, bergauf alle anderthalb, nie bergab, nur Bild. **Bremsen** (`GEL.SN`, alt `OLD_GELS`): fester Schnee ab 40 bis 45 auf 35 bis 40 km/h, Weg ab 10 % Gefälle oder vereister Abschnitt (rund 30 % der Wege) ab 30,5 bis 35 auf 25 bis 30; senkt das Tempo wirklich, Bots halten dieselben Werte. Hinterrad blockiert dabei in knapp 4 von 10 Fällen leicht (4 bis 10° quer), dazu bei starkem Bremsen auf Schnee ab 20 km/h (`RUT.SAB`, `SP`, `SW`). **Laub und Dreck** (`STAUB.laub`, `unten`, alt `OLD_UNTENLAUB`): nur auf Wegen, nie auf Asphalt, im Wald mehr Blätter; das Rad scharrt eine kurze dunkle Spur frei. Schneekrümel sind jetzt weiß statt grau. Gemessen auf 99 km Gravelrunden (Sächsische Schweiz, 190 W): Höchsttempo 44 statt 60 bis 67 km/h, Fahrzeit +4 %, Rennrad auf weißer Straße +5 %; Sommer unverändert. Nicht prüfbar in der Cloud: Ton und FPS am iPad. |
+
 ## Versionsnotiz 0.471.0 (aus UEBERGABE.md verschoben am 29.12.2026)
 
 | Version | Inhalt |
