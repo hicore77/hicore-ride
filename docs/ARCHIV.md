@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.452.0 (aus UEBERGABE.md verschoben am 29.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.452.0** | **Abendstimmung: Bäume, Farne und Gräser leuchten nicht mehr grell, nur Sonneninsel, fest für alle** (Heiko 29.12. 10:08: Abend „sieht so schon echt gut aus“, aber Bäume „teilweise zu sehr leuchten, zu grell, zu saftig“, auch Farne, „der Unterschied ist zu groß zu den anderen ringsherum“; Bild Querweg Süd vor dem Farnpfad). Ursache: Laub rechnet Durchscheinen, Halblicht im Schatten und Streulicht mit der Sonnenstärke, die abends viermal so hoch ist, der flache Boden bekommt bei 7,5° davon aber nur ein Achtel. Neu blendet `ABD.laub(w)` die Laub-Uniforms mit der Abendstärke `T.abd` auf `ABD.L` um: `q` direkte Sonne auf Laub (0,62), `qs` Entsättigung ins Warme (0,18), `qg` Grasbüschel (0,55), `tr`/`fs` Durchscheinen (0,34/0,7 statt 0,8/1,4), `sh` Halblicht (0,33 statt 0,5), `sl` Streulicht (0,75 statt 1). Kleiner = dunkler und ruhiger. Tag, Nacht und Morgen rechnen mit den alten Werten (geprüft), andere Welten bekommen den alten Shader. **Falle:** Was die Schattenkarte empfängt (Getreide, Bildbäume), darf die Sonne nicht über das Eigenleuchten abgezogen bekommen, sonst wird es im Schatten negativ und dunkelblau; dort läuft die Dämpfung über `receivedShadowNode` (`ABD.schatten`, muss vor dem ersten Übersetzen am Originalmaterial hängen). **Geprüft (Cloud):** Sommer, Herbst, Winter an vier Stellen, ganze Runde, echte Tageszeit von 30° bis −9°, WebGPU-Shader ohne Fehler; Kosten nur ein paar Rechenschritte im Laub-Shader. **Nicht gemessen: iPad.** Test `tests/tabend_snip.js` (Feld `laub`). Alt: `window.OLD_ABLAUB` (nur Laub), `window.OLD_ABEND` (ganzer Abend). Grundlagen des Abends: Zeile 0.449.0 in `docs/ARCHIV.md`. |
+
 ## Versionsnotiz 0.451.0 (aus UEBERGABE.md verschoben am 29.12.2026)
 
 | Version | Inhalt |
