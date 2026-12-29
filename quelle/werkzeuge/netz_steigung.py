@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-# 0.464.0 Steigungen und Wellen im ganzen befahrbaren Netz einer Kachelwelt messen, auf Wunsch gegen amtliche Laserscan-Höhen.
-# Aufruf: python3 netz_steigung.py AUSGABE_ORDNER DUMP.json [DUMP.json …] [--dgm ORDNER]     DUMPs aus tests/tnetzdump_snip.js, ORDNER mit dgm10_*.npz (siehe werkzeuge/zittau_dgm.py)
+# 0.470.0 Steigungen und Wellen im ganzen befahrbaren Netz einer Kachelwelt messen. Gegen den Laserscan prüft runden_steigung.py.
+# Aufruf: python3 netz_steigung.py AUSGABE_ORDNER DUMP.json [DUMP.json …]     DUMPs aus tests/tnetzdump_snip.js
 # Netzkanten werden an Kreuzungen in der geradesten Richtung zu Ketten verbunden, sonst sähe man Buckel über Kreuzungen hinweg nicht.
 import sys, os, json, base64, collections
 import numpy as np
@@ -60,7 +60,7 @@ def buckel(y, p):   # Kuppen, die sich um mindestens p über beide Nachbarmulden
             if v > lo + p: up = True; hi, ih = v, i
     return o
 if __name__ == '__main__':
-    args = sys.argv[1:]; dg = args[args.index('--dgm') + 1] if '--dgm' in args else None; args = args[:args.index('--dgm')] if dg else args
+    args = sys.argv[1:]
     out = args[0]; os.makedirs(out, exist_ok=True); K, A = lade(args[1:]); C = ketten(K, A); print(len(K), 'Kanten,', len(C), 'Ketten')
     T = collections.defaultdict(lambda: collections.Counter()); S = []
     for ch in C:

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-# 0.464.0 Feste Runden einer Welt gegen die amtlichen Laserscan-Höhen: falsche Rampen, falsche Wellen, Höhenmeter. Dreiländereck.
+# 0.470.0 Feste Runden einer Welt gegen die amtlichen Laserscan-Höhen: falsche Rampen, falsche Wellen, Höhenmeter. Dreiländereck.
 # Aufruf: python3 runden_steigung.py DGM_ORDNER AUSGABE.json RH.json [RH.json …]     RH aus tests/trundenhoehe_snip.js, DGM_ORDNER aus zittau_dgm_holen.py (sn.npy, cz.npy)
-# Rampe falsch = Steigung über 20 m im Spiel mindestens 8 Punkte steiler als die steilste echte im Umkreis von 25 m. Brücken, Unterführungen und 60 m daneben zählen nicht (im Geländemodell fehlt die Fahrbahn).
+# Rampe falsch = Steigung über 20 m im Spiel mindestens 8 Punkte steiler als die steilste echte im Umkreis von 25 m. Brücken, Unterführungen und 60 m daneben zählen dort nicht (im Geländemodell fehlt die Fahrbahn).
+# Brücken extra: echte Fahrbahn = gerade Linie zwischen den Widerlagern; Ergebnis im Schlüssel bruecken.
 import sys, os, json, base64
 import numpy as np
 from scipy import ndimage as nd
@@ -18,6 +19,26 @@ def dgm_fn(od):   # Höhe über NN minus 300 (Spielhöhe) an Spielkoordinaten; S
         if Z is not None: b = nd.map_coordinates(Z, q, order=1, cval=np.nan) + off; a = np.where(np.isfinite(a), a, b)
         return a - 300
     return f
+def brueckenrampen(f, dateien):   # falsche Rampen auf und an Brücken und Treppen
+    S = []; nb = 0
+    for fn in dateien:
+        d = json.load(open(fn)); A = np.frombuffer(base64.b64decode(d['d']), np.float32).reshape(-1, 4).astype(float); o = 0
+        for R in d['runden']:
+            a = A[o:o + R['p']]; o += R['p']; y = a[:, 2]; B = a[:, 3] >= 8; J, m = nd.label(B)
+            if not m: continue
+            r = f(a[:, 0], a[:, 1]); t = r.copy(); nb += m; hoch = lambda i: r[i] if np.isfinite(r[i]) else -1e9
+            for j in range(1, m + 1):
+                w = np.where(J == j)[0]; i0, i1 = w[0] - 2, w[-1] + 2
+                if i0 < 0 or i1 >= len(y): continue
+                l = max(range(max(0, i0 - 2), i0 + 2), key=hoch); q = max(range(i1 - 1, min(len(y), i1 + 3)), key=hoch); t[l:q + 1] = np.interp(np.arange(l, q + 1), [l, q], [r[l], r[q]])
+            br = nd.maximum_filter1d(B.astype(int), 17) > 0; g = (y[4:] - y[:-4]) / .2; h = (t[4:] - t[:-4]) / .2; h = np.where(np.isfinite(h), h, 99); u = np.where(br[2:-2], np.abs(g) - nd.maximum_filter1d(np.abs(h), 9), 0); K, n = nd.label(u > 5)
+            for j in range(1, n + 1):
+                w = np.where(K == j)[0]; k = w[u[w].argmax()]; i = k + 2
+                if u[k] <= 8: continue
+                z = next((z for z in S if np.hypot(z['x'] - a[i, 0], z['z'] - a[i, 1]) < 60), None)
+                if z: z['auch'].append([R['id'], int(i * 5)])
+                else: S.append(dict(runde=R['n'], id=R['id'], m=int(i * 5), x=int(a[i, 0]), z=int(a[i, 1]), spiel=round(g[k]), echt_max=round(float(np.abs(h[max(0, k - 4):k + 5]).max())), lang=int(len(w) * 5), art=int(a[i, 3]), auch=[]))
+    S.sort(key=lambda s: s['echt_max'] - abs(s['spiel'])); print(nb, 'Brücken und Treppen auf den Runden, falsche Rampen dort an', len(S), 'Orten'); return S
 if __name__ == '__main__':
     f = dgm_fn(sys.argv[1]); out = []; stellen = []; G = [0.0] * 8
     for fn in sys.argv[3:]:
@@ -42,6 +63,6 @@ if __name__ == '__main__':
         t = next((t for t in S if np.hypot(t['x'] - s['x'], t['z'] - s['z']) < 60), None)
         if t: t.setdefault('auch', []).append([s['id'], s['m']])
         else: S.append(s)
-    json.dump(dict(runden=out, stellen=S), open(sys.argv[2], 'w'), ensure_ascii=False, indent=0)
+    BR = brueckenrampen(f, sys.argv[3:]); json.dump(dict(runden=out, stellen=S, bruecken=BR), open(sys.argv[2], 'w'), ensure_ascii=False, indent=0)
     print('%.0f km geprüft, Höhenmeter Spiel %.0f echt %.0f, Wellen ab 1 m je km Spiel %.2f echt %.2f, ab 30 cm Spiel %.2f echt %.2f, falsche Rampen %d an %d Orten' % (G[0], G[1], G[2], G[3] / G[0], G[4] / G[0], G[5] / G[0], G[6] / G[0], G[7], len(S)))
-    for s in S[:25]: print(s)
+    for s in S[:25] + BR: print(s)

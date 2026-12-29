@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# 0.464.0 Dreiländereck auf amtliche Laserscan-Höhen stellen (Heiko 29.12.2026: „ob wir dort zu steile Rampen drin haben oder zu viel Wellen“). Vorher SRTM 1" (30 m, Radar, Baumkronen mitgemessen): Wege im Wald 10 bis 20 m zu hoch, falsche Rampen.
+# 0.470.0 Dreiländereck auf amtliche Laserscan-Höhen stellen (Heiko 29.12.2026: „ob wir dort zu steile Rampen drin haben oder zu viel Wellen“). Vorher SRTM 1" (30 m, Radar, Baumkronen mitgemessen): Wege im Wald 10 bis 20 m zu hoch, falsche Rampen.
 # Quellen: Sachsen DGM1 © GeoSN, dl-de/by-2-0; Tschechien DMR 5G © ČÚZK, CC BY 4.0 (Laden: zittau_dgm_holen.py). Ohne Laserscan (Polen) bleibt SRTM, weich angeschlossen.
 # Das Raster des Spiels bleibt gleich groß (25 m). Die Werte sind so gewählt, dass das Gelände zwischen den Rasterpunkten dem Laserscan möglichst nahe kommt (kleinste Quadrate), auf Straßen und Wegen 20-fach gewichtet.
 # Aufruf (Reihenfolge einhalten):
@@ -25,8 +25,10 @@ def scan(x, z):   # Laserscan (5-m-Mittel) an Spielkoordinaten, Spielhöhe; NaN 
     s = np.asarray(G['S'][i0:i1, j0:j1], np.float64); t = np.asarray(G['Z'][i0:i1, j0:j1], np.float64) + G['off']; return nd.map_coordinates(np.where(np.isfinite(s), s, t), [a - i0, b - j0], order=1, cval=np.nan) - Y0
 def lies_z(f):
     d = json.load(open(f)); m = d['dem']; return d, np.cumsum(np.frombuffer(base64.b64decode(m['d']), '<i2').astype(np.int64).reshape(m['nz'], m['nx']), 1) / 10, (m['x0'], m['z0'])
+NORD = -48100
 def lies_r(f):
-    b = gzip.open(f).read(); _, x0, z0, c, nx, nz = struct.unpack('<4sffiii', b[:24]); return np.frombuffer(b[24:24 + nx * nz * 2], '<i2').reshape(nz, nx).astype(np.int64).cumsum(1) / 10, (x0, z0), b[:24]
+    b = gzip.open(f).read(); m, x0, z0, c, nx, nz = struct.unpack('<4sffiii', b[:24]); H = np.frombuffer(b[24:24 + nx * nz * 2], '<i2').reshape(nz, nx).astype(np.int64).cumsum(1) / 10; k = max(0, int(round((z0 - NORD) / c)))   # Nordrand: vier Gravelrunden (Hohe Dubrau, Quitzdorf) fahren bis z = -47942, das alte Raster endete bei -46800
+    return np.vstack([np.repeat(H[:1], k, 0), H]), (x0, z0 - k * c), struct.pack('<4sffiii', m, x0, z0 - k * c, c, nx, nz + k)
 def delta(H): q = np.round(H * 10).astype(np.int64); d = np.diff(q, axis=1, prepend=0); assert np.abs(d).max() < 32768; return d.astype('<i2').tobytes()
 def feld(x0, z0, nx, nz):   # 5-m-Feld um Rasterstück, 100 m Rand
     X, Z = np.meshgrid(np.arange(x0 - 100, x0 + (nx - 1) * 25 + 100.1, 5), np.arange(z0 - 100, z0 + (nz - 1) * 25 + 100.1, 5)); F = scan(X.ravel(), Z.ravel()).reshape(X.shape); return X, Z, F
@@ -60,12 +62,40 @@ def raster(alt, org, W, name, P):
         a, b, c, d = max(0, j - R), min(nz, j + K + R), max(0, i - R), min(nx, i + K + R); X, Z = x0 + c * 25, z0 + a * 25; m = (W[:, 0] >= X) & (W[:, 0] < X + (d - c - 1) * 25 - .1) & (W[:, 1] >= Z) & (W[:, 1] < Z + (b - a - 1) * 25 - .1); A.append((X, Z, d - c, b - a, v[a:b, c:d], W[m]))
     for (j, i), h in zip(st, P.imap(ausgleich, A, 1)): neu[j:j + K, i:i + K] = h[j - max(0, j - R):, i - max(0, i - R):][:min(K, nz - j), :min(K, nx - i)]
     print('%s: Ausgleich verschiebt 5/95 %%: %s m, %d s' % (name, np.percentile(neu - v, [5, 95]).round(2), time.time() - t)); return neu
+def widerlager(K, A):   # Höhe der Wege im Laserscan; an Wegbrücken fehlt dort die Fahrbahn und der Bacheinschnitt reicht bis vor die Brücke: Kerbe zwischen den Widerlagern gerade überbrücken, auf der Brücke selbst zählt nur das Ende
+    S = [scan(a[:, 0].astype(float), a[:, 1].astype(float)) for a in A]; inc = collections.defaultdict(list); n = 0; m = 0
+    for j, k in enumerate(K): inc[k[4]].append(j); inc[k[5]].append(j)
+    def arm(j, kn):   # Fortsetzung der Brücke über den Knoten kn hinaus: geradester Anschluss, 9 Punkte vom Knoten weg (über weitere Knoten)
+        R = []; alt = {j}
+        while len(R) < 9:
+            a = A[j]; p, q = (a[0], a[min(2, len(a) - 1)]) if K[j][4] == kn else (a[-1], a[max(-3, -len(a))]); d = p[:2] - q[:2]; best = None
+            for i in inc[kn]:
+                if i in alt or K[i][6] == 1: continue
+                r = np.arange(len(A[i])) if K[i][4] == kn else np.arange(len(A[i]))[::-1]; v = A[i][r[min(2, len(r) - 1)], :2] - A[i][r[0], :2]; c = float(d @ v / (np.hypot(*d) * np.hypot(*v) + 1e-9))
+                if best is None or c > best[0]: best = (c, i, r)
+            if not best: break
+            _, j, r = best; alt.add(j); kn = K[j][5] if K[j][4] == kn else K[j][4]; R += [(j, b) for b in (r[1:] if R else r)]
+        return R[:9]
+    neu = {}
+    for j, k in enumerate(K):
+        if k[6] != 1 or k[1] == 'r': continue
+        r0, r1 = arm(j, k[4]), arm(j, k[5]); P = r0[::-1] + [(j, r) for r in range(len(A[j]))] + r1; h = np.array([S[a][b] for a, b in P]); a0, a1 = len(r0), len(r0) + len(A[j]) - 1; n += 1
+        if not len(r0) or not len(r1) or not np.isfinite(h).all(): neu.update({(j, r): np.nan for r in range(1, len(A[j]) - 1)}); continue
+        def rand(v):   # Widerlager: erster Punkt vom Knoten weg, ab dem der Weg nicht mehr deutlich steiler steigt als weiter hinten (höchstens 25 m)
+            d = np.diff(v); g = max(float(np.median(d[-5:])), 0) if len(d) else 0
+            return next((t for t in range(min(6, len(d))) if d[t] < g + .6), min(5, len(v) - 1))
+        l = a0 - 1 - rand(h[:a0][::-1]); q = a1 + 1 + rand(h[a1 + 1:]); g = np.interp(np.arange(l, q + 1), [l, q], [h[l], h[q]])
+        for t in range(l + 1, q):
+            if a0 < t < a1: neu[P[t]] = np.nan
+            elif g[t - l] > h[t]: neu[P[t]] = g[t - l]; m += 1
+    for (j, r), v in neu.items(): S[j][r] = v
+    print('Wegbrücken', n, 'Punkte an den Widerlagern angehoben', m); return S
 def gelaende(dg, alt, *dumps):
     from netz_steigung import lade
-    quellen(dg); K, A = lade(dumps); W = []
-    for k, a in zip(K, A):   # Wege und Ortsstraßen: Verlauf im Laserscan, längs 12 m geglättet
+    quellen(dg); K, A = lade(dumps); W = []; S = widerlager(K, A)
+    for j, (k, a) in enumerate(zip(K, A)):   # Wege und Ortsstraßen: Verlauf im Laserscan, längs 12 m geglättet
         if k[1] == 'r': continue
-        h = scan(a[:, 0].astype(float), a[:, 1].astype(float)); ok = np.isfinite(h)
+        h = S[j]; ok = np.isfinite(h)
         if ok.sum() < 3: continue
         g = nd.gaussian_filter1d(np.where(ok, h, 0), 2.5, mode='nearest') / np.maximum(nd.gaussian_filter1d(ok.astype(float), 2.5, mode='nearest'), 1e-3); W.append(np.c_[a[ok, 0], a[ok, 1], g[ok]])
     W = np.concatenate(W); print('Wegpunkte', len(W))

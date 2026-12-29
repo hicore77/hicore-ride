@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-# 0.464.0 Amtliche Laserscan-Höhen fürs Dreiländereck laden: Sachsen DGM1 (© GeoSN, dl-de/by-2-0), Tschechien DMR 5G (© ČÚZK, CC BY 4.0). Schreibt ein 5-m-Raster in UTM 33 (EPSG:25833), Zeile 0 = Norden.
-# Aufruf: python3 zittau_dgm_holen.py ORDNER sn, danach python3 zittau_dgm_holen.py ORDNER cz DUMP.json …      ORDNER/sn.npy, ORDNER/cz.npy: float32, NaN = keine Daten, Ecke oben links E0/N1. Fortsetzbar (ORDNER/sn_fertig.json). Rund 7 GB Verkehr, bleibt nichts davon liegen.
+# 0.470.0 Amtliche Laserscan-Höhen fürs Dreiländereck laden: Sachsen DGM1 (© GeoSN, dl-de/by-2-0), Tschechien DMR 5G (© ČÚZK, CC BY 4.0). Schreibt ein 5-m-Raster in UTM 33 (EPSG:25833), Zeile 0 = Norden.
+# Aufruf: python3 zittau_dgm_holen.py ORDNER sn, danach python3 zittau_dgm_holen.py ORDNER cz DUMP.json … und python3 zittau_dgm_holen.py ORDNER flicken      ORDNER/sn.npy, ORDNER/cz.npy: float32, NaN = keine Daten, Ecke oben links E0/N1. Fortsetzbar (ORDNER/sn_fertig.json). Rund 7 GB Verkehr, bleibt nichts davon liegen.
 # Schneller: dreiland_dgm5.npz aus /mnt/project-files/dreilaendereck/dgm/ nach ORDNER kopieren, dann python3 zittau_dgm_holen.py ORDNER auspacken (20 s)
 # Hosts: geocloud.landesvermessung.sachsen.de, ags.cuzk.cz (in der Umgebung seit 29.12.2026 freigegeben). Freigabekennung der sächsischen Kacheln: https://www.geodaten.sachsen.de/batch-download-4719.html
 import sys, os, io, json, zipfile, time, subprocess
@@ -66,10 +66,18 @@ def cz(od, *dumps):   # nur 2-km-Blöcke, in denen Sachsen fehlt und Straßen od
         for t, a in X.map(eins, T):
             if a is None: done['%d_%d' % t] = 0; continue
             M[t[0] * 400:t[0] * 400 + 400, t[1] * 400:t[1] * 400 + 400] = a; done['%d_%d' % t] = round(float(np.isfinite(a).mean()), 2); k += 1; M.flush(); json.dump(done, open(F, 'w')); print(k, t, done['%d_%d' % t], round(time.time() - t0), 's', flush=True)
+def flicken(od):   # Sachsen füllt an zwei Stellen hinter der Grenze (bei Rumburk/Jiříkov) glatte Flächen auf, dort bis 27 m daneben (Wand quer über den Weg): große zusammenhängende Abweichungen von Tschechien samt 60 m Rand aus sn.npy nehmen. Nach cz, vor packen.
+    from scipy import ndimage as nd
+    S = np.load(os.path.join(od, 'sn.npy'), mmap_mode='r+'); Z = np.load(os.path.join(od, 'cz.npy'), mmap_mode='r'); u = np.asarray(S[::7, ::7]) - np.asarray(Z[::7, ::7]); off = float(np.nanmedian(u)); D = np.zeros((H, W), bool)
+    for r in range(0, H, 400): d = np.abs(np.asarray(S[r:r + 400]) - np.asarray(Z[r:r + 400]) - off); D[r:r + 400] = np.isfinite(d) & (d > 1.5)
+    J, m = nd.label(D); n = np.bincount(J.ravel()); g = [i for i in range(1, m + 1) if n[i] * C * C > 50000]
+    for i, b in zip(g, [nd.find_objects(J)[i - 1] for i in g]):
+        q = tuple(slice(max(0, k.start - 14), k.stop + 14) for k in b); w = nd.binary_dilation(J[q] == i, iterations=12) & np.isfinite(np.asarray(Z[q])); a = np.asarray(S[q]).copy(); a[w] = np.nan; S[q] = a; print('Flicken', int(n[i] * C * C), 'm², UTM', int(E0 + b[1].start * C), int(N1 - b[0].start * C))
+    S.flush()
 def packen(od):   # beide Länder zusammen (Tschechien an Sachsen angeglichen), int16 in dm: ORDNER/dreiland_dgm5.npz, rund 60 MB; liegt fertig in /mnt/project-files/dreilaendereck/dgm/
     S, Z = (np.load(os.path.join(od, n + '.npy'), mmap_mode='r') for n in ('sn', 'cz')); u = np.asarray(S[::7, ::7]) - np.asarray(Z[::7, ::7]); off = float(np.nanmedian(u)); o = np.empty((H, W), np.int16); q = np.zeros((H, W), bool)
     for r in range(0, H, 400): s = np.asarray(S[r:r + 400]); m = np.isfinite(s); a = np.where(m, s, np.asarray(Z[r:r + 400]) + off); q[r:r + 400] = m; o[r:r + 400] = np.where(np.isfinite(a), np.round(np.nan_to_num(a) * 10), -32768).astype(np.int16)
     d = o.copy(); d[:, 1:] = (o[:, 1:].astype(np.int32) - o[:, :-1]).astype(np.int16); np.savez_compressed(os.path.join(od, 'dreiland_dgm5.npz'), d=d, sn=np.packbits(q, axis=1))
 def auspacken(od):   # dreiland_dgm5.npz → sn.npy (nur Sachsen) und cz.npy (alles, schon angeglichen); danach laufen zittau_dgm.py und runden_steigung.py ohne neues Laden
     x = np.load(os.path.join(od, 'dreiland_dgm5.npz')); o = np.cumsum(x['d'], axis=1, dtype=np.int16); a = np.where(o > -32768, o / 10, np.nan).astype(np.float32); np.save(os.path.join(od, 'cz.npy'), a); a[np.unpackbits(x['sn'], axis=1)[:, :W] == 0] = np.nan; np.save(os.path.join(od, 'sn.npy'), a)
-if __name__ == '__main__': sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); os.makedirs(sys.argv[1], exist_ok=True); {'sn': sn, 'cz': cz, 'packen': packen, 'auspacken': auspacken}[sys.argv[2]](*[sys.argv[1]] + sys.argv[3:])
+if __name__ == '__main__': sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); os.makedirs(sys.argv[1], exist_ok=True); {'sn': sn, 'cz': cz, 'flicken': flicken, 'packen': packen, 'auspacken': auspacken}[sys.argv[2]](*[sys.argv[1]] + sys.argv[3:])
