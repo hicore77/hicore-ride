@@ -1,5 +1,29 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.468.0 (aus UEBERGABE.md verschoben am 29.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.468.0** | **Wurzeln quer über den Waldwegen sind jetzt echte, leicht erhabene Körper, das Rad ruckelt darüber, vorerst nur Sonneninsel, fest für alle** (Heiko 29.12. 13:02: „Könnte man die erhaben machen, dass er da drüber sozusagen irgendwie ruckelt … ein bisschen leicht in 3D aussehen. Müssen ja nicht extrem viele sein, aber im Waldstück … immer mal wieder mal welche von Bäumen“). Bisher nur gemalte Streifen im Wege-Shader (0.455.0), die in den anderen Welten bleiben. Neu: Modul `WUR` (vor `MPF`). Bäume dicht an Waldweg, Küstenweg und Farnpfad schicken 1 bis 4 gegabelte Wurzeln über den Weg, dazwischen im Wald alle 10 bis 20 m einzelne; 25 Stellen auf 421 m Waldstück, 2 bis 4 cm hoch, gewunden, laufen in die Erde aus, im Winter fleckig verschneit. **Fahren:** jedes Rad rollt als Kreis über die wirkliche Form (`hub`), kurzes Nachschwingen, leichtes Kippen bei schrägen Wurzeln, Klopfen je Rad, Federgabel arbeitet; Mountainbike 30 % weicher, ab 15 km/h weicher, Bots und Mitfahrer genauso. Tempo, Watt und Zeiten unberührt. **Gemessen (Cloud):** 40.000 Dreiecke auf der ganzen Insel, 1,3 MB, höchstens 2 Zeichenaufrufe und 5.000 Dreiecke je Bild (0,4 %), 0,1 s beim Weltstart, 0,5 µs je Fahrer und Bild, WebGPU-Shader fehlerfrei. Frei bleiben Baumstämme (9 m), Pfützen, Matsch, Bodenwellen, Einmündungen. Alt: `window.OLD_WURZEL`. Tests `twurzel_snip.js`, `twurzel_bild_snip.js`. |
+
+## Versionsnotiz 0.467.0 (aus UEBERGABE.md verschoben am 29.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.467.0** | **Pflanzen liegen beim Vorbeifahren wirklich an Rad und Körper an, alle Welten, alle Räder, fest für alle** (Heiko 29.12. 12:54: „noch ein bisschen dichter an mich heran, also dass sie wirklich am Rad und am Körper dran sind? Momentan sieht es aus, als wenn 5 oder 10 cm Abstand wäre.“). Gemessen waren es 12 bis 17 cm an den Beinen und bis 30 cm am Vorderrad: Das Rad galt als gleichmäßig 50 bis 76 cm breiter Klotz mit 34 cm weichem Rand. Jetzt gilt der gemessene **Umriss** je Höhe und Lage längs (Vorderrad 4 cm, Beine und Hüfte 18 bis 20 cm, Lenker 25/28/38 cm für Rennrad/Gravelbike/Mountainbike, Ellbogen 31 cm, Hinterrad 4 cm; `BIEG.M0` und `unten`/`oben` in `biegOff`) mit 7 cm weichem Rand, samt Schräglage und Steigung (`biegRad`, `BIEG.s`). Er wird auf die schon schwingende Pflanze gerechnet, darum liegt sie an und kommt nicht hindurch. Abstand jetzt im Mittel 1 bis 2 cm, 90 von 100 Pflanzenteilen unter 4 cm. **Andere** (Spaziergänger, Radler, Bots): an den Beinen 18 cm, ab Handhöhe breiter (`HM/HR`, `KM/KR`; steht im Raster als 8 × Stufe beim Abstand). Alt `window.OLD_BIEGD`. Test `tbiegumriss_snip.js` vergleicht Umriss und Modell: nach jedem neuen Rad- oder Fahrermodell laufen lassen. Rechenzeit je Bild unverändert, iPad-FPS ungemessen. |
+
+## Versionsnotiz 0.466.0 (aus UEBERGABE.md verschoben am 29.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.466.0** | **Einkehr am See im Gravelparadies: Holzhütte mit Ausschank, Tischen und Lichterkette an vier Stellen, Pickup daneben, Bots halten dort an, fest für alle, die die Welt sehen** (Heiko 29.12. 11:39/11:40: „die Einkehr klingt auch gut, kannst du bitte auch machen … bei der Einkehr zum Beispiel ein Pickup daneben stehen haben“). Orte (rechts am Weg): „Seen und Stege“ km 5,9, „Felsen und Weitblick“ km 4,7, „Durch fünf Gegenden“ und „Große Waldseerunde“ km 3,2 (dort auch km 25,8), „Vom See auf die Höhen“ km 6,6, „Höhen und Großer Wald“ km 11,6, „Große Runde durch alle Gegenden“ km 40,9. Modul `GEK` (Bau), das Leben kommt aus `CAF` vom Inselcafé (`CAF.gw=1`, `gekLeben`, `gekWeg`). **Autos:** im Gravelparadies wird kein Autobestand mehr geladen (`gwAutolos`), nur der Pickup. Alt: `OLD_GWEINKEHR`, `OLD_GWPICKUP`, `OLD_GWPICKSTAUB`, `OLD_GWAUTOS`. Einzelheiten `docs/GRAVELPARADIES.md`, Prüfung `tests/tgwelt_einkehr_snip.js` |
+
+## Versionsnotiz 0.465.0 (aus UEBERGABE.md verschoben am 29.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.465.0** | **Reiter halten die Arme locker, Reithelm sitzt richtig, alle Welten, fest für alle** (Heiko 29.12. 12:57: „alle Reiter in allen Welten sollen etwas ihre Arme entspannter halten. Die sind sehr steif nach oben.“). Bisher standen die Hände 36 cm über dem Sattel und bewegten sich nie. Jetzt im Schritt 14 cm, im Trab 18, im Galopp 23 (kommt im Spiel derzeit nicht vor), Oberarme hängen fast senkrecht, die Hände gehen leicht mit dem Nicken des Pferdes mit, 40 % der Reiter reiten einhändig, davon die meisten mit einer Hand auf dem Oberschenkel. Technik: `rtrSitz(m,dt,o)` rechnet aus den Gangart-Gewichten des Pferdes die Haltung, `walkSeat` hat neue freiwillige Werte (`sch`, `hb`, `fing`, `auf`, `ella`, `dreh`), Kutscher und Fahrgäste sitzen unverändert. Regler `RTR_ARM` (`s`, `t`, `g` = Hand seitlich, hoch, vor in m je Gangart). Mit behoben: Der Reithelm saß 7 cm zu tief und verdeckte die Augen (`landHelm`, auch Kutscher); im Winter schwebte der Schal über den Reitern und die Bommel der Mütze ragte durch den Helm (`altWinterGear` läuft jetzt auch nach `walkSeat`, mit Helm keine Mütze). Rechenzeit je Haltung gleich (0,09 bis 0,1 ms, im Winter 0,14). Test `tests/treiter.js`. Alles alt: `window.OLD_RTRARM=1`. |
+
 ## Versionsnotiz 0.464.0 (aus UEBERGABE.md verschoben am 29.12.2026)
 
 | Version | Inhalt |
