@@ -320,6 +320,20 @@ for o in ORTE:
     for _ in range(26):
         p = start + v * (22 * Rf.random() - 3) + np.array([-v[1], v[0]]) * R_ * 2.1 * (Rf.random() - .5); z0 = .25 + 1.0 * Rf.random() ** 2.2
         if QT.query(p)[0] > z0 * 1.7 + 1.9 and sdat(*p) < -2: FS.append([round(float(p[0]) * 2), round(float(p[1]) * 2), round(z0 * 100)])
+# Im Felsenwald dazu alle gut 100 m etwas am Weg: Blockfelder, kleine Felsgruppen und ab und zu ein Durchlass zwischen zwei Türmen (eigene Zufallszahlen, der Rest der Welt bleibt gleich)
+Rk = np.random.default_rng(4711); Rf, Rfels = Rk, Rf; GROSS = np.array([o[1:3] for o in ORTE if o[0] == 'fels']); BELP = np.array([list(b)[:2] for b in BEL] + [list(b)[:2] for b in NASS]); BL_ = []; zl = [0, 0, 0]
+def brocken(p, z0):
+    if QT.query(p)[0] > z0 * 1.7 + 1.9 and sdat(*p) < -2: FS.append([round(float(p[0]) * 2), round(float(p[1]) * 2), round(z0 * 100)])
+for i in Rk.permutation(np.flatnonzero((KD[:, 7] == 2) & (KD[:, 8] > 25))):
+    c = kx[i]
+    if lcat(lc, *c) != 1 or np.hypot(*(GROSS - c).T).min() < 75 or np.hypot(*(BELP - c).T).min() < 22 or (BL_ and np.hypot(*(np.array(BL_) - c).T).min() < 105): continue
+    BL_.append(c); sg = 1 if Rk.random() < .5 else -1; nv = kn[i]; tv = np.array([-nv[1], nv[0]]); hw = KD[i, 5]; w = Rk.random(); ort = int(Rk.choice([0, 10, 14])); art = 0 if w < .5 else 1 if w < .82 else 2; zl[art] += 1
+    if art == 1:
+        for j in range(2 + int(Rk.random() < .6)): a = 1.6 + 1.5 * Rk.random(); block(*(float(v) for v in c + nv * sg * (hw + 4.5 + a + 3 * Rk.random()) + tv * (j * 5.2 - 4 + 2 * Rk.random())), a, a * (.7 + .3 * Rk.random()), Rk.random() * 6, 2.4 + 3.4 * Rk.random(), ort, int(Rk.choice([0, 0, 1, 5])))
+    if art == 2:
+        for q_ in (-1, 1): a = 1.9 + 1.2 * Rk.random(); block(*(float(v) for v in c + nv * q_ * (hw + 2.4 + a * 1.35 + .8 * Rk.random()) + tv * 3 * (Rk.random() - .5)), a, a * .92, Rk.random() * 6, 5.2 + 3.6 * Rk.random(), ort, 2 if Rk.random() < .4 else 0)
+    for _ in range((10, 6, 5)[art] + int(4 * Rk.random())): z0 = .3 + 1.25 * Rk.random() ** 1.8; brocken(c + nv * (sg if Rk.random() < .75 else -sg) * (hw + 2.2 + z0 * 1.7 + 11 * Rk.random() ** 1.5) + tv * 26 * (Rk.random() - .5), z0)
+Rf = Rfels; print('Felsenwald: %d Blockfelder, %d Felsgruppen, %d Durchlässe' % tuple(zl))
 FELS2 = {'n': len(FB), 'd': rh16(np.array(FB).ravel()), 'st': rh16(np.array(FS).ravel())}
 # Schilf: flaches Ufer der Seen und nasse Moorflächen, beides fleckig und nur dort, wo man es vom Weg sieht
 gx_, gz_ = np.meshgrid(np.arange(GX0 + 300, GX1 - 300, 2.6), np.arange(GZ0 + 300, GZ1 - 300, 2.6)); gx_, gz_ = gx_.ravel(), gz_.ravel(); w_ = lcat(WAD, gx_, gz_); n_ = lcat(nassK, gx_, gz_); sd_ = np.zeros(len(gx_), np.float32); nah = (lcat(nd.minimum_filter(np.abs(SD[:-1, :-1]), 3), gx_, gz_) < 12); sd_[:] = -99; sd_[nah] = abt(SD, gx_[nah], gz_[nah])
