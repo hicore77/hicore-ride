@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.445.0 (aus UEBERGABE.md verschoben am 29.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.445.0** | **Felder: gleicher Farbton nah und fern, alle Welten, fest für alle** (Heiko 28.12. 23:56 mit Bild: „ringsrum um mich sind die Getreidepflanzen vom Farbton etwas heller als das restliche Feld … Sollte den gleichen Farbton haben“). **Ursache:** Die drei Pflanzenstufen und der angehobene Boden dahinter waren verschieden hell; am Übergang bei 8–12 m war Gerste 1,49-mal, grünes Korn 1,57-mal, Raps mit Schoten 1,58-mal so hell wie die nächste Stufe, abends mehr. **Technik:** `FBS_TON` (linearer Faktor rot/grün/blau je Art und Stufe, abweichend in den Kachelwelten `FBS_TONK`), `FBS_BT` (Boden in der Ferne je Art, dort war reifer Mais im Herbst noch grün), `FBS_BR` (Breite der Stufe 1), `fbsNahK`/`FBS.ga` (Aufhellung ganz nah, sonst wird es dort zu dunkel), `fbsHang` (Pflanzen am Hang bekommen das Licht des Bodens, Instanzdaten 12 → 16 Werte). **Gemessen:** Übergänge 0–8 %, Raps mit Schoten und Mais zum Boden in der Ferne bis 20 %; Dreiecke +1–2 %, Auswahl unverändert 0,1–0,2 ms, WebGPU ohne Fehler. Messwerkzeug `tests/tfeldfarbe_snip.js`. Alt: `window.OLD_FELDTON`. |
+
 ## Versionsnotiz 0.444.0 (aus UEBERGABE.md verschoben am 29.12.2026)
 
 | Version | Inhalt |
