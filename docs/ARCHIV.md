@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.446.0 (aus UEBERGABE.md verschoben am 29.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.446.0** | **Neue Welt „Gravelparadies“ (`gwelt`), nur für Admin sichtbar** (Heiko 28.12. 23:35 bis 29.12. 00:44, Freigabe 00:10, „Okay, mach durch“ 00:37). Erfundene Landschaft nur für Gravelbike und Mountainbike: Seenland, Moor, Felsenwald, Felder und Wiesen, dichter Wald, Höhen. 155 km Wege, höchstens 6 %, zehn Runden (je zwei mit 10, 20, 30, 40, 50 km), keine kreuzt sich, kein Weg doppelt. 11 Holzstege (gut 3,9 km), 15 Wegarten samt weißem und Champagner-Schotter, 64 Matschstellen und Regenpfützen (`WPF`), 51 Bodenwellen, 1 bis 2 Baumstämme je Runde, Hinterrad rutscht auf Matsch und nassem Boden (`DUR.weich`). **Technik, Module, Alt-Schalter, Überraschungen und Fallen: `docs/GRAVELPARADIES.md`.** Gemessen in der Cloud: Download 4,2 MB, Weltstart 14 s allein (Sächsische Schweiz unter gleicher Last 41 s gegen 26 s hier), Grafikspeicher rund 180 MB bei iPad-Kennung, 2 km Fahrt im Mittel 1,65 ms je Bild ohne Zeichnen, 5 von 7.500 Bildern über 16 ms (alle kurz nach dem Start), 308 WebGPU-Shader ohne Fehler. 50 km am Stück: Grafikspeicher bleibt flach (nach 5 km 155 MB, nach 25 km 135 MB, nach 50 km 138 MB, WebGL-Zählung), Programmspeicher 611 zu 533 MB. **Nicht gemessen: iPad (Bildrate, Ladezeit).** Andere Welten: Seen, Schilf und Schildertabelle teilen sich Code mit der neuen Welt, geprüft. `netpre.bin` und `dolo/huelle.bin` neu erzeugt, Schlüssel geprüft. |
+
 ## Versionsnotiz 0.445.1 (aus UEBERGABE.md verschoben am 29.12.2026)
 
 | Version | Inhalt |
