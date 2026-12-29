@@ -1,5 +1,17 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.450.0 (aus UEBERGABE.md verschoben am 29.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.450.0** | **Gravelparadies: Reifen klingen auf Schotter, Erde und Laub; Schmatzen im Schlamm etwas heller, fest für alle** (Heiko 29.12. 08:23 „können wir auch so nutzen, die Sounds“, 08:25 Schmatzen „noch ein kleines bisschen heller … mir teilweise zu dumpf“). **Klang der Wege:** neuer Zweig `RTON.netz` für Kachelwelten, Lage und Belag aus `wgnLage`, `RTON.W` ist jetzt eine Summe (1 Inselwege, 2 Stege, 4 Wegenetz), `RTON.GR` = wie grob je Belagnummer. Still auf Asphalt, Platten, Betonspuren, Graswegen und Grasnarbe. **Gemessen** (`treifennetz.js`, alle zehn Runden, knapp 15.000 Punkte je Spur und Mitte): 0 Punkte mit Ton auf hartem Belag, Grasnarbe höchstens 0,1, 0,014 ms je Aufruf; Insel und Stege unverändert (`treifenton.js`, `tbretter.js`). **Schmatzen:** `MPF.MK` Tiefpass rund 30 % höher, Tempo 5 % schneller; Klangschwerpunkt im Schlamm 466/595/714 Hz jetzt 562/728/820 Hz (12/25/40 km/h, je eine Durchfahrt), Wasserplätschern praktisch gleich. Alte Werte stehen als Kommentar an `MK`. Gilt auf der Sonneninsel und im Gravelparadies. **Nicht geprüft:** Gehör, iPad. Alt `window.OLD_REIFENNETZ`. |
+
+## Versionsnotiz 0.449.0 (aus UEBERGABE.md verschoben am 29.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.449.0** | **Abendstimmung: tiefe Sonne, Abendrot, lange Schatten, ab und zu blendet die Sonne, nur Sonneninsel (Regel neue Optik), fest für alle** (Heiko 29.12. 07:48: „die Sonne schön tief stehen lassen … das schöne Abendrot und eventuell die Sonne ab und zu mal fast ein bisschen blenden … und vor allen Dingen, dass die Schatten länger werden“). Gilt für Tageszeit „Abend“ und für „Echte Tageszeit“ ab ca. 16° Sonnenhöhe abwärts. **Technik, Modul `ABD`** (vor den Jahreszeiten): eigene Tageszeit `ABD.T` statt `TOD.abend` (Sonne 7,5° statt höher, viermal so kräftig und goldener, Himmelslicht schwächer und kühler über den neuen Faktor `hk`; `hi` bleibt, daran hängen Laternen und Fensterlicht), dadurch Schatten 7,6-mal so lang wie das Ding und klar zu sehen. Eigene Himmelskuppel `abendhimmel` (Farben `ABD.P`: Orange an der Sonne, Rosa bis Violett gegenüber, oben blau), Wolkenkuppel und ziehende Wolken nehmen dieselben Farben (`ABD.wolke`, `cLit/cSh/cHor` in `WK.build`), Nebelfarbe folgt der Blickrichtung. **Blenden:** Schleier-Bildchen um die Sonne, nur wenn er zur Sonne fährt und weder Gelände, Baum, Haus noch Wolke davor ist (`ABD.frei` liest die Schattenkarte `LL`), schwillt in 0,55 s an, das Auge gewöhnt sich nach ca. 5 s. **Gemessen (Cloud):** ganze Runde vorwärts blendet es 6-mal, zusammen 18 s von 321 s, rückwärts 2-mal, 9 s; höchstens 70 % Stärke, kein Flackern (0,06 Wechsel je s); 0,005 bis 0,01 ms je Bild; 2 bis 3 Zeichenaufrufe mehr, Dreiecke unter 1 % mehr, Schattendurchlauf wie am alten Abend; WebGPU-Shader ohne neuen Fehler; Sommer, Herbst, Winter angesehen; Sächsische Schweiz unverändert. **Nicht gemessen: iPad (FPS, wie stark das Blenden wirkt).** Fallen: Neue Kuppeln müssen beim Weltbau schon sichtbar sein (Deckkraft 0), sonst blendet `lwHide` sie bis zu 90 s aus; `__stat()` gibt Objekte zurück, nie direkt aus einem Schnipsel zurückgeben. Test `tests/tabend_snip.js`. Alt: `window.OLD_ABEND`. |
+
 ## Versionsnotiz 0.448.0 (aus UEBERGABE.md verschoben am 29.12.2026)
 
 | Version | Inhalt |
