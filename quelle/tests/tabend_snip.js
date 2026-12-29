@@ -1,0 +1,14 @@
+// 0.449.0 Abendstimmung (nach thalt_lib_snip.js in einer thalt.js-Sitzung mit Tageszeit „abend“, Aufruf in docs/TESTS.md).
+// Fährt die Hauptrunde ohne Zeichnen in beide Richtungen ab (8,5 m/s, 30 Bilder/s): wie oft und wie lange die Sonne blendet, wie schnell sich der Schleier ändert (Soll: höchstens 2/s, keine Wechsel über 3 Hz),
+// dazu Rechenzeit je Bild, „Echte Tageszeit“ zu verschiedenen Sonnenhöhen und Rückstellung auf den Tag.
+(()=>{ GFXR.lastF=performance.now()+1e6; const S0={d:S.dist,p:camera.position.clone(),q:camera.quaternion.clone()}, r={}; window.ABD_G=undefined; ATMO.apply(); ABD.g=ABD.ad=0; ABD.vT=0;
+ let nf=0; llStep(); while (LL.job && nf++<9000) llStep();
+ for (const dir of [1,-1]){ ABD.g=ABD.ad=0; ABD.vT=0; if (ABD.spr) ABD.spr.material.opacity=0; const dt=1/30, v=8.5; let on=false, ev=0, t=0, tb=0, mk=0, md=0, pk=0, last=0, ld=0, rev=0, msum=0, n=0, lens=[], cur=0;
+  for (let s=0;s<L;s+=v*dt){ const d=dir>0?s:L-s, p=posAt(d), h=headingAt(d)+(dir>0?0:Math.PI), fx=Math.sin(h), fz=Math.cos(h); camera.position.set(p.x-fx*4.6,p.y+2.1,p.z-fz*4.6); camera.lookAt(p.x+fx*8,p.y+1.0,p.z+fz*8); camera.updateMatrixWorld();
+    const t0=performance.now(); ABD.step(dt,0); msum+=performance.now()-t0; n++; t+=dt; const k=ABD.spr&&ABD.spr.visible?ABD.spr.material.opacity/ABD.BL:0, dk=(k-pk)/dt; md=Math.max(md,Math.abs(dk)); if (dk*ld<0 && Math.abs(k-last)>0.1){ rev++; last=k; } if (dk) ld=dk; pk=k; mk=Math.max(mk,k);
+    if (k>0.25){ tb+=dt; cur+=dt; if (!on){ on=true; ev++; } } else if (on && k<0.15){ on=false; lens.push(+cur.toFixed(1)); cur=0; } }
+  r[dir>0?'vor':'zurueck']={fahrt_s:Math.round(t), blendet_mal:ev, blendet_s:+tb.toFixed(0), laengen:lens, staerkste:+mk.toFixed(2), schnellste_aenderung_je_s:+md.toFixed(2), wechsel_je_s:+(rev/t).toFixed(2), ms_je_bild:+(msum/n).toFixed(4)}; }
+ const tod=ATMO.tod, C=RWX.calcT, zeig=()=>({abd:+(ATMO.T().abd||0).toFixed(2), s:+ABD.s.toFixed(2), si:+(sun.intensity/Math.PI).toFixed(2), hemi:+(hemi.intensity/Math.PI).toFixed(2), hoehe:+(Math.asin(SUN_DIR.y)*57.3).toFixed(1), nebel:scene.fog.color.toArray().map(v=>+v.toFixed(2)), weit:Math.round(scene.fog.far), himmel:!!(ABD.dome&&ABD.dome.visible), tagkuppel:skyDome.visible, belichtung:+renderer.toneMappingExposure.toFixed(3)});
+ r.abend=zeig(); r.echt={}; const D0=Date, sunF=RWX.sun; for (const e of [30,16,10,6,2,-2,-5,-9]){ RWX.sun=()=>({el:e,az:4.4}); window.Date=class extends D0{ constructor(...a){ super(...(a.length?a:[2026,5,20,20,0,0])); } }; ATMO.tod='echt'; RWX.calcT(); window.Date=D0; ATMO.apply(); ATMO.update(0.03); r.echt['sonne_'+e]=zeig(); } RWX.sun=sunF;
+ for (const t of ['nachm','mittag','morgen','nacht']){ ATMO.tod=t; ATMO.apply(); ATMO.update(0.03); r[t]=zeig(); }
+ ATMO.tod=tod; ATMO.apply(); ATMO.update(0.03); camera.position.copy(S0.p); camera.quaternion.copy(S0.q); GFXR.lastF=performance.now(); return r; })()
