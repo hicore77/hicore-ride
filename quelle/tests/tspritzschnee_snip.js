@@ -1,0 +1,14 @@
+// 0.480.0 Bilder vom Schnee, der von beiden Reifen spritzt (Modul SPS), in der echten Welt: nach thalt_lib_snip.js laden. (async()=>__sps('a',[[Runde,Meter,'f']],{v,zu,rad}))();
+// Runde = Name, '' = Strecke behalten, Meter = Stelle; Ansicht: f Spielkamera, h hinten nah, s seitlich, v schräg von vorn, n Vorderrad nah; zu = 'viel'|'angezuckert'|'flecken'|'tauwetter' (SZN), v = m/s (7), rad = 'gravel'|'mtb'|'road', alt=1 ohne SPS
+// Liefert je Bild [Belag, Schnee unter dem Rad, Teilchen in der Luft/am Boden, Wölkchen, Krümel je Sekunde]
+(()=>{ const dt=1/60; let le='';
+ window.__sps=async(name,L0,o)=>{ o=o||{}; const imgs={}, st=[], Z=ATMO_SN(o.zu||'viel'), halt=()=>{ SZN.SN0=Object.assign({},Z); SZN.SN=Object.assign({},Z); for (const k of 'adm') SNOW[k].value=SNOW.t[k]=Z[k]; };
+  for (const [rn,s,a] of L0){ BIKE=o.rad||'gravel'; try{ setRiderBike(me,BIKE); }catch(e){} SZN.opt='winter'; ATMO.rainAmt=0; $('simW').value=0; meP.v=S.speed=0; window._camFix=null; S.running=true; S.paused=false; S.ut=null; halt(); window.OLD_SPRITZSCHNEE=!!o.alt;
+   const ke=rn+Math.round(s/300); if (rn && ke!==le){ const r=rdList(WORLD.id).find(r=>r.n===rn); setRoute(gRoute(rdgBuild(r.w,rdgRad(r),r.keep,r.lg),'bild'+rn)); le=ke; const t0=performance.now(); S.dir=meP.dir=1; TRAFFIC.rLane=0; S.dist=s; snapCam=true; do { __STEP(2); S.dist=s; meP.v=0; await new Promise(r=>setTimeout(r,250)); } while (performance.now()-t0<(o.warm||25000)); } S.dist=s;
+   const set=v=>{ meP.v=S.speed=v; S.dist=((S.dist+v*dt)%L+L)%L; wayFeelStep(dt); placeRider(me,S.dist,TRAFFIC.rLane+WF.add,false); me.g.updateMatrixWorld(true); halt(); SPS.step(dt); STAUB.step(dt); wayFeelFx(dt); animRider(me,90,v,dt,120); };
+   if (STAUB.L) STAUB.L.fill(0); if (WF.fx) WF.fx.L.fill(0); const v=o.v||7; for (let i=0;i<30;i++) set(v); __STEP(1); for (let i=0;i<40 && (i<4 || STAUB.ms&&STAUB.ms.__lwH || KIES.ms.__lwH);i++) await new Promise(r=>setTimeout(r,200));
+   const n0=SPS.n; for (let i=0;i<120;i++) set(v); const n=(SPS.n-n0)/2, p=me.g.position, h=headingAt(S.dist), fx=Math.sin(h), fz=Math.cos(h), P=(b,l,y,b2,l2,y2)=>[p.x+fx*b+fz*l,p.y+y,p.z+fz*b-fx*l,p.x+fx*b2+fz*l2,p.y+y2,p.z+fz*b2-fx*l2]; snapCam=true;
+   window._camFix=a==='s'?P(0,3,0.7,0,0,0.45):a==='h'?P(-3.2,1,1.1,-0.4,0,0.35):a==='v'?P(3.2,1.5,0.8,0.3,0,0.4):a==='n'?P(1.4,1.7,0.6,0.35,0,0.25):null; const w=[WF.sb||(WF.sk&&WF.sk.sf),+SPS.w.toFixed(2)]; const q=meP.v; __STEP(1); imgs[name+'_'+(o.zu||'viel')+'_'+Math.round(s)+'_'+a]=__pic(0.92); st.push([...w,WF.fx.L.reduce((c,x)=>c+(x>0),0),STAUB.L?STAUB.L.reduce((c,x)=>c+(x>0),0):0,+n.toFixed(0)]); }
+  window._camFix=null; delete window.OLD_SPRITZSCHNEE; return {imgs,st}; };
+ function ATMO_SN(k){ return {flecken:{a:0.52,d:0.8,m:0.4},angezuckert:{a:0.8,d:0.12,m:0},viel:{a:1.05,d:1,m:0},tauwetter:{a:0.64,d:0.7,m:1}}[k]; }
+ return 1; })()
