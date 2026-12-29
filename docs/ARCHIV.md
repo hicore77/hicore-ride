@@ -1,5 +1,17 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.443.0 (aus UEBERGABE.md verschoben am 29.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.443.0** | **Schlamm klingt nach echtem Matsch, nur Sonneninsel, fest für alle** (Heiko 29.12. 00:30 nach den Hörproben B bis F: „D klingt am besten. D, echter Matsch. Das kannst du jetzt auch übernehmen“). `sfx/matsch.mp3` (48 kB, 7,9 s): 15 aufgenommene Matschgeräusche (OpenGameArt, CC0) und eine leise Reifenschleife (Freesound 563021, CC0). `MPF.matsch` spielt je Rad ein Geräusch nach dem anderen, dichter bei mehr Tempo, langsamer und dumpfer bei wenig Tempo. Anteil Matsch gegen Plätschern folgt dem Wasserstand (`matschig`), das Plätschern bei viel Wasser ist das alte aus 0.439.0. Die Klänge aus 0.441.1 und 0.442.1 sind heraus. Gemessen (`tmpf_klang.js`, 12 bis 40 km/h): Schwerpunkt Schlamm 470 bis 690 Hz, Wasser 1.200 bis 1.460 Hz, Ton endet höchstens 0,3 s nach dem Hinterrad, gleich laut wie das Wasser. `tmpf.js`, `trpf.js` ohne Fehler. Alt `window.OLD_MATSCHTON` (nur Plätschern). Offen: Heikos Urteil im Spiel. |
+
+## Versionsnotiz 0.442.1 (aus UEBERGABE.md verschoben am 29.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.442.1** | **Schlamm klingt wie das Wasser der Pfützen, nur dumpfer und zäher; nur Sonneninsel, fest für alle** (Heiko 29.12. 00:15 zu 0.441.1: „Du solltest den Schlammton nicht so verändern, sondern den Wasserton, den wir vorher hatten, den solltest du etwas dumpfer machen, dumpfer und zäh oder sehr zäh“). Der gerechnete Schlamm aus 0.441.1 (`matschTon`) ist ganz heraus. `MPF.klang` und `platsch` nehmen für Schlamm dieselbe Kette wie für Wasser (Rauschen, Bachaufnahme), je nach Matschgrad mit tieferen Filtern, langsamer abgespielt und ruhiger im Verlauf; Regler `MPF.MK`. Eingebaut ist Hörprobe B „dumpf und zäh“, C „sehr zäh“ = `{f:0.74, r:0.50, z:0.085, l:0.3, g:0.7, b:0.45}`. Gemessen (`tmpf_klang.js`, 12 bis 40 km/h): Schwerpunkt Schlamm 430 bis 660 Hz, Wasser 1.190 bis 1.440 Hz, Ton endet höchstens 0,3 s nach dem Hinterrad. `tmpf.js`, `trpf.js` ohne Fehler, Bild und Spritzer unverändert. Offen: Heikos Urteil. |
+
 ## Versionsnotiz 0.442.0 (aus UEBERGABE.md verschoben am 29.12.2026)
 
 | Version | Inhalt |
