@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.471.0 (aus UEBERGABE.md verschoben am 29.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.471.0** | **Ich-Perspektive mit Radcomputer und neue Startkamera, alle Welten, alle Räder, fest für alle** (Heiko 29.12. 13:10: „POV, also aus der First Person …, dass man vielleicht seinen Lenker und seine Hände ein bisschen noch sieht“, „ein kleiner Radcomputer … Kilometer … Watt … und so weiter“; normale Kamera „ein kleines bisschen weiter weg …, also nicht viel“, „nach links versetzt, so dass man den Weg etwas erkennt“). **Startkamera:** `CAM0` 5,4 statt 4,6 m Abstand, 0,95 m links, Blick parallel zum Weg, Fahrer rechts der Mitte; Rast auf der Bank unverändert. Alt `window.OLD_CAM0`. **Ich-Perspektive:** Modul `POV`, `camMode` 4, am Kamera-Knopf gleich nach „Hinter dir“ (`CAMF`, `CAMN`). Der Körper wechselt auf die Schattenebene `SPLAY` (wirft weiter Schatten), sichtbar sind Arme und Beine als eigenes Netz `povArme` (gleiche Punkte und gleiches Material wie die Figur, also Trikot, Regenjacke und Dreck von selbst; 16.845 Dreiecke) mit losen Armknochen und eigener Armrechnung. Winken, Daumen, Trinken, Jacke, Strecken gehen mit. Ziehen = umsehen, Kneifen = Zoom, Doppeltipp zurück. Bei Rast, Tragen und Schieben fliegt die Kamera nach hinten heraus und danach wieder hinein. Alt `window.OLD_POV`. **Radcomputer:** Modul `RCO`, am Lenker aller drei Räder in jeder Kamera: Watt, km/h, km, Puls, Kadenz, nachts dunkle Anzeige; neu gezeichnet 4-mal je s (sonst 1-mal). Alt `window.OLD_RCO`. **Gelernt:** `camera.near` für die nahen Arme nicht verkleinern, sonst flimmern in den Dolomiten die fernen Berge (6- bis 9-mal so viele unruhige Punkte); stattdessen schiebt `POV.pos()` zu nahe Punkte im Shader auf dem Sehstrahl nach hinten. In `userData.posNode` kein `TSL.select` (nahm in r187 die Ruheform, die Figur verschwand), sondern `step`/`mix`. In allen sieben Welten geprüft, WebGPU-Shader ohne Fehler, Rechenzeit 0,1 ms je Bild; FPS am iPad nicht gemessen. |
+
 ## Versionsnotiz 0.470.0 (aus UEBERGABE.md verschoben am 29.12.2026)
 
 | Version | Inhalt |
