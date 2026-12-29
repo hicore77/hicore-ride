@@ -1,4 +1,4 @@
-// Schuhe des Fahrers (Modul SCHUH, 0.466.0), Schnipsel für tbau.js ohne Zeichnen (W=insel oder gwelt BIKE=gravel). Kein Ton, aber jeder Aufruf wird mitgeschrieben (SCHUH.log).
+// Schuhe des Fahrers (Modul SCHUH, 0.469.0), Schnipsel für tbau.js ohne Zeichnen (W=insel oder gwelt BIKE=gravel). Kein Ton, aber jeder Aufruf wird mitgeschrieben (SCHUH.log).
 // halt: anrollen und stehen bleiben auf Straße, Wegen, Stegen: genau ein Aufsetzen, y = Höhe des linken Ballens über dem Boden in dem Moment (m, höchstens 0,04), t = s nach Stillstand, Klänge. boden: was der Fuß auf den Wegen findet, je Belag. weg: erneutes Anhalten zählt neu
 (async()=>{ const o={W:WORLD.id,halt:{},boden:{},fehler:[]}, pn=performance.now.bind(performance); let uhr=pn(); TRAFFIC.nextT=1e9; SZN.opt='sommer'; SNOW.a.value=0; WET.w.value=0; WET.p.value=0; STAUB.nz=0; const R0=NET.cur, ich=window.__SNOW; if (ich) Object.assign(SNOW.a,{value:ich.a}), SNOW.d.value=ich.d, SNOW.m.value=ich.m;
  performance.now=()=>uhr; const v3=()=>new THREE.Vector3();
