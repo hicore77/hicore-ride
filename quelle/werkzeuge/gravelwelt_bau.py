@@ -324,6 +324,8 @@ gx_, gz_ = np.meshgrid(np.arange(GX0 + 300, GX1 - 300, 2.6), np.arange(GZ0 + 300
 jit = Rf.random((2, len(gx_))) * 2.2 - 1.1; fl1 = noise(46, 81, gx_[None], gz_[None])[0]; fl2 = noise(33, 82, gx_[None], gz_[None])[0]; DW = nd.distance_transform_edt(WAD > 55) * 10 + 55   # Abstand zum Weg auch weit draußen, grob
 dw_ = np.where(w_ < 59, w_, lcat(DW, gx_, gz_)); see = nah & (sd_ > -1.6) & (sd_ < 5.5 + 5 * fl1) & (fl1 > -.12) & (dw_ < 260) & (w_ > 1.9); see &= Rf.random(len(gx_)) < np.where(dw_ < 90, .95, .5)
 mo = n_ & (sd_ < -1.5) & (fl2 > np.where(dw_ < 28, .17, .24)) & (w_ > 2.1) & (dw_ < 58) & (lcat(lc, gx_, gz_) != 1); mo &= Rf.random(len(gx_)) < np.where(dw_ < 28, .85, .34)
+ST_ = np.vstack([q[np.asarray(t) == 5] for q, he, nn, t, u in WD]); ds_, _ = cKDTree(ST_).query(np.stack([gx_, gz_], 1), distance_upper_bound=26)   # beiderseits der Stege dichter Gürtel mit Lücken
+mo |= (ds_ < 24) & (sd_ < -.5) & (w_ > 1.9) & (fl2 > -.10 + .012 * np.clip(ds_, 0, 24)) & (Rf.random(len(gx_)) < .72) & (lcat(lc, gx_, gz_) != 1)
 pk = lambda m: rh16(np.round(np.stack([(gx_ + jit[0])[m], (gz_ + jit[1])[m]], 1) * 2).astype(int).ravel()); SCHILF = {'see': pk(see), 'moor': pk(mo)}; print('Felsblöcke', len(FB), 'Sturzblöcke', len(FS), 'Schilf See', int(see.sum()), 'Moor', int(mo.sum()))
 print('Orte', {a: sum(o[0] == a for o in ORTE) for a in sorted({o[0] for o in ORTE})}, 'nasse Stellen', len(NASS))
 
@@ -336,7 +338,14 @@ def farbe(k, x, z, h, ge, feucht, hp, fein):
     F[:] = wi; F[k == 1] = wa[k == 1]; F[k == 3] = ac[k == 3]; F[k == 5] = (30, 39, 25); return F * (1 + (.05 * n4 if fein else 0))[..., None] if fein else F
 def nadel(x, z, ge): return np.clip(sum(ge[i] * v for i, v in enumerate((.34, .46, .76, .34, .72, .24))) + .24 * noise(950, 61, x, z) + .10 * noise(300, 62, x, z), 0, 1)
 feu = nd.gaussian_filter(nassK.astype(np.float32), 2)
-SN = farbe(lc, xm, zm, None, GE, feu, hp, True); m1, m2 = noise(60, 55, xm, zm), noise(26, 56, xm, zm); tm = (feu * np.clip(.62 + .9 * m1 + .6 * m2, .1, 1) * (lc != 5))[..., None]; SN = SN * (1 - tm) + (np.stack([66 + 26 * m1, 56 + 17 * m1, 33 + 9 * m1], -1)) * tm; uf = (np.clip(1 - np.abs(SDM + 3) / 9, 0, 1) * (lc != 5) * .8)[..., None]; SN = SN * (1 - uf) + np.array([92., 80, 56]) * uf; SN = np.stack([nd.gaussian_filter(SN[..., i], .6) for i in range(3)], -1)
+wild = (lc == 0) & (noise(230, 87, xm, zm) + .5 * noise(70, 88, xm, zm) > -.08) & ~nassK
+KR = np.zeros(lc.shape, np.uint8); KR[wild] = 3; KR[nassK & (lc != 1) & (lc != 3)] = 1; KR[(SDM > -16) & (lc == 0) & (KR != 1)] = 2; KR[wasser] = 0; KR[WAD > 58.5] = 0
+kr_ = KR.ravel(); st_ = np.flatnonzero(np.r_[True, kr_[1:] != kr_[:-1]]); ln_ = np.diff(np.r_[st_, len(kr_)]); KRB = bytearray()
+for v_, n_k in zip(kr_[st_], ln_):
+    while n_k > 0: m_ = min(int(n_k), 16383); KRB += bytes([int(v_) << 6 | m_ >> 8, m_ & 255]); n_k -= m_
+KRAUT = [GX0, GZ0, 10, lc.shape[1], lc.shape[0], base64.b64encode(bytes(KRB)).decode()]; print("Kraut", {k: int((KR == k).sum()) for k in (1, 2, 3)}, len(KRB), 'Byte')
+SN = farbe(lc, xm, zm, None, GE, feu, hp, True); m1, m2 = noise(60, 55, xm, zm), noise(26, 56, xm, zm); tm = (np.clip(feu * 1.6, 0, 1) * np.clip(.86 + .7 * m1 + .5 * m2, .3, 1) * (lc != 5))[..., None]; SN = SN * (1 - tm) + (np.stack([78 + 30 * m1, 62 + 20 * m1, 38 + 10 * m1], -1)) * tm; uf = (np.clip(1 - np.abs(SDM + 3) / 9, 0, 1) * (lc != 5) * .8)[..., None]; SN = SN * (1 - uf) + np.array([92., 80, 56]) * uf; SN = np.stack([nd.gaussian_filter(SN[..., i], .6) for i in range(3)], -1)
+wg_ = (nd.gaussian_filter(wild.astype(np.float32), 1.2) * np.clip(.55 + 1.1 * noise(38, 89, xm, zm) + .6 * noise(120, 90, xm, zm), 0, 1) * (lc == 0))[..., None]; SN = SN * (1 - .62 * wg_) + np.array([128., 118, 62]) * .62 * wg_
 xg, zg = XF[:-1, :-1] + 15, ZF[:-1, :-1] + 15; hf = HF[:-1, :-1]; gf = np.hypot(*np.gradient(nd.gaussian_filter(HF, 2), 30.))[:-1, :-1]
 ku = noise(1500, 71, xg, zg) * .55 + noise(520, 72, xg, zg) * .40 + noise(180, 73, xg, zg) * .2 + np.clip((gf - .09) * 7, -.7, 1.4) + np.clip((hf - 330) / 160, -.3, .7) > -.05; pf = parzellen(xg, zg, 0); kf = np.where(ku, 1, np.where((pf % 11 < 5) & (noise(2600, 75, xg, zg) > -.35), 3, 0)).astype(np.uint8)
 in_ = (xg > GX0) & (xg < GX1) & (zg > GZ0) & (zg < GZ1); li, lj = np.clip(((zg - GZ0) / 10).astype(int), 0, lh - 1), np.clip(((xg - GX0) / 10).astype(int), 0, lw - 1); rau = noise(260, 74, xg, zg) * 260 + 250; ran = np.minimum(np.minimum(xg - GX0, GX1 - xg), np.minimum(zg - GZ0, GZ1 - zg)); kf = np.where(in_, lc[li, lj], kf)
@@ -380,7 +389,7 @@ for w, (P, t) in enumerate(zip(PW, TW)):
         r = np.round(np.array(r) * 2).astype(int); r = r[np.r_[True, np.abs(np.diff(r, axis=0)).sum(1) > 0]]; WAYS.append((ART[k], BR[k], r))
 bin_ = b'WAY2' + struct.pack('<I', len(WAYS))
 for i, ((c, sf, tt), b, r) in enumerate(WAYS): bin_ += struct.pack('<BBBBBBHIii', c, round(b * 10), sf, tt, 8 if sf == 11 else 0, 0, len(r), 900001 + i, *map(int, r[0])) + np.diff(r, axis=0).astype('<i2').tobytes()
-net.update({'stege': STEGE, 'orte': ORTE, 'nass': NASS, 'dorf': DORF, 'fels2': FELS2, 'schilf': SCHILF}); json.dump(net, open(OUT + 'net.json', 'w'), separators=(',', ':'), ensure_ascii=False)
+net.update({'stege': STEGE, 'orte': ORTE, 'nass': NASS, 'dorf': DORF, 'fels2': FELS2, 'schilf': SCHILF, 'kraut': KRAUT}); json.dump(net, open(OUT + 'net.json', 'w'), separators=(',', ':'), ensure_ascii=False)
 open(OUT + 'ways.bin', 'wb').write(bin_); print(len(WAYS), 'Wegstücke, km je Art', dict(zip((v[0] for v in WART.values()), np.round(kmT / 1000, 1).tolist())))
 # Runden: je Wegstück Anfang und ein Punkt in der Mitte (erzwingt genau dieses Stück, siehe rdgVia), Ausgabe für RD_DEF.gwelt
 o = np.r_[0, np.cumsum(D['rn'])]; RU = []
