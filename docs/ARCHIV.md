@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.447.0 (aus UEBERGABE.md verschoben am 29.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.447.0** | **Reifen klingen auf Schotter, Erde und Waldboden, nur Sonneninsel, fest für alle** (Heiko 29.12. 07:45 „dieses typische Schottergeräusch“, 08:02 „F und H passen“, auf der Mittellinie ohne Schotter „leiser … bis gar nicht mehr“, dazu Waldboden und Erde). Modul `RTON` (vor `RUT`), aufgerufen aus `AMB.update` alle 0,1 s: Jedes Rad fragt `STAUB.boden` ab (gleiche Rechnung wie das Wegbild) und mischt vier echte Aufnahmen: `r_fein` (Probe F), `r_grob` (H), `r_erde` (J), `r_laub` (nur im Wald, mit Erde zusammen Probe K). Still auf Asphalt, Platten, Grasnarbe, in der Luft, in Pfützen, bei Pause und Schnee. Lautstärke und Tonhöhe folgen dem Tempo, Nässe dämpft, Regler im Menü „Fahrgeräusch“. **Gemessen** (`treifenton.js`, alle acht Inselwege): Spur −29 dB, Grasmitte unter −60 dB, Straße und Plattenweg 0; 0,01 ms je Aufruf, 4 Dateien zusammen 214 kB. **Nicht geprüft:** wie es klingt (Claude kann nicht hören), iPad. Alt `window.OLD_REIFENTON`. |
+
 ## Versionsnotiz 0.446.0 (aus UEBERGABE.md verschoben am 29.12.2026)
 
 | Version | Inhalt |
