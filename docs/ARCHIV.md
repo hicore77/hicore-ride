@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.459.0 (aus UEBERGABE.md verschoben am 29.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.459.0** | **Mehr Staub und Schlamm an Rad und Fahrer, Schlammspritzer fliegen sichtbar dorthin, wo der Fleck entsteht, Regen lässt den Dreck an Rad und Haut herunterlaufen, nur Sonneninsel, fest für alle** (Heiko 29.12. 11:28 bis 11:32: „Kann ruhig alles noch schmutziger werden“, Hose seitlich und vorn, keine „harte Kante … zwischen Bein und Hose“, „Je höher, umso weniger Staub“; Spritzer so, „dass man richtig sieht, wie die Spritzer dort hinkommen, wo sie dann auch entstehen“; Regen: Dreck läuft an allem, was kein Stoff ist, „nach unten“, Stoff wird „nur feucht“; Regenjacke bleibt dreckig, auch eingesteckt, das Trikot darunter, „wie es vorher gewesen ist“; Front, Arme, Gesicht, Brille wie bei der Strade Bianche, „nur, wenn sie viel und lang durch Staub und Dreck gefahren sind“). `DRK`: Stoff hat eigene Stände, die sich nie abwaschen (`ds`, `su`), dazu Trikot `dt`, Arme `da`/`ha`, Gesicht `dg`/`hg`, Front `hf`, Jacke `jd`. `lw`/`la` = abgelaufener Dreck auf Rad und Haut (Rinnen aus demselben Bild). Gezeigt wird der Stand von vor 0,3 s: `wirf` kennt so vorher die Stellen, an denen gleich ein Klecks erscheint, `flieg` führt je einen Tropfen vom Reifen dorthin (eigene Plätze `NK` im Tropfennetz von `MPF`), dazu ein Schwall daneben. `ziele` = Punkteliste, gebaut hinter dem Ladebildschirm (`vor`). **Gemessen** (`tdreck_snip.js`): Staub 1 km 24 %, 5 km 73 %, 20 km 95 %, Gesicht und Trikot 0 / 14 / 70 %; Schlamm unten je Durchfahrt 37, 60, 74 %; Tropfen treffen auf 1,3 cm genau; 30 min Regen: Staub am Rad 70 → 39 %, Stoff unverändert; 0,007 ms je Bild. WebGPU-Shader für alle drei Räder ohne Fehler, FPS am iPad nicht gemessen. **Fallen:** Rohre haben nur an den Enden Eckpunkte, Gewichte dort müssen die Enden mitzählen; `new THREE.Vector4()` hat w=1; heller, gleichmäßiger Staub lässt den Fahrer wie eine Statue wirken (darum weich begrenzt und erdig). Alt: `window.OLD_DRECKF` (keine fliegenden Spritzer), `OLD_DRECKZ`, `OLD_DRECK`. |
+
 ## Versionsnotiz 0.458.1 (aus UEBERGABE.md verschoben am 29.12.2026)
 
 | Version | Inhalt |
