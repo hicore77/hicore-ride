@@ -1,0 +1,1 @@
+cd /tmp/arm; python3 packe.py >/dev/null; (blender -b -P ao.py 2>&1 | grep Error & python3 stoffbild.py >/dev/null & python3 trikot_neu.py >/dev/null & wait); python3 export.py | grep KB | cut -c1-20; cp aus/* /home/user/hicore-ride/quelle/ich/; cd /home/user/hicore-ride/quelle && python3 build_gpu.py >/dev/null 2>&1
