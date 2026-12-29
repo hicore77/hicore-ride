@@ -342,6 +342,7 @@ dw_ = np.where(w_ < 59, w_, lcat(DW, gx_, gz_)); see = nah & (sd_ > -1.6) & (sd_
 mo = n_ & (sd_ < -1.5) & (fl2 > np.where(dw_ < 28, .17, .24)) & (w_ > 2.1) & (dw_ < 58) & (lcat(lc, gx_, gz_) != 1); mo &= Rf.random(len(gx_)) < np.where(dw_ < 28, .85, .34)
 ST_ = np.vstack([q[np.asarray(t) == 5] for q, he, nn, t, u in WD]); ds_, _ = cKDTree(ST_).query(np.stack([gx_, gz_], 1), distance_upper_bound=26)   # beiderseits der Stege dichter Gürtel mit Lücken
 mo |= (ds_ < 24) & (sd_ < -.5) & (w_ > 1.9) & (fl2 > -.10 + .012 * np.clip(ds_, 0, 24)) & (Rf.random(len(gx_)) < .72) & (lcat(lc, gx_, gz_) != 1)
+frei_ = QT.query(np.stack([gx_ + jit[0], gz_ + jit[1]], 1))[0] ** 2 - 1.5625 > 1.85 ** 2; see &= frei_; mo &= frei_   # nach dem Verwackeln noch einmal: nichts auf den Bohlen
 pk = lambda m: rh16(np.round(np.stack([(gx_ + jit[0])[m], (gz_ + jit[1])[m]], 1) * 2).astype(int).ravel()); SCHILF = {'see': pk(see), 'moor': pk(mo)}; print('Felsblöcke', len(FB), 'Sturzblöcke', len(FS), 'Schilf See', int(see.sum()), 'Moor', int(mo.sum()))
 print('Orte', {a: sum(o[0] == a for o in ORTE) for a in sorted({o[0] for o in ORTE})}, 'nasse Stellen', len(NASS))
 

@@ -37,5 +37,7 @@ Sein Auftrag 29.12. 00:38: „überrasche mich mit ein paar Dingen“, „so ein
 - Der Wasserspiegel liegt 25 cm über dem Wert in `lakes`.
 - Fahrertempo ist `meP.v`, `S.v` gibt es nicht.
 - Nach Änderungen an Runden, Wegen oder Höhen die Bodenwellen neu wählen: `tkup_orte_snip.js`, `tast_runden_snip.js`, `werkzeuge/kuppen_wahl.py --fuellen --staemme`, dann `tkup_netz_snip.js`.
+- Felsen: 34 große Gruppen (`orte` fels) und im Felsenwald alle gut 100 m Blockfelder, kleine Gruppen oder ein Durchlass zwischen zwei Türmen (`fels2`, eigene Zufallszahlen im Generator).
+- `waysNear` lässt Brücken aus: Alles, was Pflanzen setzt, muss zusätzlich `gwoIn` fragen, sonst wächst Gras durch die Bohlen (`gwoBohlen`).
 - Runden 6 und 9 kreuzten sich im Entwurf selbst; gelöst durch Abkürzungen im Generator.
 - Schwarze Baumklumpen in Nahbildern entstehen nur durch die versetzte Prüfkamera.
