@@ -1,4 +1,4 @@
-# Gravelparadies (Welt `gwelt`), Stand 0.446.0
+# Gravelparadies (Welt `gwelt`), Stand 0.451.0
 
 Erfundene Welt nur für Gravelbike und Mountainbike (Heiko 28.12.2026 23:35 bis 29.12.2026 00:44). Wegegebiet 10 × 8 km, Landschaft 15 × 13 km, 155 km Wege, höchstens 6 %, zehn Runden (je zwei mit 10, 20, 30, 40, 50 km). Keine Autos, keine Alltagsradler, keine richtigen Häuser. Nur für Admins sichtbar, Wetter wie Zittau, Strava-Punkt im Meer.
 
@@ -21,6 +21,9 @@ Erfundene Welt nur für Gravelbike und Mountainbike (Heiko 28.12.2026 23:35 bis 
 | `GWR` | Moor- und Wiesenpflanzen (Heide, Wollgras, Seggen, Blumen), 60 m um den Fahrer | `OLD_GWKRAUT` |
 | `GWP` | Spiegelung der Ufer im Wasser: je See ein kleines Bild mit Entfernung, Höhe und Farbe der Baumreihe je Himmelsrichtung, im Wasser-Shader gerechnet; nichts wird doppelt gezeichnet | `OLD_GWSPIEGEL` |
 | `DUR.weich` | Hinterrad rutscht kurz auf Matsch (`W1`) und bergauf auf nassem Boden (`W2`) statt ab 15 % | `OLD_DURW` |
+| `gwnMat`, `gwnNetz` | „Weiche Büschel“ (0.451.0): Kraut und Schilf wachsen und schrumpfen im Shader stufenlos mit der Entfernung. **Regel (Heiko 29.12. 08:14/08:21): neben der Strecke darf nichts sichtbar auf- oder abgebaut werden.** Auswahl immer 5 bis 12 m weiter als sichtbar | `OLD_GWWEICH` |
+| `wgnStoss`, `wgnBogen` | Übergänge zwischen zwei Wegarten und ausgefahrene Bögen an Abzweigen (0.451.0); Stege (`sf` 11) behalten ihre Kante, so gewollt | `OLD_GWUEBER` |
+| `gwRille`, `gwBald` | Fahrer in der rechten Radspur statt auf der Grasmitte, vor schmaleren Wegen rechtzeitig zur Mitte (0.451.0) | `OLD_GWSPUR` |
 | Farben | weißer und Champagner-Schotter, Uferschlamm | `OLD_GWFARBE` |
 
 Pfützen und Matsch kommen aus `WPF` (0.444.0), Bodenwellen aus `KUP_DEF.gwelt` (51 Plätze), Baumstämme aus `AST` (1 bis 2 je Runde).
@@ -32,6 +35,10 @@ Sein Auftrag 29.12. 00:38: „überrasche mich mit ein paar Dingen“, „so ein
 - Von ihm gewünscht: Angler (Boot, Steg, Schilf) `OLD_GWANGLER`, springender Karpfen `OLD_GWKARPFEN`, Kletterer am Fels `OLD_GWKLETTER`.
 - Claudes Ideen: alte Grubenloren `OLD_GWLORE`, Steinmännchen `OLD_GWSTEIN`, ferner Heißluftballon `OLD_GWBALLON`, Glühwürmchen am Abend im Moor `OLD_GWGLUEH`, ziehende Kraniche `OLD_GWKRAN`, Ruine mit Efeu (Ort `ruine`).
 
+## Nächste Version, im Code schon enthalten, aber aus
+
+Rastplätze an Seen und ein Zeltplatz (`/*GSH-BEGIN*/`, `/*NAR-BEGIN*/`), Wunsch Heiko 29.12. 07:46/07:47. Einschalten mit `window.GW_SHELTER=1`. Die Plätze sind im Generator schon gesetzt (Lichtungen). Teile davon sind Überraschung: nichts in Spielertexten verraten. Offen: Bilder vom Zeltplatz, Pause direkt am Platz, Nacht, Regen, Speicher.
+
 ## Fallen
 
 - `lwHide` blendet neue Objektarten bis zu 6 s aus: Kurze Ereignisse (Karpfen) vorher anlegen und unter dem Gelände parken.
@@ -42,3 +49,5 @@ Sein Auftrag 29.12. 00:38: „überrasche mich mit ein paar Dingen“, „so ein
 - `waysNear` lässt Brücken aus: Alles, was Pflanzen setzt, muss zusätzlich `gwoIn` fragen, sonst wächst Gras durch die Bohlen (`gwoBohlen`).
 - Runden 6 und 9 kreuzten sich im Entwurf selbst; gelöst durch Abkürzungen im Generator.
 - Schwarze Baumklumpen in Nahbildern entstehen nur durch die versetzte Prüfkamera.
+- Übergangsstreifen der Wege tragen `uv.x` von 0 bis −1, normale Wegnetze 0 bis 1 (0 oder 1 am Rand = liegt auf einem anderen Weg und blendet aus). `uv.x` genau 0 auf einem Streifen macht ihn unsichtbar.
+- Prüfungen dazu: `tgwelt_rand_snip.js` (liegt die Fahrlinie überall auf einem gezeichneten Weg? −9 = Steg), `tgwelt_sprung_snip.js` (Sprünge der Pflanzen), `tgwelt_auf_snip.js` (was taucht sonst auf), `tgwelt_oben_snip.js` (Schrägbilder).

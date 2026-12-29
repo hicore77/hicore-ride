@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.448.0 (aus UEBERGABE.md verschoben am 29.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.448.0** | **Gravelparadies: Holzstege klingen nach Rollen über Bretter, fest für alle** (Heiko 29.12. 08:16: „für den Steg so eine Geräusche, wie man über Bretter drüber fährt“). `RTON` mit `W.gwelt = 2`: nur die Stege (`sf` 11), jedes Rad für sich aus `gEdgeAt(S.dist ± Radabstand)`. Neue Aufnahme `r_holz` (58 kB, CC0, einzelne Schläge vom Holzsteg und Holzboden im Bohlenabstand 15,8 cm, jede zehnte Bohle lockerer, Hörprobe P), Klappertempo folgt der Fahrt, Schleife ohne zweite Kopie (`solo`), sonst verwischt der Takt. Ersetzt das leise Klopfen `GWH`. **Gemessen** (`tbretter.js`): alle 11 Stege auf allen 10 Runden, Ton beginnt mit dem Vorderrad und endet mit dem Hinterrad, daneben 0 m falscher Ton; Steg −25 dB, davor und danach still. Heiko 29.12. 08:23 zu den Hörproben: „Ja, können wir auch so nutzen, die Sounds.“ **Nicht geprüft:** iPad. Alt `window.OLD_BRETTERTON` (dann wieder `GWH`). |
+
 ## Versionsnotiz 0.447.0 (aus UEBERGABE.md verschoben am 29.12.2026)
 
 | Version | Inhalt |

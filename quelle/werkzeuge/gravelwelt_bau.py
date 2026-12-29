@@ -94,8 +94,8 @@ H0 = H.copy()
 # ---------- Wege formen das Gelände: 10-m-Punkte so verschieben, dass der gezeichnete Weg genau die Entwurfshöhe hat und quer eben liegt ----------
 # ---------- Wegarten (Heiko 29.12.2026 00:43: „alle verschiedenen Wege …, vor allen Dingen halt viel und verschiedene Schotterarten, … richtig fein“, weiße Schotterstraßen wie beim Rennen Strade Bianche, Plattenwege, ganz schmale Pfade wie der Farnpfad, schmale Asphaltwege wie ein Radweg) ----------
 # Nummer: Name, Breite, (Klasse, Belag, Wegegrad). Klasse 10 Weg, 11 Pfad, 13 Radweg; Belag wie SURF_DE im Spiel, 16 = weißer Schotter, 17 = Champagner-Schotter
-WART = {0: ('Feinschotter', 3.0, (10, 5, 2)), 1: ('Feldweg Schotter', 3.0, (10, 4, 2)), 2: ('Waldweg', 3.0, (10, 5, 3)), 3: ('Wiesenweg', 2.8, (10, 5, 4)), 4: ('Pfad', 1.6, (11, 5, 0)), 5: ('Holzsteg', 2.2, (11, 11, 0)), 6: ('Radweg Asphalt', 2.5, (13, 0, 0)),
-        7: ('weißer Schotter', 3.4, (10, 16, 1)), 8: ('Champagner-Schotter', 3.0, (10, 17, 1)), 9: ('grober Schotter', 3.0, (10, 6, 3)), 10: ('Betonplatten', 3.0, (10, 14, 1)), 11: ('Betonspuren', 3.0, (10, 15, 3)), 12: ('Erdweg', 2.8, (10, 7, 3)), 13: ('schmaler Pfad', 1.1, (11, 7, 0)), 14: ('Grasweg', 2.8, (10, 8, 4))}
+WART = {0: ('Feinschotter', 3.0, (10, 5, 2)), 1: ('Feldweg Schotter', 3.0, (10, 4, 2)), 2: ('Waldweg', 3.0, (10, 5, 3)), 3: ('Wiesenweg', 2.8, (10, 5, 3)), 4: ('Pfad', 1.6, (11, 5, 0)), 5: ('Holzsteg', 2.2, (11, 11, 0)), 6: ('Radweg Asphalt', 2.5, (13, 0, 0)),
+        7: ('weißer Schotter', 3.4, (10, 16, 1)), 8: ('Champagner-Schotter', 3.0, (10, 17, 1)), 9: ('grober Schotter', 3.0, (10, 6, 3)), 10: ('Betonplatten', 3.0, (10, 14, 1)), 11: ('Betonspuren', 3.0, (10, 15, 3)), 12: ('Erdweg', 2.8, (10, 7, 3)), 13: ('schmaler Pfad', 1.1, (11, 7, 0)), 14: ('heller Feldweg', 2.8, (10, 4, 2))}   # 14 war bis 0.446.0 ein Grasweg (10, 8, 4), Heiko 29.12.2026 08:17: „urplötzlich ist dann grüne Fläche“, darum Schotter
 # Gegend 0 Seenland, 1 Moor und Schilf, 2 Felsenwald, 3 Höhen, 4 Großer Wald, 5 Felder und Wiesen: aus der Wegart des Entwurfs wird mit diesen Anteilen eine genauere
 MISCH = {(0, 0): ((8, .5), (7, .18), (0, .22), (6, .10)), (0, 1): ((8, .55), (0, .45)), (0, 2): ((2, .5), (9, .25), (12, .25)), (0, 3): ((7, .5), (0, .3), (8, .2)), (0, 4): ((0, .5), (8, .28), (9, .12), (12, .10)), (0, 5): ((7, .55), (8, .25), (0, .12), (6, .08)),
          (1, 0): ((1, .5), (8, .5)), (1, 1): ((1, 1.),), (1, 2): ((1, .4), (12, .6)), (1, 3): ((7, .35), (1, .35), (12, .3)), (1, 4): ((2, .5), (12, .3), (1, .2)), (1, 5): ((7, .22), (1, .28), (10, .22), (11, .12), (12, .16)),
@@ -335,6 +335,48 @@ for i in Rk.permutation(np.flatnonzero((KD[:, 7] == 2) & (KD[:, 8] > 25))):
     for _ in range((10, 6, 5)[art] + int(4 * Rk.random())): z0 = .3 + 1.25 * Rk.random() ** 1.8; brocken(c + nv * (sg if Rk.random() < .75 else -sg) * (hw + 2.2 + z0 * 1.7 + 11 * Rk.random() ** 1.5) + tv * 26 * (Rk.random() - .5), z0)
 Rf = Rfels; print('Felsenwald: %d Blockfelder, %d Felsgruppen, %d Durchlässe' % tuple(zl))
 FELS2 = {'n': len(FB), 'd': rh16(np.array(FB).ravel()), 'st': rh16(np.array(FS).ravel())}
+# Shelter (Heiko 29.12.2026: „ab und zu an Seen … sogenannte Shelter … wie in Dänemark und Schweden“) und Zeltplatz: nach allem anderen gesetzt, eigene Zufallszahlen, der Rest der Welt bleibt gleich
+Rs = np.random.default_rng(2912); o_ = np.r_[0, np.cumsum(D['rn'])]; RVON = {}   # Weg -> {Runde: Fahrtrichtung}
+for r_, (a, b) in enumerate(zip(o_, o_[1:])):
+    for k, d in D['ro'][a:b]: RVON.setdefault(int(k), {})[r_] = 1 if d else -1
+FSP = cKDTree(np.vstack([np.array(FS)[:, :2] / 2., np.array(FB)[:, :2] / 2.])); BELQ = np.array([list(b)[:2] for b in BEL] + [list(b)[:2] for b in NASS] + [list(b) for b in BL_]); SHP = []; hohl = lambda p, r, m: all(eben(*(p + r * np.array([math.cos(w), math.sin(w)])), 1.5) < m for w in np.arange(6) * 1.047)
+def zumsee(p): g = np.array([sdat(p[0] + 4, p[1]) - sdat(p[0] - 4, p[1]), sdat(p[0], p[1] + 4) - sdat(p[0], p[1] - 4)], float); return g / (np.hypot(*g) or 1.)
+def plaetze(n, abst, fn, wert):   # der Reihe nach der beste Platz; Runden, die noch keinen haben, zählen mehr
+    hat_ = {}; da = []
+    for _ in range(n):
+        best_ = None
+        for i in np.argsort(-wert):
+            if wert[i] <= -1e8: break
+            if da and np.hypot(*(np.array(da) - kx[i]).T).min() < abst: continue
+            q = sum(1. / (1 + 2.2 * hat_.get(r_, 0)) for r_ in RVON.get(int(KD[i, 0]), {})); z = q + wert[i]
+            if best_ and z <= best_[0]: continue
+            f = fn(i)
+            if f: best_ = (z, i, f)
+        if not best_: break
+        _, i, f = best_; f(); da.append(kx[i])
+        for r_ in RVON.get(int(KD[i, 0]), {}): hat_[r_] = hat_.get(r_, 0) + 1
+    print('  je Runde', [hat_.get(r_, 0) for r_ in range(len(D['rn']))])
+ld_ = -np.array([sdat(*q) for q in kx]); ra_ = Rs.random(len(KD))
+def zelt(i):
+    for sg in (1, -1):
+        for d in (27, 23, 31):
+            p = kx[i] + kn[i] * sg * d; l = -sdat(*p)
+            if not 19 < l < 60 or wegfern(*p) < 21 or eben(*p, 9) > 1.0 or eben(*p, 15) > 1.7 or lcat(nassK, *p) or np.hypot(*(BELQ - p).T).min() < 60 or FSP.query(p)[0] < 20 or (SHP and np.hypot(*(np.array(SHP) - p).T).min() < 900): continue
+            if min(-sdat(*(p + 15 * np.array([math.cos(w), math.sin(w)]))) for w in np.arange(8) * .785) < 3: continue
+            def f(p=p): setze('zelt', *p, zumsee(p)); licht(*p, 24); licht(*((p + kx[i]) / 2), 13); SHP.append(p)
+            return f
+plaetze(2, 3500, zelt, np.where(rand & ~fest & (ld_ > 25) & (ld_ < 100) & (wnk < .55), ra_ * .5 + np.minimum(np.maximum(BL[1][1], BL[-1][1]), 300) / 400, -1e9))
+def shelter(i):
+    rv = RVON.get(int(KD[i, 0]), {}); s_ = 1 if sum(rv.values()) >= 0 else -1; tv = np.array([-kn[i][1], kn[i][0]]); q0 = WD[int(KD[i, 0])][0]; j = int(np.argmin(np.hypot(*(q0 - kx[i]).T))); tw = q0[min(j + 3, len(q0) - 1)] - q0[max(j - 3, 0)]; tv = tv if tv @ tw > 0 else -tv; v = tv * s_
+    for sg in (1, -1):
+        for d in (KD[i, 5] + 8.5, KD[i, 5] + 10.5, KD[i, 5] + 7.4):
+            p = kx[i] + kn[i] * sg * d; l = -sdat(*p); zs = zumsee(p)
+            if not 8.5 < l < 42 or zs @ (kn[i] * sg) < .2 or lcat(nassK, *p) or eben(*p, 3.2) > .5: continue
+            n = -v * .82 + zs * .57; n /= np.hypot(*n); fe = p + n * 4.7
+            if wegfern(*p) < 7.6 or wegfern(*fe) < 5.6 or -sdat(*fe) < 4.5 or -sdat(*(fe + n * 2.4)) < 2.6 or eben(*fe, 2.6) > .6 or abs(float(hat(*p) - hat(*fe))) > .45 or np.hypot(*(BELQ - p).T).min() < 45 or FSP.query(fe)[0] < 9 or (SHP and np.hypot(*(np.array(SHP) - p).T).min() < 900): continue
+            def f(p=p, n=n, fe=fe): setze('shelter', *p, n); licht(*p, 9); licht(*fe, 9); licht(*((p + kx[i]) / 2), 8); SHP.append(p)
+            return f
+plaetze(8, 1500, shelter, np.where(rand & ~fest & (ld_ > 15) & (ld_ < 60) & (KD[:, 8] > 45), ra_ * .5 + np.minimum(np.maximum(BL[1][1], BL[-1][1]), 300) / 400 + (np.isin(KD[:, 7], (0, 2)) * .2), -1e9))
 # Schilf: flaches Ufer der Seen und nasse Moorflächen, beides fleckig und nur dort, wo man es vom Weg sieht
 gx_, gz_ = np.meshgrid(np.arange(GX0 + 300, GX1 - 300, 2.6), np.arange(GZ0 + 300, GZ1 - 300, 2.6)); gx_, gz_ = gx_.ravel(), gz_.ravel(); w_ = lcat(WAD, gx_, gz_); n_ = lcat(nassK, gx_, gz_); sd_ = np.zeros(len(gx_), np.float32); nah = (lcat(nd.minimum_filter(np.abs(SD[:-1, :-1]), 3), gx_, gz_) < 12); sd_[:] = -99; sd_[nah] = abt(SD, gx_[nah], gz_[nah])
 jit = Rf.random((2, len(gx_))) * 2.2 - 1.1; fl1 = noise(46, 81, gx_[None], gz_[None])[0]; fl2 = noise(33, 82, gx_[None], gz_[None])[0]; DW = nd.distance_transform_edt(WAD > 55) * 10 + 55   # Abstand zum Weg auch weit draußen, grob
@@ -342,7 +384,7 @@ dw_ = np.where(w_ < 59, w_, lcat(DW, gx_, gz_)); see = nah & (sd_ > -1.6) & (sd_
 mo = n_ & (sd_ < -1.5) & (fl2 > np.where(dw_ < 28, .17, .24)) & (w_ > 2.1) & (dw_ < 58) & (lcat(lc, gx_, gz_) != 1); mo &= Rf.random(len(gx_)) < np.where(dw_ < 28, .85, .34)
 ST_ = np.vstack([q[np.asarray(t) == 5] for q, he, nn, t, u in WD]); ds_, _ = cKDTree(ST_).query(np.stack([gx_, gz_], 1), distance_upper_bound=26)   # beiderseits der Stege dichter Gürtel mit Lücken
 mo |= (ds_ < 24) & (sd_ < -.5) & (w_ > 1.9) & (fl2 > -.10 + .012 * np.clip(ds_, 0, 24)) & (Rf.random(len(gx_)) < .72) & (lcat(lc, gx_, gz_) != 1)
-frei_ = QT.query(np.stack([gx_ + jit[0], gz_ + jit[1]], 1))[0] ** 2 - 1.5625 > 1.85 ** 2; see &= frei_; mo &= frei_   # nach dem Verwackeln noch einmal: nichts auf den Bohlen
+frei_ = QT.query(np.stack([gx_ + jit[0], gz_ + jit[1]], 1))[0] ** 2 - 1.5625 > 1.85 ** 2; frei_ &= np.min([np.hypot(gx_ + jit[0] - o[1], gz_ + jit[1] - o[2]) - (19 if o[0] == 'zelt' else 8.5) for o in ORTE if o[0] in ('shelter', 'zelt')], 0) > 0; see &= frei_; mo &= frei_   # nach dem Verwackeln noch einmal: nichts auf den Bohlen
 pk = lambda m: rh16(np.round(np.stack([(gx_ + jit[0])[m], (gz_ + jit[1])[m]], 1) * 2).astype(int).ravel()); SCHILF = {'see': pk(see), 'moor': pk(mo)}; print('Felsblöcke', len(FB), 'Sturzblöcke', len(FS), 'Schilf See', int(see.sum()), 'Moor', int(mo.sum()))
 print('Orte', {a: sum(o[0] == a for o in ORTE) for a in sorted({o[0] for o in ORTE})}, 'nasse Stellen', len(NASS))
 
