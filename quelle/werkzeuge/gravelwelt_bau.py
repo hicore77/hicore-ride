@@ -455,6 +455,26 @@ for n_ in NASS:   # nasse Stellen auf dem verlegten Stück mitnehmen
     if d < 3 and np.hypot(*(q0[k] - qn[k])) > .3: g_ = WD[SW][2][k]; n_[0], n_[1], n_[2] = round(float(qn[k, 0]), 1), round(float(qn[k, 1]), 1), round(float(math.atan2(g_[0], -g_[1])), 3)
 m_ = np.flatnonzero((u0 >= SA) & (u0 <= SE)); yw = netzH(qn); SCHL = {'st': 2.5, 'd': [[round(float(v), 3) for v in (ax[i, 0], ax[i, 1], na[i, 0], na[i, 1], pm[i], oM[i], oP[i], yw[i] - Y0, hW[i])] for i in m_], 'eng': [345 - SA, 562 - SA], 'kessel': 452 - SA}
 
+# ---------- Einkehr am See (Heiko 29.12.2026 11:39 und 11:40: kleine Einkehr „als Holzhütte mit Ausschank und ein paar Tischen“, „ein Pickup daneben stehen haben“) ----------
+# Vier Plätze, jede Runde ab 20 km kommt an einem vorbei: gerader, fast ebener Weg, Wasser gegenüber, Hütte rechts in Fahrtrichtung. Der Platz wird eben gezogen, dahinter steht ein Gehölz, zum See hin bleibt der Blick frei.
+# Steht wie die Schlucht nach allem anderen und hat eigene Zufallszahlen. Eintrag: Art, Platzmitte am Wegrand x z, Richtung zum Weg, halbe Wegbreite, Wegart
+EIN = [(3, 190., -1), (85, 930., -1), (125, 112., 1), (88, 118., -1)]   # Weg, Meter ab Weganfang, Fahrtrichtung (1 = wie der Weg gezeichnet ist)
+def frame(w, s_, vz):   # Punkt auf dem Weg, Fahrtrichtung, rechts davon (Spiel: x Ost, z Süd)
+    q, _, _, t, u = WD[w]; k = int(np.argmin(np.abs(u - s_))); a, b = q[max(k - 6, 0)], q[min(k + 6, len(q) - 1)]; f = (b - a) / np.hypot(*(b - a)) * vz; m = q[max(k - 6, 0):k + 7].mean(0); return m, f, np.array([-f[1], f[0]]), int(t[k])
+def weg_von(L, m, f, r, fn):   # Steine, Schilf: alles streichen, was im Platzrahmen (u längs, v nach rechts) stört
+    P = np.array([[l[0] / 2, l[1] / 2] for l in L]) - m; return [l for l, u_, v_ in zip(L, P @ f, P @ r) if not fn(u_, v_)]
+SCH = {k: np.frombuffer(base64.b64decode(v), '<i2').reshape(-1, 2) for k, v in SCHILF.items()}
+for w_, s_, vz in EIN:
+    m, f, r, t_ = frame(w_, s_, vz); hb = BR[t_] / 2; uu, vv = np.meshgrid(np.arange(-14, 14.1, 1.), np.arange(-hb - 1.2, 19.1, 1.)); idx, _ = maschen(m + uu.ravel()[:, None] * f + vv.ravel()[:, None] * r); idx = np.unique(idx); yp = float(netzH(m + np.arange(-10, 11, 2.)[:, None] * f).mean()); vor = H.ravel()[idx].copy()
+    H.ravel()[idx] = yp; H16.ravel()[idx] = int(round(yp / .02)); HG.ravel()[idx] = H16.ravel()[idx] * .02
+    du, dv = (xm - m[0]) * f[0] + (zm - m[1]) * f[1], (xm - m[0]) * r[0] + (zm - m[1]) * r[1]; n_ = noise(38, 95, xm, zm); lc[(np.abs(du) < 19) & (dv > -6) & (dv < 20) & (lc != 5)] = 0; lc[(np.abs(du) < 17) & (dv <= 0) & (dv > -75) & (lc != 5)] = 0   # Platz und Blick zum See
+    lc[(dv > 21 + 2 * n_) & (dv < 47 + 9 * n_) & (np.abs(du) < 34 + 9 * n_) & np.isin(lc, (0, 3)) & (WAD > 13) & (SDM < -12)] = 1; hp[(np.abs(du) < 19) & (np.abs(dv) < 20)] = 0
+    stoert = lambda u_, v_: abs(u_) < 15 and -3 < v_ < 21; FS[:] = weg_von(FS, m, f, r, stoert); n0 = len(FB); FB[:] = weg_von(FB, m, f, r, stoert); assert len(FB) == n0
+    for k in SCH: q_ = SCH[k] / 2. - m; u_, v_ = q_ @ f, q_ @ r; SCH[k] = SCH[k][~((np.abs(u_) < 15) & (v_ > -3) & (v_ < 21) | (np.abs(u_) < 11) & (v_ <= 0) & (v_ > -60))]
+    o_ = m + r * hb; ORTE.append(['einkehr', round(float(o_[0]), 2), round(float(o_[1]), 2), round(float(math.atan2(-r[0], -r[1])), 4), round(hb, 2), t_]); print('Einkehr an Weg %d bei %.0f,%.0f: %s, Boden um höchstens %.2f m bewegt, Wasser geradeaus in %.0f m' % (w_, *m, list(WART.values())[t_][0], np.abs(vor - yp).max(), next((e for e in range(2, 90) if sdat(*(m - r * e)) > 0), -1)))
+FELS2 = {'n': len(FB), 'd': rh16(np.array(FB).ravel()), 'st': rh16(np.array(FS).ravel())}; SCHILF = {k: rh16(v.ravel()) for k, v in SCH.items()}
+assert all(np.hypot(n_[0] - o[1], n_[1] - o[2]) > 18 for n_ in NASS for o in ORTE if o[0] == 'einkehr')
+
 # ---------- Satellitenfarbe (Mittelwerte und Streuung an quelle/sax gemessen) ----------
 def farbe(k, x, z, h, ge, feucht, hp, fein):
     n1, n2, n3 = noise(700, 51, x, z), noise(210, 52, x, z), noise(70, 53, x, z); n4 = noise(24, 54, x, z, 1) if fein else 0; v = .45 * n1 + .35 * n2 + .3 * n3; F = np.zeros(k.shape + (3,), np.float32)
