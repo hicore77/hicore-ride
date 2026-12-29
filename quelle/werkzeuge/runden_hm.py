@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# 0.462.0 Höhenmeter der festen Runden (up in RD_DEF, quelle/gpu/src.html) nach einer Änderung an den Höhen neu eintragen. Aufruf: python3 runden_hm.py trundenhm_snip.json   (aus tests/trundenhm_snip.js)
+# 0.464.0 Höhenmeter der festen Runden (up in RD_DEF, quelle/gpu/src.html) nach einer Änderung an den Höhen neu eintragen. Aufruf: python3 runden_hm.py trundenhm_snip.json   (aus tests/trundenhm_snip.js)
 import json, os, re, sys
 p = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'gpu', 'src.html'); s = open(p, encoding='utf8').read(); q = json.load(open(sys.argv[1])); n = 0
 for i, (alt, neu, km, kn) in q['o'].items():

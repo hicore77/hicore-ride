@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# 0.462.0 Steigungen und Wellen im ganzen befahrbaren Netz einer Kachelwelt messen, auf Wunsch gegen amtliche Laserscan-Höhen.
+# 0.464.0 Steigungen und Wellen im ganzen befahrbaren Netz einer Kachelwelt messen, auf Wunsch gegen amtliche Laserscan-Höhen.
 # Aufruf: python3 netz_steigung.py AUSGABE_ORDNER DUMP.json [DUMP.json …] [--dgm ORDNER]     DUMPs aus tests/tnetzdump_snip.js, ORDNER mit dgm10_*.npz (siehe werkzeuge/zittau_dgm.py)
 # Netzkanten werden an Kreuzungen in der geradesten Richtung zu Ketten verbunden, sonst sähe man Buckel über Kreuzungen hinweg nicht.
 import sys, os, json, base64, collections

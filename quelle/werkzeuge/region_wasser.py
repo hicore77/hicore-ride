@@ -3,7 +3,7 @@
 # Quelle: Overture Maps base/water + base/infrastructure (OSM-abgeleitet, ODbL), vorher nach /tmp/ov geladen:
 #   OVBB=14.28,15.06,50.795,51.27 python3 ovh.py release/<R>/theme=base/type=water/ /tmp/ov/water.parquet id,bbox,subtype,class,names,is_salt,is_intermittent,geometry,source_tags,level
 #   ... theme=base/type=infrastructure/ /tmp/ov/infra.parquet id,bbox,subtype,class,names,geometry,source_tags      (ovh.py = overture_holen.py mit Rechteck aus OVBB)
-#   0.462.0: mit DGM=<Ordner aus zittau_dgm_holen.py> kommen die Spiegel der Seen aus dem amtlichen Laserscan (vorher aus dem Ufer des 25-m-Geländes)
+#   0.464.0: mit DGM=<Ordner aus zittau_dgm_holen.py> kommen die Spiegel der Seen aus dem amtlichen Laserscan (vorher aus dem Ufer des 25-m-Geländes)
 # Ausgabe quelle/regionen/nord/wasser.bin (gzip), Aufbau siehe pack(). Alles, was im Spiel global wäre (Spiegelhöhe in Fließrichtung, Wehre, Mündungen), wird hier vorab gerechnet;
 # das Spiel entpackt nur die 2-km-Kacheln um den Fahrer (Linien wie Zittau ZF, Seen als Polygone mit fester Spiegelhöhe).
 import sys, os, math, gzip, json, struct, collections
@@ -90,7 +90,7 @@ def main():
     for k, (p, sub, cl, nm) in enumerate(lakes):
         ring = p.exterior; n = max(8, int(ring.length / 5)); hs = sorted(demH(*ring.interpolate(i / n, normalized=True).coords[0]) for i in range(n))
         L = hs[min(len(hs) - 1, int(len(hs) * 0.15))] - 0.25
-        if DGM is not None:   # 0.462.0 Spiegel aus dem Laserscan, wo er über dem Wasser eine ebene Fläche zeigt
+        if DGM is not None:   # 0.464.0 Spiegel aus dem Laserscan, wo er über dem Wasser eine ebene Fläche zeigt
             q = p.buffer(-min(5, math.sqrt(p.area) / 6)); q = p if q.is_empty else q; bx = p.bounds; sc = max(4, min(25, math.sqrt(p.area) / 12))
             XX, ZZ = np.meshgrid(np.arange(bx[0], bx[2], sc), np.arange(bx[1], bx[3], sc)); XX = XX.ravel(); ZZ = ZZ.ravel(); i = shapely.contains_xy(q, XX, ZZ); h = DGM(XX[i], ZZ[i]) if i.sum() > 2 else np.zeros(0); h = h[np.isfinite(h)]
             if len(h) > 2 and np.percentile(h, 90) - np.percentile(h, 10) < 0.8: L = float(np.median(h)); nsc += 1
