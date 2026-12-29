@@ -15,9 +15,9 @@ Stand 28.11.2026 (0.27.0). Maßstab: Alles muss auch bei kommerzieller Nutzung e
 | Copernicus Sentinel-2 | Dolomiten, Geländefarben | frei, auch kommerziell | „Enthält veränderte Copernicus-Sentinel-Daten 2025“ |
 | ESA WorldCover 2021 | Landbedeckung beide Welten | CC BY 4.0 | „© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium“ |
 | Digitales Geländemodell DGM1 Sachsen (GeoSN) | Ab 0.418.0: alle Höhen der Sächsischen Schweiz auf deutscher Seite (Gelände 10 m, Hauptstraßen, Wege, Felswände; `werkzeuge/sax_dgm.py`), außerhalb Copernicus DEM GLO-30 | Datenlizenz Deutschland Namensnennung 2.0 | „© GeoSN, dl-de/by-2-0“ |
-| Digitales Geländemodell DGM1 Sachsen (GeoSN), Dreiländereck | Ab 0.470.0: Gelände (25-m-Raster), Hauptstraßen, Seespiegel im Dreiländereck auf sächsischer Seite (`werkzeuge/zittau_dgm.py`) | Datenlizenz Deutschland Namensnennung 2.0 | „© GeoSN, dl-de/by-2-0“ |
-| DMR 5G (ČÚZK) | Ab 0.470.0: dasselbe auf tschechischer Seite, um 0,21 m an das sächsische Höhensystem angeglichen (Bildserver ags.cuzk.cz) | CC BY 4.0 (offene Daten ČÚZK) | „© ČÚZK“ |
-| SRTM 1″ (NASA/USGS) | Dreiländereck: bis 0.461.0 alle Höhen, seit 0.470.0 nur noch die polnische Seite (östlich der Neiße) | gemeinfrei | – |
+| Digitales Geländemodell DGM1 Sachsen (GeoSN), Dreiländereck | Ab 0.478.0: Gelände (25-m-Raster), Hauptstraßen, Seespiegel im Dreiländereck auf sächsischer Seite (`werkzeuge/zittau_dgm.py`) | Datenlizenz Deutschland Namensnennung 2.0 | „© GeoSN, dl-de/by-2-0“ |
+| DMR 5G (ČÚZK) | Ab 0.478.0: dasselbe auf tschechischer Seite, um 0,21 m an das sächsische Höhensystem angeglichen (Bildserver ags.cuzk.cz) | CC BY 4.0 (offene Daten ČÚZK) | „© ČÚZK“ |
+| SRTM 1″ (NASA/USGS) | Dreiländereck: bis 0.461.0 alle Höhen, seit 0.478.0 nur noch die polnische Seite (östlich der Neiße) | gemeinfrei | – |
 | Luftbild Sachsen DOP20 (GeoSN) | Zittau, Einzelbäume | Datenlizenz Deutschland Namensnennung 2.0 | „© GeoSN, dl-de/by-2-0“ |
 | Orthofoto ČÚZK | Zittau, Bäume auf tschechischer Seite | CC BY 4.0 | „© ČÚZK“ |
 | Orthofoto Polen (GUGiK, Geoportal) | Zittau, Bäume auf polnischer Seite (Oststreifen ab 0.43.0) | seit Juli 2020 kostenfrei und ohne Nutzungsbeschränkung (Prawo geodezyjne Art. 40a); vor Verkauf noch einmal prüfen | „© GUGiK“ |

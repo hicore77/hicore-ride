@@ -6,6 +6,7 @@
 # Ausgabe quelle/regionen/nord/bahn.bin (gzip). Alles, was längs der Strecke global ist (Höhenprofil mit höchstens 2 % Neigung, Brücken waagerecht, Kreuzungen mit
 # Straßen: Bahnübergang = Straßenhöhe, Bahnbrücke ≥ 6,4 m über der Straße, Straßenbrücke ≥ 6,6 m über dem Gleis, Zwillingsgleise gleich hoch, Fahrwege für Züge),
 # wird hier vorab gerechnet. Das Spiel baut nur die Stücke im Umkreis des Fahrers.
+#   0.478.0: mit DGM=<Ordner aus zittau_dgm_holen.py> liegen die Gleise auf der Höhe des amtlichen Laserscans (vorher geglättetes 25-m-Gelände, bis 14 m daneben, Bahndamm doppelt gerechnet)
 # Gleise im Zittau-Rechteck (ZREG) und bis 20 m neben den Zittauer Gleisen (zgdb.json, zsb.json) entfallen: dort gilt weiter ZSB.
 import sys, os, math, gzip, json, struct, collections, base64
 import numpy as np
@@ -29,7 +30,7 @@ def load_dems():
     b = gzip.open(os.path.join(OD, 'dem.bin')).read(); m, x0, z0, c, nx, nz = struct.unpack('<4sffiii', b[:24])
     R = np.frombuffer(b[24:24 + nx * nz * 2], '<i2').reshape(nz, nx).astype(np.int64).cumsum(axis=1) / 10.0
     return dict(z=d, ZH=ZH, cell=d.get('cell', 25), r=dict(x0=x0, z0=z0, c=c, nx=nx, nz=nz, H=R))
-DM = None
+DM = None; LS = None   # LS = Laserscan
 def H(x, z):
     d = DM['z']; c = DM['cell']; ZH = DM['ZH']
     if d['x0'] <= x <= d['x0'] + (d['nx'] - 1) * c and d['z0'] <= z <= d['z0'] + (d['nz'] - 1) * c:
@@ -37,6 +38,44 @@ def H(x, z):
         return (ZH[j, i] * (1 - fx) + ZH[j, i + 1] * fx) * (1 - fz) + (ZH[j + 1, i] * (1 - fx) + ZH[j + 1, i + 1] * fx) * fz
     r = DM['r']; gx = min(max((x - r['x0']) / r['c'], 0), r['nx'] - 1.001); gz = min(max((z - r['z0']) / r['c'], 0), r['nz'] - 1.001); i = int(gx); j = int(gz); fx = gx - i; fz = gz - j; Hh = r['H']
     return (Hh[j, i] * (1 - fx) + Hh[j, i + 1] * fx) * (1 - fz) + (Hh[j + 1, i] * (1 - fx) + Hh[j + 1, i + 1] * fx) * fz
+
+def auffuellen(h, x, z):   # Täler unter Talbrücken: kein Gleis ist steiler als 3 %; nicht über 400 m (Kippen bei Turów) und nicht im Steinbruch bei Königshain
+    from scipy import ndimage as nd
+    u = h.copy(); n = len(h)
+    for i in range(1, n): u[i] = max(u[i], u[i - 1] - 0.03 * STEP)
+    for i in range(n - 2, -1, -1): u[i] = max(u[i], u[i + 1] - 0.03 * STEP)
+    J, m = nd.label(u - h > 0.8)
+    for l in range(1, m + 1):
+        w = np.where(J == l)[0]
+        if len(w) * STEP > 400 or np.hypot(x[w] - 7930, z[w] + 36750).min() < 260: u[w] = h[w]
+    return np.where(u - h > 0.8, u, h)
+def gleishoehe(x, z, F):   # Schienenhöhe aus dem Laserscan: Lücken über das Gelände, Kerben an Brücken (auch ohne Brücken-Kennung) bis 35 m gerade überbrückt
+    from scipy import ndimage as nd
+    g = np.array([H(a, b) for a, b in zip(x, z)]); s = LS(x, z); ok = np.isfinite(s)
+    if not ok.any(): return g
+    k = np.arange(len(g)); h = np.where(ok, s, g + np.interp(k, k[ok], (s - g)[ok]) * np.exp(-np.abs(k - k[ok][np.abs(k[:, None] - k[ok][None]).argmin(1)]) / 40.0)) if len(g) < 6000 or ok.all() else np.where(ok, s, g)
+    n = len(h); i = 0
+    while i < n:
+        if F[i] & 3:
+            j = i
+            while j < n and F[j] & 3: j += 1
+            a, b = h[max(0, i - 3):i], h[j:min(n, j + 3)]; w = max if F[i] & 1 else min; va = w(a) if len(a) else None; vb = w(b) if len(b) else None
+            if va is None: va = vb
+            if vb is None: vb = va
+            if va is not None: h[i:j] = np.linspace(va, vb, j - i + 2)[1:-1]
+            i = j
+        else: i += 1
+    if n > 9:
+        o = nd.grey_opening(h, 7, mode='nearest'); h = auffuellen(np.where(h - o > 0.8, o, h), x, z); c = nd.grey_closing(h, 7, mode='nearest'); h = np.where(c - h > 0.8, c, h)
+    return h
+
+def nd_label(m):
+    from scipy import ndimage as nd
+    return nd.label(m)[1]
+
+def breiter(m, k):
+    from scipy import ndimage as nd
+    return nd.maximum_filter1d(m.astype(np.uint8), 2 * k + 1, mode='constant') > 0
 
 def smooth1(v, sig):
     if len(v) < 3: return v.copy()
@@ -86,8 +125,9 @@ def zittau_pts():
     return np.array(P)
 
 def main():
-    global DM
+    global DM, LS
     DM = load_dems()
+    if os.environ.get('DGM'): from runden_steigung import dgm_fn; LS = dgm_fn(os.environ['DGM'])
     ZP = zittau_pts(); ZG = collections.defaultdict(list)
     for k, (x, z) in enumerate(ZP): ZG[(int(x // 20), int(z // 20))].append(k)
     def znear(x, z, r):
@@ -286,8 +326,20 @@ def main():
         if rail_br or road_tu: q['t'] = 'over'
         elif road_br or rail_tu: q['t'] = 'under'
         else: q['t'] = 'level'
-        if q['ry'] is None: q['ry'] = H(q['x'], q['z'])
+        if q['ry'] is None:
+            q['ry'] = H(q['x'], q['z'])
+            if LS and q['t'] != 'level':   # Straße unter der Bahnbrücke = Boden an der Kreuzung (das Raster trägt dort den Bahndamm); Straße über dem Gleis = Mitte aus 20 m davor und dahinter
+                e = [0.0] if q['t'] == 'over' else [-20.0, 20.0]; v = LS(q['x'] + np.array(e) * q['rtx'], q['z'] + np.array(e) * q['rtz'])
+                if np.isfinite(v).all(): q['ry'] = float(v.mean()); q['ls'] = 1
+        if LS and q['t'] == 'level':   # ohne Brücken-Kennung, aber in Wirklichkeit auf zwei Höhen
+            if 'hr' not in c: c['hr'] = gleishoehe(c['x'], c['z'], c['F'])
+            v = float(LS(np.array([q['x']]), np.array([q['z']]))[0]) if q['k'] == 'side' else q['ry']; d = float(c['hr'][i]) - v
+            if np.isfinite(d) and d > (2.0 if q['k'] == 'side' else 3.2):
+                q['t'] = 'over'; q['ry'] = v; q['ls'] = 1; nt['ohne Kennung, Gleis oben'] += 1; tx, tz = c['x'][min(i + 1, len(c['x']) - 1)] - c['x'][max(0, i - 1)], c['z'][min(i + 1, len(c['x']) - 1)] - c['z'][max(0, i - 1)]
+                sa = max(0.35, abs(q['rtx'] * tz - q['rtz'] * tx) / (math.hypot(tx, tz) or 1)); m = int(math.ceil((max(q['w'], 4) / 2 / sa + 1.5) / STEP)); c['F'][max(0, i - m):i + m + 1] |= 1; del c['hr']
+            elif np.isfinite(d) and d < -3.5: q['t'] = 'under'; q['ry'] = v; q['ls'] = 1; nt['ohne Kennung, Gleis unten'] += 1
         nt[(q['t'], q['k'])] += 1
+    if LS: print('Kreuzungen aus dem Laserscan', {k: v for k, v in nt.items() if isinstance(k, str)})
     # Uneinheitliche Daten: Nebengleis ohne Brücken-Flag unter derselben Straße wie ein Hauptgleis mit Brücke → gleiche Art; Ortsstraße dicht neben befahrbarer Straße am selben Gleis entfällt
     XG = collections.defaultdict(list)
     for q in X: XG[(int(q['x'] // 30), int(q['z'] // 30))].append(q)
@@ -313,11 +365,11 @@ def main():
     # ---------- Höhen ----------
     ends = collections.defaultdict(list)
     for ci, c in enumerate(chains):
-        h = np.array([H(x, z) for x, z in zip(c['x'], c['z'])]); F = c['F']
+        F = c['F']; h = gleishoehe(c['x'], c['z'], F) if LS else np.array([H(x, z) for x, z in zip(c['x'], c['z'])])
         # Brücken/Tunnel: geradlinig zwischen den Enden
         i = 0; n = len(h)
         while i < n:
-            if F[i] & 3:
+            if F[i] & 3 and not LS:
                 j = i
                 while j < n and F[j] & 3: j += 1
                 a, b = max(0, i - 1), min(n - 1, j)
@@ -327,8 +379,21 @@ def main():
                 i = j
             else: i += 1
         c['h0'] = h.copy()
-        c['y'] = smooth1(h, 50 / STEP)
         ends[key((c['x'][0], c['z'][0]))].append((ci, 0)); ends[key((c['x'][-1], c['z'][-1]))].append((ci, 1))
+    for rnd in range(4 if LS else 0):   # Talbrücke über mehrere Stücke: am Knoten gilt die höchste Seite
+        for k, L in ends.items():
+            v = max(chains[ci]['h0'][-e] for ci, e in L)
+            for ci, e in L: chains[ci]['h0'][-e] = v
+        for c in chains: c['h0'] = auffuellen(c['h0'], c['x'], c['z'])
+    if LS:   # Lücke im Damm ab 2 m Tiefe (5-m-Mittel) = Brücke, auch ohne Kennung (Feldweg oder Bach unten durch)
+        nb = 0
+        for c in chains:
+            s = LS(c['x'], c['z']); m = np.isfinite(s) & (c['h0'] - np.where(np.isfinite(s), s, 0) > 2.0) & ((c['F'] & 2) == 0)
+            if not m.any(): continue
+            m = breiter(m, 1) | breiter(np.isfinite(s) & (c['h0'] - np.where(np.isfinite(s), s, 0) > 5), 3)   # hohe Widerlager stehen senkrecht: 15 m weiter, sonst rutscht die Böschung auf den Weg darunter
+            m &= (c['F'] & 2) == 0; nb += int(nd_label(m & ((c['F'] & 1) == 0))); c['F'][m] |= 1
+        print('Bahnbrücken ohne Kennung aus dem Laserscan', nb)
+    for c in chains: c['y'] = smooth1(c['h0'], (15 if LS else 50) / STEP)
     XC = collections.defaultdict(list)
     for q in X: XC[q['ci']].append(q)
     def envelope(c, lo, hi, g):   # Abweichung am Zwangspunkt weich auslaufen lassen (Rampe höchstens ca. g)
@@ -348,10 +413,12 @@ def main():
         c = chains[ci]; lo = []; hi = []
         for q in XC[ci]:
             i = int(round(q['i'])); i = min(max(i, 0), len(c['y']) - 1)
-            if q['t'] == 'level': lo.append((i, q['ry'])); hi.append((i, q['ry']))
-            elif q['t'] == 'over': lo.append((i, q['ry'] + 6.4))
+            if q['t'] == 'level':
+                if LS and q['k'] == 'side' and abs(c['h0'][i] - q['ry']) > 1.2: q['ry'] = float(c['h0'][i])   # Ortsstraße folgt dem 25-m-Gelände, das den Bahndamm nicht kennt: Gleis bleibt auf echter Höhe, der Übergang wird im Spiel angerampt
+                lo.append((i, q['ry'])); hi.append((i, q['ry']))
+            elif q['t'] == 'over': lo.append((i, q['ry'] + ((5.2 if q['k'] == 'side' else 6.0) if LS else 6.4)))
             else:
-                deck = q['ry'] + (2.0 if q['k'] == 'side' else 0.0); q['deck'] = deck; hi.append((i, deck - 6.6))
+                deck = q['ry'] + (2.0 if q['k'] == 'side' and not q.get('ls') else 0.0); q['deck'] = deck; hi.append((i, deck - (6.2 if LS else 6.6)))
         return lo, hi
     def pin(ci, ny, ra_max=300.0):
         c = chains[ci]; y = c['y']; n = len(y); s = np.arange(n) * c['L'] / max(1, n - 1); ra = min(c['L'] * 0.5, ra_max)
@@ -383,7 +450,7 @@ def main():
     dbg('runden')
     # Neigung begrenzen (wie export in region_nord: dort glätten, wo zu steil)
     for ci, c in enumerate(chains):
-        y = c['y']; n = len(y); g = GS[c['g']]
+        y = c['y']; n = len(y); g = GS[c['g']] + (0.01 if LS else 0)
         lo, hi = constraints(ci); fix = set(i for i, _ in lo) | set(i for i, _ in hi) | {0, n - 1}
         for it in range(60):
             d = np.abs(np.diff(y)) / STEP
