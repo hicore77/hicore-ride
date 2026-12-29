@@ -388,6 +388,73 @@ frei_ = QT.query(np.stack([gx_ + jit[0], gz_ + jit[1]], 1))[0] ** 2 - 1.5625 > 1
 pk = lambda m: rh16(np.round(np.stack([(gx_ + jit[0])[m], (gz_ + jit[1])[m]], 1) * 2).astype(int).ravel()); SCHILF = {'see': pk(see), 'moor': pk(mo)}; print('Felsblöcke', len(FB), 'Sturzblöcke', len(FS), 'Schilf See', int(see.sum()), 'Moor', int(mo.sum()))
 print('Orte', {a: sum(o[0] == a for o in ORTE) for a in sorted({o[0] for o in ORTE})}, 'nasse Stellen', len(NASS))
 
+# ---------- Felsenschlucht (Heiko 29.12.2026 10:37: „wie eine Felsenschlucht … richtig massiv … wo wir sozusagen mittendrin durchfahren … ein bisschen durchschlängeln“): auf Weg 66 im Felsenwald ----------
+# Steht nach allem anderen und hat eigene Zufallszahlen, der Rest der Welt bleibt gleich. Der Weg pendelt um eine ruhige Achse, daneben steigt ein bewaldetes Felsplateau auf; die Wände baut das Spiel (Modul SCH) aus den Stützwerten.
+SW, SA, SE = 66, 235., 668.; q0, h0, _, t0_, u0 = WD[SW]; assert np.hypot(*(q0[0] - (-2578, -3600))) < 5 and len(q0) == 378, (q0[0], len(q0))
+Rs = np.random.default_rng(1217); rmp = lambda a, b: sm01((u0 - a) / (b - a)); ra = rmp(SA - 95, SA - 35) * (1 - rmp(SE + 35, SE + 95)); ax = q0 * (1 - ra[:, None]) + nd.gaussian_filter1d(q0, 18, axis=0, mode='nearest') * ra[:, None]   # Achse: Weg ohne seine kurzen Bögen
+ta = np.gradient(nd.gaussian_filter1d(ax, 3, axis=0, mode='nearest'), axis=0); ta /= np.hypot(*ta.T)[:, None]; na = np.stack([-ta[:, 1], ta[:, 0]], 1)
+lam = 86 + 12 * np.sin(u0 / 61.) + 6 * np.sin(u0 / 23. + 1); ph = np.cumsum(2 * math.pi / lam * 2.5); pm = (7.0 + 1.2 * np.sin(u0 / 47. + 2)) * rmp(SA - 12, SA + 34) * (1 - rmp(SE - 34, SE + 12)) * np.sin(ph - ph[int(SA / 2.5)]); qn = ax + na * pm[:, None]
+def kruemm(q): d1 = np.gradient(q, axis=0); d2 = np.gradient(d1, axis=0); return (d1[:, 0] * d2[:, 1] - d1[:, 1] * d2[:, 0]) / (np.hypot(*d1.T) ** 3 + 1e-9)
+kr_s = nd.gaussian_filter1d(kruemm(qn), 2); un = np.r_[0, np.cumsum(np.hypot(*np.diff(qn, axis=0).T))]; iS = (u0 > SA - 30) & (u0 < SE + 30); print('Schlucht: Weg %.0f m statt %.0f m, engster Bogen %.0f m, Steigung höchstens %.1f %%' % (un[-1], u0[-1], 1 / np.abs(kr_s[iS]).max(), np.abs(np.gradient(h0, un))[iS].max() * 100))
+# Lichte Weite je Seite: innen im Bogen steht der Fels dicht am Weg, außen ist Platz für Laub, Farn und Sturzblöcke; ein Kessel in der Mitte, zwei Engstellen, an den Enden ein Trichter
+co = 1 / np.sqrt(1 + np.gradient(pm, 2.5) ** 2); kg = np.clip(kr_s / .045, -1, 1); gl = lambda m, b: np.exp(-((u0 - m) / b) ** 2); eng = gl(345, 13) + gl(562, 12); kes = gl(452, 21); tri = (1 - rmp(SA, SA + 26)) + rmp(SE - 26, SE)
+def weite(g, s): return (3.4 + 2.6 * sm01(.5 - .62 * g) + .7 * nd.gaussian_filter1d(Rs.standard_normal(len(u0)), 5) * 3) * (1 - .9 * np.minimum(1, eng)) + 3.1 * .9 * np.minimum(1, eng) + kes * (5.5 if g[int(452 / 2.5)] < 0 else 1.5) + tri * 5.5
+wP, wM = np.maximum(3.1, weite(kg, 1)), np.maximum(3.1, weite(-kg, -1)); oP, oM = pm + wP / co, pm - wM / co
+hW = (15.5 + 2.2 * np.sin(u0 / 38.) + 1.4 * np.sin(u0 / 17. + .6)) * (.52 + .48 * rmp(SA, SA + 62)) * (.52 + .48 * (1 - rmp(SE - 62, SE)))   # Wandhöhe über dem Weg
+# Gelände: alle 10-m-Eckpunkte, deren Dreiecke den Boden der Schlucht berühren, liegen auf Weghöhe, dahinter steigt das Plateau auf und läuft nach außen aus
+WD[SW] = (qn, h0, np.stack([-np.gradient(qn[:, 1]), np.gradient(qn[:, 0])], 1) / np.hypot(*np.gradient(qn, axis=0).T)[:, None], t0_, un); PW[SW] = qn; TW[SW] = t0_
+iG = np.flatnonzero((u0 > SA - 140) & (u0 < SE + 140)); bx = [int((qn[iG, 0].min() - 160 - GX0) / 10), int((qn[iG, 0].max() + 160 - GX0) / 10), int((qn[iG, 1].min() - 160 - GZ0) / 10), int((qn[iG, 1].max() + 160 - GZ0) / 10)]; gX, gZ = X[bx[2]:bx[3], bx[0]:bx[1]], Z[bx[2]:bx[3], bx[0]:bx[1]]; gP = np.stack([gX.ravel(), gZ.ravel()], 1)
+def achse(P):   # Lage zur Achse: Länge und Seite
+    k = cKDTree(ax).query(P)[1]; v = P - ax[k]; return u0[k] + (v * ta[k]).sum(1), (v * na[k]).sum(1)
+gs, go = achse(gP); an = cKDTree(np.vstack([w[0] for k, w in enumerate(WD) if k != SW])).query(gP)[0]
+def plateau(s, o, an):   # Anhebung über dem alten Gelände
+    e = sm01((s - SA + 3) / 17) * .55 + sm01((s - SA - 6) / 62) * .45; f = sm01((SE + 3 - s) / 17) * .55 + sm01((SE - 6 - s) / 62) * .45; return np.interp(s, u0, 15.5 + 2.2 * np.sin(u0 / 38.) + 1.4 * np.sin(u0 / 17. + .6)) * e * f * (1 - sm01((np.abs(o) - 42) / 80)) * sm01((an - 26) / 50)
+Hn = HG[bx[2]:bx[3], bx[0]:bx[1]].ravel().copy(); Ho = Hn.copy(); ru = 1.5 * noise(46, 91, gX, gZ).ravel() + .7 * noise(24, 92, gX, gZ).ravel(); pl = plateau(gs, go, an); Hn += pl * (1 + .06 * ru) + ru * np.minimum(1, pl / 8)
+bo = []; 
+for i in np.flatnonzero((u0 > SA - 45) & (u0 < SE + 45)):
+    a, b = (oM[i] - 1.9, oP[i] + 1.9) if SA <= u0[i] <= SE else (pm[i] - 9, pm[i] + 9)
+    bo.append(ax[i] + na[i] * np.arange(a, b + .4, .8)[:, None]); bo.append((ax[i] + ax[min(i + 1, len(ax) - 1)]) / 2 + na[i] * np.arange(a, b + .4, .8)[:, None])
+idx, _ = maschen(np.vstack(bo)); jj, ii = idx.ravel() // nx, idx.ravel() % nx; bm = np.zeros((nz, nx), bool); bm[jj, ii] = True; bm = bm[bx[2]:bx[3], bx[0]:bx[1]].ravel()
+d_, k_ = cKDTree(qn).query(gP); v_ = gP - qn[k_]; tn = np.stack([WD[SW][2][:, 1], -WD[SW][2][:, 0]], 1); lg = np.clip((v_ * tn[k_]).sum(1), -4, 4); hq = h0[k_] + lg * np.gradient(h0, un)[k_]   # Weghöhe an der nächsten Stelle, in Wegrichtung geneigt
+Hn[bm] = hq[bm] - .03 + .05 * np.clip(d_[bm] - 9, 0, 12) ; HL = H.copy(); HL[bx[2]:bx[3], bx[0]:bx[1]] = Hn.reshape(gX.shape); H16_ = np.round(HL / .02).astype(int)
+gl_ = lambda P, A: nd.map_coordinates(A, [(P[:, 1] - GZ0) / 10, (P[:, 0] - GX0) / 10], order=1, mode='nearest')
+dH = HL - H; H, H16 = HL, H16_; HG = H16 * .02; hs_ = netzH(qn); print('  Boden: %d Eckpunkte, Weg gegen Soll %.2f m, Steigung über 20 m höchstens %.1f %%, quer %.1f %%, Plateau bis %.1f m über altem Gelände' % (bm.sum(), np.abs(hs_ - h0)[iS].max(), steig(hs_, un)[(u0[:-8] > SA - 60) & (u0[:-8] < SE + 60)].max(), (np.abs(netzH(qn + WD[SW][2]) - netzH(qn - WD[SW][2]))[iS] * 50).max(), dH.max()))
+HF += nd.map_coordinates(nd.gaussian_filter(dH, 1.2), [(np.clip(ZF, GZ0, GZ1) - GZ0) / 10, (np.clip(XF, GX0, GX1) - GX0) / 10], order=1, mode='nearest') * (AUS <= 0)
+# vorhandene Blöcke und Steine: was in der Schlucht stünde, weicht; was am Hang des Plateaus steht, steigt mit
+def heb(L, x, z, sp, r):
+    P = np.array([[l[0] / 2, l[1] / 2] for l in L]); s_, o_ = achse(P); nah_ = (s_ > SA - 14) & (s_ < SE + 14) & (np.abs(o_) < 34); d = gl_(P, dH); out = []
+    for l, n_, v in zip(L, nah_, d):
+        if n_ and np.hypot(*(ax[iG] - np.array(l[:2]) / 2).T).min() < 60: continue
+        l = list(l)
+        for k in sp: l[k] = int(round(l[k] + v * 10))
+        out.append(l)
+    return out
+n0 = len(FB), len(FS); FB[:] = heb(FB, 0, 1, (5, 6), 0); FS[:] = heb(FS, 0, 1, (), 0)
+dq = cKDTree(qn)
+def sblock(s, o, a, b, dr, top, ort, form):   # Block an der Stelle s längs, o quer zur Achse
+    k = int(round(s / 2.5)); p = ax[k] + na[k] * o + ta[k] * (s - u0[k]); r = math.hypot(a, b); w = np.linspace(0, 6.283, 9)[:-1]; lo = float(gl_(p + r * np.stack([np.cos(w), np.sin(w)], 1), HG).min())
+    if dq.query(p)[0] < r * .8 + 2.6: return
+    FB.append([round(p[0] * 2), round(p[1] * 2), round(a * 10), round(b * 10), round(((math.atan2(ta[k][0], ta[k][1]) + dr) % 6.283) * 1000), round((top - Y0) * 10), round((lo - Y0) * 10), ort | form << 4, int(Rs.integers(1, 30000))])
+for e, s_, vz in ((0, SA, 1), (1, SE, -1)):   # Felsfront links und rechts der beiden Eingänge, nach außen niedriger und lückiger
+    k = int(s_ / 2.5)
+    for sg, o0 in ((1, oP[k]), (-1, -oM[k])):
+        o = o0 + 6.5
+        while o < 46: a, b = 3.0 + 2.2 * Rs.random(), 2.6 + 2.0 * Rs.random(); o += a * .8; sblock(s_ + vz * (6.5 + 5 * Rs.random()), sg * o, b, a, .5 * (Rs.random() - .5), h0[k] + (11.5 - .13 * o) * (.78 + .4 * Rs.random()), int(Rs.choice([0, 10, 14])), int(Rs.choice([0, 0, 0, 5]))); o += a * .85 + (5 * Rs.random() if Rs.random() < .35 else 0)
+for sg in (1, -1):   # Türme und Zinnen auf dem Rand
+    s_ = SA + 24 + 14 * Rs.random()
+    while s_ < SE - 24:
+        k = int(s_ / 2.5); a = 1.9 + 1.5 * Rs.random(); sblock(s_, (oP[k] if sg > 0 else oM[k]) + sg * (a + 3.2 + 4 * Rs.random()), a, a * (.75 + .3 * Rs.random()), 6 * Rs.random(), h0[k] + hW[k] + 2.2 + 4.6 * Rs.random(), int(Rs.choice([0, 4, 10, 14])), int(Rs.choice([0, 0, 0, 1, 1, 3, 5, 2]))); s_ += 12 + 34 * Rs.random()
+ns = len(FS)
+for _ in range(900):   # Sturzblöcke am Wandfuß, nur wo Platz ist
+    s_ = Rs.uniform(SA - 16, SE + 16); k = int(s_ / 2.5); sg = 1 if Rs.random() < .5 else -1; z0 = .22 + 1.0 * Rs.random() ** 2.4; e_ = oP[k] if sg > 0 else -oM[k]; o = sg * (e_ - z0 * .4 - .9 * Rs.random()) if SA < s_ < SE else sg * Rs.uniform(4, 16); p = ax[k] + na[k] * o + ta[k] * (s_ - u0[k])
+    if dq.query(p)[0] > z0 * 1.6 + 2.7 and all(abs(p[0] * 2 - f[0]) + abs(p[1] * 2 - f[1]) > 2.2 * z0 + 1.2 for f in FS[ns:]): FS.append([round(float(p[0]) * 2), round(float(p[1]) * 2), round(z0 * 100)])
+    if len(FS) - ns > 150: break
+print('  Blöcke %d statt %d, Steine %d statt %d (davon %d in der Schlucht)' % (len(FB), n0[0], len(FS), n0[1], len(FS) - ns)); FELS2 = {'n': len(FB), 'd': rh16(np.array(FB).ravel()), 'st': rh16(np.array(FS).ravel())}
+for n_ in NASS:   # nasse Stellen auf dem verlegten Stück mitnehmen
+    p = np.array(n_[:2]); d, k = cKDTree(q0).query(p)
+    if d < 3 and np.hypot(*(q0[k] - qn[k])) > .3: g_ = WD[SW][2][k]; n_[0], n_[1], n_[2] = round(float(qn[k, 0]), 1), round(float(qn[k, 1]), 1), round(float(math.atan2(g_[0], -g_[1])), 3)
+m_ = np.flatnonzero((u0 >= SA) & (u0 <= SE)); yw = netzH(qn); SCHL = {'st': 2.5, 'd': [[round(float(v), 3) for v in (ax[i, 0], ax[i, 1], na[i, 0], na[i, 1], pm[i], oM[i], oP[i], yw[i] - Y0, hW[i])] for i in m_], 'eng': [345 - SA, 562 - SA], 'kessel': 452 - SA}
+
 # ---------- Satellitenfarbe (Mittelwerte und Streuung an quelle/sax gemessen) ----------
 def farbe(k, x, z, h, ge, feucht, hp, fein):
     n1, n2, n3 = noise(700, 51, x, z), noise(210, 52, x, z), noise(70, 53, x, z); n4 = noise(24, 54, x, z, 1) if fein else 0; v = .45 * n1 + .35 * n2 + .3 * n3; F = np.zeros(k.shape + (3,), np.float32)
@@ -448,7 +515,7 @@ for w, (P, t) in enumerate(zip(PW, TW)):
         r = np.round(np.array(r) * 2).astype(int); r = r[np.r_[True, np.abs(np.diff(r, axis=0)).sum(1) > 0]]; WAYS.append((ART[k], BR[k], r))
 bin_ = b'WAY2' + struct.pack('<I', len(WAYS))
 for i, ((c, sf, tt), b, r) in enumerate(WAYS): bin_ += struct.pack('<BBBBBBHIii', c, round(b * 10), sf, tt, 8 if sf == 11 else 0, 0, len(r), 900001 + i, *map(int, r[0])) + np.diff(r, axis=0).astype('<i2').tobytes()
-net.update({'stege': STEGE, 'orte': ORTE, 'nass': NASS, 'dorf': DORF, 'fels2': FELS2, 'schilf': SCHILF, 'kraut': KRAUT}); json.dump(net, open(OUT + 'net.json', 'w'), separators=(',', ':'), ensure_ascii=False)
+net.update({'stege': STEGE, 'orte': ORTE, 'nass': NASS, 'dorf': DORF, 'fels2': FELS2, 'schilf': SCHILF, 'kraut': KRAUT, 'schlucht': SCHL}); json.dump(net, open(OUT + 'net.json', 'w'), separators=(',', ':'), ensure_ascii=False)
 open(OUT + 'ways.bin', 'wb').write(bin_); print(len(WAYS), 'Wegstücke, km je Art', dict(zip((v[0] for v in WART.values()), np.round(kmT / 1000, 1).tolist())))
 # Runden: je Wegstück Anfang und ein Punkt in der Mitte (erzwingt genau dieses Stück, siehe rdgVia), Ausgabe für RD_DEF.gwelt
 o = np.r_[0, np.cumsum(D['rn'])]; RU = []

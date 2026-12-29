@@ -1,4 +1,4 @@
-# Gravelparadies (Welt `gwelt`), Stand 0.453.0
+# Gravelparadies (Welt `gwelt`), Stand 0.458.0
 
 Erfundene Welt nur für Gravelbike und Mountainbike (Heiko 28.12.2026 23:35 bis 29.12.2026 00:44). Wegegebiet 10 × 8 km, Landschaft 15 × 13 km, 155 km Wege, höchstens 6 %, zehn Runden (je zwei mit 10, 20, 30, 40, 50 km). Keine Autos, keine Alltagsradler, keine richtigen Häuser. Nur für Admins sichtbar, Wetter wie Zittau, Strava-Punkt im Meer.
 
@@ -51,6 +51,19 @@ Wunsch Heiko 29.12. 07:46/07:47: „ab und zu an Seen … sogenannte Shelter …
 ## Boden der Wege gegen das Grobgelände (0.455.0)
 
 `gwHuelle` senkt das grobe Netz (28 m) im Umkreis von 2,6 km um alle Wege unter das feine Gelände, sonst schaut es an Kachelrändern als Wiese über den Weg. Nach jeder Änderung an Höhen oder Wegen `tests/tgwelt_grob_snip.js` (Soll: verdeckt 0). `terrainH`/`dlHull` dafür nicht anfassen (Schlüssel der Dolomitenhülle).
+
+## Felsenschlucht (0.458.0)
+
+Wunsch Heiko 29.12. 10:37, „richtig massiv … mittendrin durchfahren … durchschlängeln“. Weg mit Index 66 (`SW`) im Generator, Abschnitt „Felsenschlucht“: `SA`/`SE` Anfang und Ende, `weite()` Breite, `hW` Wandhöhe, Kessel in der Mitte, zwei Engstellen. Ausgabe `net.schlucht = {st, d:[[ax,az,nx,nz,pm,oM,oP,yWeg,hWand] …], eng, kessel}`.
+
+| Teil | Was | Aus |
+|---|---|---|
+| `SCH` | Wände (Pfeiler, Bänke, Klüfte), Farne und Moos (`schFarn`), Kamera zwischen den Wänden (`schKam`) | `OLD_GWSCHLUCHT` |
+| `schTor` | verkeilte Blöcke über der Engstelle (**Überraschung, erst nach seiner Fahrt verraten**) | `OLD_GWTOR` |
+
+- Das Spiel glättet die Wege und schneidet Bögen bis 0,89 m ab: Steine und Wände brauchen diesen Zuschlag (Steine mindestens 2,7 m plus Größe von der Wegmitte).
+- `schHit` muss vor jeder Streuung gefragt werden (`saxFelsHit` tut das), Pfützen lassen die Schlucht aus (`wwSpot`).
+- Prüfung `tests/tschlucht_snip.js`: Abstand zum Fels, Gelände vor der Wand, Kamera in fünf Einstellungen und beiden Richtungen, Steine und Bäume am Weg.
 
 ## Fallen
 
