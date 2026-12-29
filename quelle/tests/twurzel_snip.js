@@ -1,4 +1,4 @@
-// 0.464.0 Wurzeln quer über den Waldwegen (Modul WUR), nur Rechnung: DIR=/tmp/w1 W=insel BIKE=gravel GFX=0 node tbau.js; nach BEREIT cp twurzel_snip.js /tmp/w1/in/w.js (ca. 30 s)
+// 0.466.0 Wurzeln quer über den Waldwegen (Modul WUR), nur Rechnung: DIR=/tmp/w1 W=insel BIKE=gravel GFX=0 node tbau.js; nach BEREIT cp twurzel_snip.js /tmp/w1/in/w.js (ca. 30 s)
 // lage: je Weg Stellen in den Reifenspuren, Höhe (mm); netz: gezeichnete Höhe gegen die gerechnete (mm), schwebende Fußpunkte; fahrt: je Weg, Rad und Tempo Stöße, größte Hebung vorn/hinten (mm), Neigung und Kippen (Grad), größter Sprung je Bild (mm); zeit: Mikrosekunden je Aufruf
 // Soll: fehler leer
 (()=>{ const f1=(x,n)=>+x.toFixed(n==null?1:n), o={st:WUR.st, lage:[], netz:{}, fahrt:[], fehler:[]}, F=o.fehler, Ws=IW.W.map((w,k)=>[w,k]).filter(q=>q[0].art==='erde'||q[0].art==='pfad'), sp=w=>w.art==='pfad'?[0]:[-0.7,0.7];
