@@ -1,5 +1,5 @@
-// 0.473.0 Feldarbeit ruht im Winter und bei Schnee: Schnipsel für sitzung.js, in jeder Welt gleich.
-// W=insel|elbe|zittau|sax PRE="localStorage.setItem('hicoreRide.jz','sommer');window.SZN_DAY=0;window.MDR_FORCE=1;window.MDR_T0=0" node sitzung.js; nach BEREIT: cp tfeldruhe_snip.js /tmp/sess/in/f.js
+// 0.474.0 Feldarbeit ruht im Winter und bei Schnee: Schnipsel für sitzung.js, in jeder Welt gleich.
+// W=insel|elbe|zittau|sax PRE="localStorage.setItem('hicoreRide.jz','sommer');window.SZN_DAY=0;window.MDR_FORCE=1;window.MDR_T0=0" node sitzung.js; nach BEREIT: cp tfeldruhe_snip.js /tmp/sess/in/f.js (oder tbau.js, 35 s)
 // Wechselt Sommer → Winter (alt, neu) → Sommer → Handauswahl „Schnee“ und zählt sichtbare Maschinen und Feldteile. In Kachelwelten wird die Feldsuche entlang der Strecke durchprobiert.
 (async()=>{ const out={welt:WORLD.id, v:HR_VER}, st0=S.dist, zz=!!(FTR.zg||MDR.zg);
  const vis=o=>{ for (let q=o;q;q=q.parent){ if (!q.visible) return false; if (q===scene) return true; } return false; };
