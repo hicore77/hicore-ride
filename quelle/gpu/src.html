@@ -31743,8 +31743,8 @@ const AMB={ ctx:null, on:true, vol:{}, preview:0, t:0, nextBird:2, clickAcc:0, g
     if (!this.mixL('meer', V('sndWater')*seaV*(0.45+0.4*sw), 1.2, ['sea'])) this.set(this.sea.g.gain, V('sndWater')*seaV*(0.15+0.3*sw), 1.2);
     this.near(world,V,t);
     const sv=clamp(v/13,0,1.4);
-    const wet=Math.min(1,Math.max(ATMO.rainAmt||0,WET.w.value*0.8)), nite=ATMO.night(); this.mixL('regen', V('sndWind')*0.75*Math.min(1.3,ATMO.rainAmt||0), 1.2); this.mixL('nassreifen', V('sndRide')*wet*Math.pow(sv,1.1)*0.9, 0.25, null, 0.8+0.35*sv); this.mixL('nacht', nite&&world!=='pass'?V('sndAnimal')*0.55:0, 1.5);
-    const su=this.snowUnder(); this.mixL('schnee', V('sndRide')*su*Math.pow(Math.min(1,sv),0.7)*(v>0.4?0.85:0), 0.25, null, 0.7+0.45*sv);
+    const wet=Math.min(1,Math.max(ATMO.rainAmt||0,WET.w.value*0.8)), nite=ATMO.night(); this.mixL('regen', V('sndWind')*0.75*Math.min(1.3,ATMO.rainAmt||0), 1.2); this.mixL('nassreifen', V('sndRide')*wet*Math.pow(sv,1.1)*0.9*(1-0.95*RTON.sn.k), 0.25, null, 0.8+0.35*sv); this.mixL('nacht', nite&&world!=='pass'?V('sndAnimal')*0.55:0, 1.5);
+    const su=this.snowUnder();   /* bis 0.465.0 stand hier eine Schneeaufnahme, die es nie gab; seitdem r_schnee und r_tau in RTON */
     /* 2.9: Reifen-Sample (klickerte wie eine Kette) ersetzt durch weiches Abrollrauschen */ { { const lu=KUP.luft(0)&&KUP.luft(1); this.set(this.tyre.g.gain, lu?0:V('sndRide')*Math.pow(sv,1.5)*0.35*(1-0.6*su), lu?0.02:0.2); } this.set(this.tyre.f.frequency, 300+420*sv, 0.3); }
     if (!this.mixL('fahrtwind', V('sndRide')*sv*sv*0.55, 0.3, ['air'], 0.85+0.3*sv)) this.set(this.air.g.gain, V('sndRide')*sv*sv*0.12, 0.3);
     RTON.ton(this, V('sndRide'), v, su);   /* 0.447.0 Schotter, Erde, Laub unter den Reifen */
@@ -34779,7 +34779,7 @@ window.KIES=KIES;
    Neue Wege stauben von selbst, wenn E.sf/E.tt stimmen. Stellschrauben: STAUB.k Staubmenge, STAUB.st Steinchen (1 = jetzt), STAUB_ART. Alt: window.OLD_STAUB. Tests: tests/tstaub.js (Sonneninsel), tests/tstaubnetz.js (Straßennetz) */
 const STAUB_ART={ /* Staub, Steinchen, Staubfarbe, Farbe der Krümel und Steinchen */
   schotter:[0.85,1,[0.91,0.89,0.81],[0.56,0.53,0.48]], erde:[1,0.6,[0.92,0.82,0.665],[0.40,0.31,0.22]], wiese:[0.45,0.35,[0.92,0.835,0.68],[0.40,0.32,0.23]], pfad:[0.6,0.5,[0.90,0.80,0.645],[0.38,0.295,0.21]]};   /* Belag ohne Eintrag (platten) staubt nicht */
-const STAUB={ms:null, n:0, i:0, tr:null, a:[0,0], sT:1, k:1, st:1, F:new THREE.Vector3(), f:[0,1,2].map(()=>({t:0,b:false,w:0,x:1e9,z:0,sp:0.4,mi:0,q:9,e:0.5,u:0,hart:false,m:{q:-1,j:0,W:null}})), nz:0, M:null, Mk:'',
+const STAUB={ms:null, n:0, i:0, tr:null, a:[0,0], sT:1, k:1, st:1, F:new THREE.Vector3(), f:[0,1,2,3].map(()=>({t:0,b:false,w:0,x:1e9,z:0,sp:0.4,mi:0,q:9,e:0.5,u:0,hart:false,m:{q:-1,j:0,W:null}})), nz:0, M:null, Mk:'',
   an(){ return !window.OLD_STAUB && !!WORLD; },
   /* Belag der Kante unter dem Rad: Art aus STAUB_ART oder null. WF.se = Anteil Erde statt Schotter, wie im Bild des Wegs (wgnBau: wechselt alle paar hundert Meter). Hart (10 Fels, 11 Holz, 14 Betonplatten, 15 Betonspuren) und Graswege (8, Nebenstraßen mit Gras zeigen im Bild Schotter) stauben nicht */
   hart:sf=>sf===10 || sf===11 || sf===14 || sf===15,
@@ -34851,8 +34851,11 @@ const STAUB={ms:null, n:0, i:0, tr:null, a:[0,0], sT:1, k:1, st:1, F:new THREE.V
    08:02: „ein Geräusch für Waldboden … wenn es über Erde fährt“): Rollgeräusch auf losem Boden. Jedes Rad fragt alle 0,1 s seinen Untergrund ab (STAUB.boden, gleiche Rechnung wie das Bild des Wegs), daraus vier Aufnahmen: r_fein (fester Weg mit etwas Erde),
    r_grob (reiner, loser Schotter), r_erde (dumpf), r_laub (nur im Wald, mit r_erde). Still auf Asphalt, Platten, Gras, in der Luft und in Pfützen (dort klingt MPF). Welten in W, Summe aus 1 = Inselwege, 2 = Holzstege, 4 = Wegenetz.
    0.448.0 (Heiko 29.12.2026 08:16: „für den Steg so eine Geräusche, wie man über Bretter drüber fährt“): Holzstege im Gravelparadies: r_holz, ein Schlag je Bohle (15,8 cm wie im Bild), ab und zu eine lockere, ersetzt dort das leise Klopfen von GWH.
-   0.450.0 (Heiko 08:23 zu den Proben: „können wir auch so nutzen, die Sounds“): Schotter, Erde und Laub auch auf den Wegen im Gravelparadies (netz), seit 0.460.0 genauso in der Sächsischen Schweiz und im Dreiländereck (Heiko 29.12.2026 11:39). GR = wie grob der Belag klingt (WAY_SURF-Nummer), Sand klingt weich wie Erde. Regler: k = Lautstärke, M = Anteil je Aufnahme. Alt: window.OLD_REIFENTON. Bau der Aufnahmen: werkzeuge/reifenton.py, Test: tests/treifenton.js */
-const RTON={ W:{insel:1, gwelt:6, sax:4, zittau:4}, GR:{4:0,5:0.15,6:1,7:0.6,12:0.5,16:0.35,17:0.35}, k:0.6, N:['r_fein','r_grob','r_erde','r_laub','r_holz'], M:[1,1,0.75,0.3,1.5], A:[[0,0,0,0,0],[0,0,0,0,0]], s:[0,0,0,0,0], r:1, F:new THREE.Vector3(),
+   0.450.0 (Heiko 08:23 zu den Proben: „können wir auch so nutzen, die Sounds“): Schotter, Erde und Laub auch auf den Wegen im Gravelparadies (netz), seit 0.460.0 genauso in der Sächsischen Schweiz und im Dreiländereck (Heiko 29.12.2026 11:39). GR = wie grob der Belag klingt (WAY_SURF-Nummer), Sand klingt weich wie Erde. Regler: k = Lautstärke, M = Anteil je Aufnahme. Alt: window.OLD_REIFENTON. Bau der Aufnahmen: werkzeuge/reifenton.py, Test: tests/treifenton.js
+   0.466.0 (Heiko 29.12.2026 13:30, Winter, Waldweg auf Gravel: „klingt zu … holprig, … eher wie ein Störgeräusch“, angetauter Schnee „an einigen Stellen … kann … ruhig ein bisschen matschig klingen“): Unter Schnee war nur der halb leise Schotter zu hören und darüber
+   das stark schwankende Rauschen für nassen Asphalt, eine Schneeaufnahme gab es nicht. Jetzt r_schnee (fester Schnee, ruhig knirschend) und r_tau (angetaut, matschig), in allen Welten. schnee(): k = wie viel Schnee trägt, t = Anteil angetaut (Flecken von etwa 8 m, bei Tauwetter fast überall).
+   Alt: window.OLD_SCHNEETON. Bau: werkzeuge/schneeton.py, Test: tests/tschneeton_snip.js */
+const RTON={ W:{insel:1, gwelt:6, sax:4, zittau:4}, GR:{4:0,5:0.15,6:1,7:0.6,12:0.5,16:0.35,17:0.35}, k:0.6, N:['r_fein','r_grob','r_erde','r_laub','r_holz','r_schnee','r_tau'], M:[1,1,0.75,0.3,1.5,0.85,0.9], A:[[0,0,0,0,0],[0,0,0,0,0]], s:[0,0,0,0,0,0,0], sn:{k:0,t:0}, r:1, F:new THREE.Vector3(),
   an(){ if (window.OLD_REIFENTON || !WORLD) return 0; const w=this.W[WORLD.id]||0; return (IW.on?w&1:0) | (window.OLD_BRETTERTON || !GWO.on?0:w&2) | (window.OLD_REIFENNETZ?0:w&4); },
   /* steht das Rad h auf den Bohlen eines Stegs? Vorderrad 0,6 m vor, Hinterrad 0,42 m hinter S.dist */
   steg(h,o){ o[0]=o[1]=o[2]=o[3]=0; let E=null; try{ if (NET && NET.graph && GN.rg) E=gEdgeAt(S.dist+(h?-0.42:0.6)*((S.dir||1)<0?-1:1)); }catch(e){} o[4]=E && E.sf===11 && E.kind!=='r' ? 1-0.15*WET.w.value : 0; return o; },
@@ -34861,16 +34864,65 @@ const RTON={ W:{insel:1, gwelt:6, sax:4, zittau:4}, GR:{4:0,5:0.15,6:1,7:0.6,12:
     const b=STAUB.boden(h,x,z), gras=w.art==='wiese'?Math.max(b.mi,1-b.sp):b.mi, l=ra*(1-gras);
     return this.misch(h,b,l,1-smooth01((b.e-0.3)/0.4),smooth01((0.24-b.e)/0.2)*(0.6+0.4*(1-b.sp)),o); },   /* loser liegt der Schotter dort, wo keine Erde dazwischen ist, und neben der festgefahrenen Spur */
   /* Wege der Kachelwelten: Belag, Erdanteil und Grasnarbe wie im Bild (wgnLage); Asphalt, Pflaster, Platten, Fels, Holz und Graswege bleiben still (STAUB.weg, STAUB.fest) */
-  netz(h,x,z,o){ o.fill(0); if (!WF.sk || WF.sb!=='schotter' || STAUB.fest(h,x,z,0.1)) return o; const b=STAUB.boden(h,x,z); if (b.hart) return o; const g=wgnLage(x,z,b.m); if (!g || !g.w.un) return o; const w=g.w, sand=w.sf===9, l=smooth01((w.hw+0.1-Math.abs(g.lat))/0.2)*(1-b.mi)*(sand?0.7:1);
+  netz(h,x,z,o){ o.fill(0); return !WF.sk || WF.sb!=='schotter' || STAUB.fest(h,x,z,0.1) ? o : this.lose(h,x,z,o); },
+  lose(h,x,z,o){ const b=STAUB.boden(h,x,z); if (b.hart) return o; const g=wgnLage(x,z,b.m); if (!g || !g.w.un) return o; const w=g.w, sand=w.sf===9, l=smooth01((w.hw+0.1-Math.abs(g.lat))/0.2)*(1-b.mi)*(sand?0.7:1);
     return this.misch(h,b,l,sand?0:1-smooth01((b.e-0.3)/0.4),(this.GR[w.sf]??0.4)*(0.7+0.3*(1-b.sp)),o,sand); },
   /* l = wie viel loser Boden, st = Anteil Steine statt Erde, gr = Anteil grob */
-  misch(h,b,l,st,gr,o,sand){ l*=1-clamp(MPF.nass(h)/0.15,0,1); if (l<0.03) return o; const fe=Math.max(WET.w.value,b.u);
+  misch(h,b,l,st,gr,o,sand){ if (h<2) l*=1-clamp(MPF.nass(h)/0.15,0,1); if (l<0.03) return o; const fe=Math.max(WET.w.value,b.u);
     o[0]=l*Math.sqrt(st*(1-gr))*(1-0.3*fe); o[1]=l*Math.sqrt(st*gr)*(1-0.3*fe); o[2]=l*Math.sqrt(1-st)*(1-0.15*fe); o[3]=sand?0:o[2]*b.w*(1-0.7*fe)*(SZN.opt==='herbst'?1.35:1); return o; },
-  /* aus AMB.update: V = Regler Fahrgeräusch, v = m/s, su = Schnee unter den Reifen (dort knirscht die Schneeaufnahme) */
-  ton(A,V,v,su){ const s=this.s, w=this.an(), ok=w && v>0.3 && S.running && !S.ut && !RAST.my && me && me.g && me.wF && me.wR; s.fill(0);
+  /* Schnee am Ort x,z: weg = loser Weg oder Wiese (dort liegt er überall, in der Fahrspur dünner), sonst Straße mit su = AMB.snowUnder() (geräumt oder festgefahren) */
+  schnee(x,z,weg,su,o){ const a=SNOW.a.value, m=clamp(SNOW.m.value,0,1), d=clamp(SNOW.d.value,0,1); o.k=o.t=0; if (a<0.35 || window.NO_SNOWSND || window.OLD_SCHNEETON) return o;
+    o.k=weg?smooth01((a-0.3)/0.3)*(0.82+0.18*d)*(1-0.2*m):clamp(su,0,1); o.t=smooth01((wrpVn(x/8,z/8,77)-(0.56+0.24*d-0.56*(weg?m:Math.max(m,SNOW.rm.value))))/0.22); return o; },
+  /* aus AMB.update: V = Regler Fahrgeräusch, v = m/s, su = Schnee auf der Straße */
+  ton(A,V,v,su){ const s=this.s, w=this.an(), da=v>0.3 && S.running && !S.ut && !RAST.my && me && me.g && me.wF && me.wR, ok=w && da, n=this.sn; s.fill(0); if (da) this.schnee(me.g.position.x,me.g.position.z,!!WF.sb&&WF.sb!=='platten'||!!WF.sk&&WF.sk.sf===8,su,n); else n.k=n.t=0;
     if (ok){ GIS.lage(); GIS.nabe(me.wF,this.F); const {Y,H}=GIS, r=GIS.R; for (let h=0;h<2;h++){ const N=h?H:this.F, a=this.A[h]; if (AST.luft(h) || KUP.luft(h)){ a.fill(0); continue; } const x=N.x-Y.x*r, z=N.z-Y.z*r; a.fill(0); if (w&1) this.rad(h,x,z,a); else { if (w&2) this.steg(h,a); if (!a[4] && w&4) this.netz(h,x,z,a); } for (let i=0;i<5;i++) s[i]+=a[i]*a[i]*(h?0.55:0.45); } }
-    const km=v*3.6, l=V*this.k*(1-clamp(su,0,1))*Math.min(1.3,Math.pow(km/25,0.85)), R=this.r=clamp(0.78+0.0128*(km-10),0.72,1.28), rh=clamp(Math.pow(km/25,0.8),0.5,1.4);   /* Holz: das Klappern folgt dem Tempo, darum weiter gespreizt */
-    for (let i=0;i<5;i++){ s[i]=Math.sqrt(s[i])*this.M[i]*l; A.mixL(this.N[i], s[i]<1e-3?0:s[i], i===4?0.05:0.1, null, i===4?rh:i>1?0.6+0.4*R:R); } } };
+    const km=v*3.6, g=V*this.k*Math.min(1.3,Math.pow(km/25,0.85)), l=g*(window.OLD_SCHNEETON?1-clamp(su,0,1):Math.pow(1-n.k,1.5)), R=this.r=clamp(0.78+0.0128*(km-10),0.72,1.28), rh=clamp(Math.pow(km/25,0.8),0.5,1.4);   /* Holz: das Klappern folgt dem Tempo, darum weiter gespreizt */
+    if (n.k>0){ const b=((AST.luft(0)||KUP.luft(0)?0:0.5)+(AST.luft(1)||KUP.luft(1)?0:0.5))*n.k; s[5]=b*(1-n.t); s[6]=b*n.t; }
+    for (let i=0;i<7;i++){ s[i]=Math.sqrt(s[i])*this.M[i]*(i>4?g:i===4?g*(1-0.6*n.k):l); A.mixL(this.N[i], s[i]<1e-3?0:s[i], i===4?0.05:i>4?0.2:0.1, null, i===4?rh:i>1?0.6+0.4*R:R); } } };
+window.RTON=RTON;
+/*SCHUH-BEGIN*/
+/* 0.466.0 Schuhe des eigenen Fahrers (Heiko 29.12.2026 13:21: „wenn er den Fuß absetzt, dass es dann auch … so ein Knistern, schottermäßiges Knistern gibt“; 13:22: „Asphalt bleibt natürlich nicht still, weil die Radschuhe … klappern ja so ein bisschen …
+   wie, wenn man … ein Stück Plastik … auf dem Asphalt“, auch „wenn er absteigt und irgendwo hingeht …, nicht direkt klappern, aber so“). Ein Ton je sichtbarem Aufsetzen: linker Fuß beim Anhalten (r.stopK, poseGLB), jeder Schritt neben dem Rad und zu Fuß (RASTA.fuss),
+   Rad über den Ast tragen (r._as.T), Treppe (stairCarry). Harter Boden: erst die Ferse, dann die Platte vorn, beim Absetzen umgekehrt. Loser Boden: ein ganzer Schritt; beim Absetzen rieseln danach noch ein paar Steinchen nach. Gras leise, Schnee knirscht.
+   Eine Datei schuh.mp3 mit Fächern, Z = [Beginn, Fachlänge, Zahl] in s, Z0 = erster hörbarer Moment der Datei (manche Browser setzen beim Entpacken etwas davor). Alles echte Aufnahmen, Bau: werkzeuge/schuhton.py.
+   Regler: k = Lautstärke gesamt, G = je Klang. Alt: window.OLD_SCHUH. Test: tests/tschuh_snip.js */
+const SCHUH={ Z:{fein:[0.1,0.62,5],grob:[3.2,0.62,5],erde:[6.3,0.62,4],laub:[8.78,0.44,4],platte:[10.54,0.16,6],ferse:[11.5,0.16,5],holz:[12.3,0.16,4],schnee:[12.94,0.52,5],tau:[15.54,0.42,4]}, Z0:0.1212,
+  k:0.65, G:{fein:0.9,grob:1,erde:0.7,laub:0.7,platte:0.62,ferse:0.48,holz:0.8,schnee:0.8,tau:0.8}, b:null, o:0, l:{}, t:0, scharf:false, A:null, f:null, x:null, m:{fein:0,grob:0,erde:0,laub:0,holz:0,hart:0,schnee:0,tau:0}, O:[0,0,0,0,0], sn:{k:0,t:0}, P:new THREE.Vector3(), log:null,
+  /* ein Klang: art, Lautstärke 0..1, höchstens d Sekunden, w Sekunden später */
+  ton(art,laut,d,w){ if (this.log) this.log.push([art,+laut.toFixed(2),w||0]); const c=AMB.ctx, v=(AMB.vol.sndRide??0.5)*this.k*this.G[art]*laut; if (!c || c.state!=='running' || !AMB.on || v<0.004) return; const B=AMB.need('schuh'); if (!B) return;
+    if (this.b!==B){ this.b=B; const q=B.getChannelData(0); let i=0; while (i<q.length && Math.abs(q[i])<0.03) i++; this.o=clamp(i/B.sampleRate-this.Z0,-0.02,0.12); }
+    const z=this.Z[art], R=Math.random, t=c.currentTime+(w||0), r=0.94+0.12*R(), L=Math.min(z[1]-0.012,d||9); let i=Math.floor(R()*(z[2]-1)); if (i>=this.l[art]) i++; this.l[art]=i;   /* nie zweimal dasselbe Fach */
+    const s=c.createBufferSource(), g=c.createGain(), e=v*(0.85+0.3*R()); s.buffer=B; s.playbackRate.value=r; g.gain.setValueAtTime(e,t); if (d && d<z[1]){ g.gain.setValueAtTime(e,t+Math.max(0,L/r-0.09)); g.gain.linearRampToValueAtTime(0,t+L/r); } s.connect(g); g.connect(AMB.master); s.start(t,Math.max(0,z[0]+i*z[1]+this.o),L); s.onended=()=>g.disconnect(); },
+  /* Boden am Fuß: Anteile 0..1 */
+  boden(x,z){ const m=this.m; for (const k in m) m[k]=0; let weg=false, frei=false;
+    if (CAF.on && CAF.l && cafGH(x,z)!==null){ frei=true; if (vlaUV(CAF.l,x,z)[1]>=2) m.hart=1; else { m.fein=0.7; m.grob=0.6; } }
+    else weg=this.grund(x,z,m);
+    if (!frei){ const n=RTON.schnee(x,z,weg,AMB.snowUnder(),this.sn); if (n.k>0){ const l=Math.pow(1-n.k,1.5); for (const k in m) m[k]*=l; m.schnee=Math.sqrt(n.k*(1-n.t)); m.tau=Math.sqrt(n.k*n.t); } } return m; },
+  /* wie die Reifen (RTON), dazu Straße, Platten, Holz und Gras; true = loser Weg oder Wiese */
+  grund(x,z,m){ const o=this.O, A=RAST.my, hart=()=>{ m.hart=1; return false; }, setz=()=>{ m.fein=o[0]; m.grob=o[1]; m.erde=o[2]; m.laub=o[3]; const l=Math.max(o[0],o[1],o[2]); if (l<0.35) m.erde=Math.max(m.erde,0.4-l); return true; };   /* 0,4 = Gras: leise und weich */
+    const wiese=()=>{ m.erde=A && RAST.tritt(x,z)?0.7:0.4; let w=false; try{ w=NET&&NET.graph?gnForest(x,z):landUse(x,z).t===6; }catch(e){} if (w){ m.erde=0.6; m.laub=0.5; } return true; };
+    if (IW.on){ const n=iwNear(x,z); if (n && n.od>=0 && n.d<IW.W[n.k].hw+iwTr(n.od)+0.05){ if (IW.W[n.k].art==='platten') return hart(); RTON.rad(3,x,z,o); return setz(); } if (FD.on && fdIn(x,z,0)) return hart(); }
+    if (NET && NET.graph && GN.rg){ if (!A){ RTON.steg(1,o); if (o[4]>0){ m.holz=1; return false; } } const K=WF.sk, E=WF.se, B=WF.sb; if (!K){ WF.sk=this.K0||(this.K0={}); WF.se=0.4; }
+      try{ if (STAUB.fest(3,x,z,1)) return hart(); const b=STAUB.boden(3,x,z), g=wgnLage(x,z,b.m); if (g && Math.abs(g.lat)<g.w.hw+0.1){ if (g.w.sf===11){ m.holz=1; return false; } if (b.hart || !g.w.un) return hart(); o.fill(0); RTON.lose(3,x,z,o); return setz(); } } finally{ WF.sk=K; WF.se=E; }
+      if (!A ? !B : this.bahn(x,z) && !B) return hart(); if (!A && !WGN.on){ m.fein=0.8; m.grob=0.5; return true; } return wiese(); }
+    if (this.bahn(x,z)) return hart(); if (XH){ const q=xrNear(x,z,8); if (q.k>=0 && q.d<((XR[q.k]&&XR[q.k].w)||XW)/2+0.05) return hart(); } return wiese(); },
+  /* noch auf der eigenen Fahrbahn? */
+  bahn(x,z){ const q=RAST.lage(x,z,RAST.my?RAST.sd:S.dist); return Math.abs(q.lat)<roadWAt(q.d)/2+0.05; },
+  /* Fuß kommt am Punkt x,z auf. l = Lautstärke, steh = beim Anhalten (ganzer Klang) statt Schritt, vorn = Ballen zuerst. Liefert true, wenn die Platte beim Abrollen noch folgt */
+  auf(x,z,y,l,steh,vorn){ const m=this.boden(x,z), c=camera.position; l*=clamp(9/Math.max(1,Math.hypot(c.x-x,c.y-y,c.z-z)),0.35,1); let b=null; for (const k of ['fein','grob','schnee','tau','laub','erde']) if (m[k]>0.03 && (!b || m[k]>m[b])) b=k;
+    if (this.log) this.log.push(['boden',b||'',+m.hart.toFixed(2),+m.holz.toFixed(2)]); if (b) this.ton(b,l*(b==='fein'||b==='grob'?Math.min(1,Math.hypot(m.fein,m.grob)):m[b]),steh?0:b==='laub'?0.34:0.36); if (b && b!=='erde' && m.erde>0.3) this.ton('erde',l*m.erde*0.6,0.3); if (b==='erde' && m.laub>0.05) this.ton('laub',l*m.laub,0.34);
+    if (m.holz>0.05) this.ton('holz',l*m.holz); const h=this.h=m.hart*l; if (h>0.05){ if (vorn){ this.ton('platte',h); this.ton('ferse',h*0.45,0,0.10); } else { this.ton('ferse',h); return true; } } return false; },
+  /* Füße eines Ablaufs mit eigenen Tritten: u > 0 = in der Luft, p < 0 = Ferse zuerst */
+  gang(A,F,ende){ if (!F || !F.Left || !F.Right) return; if (this.A!==A){ this.A=A; this.f={}; } for (const n of ['Left','Right']){ const f=F[n], q=this.f[n]||(this.f[n]={u:0,x:f.x,z:f.z,r:0}); if (!(f.x===f.x)) continue; const u=f.u||0; if (u>0.25) q.u=1;
+      else if (q.u && u<0.05){ q.u=0; const d=Math.hypot(f.x-q.x,f.z-q.z); q.x=f.x; q.z=f.z; if (!ende) q.r=this.auf(f.x,f.z,f.y||0,0.4+0.35*Math.min(1,d/0.6),false,!((f.p||0)<-0.04))?this.h:0; }
+      if (q.r && (f.p||0)>-0.03){ this.ton('platte',q.r); q.r=0; } } },
+  step(dt){ if (window.OLD_SCHUH || !(dt>0) || !me || !me.g || !me.glb || !S.running) return; const A=RAST.my, G=me.g, T=me._as&&me._as.m==='trag'?me._as.T:null, k=me.stopK||0; if ((this.t-=dt)<0 && (A || (S.speed||0)<5)){ this.t=1; AMB.need('schuh'); }
+    if (A){ if (A.r!==me) return; const F=A.fuss, ab=A.st==='ab'; if (ab && F && F.Right && this.A===A && this.x<1.62 && A.k>=1.62) this.auf(F.Right.x,F.Right.z,F.Right.y||0,0.9,false,true); this.gang(A,F,ab||A.st==='auf'); this.x=ab?A.k:9; this.scharf=false; return; }   /* Absteigen: das rechte Bein kommt hinten herum und setzt mit dem Ballen auf (RASTA.abBau, tl) */
+    if (T && T.fuss){ const x=me._as.x; if (this.A===T && this.x<-3.5 && x>=-3.5) this.auf(G.position.x,G.position.z,G.position.y,0.9,false,true); this.gang(T,T.fuss,x<-3.4||x>2.5); this.x=x; return; }
+    if (STAIR.k>0.75 && STAIR.sp && STAIR.mode && STAIR.mode!=='ride'){ if (this.A!==STAIR.sp){ this.A=STAIR.sp; this.f={Left:0,Right:0}; } const Q=stairCarry(me).feet; for (const n of ['Left','Right']){ const h=Q[n].y-Q[n].gr; if (h>0.05) this.f[n]=1; else if (h<0.012 && this.f[n]){ this.f[n]=0; const s=AMB.snowUnder(); this.ton('platte',0.85*(1-0.7*s)); if (s>0.1) this.ton('schnee',0.7*s,0.36); } } return; }
+    this.A=null; if (k<0.3) this.scharf=true; else if (this.scharf && !S.ut && (1-k)*((me.rig||bikeRig('road')).BB.y-Math.cos(me.crankAng)*RIG.CL)<0.015){ this.scharf=false; const p=G.localToWorld(this.P.set(0.315,0.02,0.105)); this.auf(p.x,p.z,p.y,1,true,true); } } };   /* Sohle noch 1,5 cm über dem Boden: der Fuß senkt sich weich, je nach Kurbel aus 10 bis 45 cm Höhe */
+window.SCHUH=SCHUH;
+/*SCHUH-END*/
 /* 0.454.0 Rad und Fahrer werden unterwegs schmutzig (Heiko 29.12.2026 09:16: „auf Schotter … immer staubiger und dreckiger … wenn es mal durch Matsch geht …, dass ein bisschen was kleben bleibt … das kommt ja alles von unten …
    Unterrohr und die Beine … Reifen … bei einem Neustart dann natürlich das Fahrrad wieder frisch und sauber“; 09:17: „hinten hochspritzen auf die Hose und Richtung Trikot, … am Anfang noch frisch … eher dunklere Flecken … eintrocknet und
    heller wird … nicht übertreiben“; 09:20: bei Regen „erstmal nur wieder feucht werden und dann so langsam ein bisschen sauberer, … von oben herab …, aber nicht komplett“).
@@ -36264,6 +36316,7 @@ function frame(now, wd){
   let rk0=performance.now(); try{ iwVerkehr(dt); }   /* 0.10.6 (Hicore): auch in der Pause fährt der Verkehr weiter, nur der Fahrer steht */catch(e){ if (!TRAFFIC._err){ TRAFFIC._err=1; console.warn('verkehr',e); } }
   RK.c.Verkehr=performance.now()-rk0; try{ wayFeelStep(dt); }catch(e){ WF.add=0; if (!WF._e){ WF._e=1; console.warn('wayfeel',e); } }
   const rast=RAST.run(dt); if (rast){ if (me.nl) me.nl.an=false; me.sw=null; } else if (S.ut) placeTurn(me, S.ut); else placeRider(me, S.dist, AST.spur((TRAFFIC.rLane+WF.add)*(1-(STAIR.lc||0))), (S.dir||1)<0);
+  try{ SCHUH.step(dt); }catch(e){ if (!SCHUH._e){ SCHUH._e=1; console.warn('schuh',e); } }
   try{ MPF.fx(dt); }catch(e){ MPF.B.clear(); if (!MPF._e){ MPF._e=1; console.warn('matschpfuetze',e); } }
   try{ RUT.fx(dt); DUR.fx(dt); KUP.fx(); }catch(e){ if (!RUT._e2){ RUT._e2=1; console.warn('bremsspur',e); } }
   try{ FSP.fx(dt); }catch(e){ if (!FSP._e){ FSP._e=1; console.warn('reifenspur',e); } }
