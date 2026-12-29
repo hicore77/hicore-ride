@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# 0.480.0 Amtliche Laserscan-Höhen fürs Dreiländereck laden: Sachsen DGM1 (© GeoSN, dl-de/by-2-0), Tschechien DMR 5G (© ČÚZK, CC BY 4.0). Schreibt ein 5-m-Raster in UTM 33 (EPSG:25833), Zeile 0 = Norden.
+# 0.481.0 Amtliche Laserscan-Höhen fürs Dreiländereck laden: Sachsen DGM1 (© GeoSN, dl-de/by-2-0), Tschechien DMR 5G (© ČÚZK, CC BY 4.0). Schreibt ein 5-m-Raster in UTM 33 (EPSG:25833), Zeile 0 = Norden.
 # Aufruf: python3 zittau_dgm_holen.py ORDNER sn, danach python3 zittau_dgm_holen.py ORDNER cz DUMP.json … und python3 zittau_dgm_holen.py ORDNER flicken      ORDNER/sn.npy, ORDNER/cz.npy: float32, NaN = keine Daten, Ecke oben links E0/N1. Fortsetzbar (ORDNER/sn_fertig.json). Rund 7 GB Verkehr, bleibt nichts davon liegen.
 # Schneller: dreiland_dgm5.npz aus /mnt/project-files/dreilaendereck/dgm/ nach ORDNER kopieren, dann python3 zittau_dgm_holen.py ORDNER auspacken (20 s)
 # Hosts: geocloud.landesvermessung.sachsen.de, ags.cuzk.cz (in der Umgebung seit 29.12.2026 freigegeben). Freigabekennung der sächsischen Kacheln: https://www.geodaten.sachsen.de/batch-download-4719.html

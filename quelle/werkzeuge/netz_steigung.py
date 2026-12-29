@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# 0.480.0 Steigungen und Wellen im ganzen befahrbaren Netz einer Kachelwelt messen. Gegen den Laserscan prüft runden_steigung.py.
+# 0.481.0 Steigungen und Wellen im ganzen befahrbaren Netz einer Kachelwelt messen. Gegen den Laserscan prüft runden_steigung.py.
 # Aufruf: python3 netz_steigung.py AUSGABE_ORDNER DUMP.json [DUMP.json …]     DUMPs aus tests/tnetzdump_snip.js
 # Netzkanten werden an Kreuzungen in der geradesten Richtung zu Ketten verbunden, sonst sähe man Buckel über Kreuzungen hinweg nicht.
 import sys, os, json, base64, collections

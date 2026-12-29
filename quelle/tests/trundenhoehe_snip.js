@@ -1,4 +1,4 @@
-// 0.480.0 Höhenprofil aller festen Runden einer Netzwelt (Rennrad, Gravelbike, Mountainbike, jede Runde einmal): Schnipsel für tbau.js (W=zittau|sax BIKE=gravel GFX=0). window.__TEIL=[0,3]; voranstellen = jede dritte Runde (drei tbau.js nebeneinander, je ca. 30 s)
+// 0.481.0 Höhenprofil aller festen Runden einer Netzwelt (Rennrad, Gravelbike, Mountainbike, jede Runde einmal): Schnipsel für tbau.js (W=zittau|sax BIKE=gravel GFX=0). window.__TEIL=[0,3]; voranstellen = jede dritte Runde (drei tbau.js nebeneinander, je ca. 30 s)
 // Ausgabe: JSON {runden:[{id,n,rad,L,p}], d: base64 Float32 [x, z, Höhe der Fahrlinie, Art (0 Hauptstraße, 1 Ortsstraße, 2 Weg, +8 Brücke/Treppe)] alle 5 m}. Auswertung gegen die amtlichen Höhen: werkzeuge/runden_steigung.py
 (()=>{ const def=WORLDS.find(w=>w.id===builtWorld), tl=window.__TEIL||[0,1], o=[], B=[], seen=new Set(), B0=BIKE, N0=N, K0={}; let q=0; for (const b of ['road','gravel','mtb']){ BIKE=b; K0[b]=store.get(rdKey(def.id),null); }
  { const D=gnRG(); ZF.ho=true; TMY.m.clear(); D.edges.forEach(E=>{ if (E.kind!=='r') E._P=null; }); D.nodes.forEach(n=>{ if (!n.road) n.y=null; }); }

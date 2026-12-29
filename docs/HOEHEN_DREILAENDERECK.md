@@ -1,4 +1,4 @@
-# Dreiländereck auf amtlichen Höhen (0.480.0)
+# Dreiländereck auf amtlichen Höhen (0.481.0)
 
 Auftrag Heiko 29.12.2026: „ob wir dort zu steile Rampen drin haben oder zu viel Wellen“, wie bei der Sächsischen Schweiz mit der 1-Meter-Topografie.
 
