@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.457.0 (aus UEBERGABE.md verschoben am 29.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.457.0** | **Dreck an Rad und Fahrer sitzt immer an anderen Stellen, Trinkflaschen und Taschen werden staubig, der Rahmen wird mit der Zeit matt, nur Sonneninsel, fest für alle** (Heiko 29.12. 11:04: „nicht immer an derselben Stelle …, sondern random irgendwo“, „auch Trinkflaschen und Taschen sollen auch ein bisschen staubig und dreckig werden“, „der Rahmen soll dann immer staubiger und matter werden, dass er nicht mehr so glänzt“). Umbau von `DRK` (Grundfassung 0.454.0 in `docs/ARCHIV.md`): Jeder Klecks im Schmutzbild (512², 0,72 m) hat einen Schlüssel, sichtbar ist ein Fenster davon. Neuer Schlamm schiebt das Fenster weiter (`klex`), neue Kleckse kommen also an freien Stellen dazu, alte bleiben liegen und trocknen; an der Obergrenze und im Regen fallen die ältesten zuerst weg. Jede neue Fahrt würfelt Lage und Anfang (`neu`), eine fortgesetzte behält sie. `film` nimmt Klarlack, Spiegelung und Glanz weg. Helle Flächen (weiße Flasche, Socken) bekommen mehr Staub, sonst sieht man ihn dort nicht. **Gemessen** (`tdreck_snip.js`): zwei Fahrten haben nur zufällig gleiche Stellen (3 %), nach neuem Schlamm bleiben 100 % der alten Kleckse; Staub 1 km 18 %, 5 km 58 %, 20 km 81 %; 0,002 ms je Bild. WebGPU-Shader für alle drei Räder ohne Fehler, FPS am iPad nicht gemessen. **Falle:** Das Rennrad baut seine Flasche an eigener Stelle, neue Flaschen brauchen `userData.flw=1`. Alt: `window.OLD_DRECKZ` (feste Stellen), `OLD_DRECK` (ganz aus). |
+
 ## Versionsnotiz 0.456.0 (aus UEBERGABE.md verschoben am 29.12.2026)
 
 | Version | Inhalt |
