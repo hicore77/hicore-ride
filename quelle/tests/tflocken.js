@@ -1,4 +1,4 @@
-// 0.468.0 Schneeflocken (FLK) ohne Weltstart in ca. 10 s: Flocken vor dunklem Wald, Schnee und Himmel in der Lichtstimmung des Spiels, dazu das Formenblatt und Nahaufnahmen.
+// 0.473.0 Schneeflocken (FLK) ohne Weltstart in ca. 10 s: Flocken vor dunklem Wald, Schnee und Himmel in der Lichtstimmung des Spiels, dazu das Formenblatt und Nahaufnahmen.
 // Aufruf: OUT=/tmp/fk [TOD=nachm|mittag|abend|nacht|morgen] [AMT=1 Stärke] [STURM=1] [GRAUPEL=1] [V=8 m/s Fahrt] [FERN=45000 m vom Weltursprung] [ALT=1 = alte Scheiben] [NAME=neu] [WG=1 = WebGPU mit WGSL-Prüfung] [PRE='…'] node tflocken.js
 // Meldet: Flocken im Bild, Bildfläche der Flocken je Entfernung, mittlere Helligkeit der Flocken gegen den Schnee am Boden (Soll 0,8 bis 1,3), Rechenzeit je Bild, Sprünge (Soll 0).
 const {chromium}=require('playwright'); const serve=require('./serve'), fs=require('fs'); const E=process.env;
