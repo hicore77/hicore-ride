@@ -1,4 +1,4 @@
-// 0.484.0 Schatten des eigenen Fahrers (FSH): nach thalt_lib_snip.js in einer thalt.js-Sitzung laden (Aufruf in docs/TESTS.md). Graue Prüfebene unter dem Rad, Fahrer rückt in 14-cm-Schritten vor (Stelle 1800 m), Kamera fährt mit:
+// 0.486.0 Schatten des eigenen Fahrers (FSH): nach thalt_lib_snip.js in einer thalt.js-Sitzung laden (Aufruf in docs/TESTS.md). Graue Prüfebene unter dem Rad, Fahrer rückt in 14-cm-Schritten vor (Stelle 1800 m), Kamera fährt mit:
 // gezählt werden Bildpunkte, die sich im Schatten von Bild zu Bild ändern, dazu Zeichenaufrufe/Dreiecke im Schattendurchlauf (große Karte = schatten, Fahrerfeld = andere; Summe soll gleich bleiben). Immer paarweise messen: einmal so, einmal mit FSH.MAXH=0 davor (alte Karte).
 // Gemessen mittags: Rad fährt geradeaus alt 652 bis 1186, neu 4 bis 10; Rad lenkt gerade ein (nach dem Sprung an die Stelle üblich) alt 1765 bis 2153, neu 200 bis 997, weil sich dann Rad und Schatten wirklich drehen.
 (async()=>{ const r={}, im={}; GFXR.lastF=performance.now()+1e9; window._camFix=null; ATMO.tod='mittag'; ATMO.apply();
