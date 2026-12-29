@@ -787,7 +787,7 @@ function gqInstall(r){ if (!r || r._gq) return; const go=()=>{ try{ if (r._gq ||
   }catch(e){ console.warn('gq',e); } };
   const i0=r.init; r.init=function(){ const p=i0.apply(r,arguments); try{ Promise.resolve(p).then(go,()=>{}); }catch(_){} return p; }; }
 function gqInfo(){ if (window.OLD_GQ) return 'aus (alt)'; const S=gqS(); return S.n+' Puffer kompakt, '+Math.round(S.saved/1048576)+' MB gespart'+(S.fail?' · Float-Rückfall nach Fehler: '+S.fail:'')+(S.clamp?' · nachträglich abgeschnitten: '+Object.entries(S.clamp).map(([k,v])=>v+' '+k).join(', '):'')+(Object.keys(S.skip).length?' (nicht umgestellt: '+Object.entries(S.skip).map(([k,v])=>v+' '+k).join(', ')+')':''); }
-const HR_VER='0.489.1';   /* 0.137.0: stand seit 0.67.0 still (Ladeprotokoll und Schlüssel der Geländehülle). Bei jeder Version mit „Version 0.x.y Beta“ zusammen ändern */ try{ if (!(Error.stackTraceLimit>=60)) Error.stackTraceLimit=60; }catch(e){}   /* Chrome merkt sonst nur 10 Zeilen */
+const HR_VER='0.490.0';   /* 0.137.0: stand seit 0.67.0 still (Ladeprotokoll und Schlüssel der Geländehülle). Bei jeder Version mit „Version 0.x.y Beta“ zusammen ändern */ try{ if (!(Error.stackTraceLimit>=60)) Error.stackTraceLimit=60; }catch(e){}   /* Chrome merkt sonst nur 10 Zeilen */
 function gfxStackTxt(e){ const L=String(e&&e.stack||'').split('\n').map(l=>l.trim()).filter(l=>l && /:\d+:\d+\)?$|\[native code\]/.test(l)).map(l=>{ const m=l.match(/([^\/\s()@]*):(\d+):(\d+)\)?$/);
     const nm=(/^at /.test(l)?((l.match(/^at (?:async )?(?:new )?(.*?) \(/)||[])[1]||''):(l.indexOf('@')>=0?l.split('@')[0]:'')).slice(0,22); if (!m) return (nm||'?')+'@nativ';
     const f=m[1].split('?')[0]; return (nm||'?')+'@'+(/^index\.html$|^$/.test(f)?'':f.slice(0,10)+':')+m[2]+':'+m[3]; });
@@ -7259,10 +7259,18 @@ const SURF_DE=['Asphalt','Kopfsteinpflaster','Pflaster','Beton','Schotter','Fein
 /* 0.16.1 (Hicore): grober Untergrund merklich langsamer (wirksamer Rollwiderstand inkl. Erschütterung). Spalten Rennrad/Gravel/MTB, Zeilen = sf (siehe WAY_SURF). Ca. 200 W, flach: Rennrad Asphalt 34 km/h, Gravel Schotter 25, Feldweg Erde 23, Waldweg 21, Wiese 19, Waldpfad 15–19, Fels-Pfad 11–18 */
 const BIKE_CRR=[[.004,.006,.008],[.016,.013,.012],[.007,.008,.010],[.0045,.0065,.0085],[.016,.012,.013],[.018,.015,.016],[.030,.022,.022],[.035,.026,.024],[.050,.040,.034],[.080,.060,.045],[.060,.050,.035],[.006,.007,.009],[.028,.022,.021],[.005,.0065,.0085],[.006,.0075,.0092],[.008,.009,.010],[.013,.0105,.0115],[.011,.009,.0105]];   /* 14 Betonplatten, 15 Betonspuren (0.368.0) */
 const ROOT_CRR=[.09,.075,.028];
+/* 0.490.0 (Heiko 29.12.2026, nach der Runde „Felsenwald“ mit dem Gravelbike: im echten Leben sei er bei gleicher Anstrengung schneller, „sagen wir machen mal 5% schneller … Gerade bergauf, bergunter wird ja immer mal von allein bremsen“):
+   Loser Boden rollte zu schwer, Erde im Wald mit 0,034 bis 0,054. Im Freien gemessen: Gravelreifen auf Schotter im Mittel 0,013 bis 0,016, die raueste Stufe kurz vor Mountainbike-Pfad rund 0,020. ROLL_LOS = Werte [Gravel, MTB] je Belag
+   bei langsamer Fahrt, ROLL_WALD = Zuschlag für Waldboden, ROLL_PFAD = für schmale Pfade. Das Rütteln frisst mit dem Tempo mehr Kraft, darum gilt der neue Wert bis 9 km/h ganz (bergauf) und ab 22 km/h zur Hälfte (rollK), dazwischen
+   gleitend. Rangfolge wie bisher: auf Schotter Gravel knapp vorn, auf Erde, Wiese, Pfaden das Mountainbike. Rennrad, feste Beläge, Sand und Wurzelstellen unverändert. Schneller machen: Werte in ROLL_LOS kleiner. Test tradtempo_snip.js.
+   Alt: window.OLD_ROLLT */
+const ROLL_LOS={4:[.0095,.0105],5:[.0115,.0123],6:[.0172,.0172],7:[.0228,.0210],8:[.036,.031],12:[.019,.0182],16:[.0087,.0096],17:[.0078,.009]}, ROLL_WALD=[1.3,1.26,1.26], ROLL_PFAD=[1.3,1.5,1.15];
+function rollK(v){ return window.OLD_ROLLT?0:clamp(1-(v-2.5)/7,0.5,1); }
+function rollW(sf, b, k){ const a=(BIKE_CRR[sf]||BIKE_CRR[12])[b], n=b&&ROLL_LOS[sf]; return n?a+(n[b-1]-a)*k:a; }
 function bikeIx(){ return BIKE==='gravel'?1:BIKE==='mtb'?2:0; }
-function gEdgeCrr(E, wo){ const b=bikeIx(); if (E && E.kind==='r') return BIKE_CRR[wo==null?HPF.ich():wo][b]; if (wo==null && ldhIch(E)) return BIKE_CRR[1][b];   /* wo: Belag der großen Straße an einer anderen Stelle als unter dem Fahrer (BOTF.roll) */ if (!E || E.sf==null) return BIKE_CRR[0][b]; let c=(BIKE_CRR[E.sf]||BIKE_CRR[12])[b];
-  if (E.kind==='w' && (E.c===11||E.c===14) && [7,8,10,12].indexOf(E.sf)>=0) c*=[1.3,1.6,1.2][b];   /* schmaler Pfad: Gravel deutlich langsamer, MTB im Vorteil */
-  if (E.kind==='w' && [7,12].indexOf(E.sf)>=0){ if (E.fo==null){ const xz=E.xz||[], m=(xz.length/4|0)*2; E.fo=xz.length?gnForest(xz[m],xz[m+1]):0; } if (E.fo) c*=1.3; }   /* 0.16.1: Waldboden (Laub, Wurzeln, weich) */
+function gEdgeCrr(E, wo, v){ const b=bikeIx(); if (E && E.kind==='r') return BIKE_CRR[wo==null?HPF.ich():wo][b]; if (wo==null && ldhIch(E)) return BIKE_CRR[1][b];   /* wo: Belag der großen Straße an einer anderen Stelle als unter dem Fahrer (BOTF.roll) */ if (!E || E.sf==null) return BIKE_CRR[0][b]; const k=rollK(v==null?meP.v:v), z=(a,n)=>a+(n[b]-a)*k; let c=rollW(E.sf,b,k);
+  if (E.kind==='w' && (E.c===11||E.c===14) && [7,8,10,12].indexOf(E.sf)>=0) c*=z([1.3,1.6,1.2][b],ROLL_PFAD);   /* schmaler Pfad: Gravel deutlich langsamer, MTB im Vorteil */
+  if (E.kind==='w' && [7,12].indexOf(E.sf)>=0){ if (E.fo==null){ const xz=E.xz||[], m=(xz.length/4|0)*2; E.fo=xz.length?gnForest(xz[m],xz[m+1]):0; } if (E.fo) c*=z(1.3,ROLL_WALD); }   /* 0.16.1: Waldboden (Laub, Wurzeln, weich) */
   return c; }
 /* 0.123.0 (Heiko 08.12.: „bei Gravelbike die Straßen, die man mit dem Gravelbike fahren kann, und die Wege, beim Mountainbike alles, auch die Trails“): eigenes Gravel-Netz 'G' (ohne Treppen, Trails, weiche Feldwege). Alt: window.OLD_GRAVELADJ (Gravel = alles wie MTB) */
 function gAdjBike(){ return BIKE==='road'?'S':(BIKE==='gravel'&&!window.OLD_GRAVELADJ)?'G':'W'; }
@@ -21556,8 +21564,8 @@ const BOTF={ on(){ return !window.OLD_BOTLANE; },
   /* 0.411.0 (Heiko 28.12.2026: „wenn ich … 280 Watt eingestellt habe und ein anderer Bot kommt von hinten mit 245 Watt … wie kann es sein, dass er mich überholt … auch mit einem Gravelbike“): Bots wogen 75 statt 88 kg und rollten
      auch im Wald wie auf Asphalt (0,004 statt 0,026 bis 0,08), mit 125 W waren sie dort schneller als der Fahrer mit 280 W. Jetzt gleiches Gewicht, gleicher Luft- und Rollwiderstand wie beim Fahrer an derselben Stelle:
      Es zählen nur noch die Watt. Alt: window.OLD_BOTKRAFT */
-  kraft(b, st){ if (window.OLD_BOTKRAFT) return st; st.m=meP.m; st.cda=(BIKES[BIKE]||BIKES.road).cda; if (st.crr==null || b._rB!==BIKE || !(Math.abs(b.d-b._rD)<4)){ b._rD=b.d; b._rB=BIKE; st.crr=this.roll(b.d); } return st; },
-  roll(d){ if (!(NET && NET.graph && GN.rg)) return BIKE_CRR[0][bikeIx()]; d=((d%L)+L)%L; const E=gEdgeAt(d), p=posAt(d); if (E && E.kind==='w' && gRootAt(p.x,p.z)) return ROOT_CRR[bikeIx()]; let wo=0; if (E && E.kind==='r' && HPF.karte()){ const h=headingAt(d); wo=HPF.an(p.x,p.z,Math.sin(h),Math.cos(h)); } return gEdgeCrr(E, wo); },
+  kraft(b, st){ if (window.OLD_BOTKRAFT) return st; st.m=meP.m; st.cda=(BIKES[BIKE]||BIKES.road).cda; if (st.crr==null || b._rB!==BIKE || !(Math.abs(b.d-b._rD)<4)){ b._rD=b.d; b._rB=BIKE; st.crr=this.roll(b.d,st.v); } return st; },
+  roll(d, v){ if (!(NET && NET.graph && GN.rg)) return BIKE_CRR[0][bikeIx()]; d=((d%L)+L)%L; const E=gEdgeAt(d), p=posAt(d); if (E && E.kind==='w' && gRootAt(p.x,p.z)) return ROOT_CRR[bikeIx()]; let wo=0; if (E && E.kind==='r' && HPF.karte()){ const h=headingAt(d); wo=HPF.an(p.x,p.z,Math.sin(h),Math.cos(h)); } return gEdgeCrr(E, wo, v); },
   /* freie Stelle zwischen r0 und r1 Metern vor (−: hinter) dem Fahrer; null = gerade keine */
   ort(b, r0, r1, dir, sicht){ const I=this.I; for (let k=0;k<10;k++){ const d=I.d+I.s*(r0+Math.random()*(r1-r0)); if (dir<0 && this.owV(d)<500) continue; if (sicht){ const p=posAt(d); if (!this.weit(p)) continue; } if (bots.some(o=>o!==b && !o.ctl && Math.abs(this.wrap(o.d-d))<45)) continue; return d; } return null; },
   weit(p){ const c=camera.position; return Math.hypot(p.x-c.x,p.z-c.z)>480; },
@@ -32910,7 +32918,7 @@ function rwCard(box){ if (window.OLD_RWMENU) return; const L=WORLDS.filter(w=>w.
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){} try{ if (!window.OLD_ZGKOPF) zgVorab(); }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
   try{ SZN.menu(); }catch(e){}   /* 0.163.0 */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.489.1 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.490.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();
@@ -37149,7 +37157,7 @@ function frame(now, wd){
     meP.draft=Math.min(draft, TRAFFIC.draft||1);
     /* 0.15.0: Rollwiderstand nach Untergrund und Rad, Wurzelstellen auf Waldpfaden; beim Wechsel des Untergrunds kurzer Hinweis */
     try{ meP.cda=(BIKES[BIKE]||BIKES.road).cda; let crr=CRR; if (NET && NET.graph && GN.rg){ const E=gEdgeAt(S.dist); crr=gEdgeCrr(E); const p=posAt(S.dist); const rt=E && E.kind==='w' && gRootAt(p.x,p.z); if (rt) crr=ROOT_CRR[bikeIx()];
-        const sk=E?(E.kind==='r'?'r':gWayName(E)):'r'; if (sk!==S.surfK){ if (S.surfK!=null && sk!=='r' && S.running) toast(sk.replace(' · ',' – ')); S.surfK=sk; } } else { const iw=IW.on&&iwIch(); crr=BIKE_CRR[iw?IW_ART[iw.w.art][2]:0][bikeIx()]; } meP.crr=crr; }catch(e){ meP.crr=CRR; }
+        const sk=E?(E.kind==='r'?'r':gWayName(E)):'r'; if (sk!==S.surfK){ if (S.surfK!=null && sk!=='r' && S.running) toast(sk.replace(' · ',' – ')); S.surfK=sk; } } else { const iw=IW.on&&iwIch(); crr=rollW(iw?IW_ART[iw.w.art][2]:0,bikeIx(),rollK(meP.v)); } meP.crr=crr; }catch(e){ meP.crr=CRR; }
     S.grade = stepPhysics(meP, S.power, S.dist, dt);
     if (!S.ut){ const vm=curveVmax(); if (meP.v>vm) meP.v=Math.max(vm, meP.v-5*dt); }
     try{ KUP.step(dt); }catch(e){ if (!KUP._e){ KUP._e=1; console.warn('bodenwelle',e); } }
