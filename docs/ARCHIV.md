@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.468.0 (aus UEBERGABE.md verschoben am 29.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.468.0** | **Wurzeln quer über den Waldwegen sind jetzt echte, leicht erhabene Körper, das Rad ruckelt darüber, vorerst nur Sonneninsel, fest für alle** (Heiko 29.12. 13:02: „Könnte man die erhaben machen, dass er da drüber sozusagen irgendwie ruckelt … ein bisschen leicht in 3D aussehen. Müssen ja nicht extrem viele sein, aber im Waldstück … immer mal wieder mal welche von Bäumen“). Bisher nur gemalte Streifen im Wege-Shader (0.455.0), die in den anderen Welten bleiben. Neu: Modul `WUR` (vor `MPF`). Bäume dicht an Waldweg, Küstenweg und Farnpfad schicken 1 bis 4 gegabelte Wurzeln über den Weg, dazwischen im Wald alle 10 bis 20 m einzelne; 25 Stellen auf 421 m Waldstück, 2 bis 4 cm hoch, gewunden, laufen in die Erde aus, im Winter fleckig verschneit. **Fahren:** jedes Rad rollt als Kreis über die wirkliche Form (`hub`), kurzes Nachschwingen, leichtes Kippen bei schrägen Wurzeln, Klopfen je Rad, Federgabel arbeitet; Mountainbike 30 % weicher, ab 15 km/h weicher, Bots und Mitfahrer genauso. Tempo, Watt und Zeiten unberührt. **Gemessen (Cloud):** 40.000 Dreiecke auf der ganzen Insel, 1,3 MB, höchstens 2 Zeichenaufrufe und 5.000 Dreiecke je Bild (0,4 %), 0,1 s beim Weltstart, 0,5 µs je Fahrer und Bild, WebGPU-Shader fehlerfrei. Frei bleiben Baumstämme (9 m), Pfützen, Matsch, Bodenwellen, Einmündungen. Alt: `window.OLD_WURZEL`. Tests `twurzel_snip.js`, `twurzel_bild_snip.js`. |
+
 ## Versionsnotiz 0.467.0 (aus UEBERGABE.md verschoben am 29.12.2026)
 
 | Version | Inhalt |
