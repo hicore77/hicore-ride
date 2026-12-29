@@ -291,6 +291,7 @@ cp tgwelt_grob_snip.js /tmp/h1/in/   # 0.455.0 Gravelparadies: liegt das grobe G
 cp tgwelt_luecke_snip.js /tmp/h1/in/   # 0.455.0 Lücken im gezeichneten Wegenetz entlang der Runde, Soll 0
 cp tschlucht_snip.js /tmp/h1/in/   # 0.458.0 Felsenschlucht im Gravelparadies (Runde gw10b oder gw20a): Fels mindestens 2,2 m von der Wegmitte, Gelände vor der Wand 0, Kamera verdeckt 0, Steine und Bäume unter 2 m 0; rund 2 min
 cp tgwelt_einkehr_snip.js /tmp/h1/in/   # 0.466.0 Einkehr am See (Runde gw20b): vier Fahrten an der Hütte vorbei mit Mitfahrern, zählt Einkehren und Bildzeit; err leer, be und e 0; „sprung“ bei km 6,09 ist ein Zeitraffer-Artefakt; 95 s
+cp tgwelt_spiegelkosten_snip.js tgwelt_spiegelfahrt_snip.js /tmp/h1/in/   # 0.477.0 echte Spiegelungen (Runde gw20b): Dreiecke Spiegelbild gegen Hauptbild (Soll höchstens 35 %, gezeichnet jedes zweite Bild), Fahrt am See entlang (idx true, aus 0); je 60 s. Bilder alt/neu: tgwelt_spiegel_snip.js (Aufruf im Kopf). Auf WebGPU: tgwelt_wg_snip.js, danach SPG.aus 0 und SPG.n über 0
 cp terdstaub_snip.js /tmp/h1/in/   # 0.455.0 Staub je Untergrund (Schotter, Übergang, Erde; Feld, Wald): Wölkchen je Sekunde neu und alt; 7 s, jede Welt mit Wegenetz
 cp tballon_snip.js /tmp/h1/in/   # 0.455.0 Heißluftballon 60-mal im Zeitraffer: entsteht und verschwindet nie im Bild, bleibt über dem Boden; 3 s, jede Welt
 cp tgwelt_nacht_snip.js /tmp/h1/in/   # 0.455.0 Pause am Shelter in 19 Lagen starten und beenden; nur gwelt
