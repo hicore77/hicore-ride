@@ -1,6 +1,6 @@
-# Baut die Rollgeräusche auf losem Boden (0.447.0, Modul RTON): quelle/sfx/r_fein.mp3, r_grob.mp3, r_erde.mp3, r_laub.mp3
-# Aufruf: python3 quelle/werkzeuge/reifenton.py ORDNER_MIT_bsb1283.mp3_bsb1285.mp3_bsb2889.mp3 quelle/sfx   (braucht numpy, ffmpeg)
-# Quellen, alle CC0, Joseph Sardin: https://bigsoundbank.com/bike-on-path-mtb-s1283.html, https://bigsoundbank.com/bike-on-gravel-mtb-2-s1285.html, https://bigsoundbank.com/feet-in-leaves-2-s2889.html
+# Baut die Rollgeräusche der Reifen (0.447.0, 0.448.0, Modul RTON): quelle/sfx/r_fein.mp3, r_grob.mp3, r_erde.mp3, r_laub.mp3, r_holz.mp3 (Name dahinter = nur diese Datei)
+# Aufruf: python3 quelle/werkzeuge/reifenton.py ORDNER_MIT_bsb1283.mp3_bsb1285.mp3_… quelle/sfx [r_holz]   (braucht numpy, ffmpeg)
+# Quellen, alle CC0, Joseph Sardin: https://bigsoundbank.com/bike-on-path-mtb-s1283.html, https://bigsoundbank.com/bike-on-gravel-mtb-2-s1285.html, https://bigsoundbank.com/feet-in-leaves-2-s2889.html, Holz: walk-on-pontoon-s1845, jumping-on-wooden-pontoon-1-s1841, jumping-on-wooden-pontoon-2-s1842, steps-on-a-wooden-floor-1-s1515, steps-on-a-wooden-floor-3-s1517
 # Heiko hat die Proben F (fein) und H (grob) am 29.12.2026 ausgesucht; Erde und Laub = Proben J und K. Die Naht der Schleife macht das Spiel (AMB.seam, 250 ms), hier nur ein sauberes Stück
 import sys, subprocess, wave, os, numpy as np
 from numpy.fft import rfft, irfft, rfftfreq
@@ -20,6 +20,23 @@ def laub():                                                                     
     for ss,te in ((3,.82),(17.3,.95),(31.1,.88),(45.7,1.02)):
         x=tempo(ld('2889',ss,(T+2)*1.1+1),te)[:int((T+2)*SR)]; x=spitz(eben(eben(x,.75,220),.5,120),2.2); y=y+x/rms(x)
     return flt(y,500,4800)[int(SR):int((1+T)*SR)]
-for n,x in (('r_fein',stein('1283',9)),('r_grob',stein('1285',3)),('r_erde',erde()),('r_laub',laub())):
-    x=x/rms(x)*10**(-24/20); x=np.tanh(x/.8)*.8; w=wave.open(f'{ZIEL}/{n}.wav','wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((x*32767).astype(np.int16).tobytes()); w.close()
+def schlaege(f,n,ms=85):                                                        # einzelne Schläge auf Holz herausschneiden, gleich laut
+    x=flt(ld(f),95,4200); e=huell(x,10); top=e.max(); o=[]; L=int(ms/1000*SR); t=np.arange(L)
+    while len(o)<n:
+        i=int(np.argmax(e))
+        if e[i]<.10*top: break
+        a=max(0,i-int(.010*SR)); s=x[a:a+L].copy(); e[max(0,i-int(.10*SR)):i+int(.12*SR)]=0
+        if len(s)==L: s*=np.minimum(1,t/(.002*SR))*np.exp(-t/(.030*SR))*np.minimum(1,(L-t)/(.012*SR)); o.append(s/np.sqrt((s**2).sum()))
+    return o
+def holz(v=25/3.6,B=.158,lose=.10):                                             # Bohlen wie im Bild (gwoStegNah D = 0,158 m), Vorder- und Hinterrad 1,02 m versetzt, jede zehnte Bohle lockerer
+    P=(schlaege('1845',8)+schlaege('1841',1)+schlaege('1842',1))*2+schlaege('1517',10)+schlaege('1515',8); Z=np.random.default_rng(3); n=int(T*SR); N=int(T*v/B)+12; y=np.zeros(n+SR)
+    am=np.exp(Z.normal(0,.38,N)); ho=Z.uniform(.86,1.2,N); w=Z.integers(0,len(P),N); jit=Z.normal(0,.05,N); lo=Z.random(N)<lose
+    for ach,ga in ((0,.75),(1.02,1.)):
+        for k in range(N):
+            i=int(((k+jit[k])*B+ach)/v*SR)
+            if 0<=i<n: g=tempo(P[w[k]],ho[k]); y[i:i+len(g)]+=ga*am[k]*(1+1.9*lo[k])*g
+    return flt(y[:n],90,3400)
+W={'r_fein':lambda:stein('1283',9),'r_grob':lambda:stein('1285',3),'r_erde':erde,'r_laub':laub,'r_holz':holz}
+for n in sys.argv[3:] or W:
+    x=W[n](); x=x/rms(x)*10**(-24/20); x=np.tanh(x/.8)*.8; w=wave.open(f'{ZIEL}/{n}.wav','wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((x*32767).astype(np.int16).tobytes()); w.close()
     subprocess.run(['ffmpeg','-v','error','-y','-i',f'{ZIEL}/{n}.wav','-ar','22050','-ac','1','-b:a','32k' if n=='r_erde' else '48k','-map_metadata','-1',f'{ZIEL}/{n}.mp3'],check=True); os.remove(f'{ZIEL}/{n}.wav'); print(n,'spitze',round(abs(x).max(),2),os.path.getsize(f'{ZIEL}/{n}.mp3'),'Byte')
