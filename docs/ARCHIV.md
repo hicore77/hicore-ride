@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.466.0 (aus UEBERGABE.md verschoben am 29.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.466.0** | **Einkehr am See im Gravelparadies: Holzhütte mit Ausschank, Tischen und Lichterkette an vier Stellen, Pickup daneben, Bots halten dort an, fest für alle, die die Welt sehen** (Heiko 29.12. 11:39/11:40: „die Einkehr klingt auch gut, kannst du bitte auch machen … bei der Einkehr zum Beispiel ein Pickup daneben stehen haben“). Orte (rechts am Weg): „Seen und Stege“ km 5,9, „Felsen und Weitblick“ km 4,7, „Durch fünf Gegenden“ und „Große Waldseerunde“ km 3,2 (dort auch km 25,8), „Vom See auf die Höhen“ km 6,6, „Höhen und Großer Wald“ km 11,6, „Große Runde durch alle Gegenden“ km 40,9. Modul `GEK` (Bau), das Leben kommt aus `CAF` vom Inselcafé (`CAF.gw=1`, `gekLeben`, `gekWeg`). **Autos:** im Gravelparadies wird kein Autobestand mehr geladen (`gwAutolos`), nur der Pickup. Alt: `OLD_GWEINKEHR`, `OLD_GWPICKUP`, `OLD_GWPICKSTAUB`, `OLD_GWAUTOS`. Einzelheiten `docs/GRAVELPARADIES.md`, Prüfung `tests/tgwelt_einkehr_snip.js` |
+
 ## Versionsnotiz 0.465.0 (aus UEBERGABE.md verschoben am 29.12.2026)
 
 | Version | Inhalt |
