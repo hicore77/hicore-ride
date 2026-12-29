@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.453.0 (aus UEBERGABE.md verschoben am 29.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.453.0** | **Minikarte dreht sich in allen Welten in Fahrtrichtung mit; Karte im Gravelparadies (Admin-Welt), fest für alle** (Heiko 29.12. 10:18: Minimap „auf allen Karten … immer in die Richtung …, wie man fährt“; Gravelparadies „noch keine Karte zu sehen, wenn man drauf drückt“). **Drehen** (`MM`, `mmDraw`): Richtung = `me._hd`, beim Wenden das Rad selbst, geglättet über `MM.GL` 0,3 s; Pfeil steht fest, N wandert am Rand, Ortsnamen waagerecht. Grund und Strecke liegen in zwei fertigen Bildern (`mmBild`, 3,6 km), 20 Takte je s werden nur gedreht aufgelegt, im Stand gar nicht gezeichnet. Vorher zeichneten alle Welten außer Zittau ihr Netz viermal je s neu. **Karte** (`kgwLayer`, `kgwGrund`, `kgwPaint`): Ursache war, dass das Gravelparadies nur Wege hat und die Karte nur Straßen kannte. Jetzt Landnutzung, Schummerung, Seen, Bäche und Wege, gerechnet nur für den Ausschnitt; gilt für alle Kachelwelten außer Zittau (Dolomiten: große Karte bleibt Satellitenbild). Hütten, Bänke und Rastplätze stehen absichtlich nicht drauf. Menükacheln Gravelparadies und Sächsische Schweiz neu gezeichnet (`tkachel_snip.js`). **Gemessen (Cloud):** 0,03 bis 0,04 ms je Drehtakt, 0,002 ms ohne Änderung, Grund neu alle 700 m 2 bis 43 ms (Software-Leinwand, Zittau am meisten, dort wie vorher); 50 s Fahrt mit Wende: höchstens 5,9° je Takt, kein Zittern. **Nicht geprüft:** iPad. Alt: `OLD_MMDREH` (Norden oben), `OLD_KARTEGW`. **Von Heiko 29.12. 10:51 abgenommen** („Dreht sich gut mit und die Karte ist gut zu sehen“). |
+
 ## Versionsnotiz 0.452.0 (aus UEBERGABE.md verschoben am 29.12.2026)
 
 | Version | Inhalt |
