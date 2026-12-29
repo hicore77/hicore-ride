@@ -1,4 +1,4 @@
-// 0.444.0 Farbton der Feldpflanzen nah gegen fern (FBS/KBD): Schnipsel für thalt.js, vorher thalt_lib_snip.js laden.
+// 0.445.0 Farbton der Feldpflanzen nah gegen fern (FBS/KBD): Schnipsel für thalt.js, vorher thalt_lib_snip.js laden.
 //   __ff.ort(art) größter Schlag einer Art; __ff.ring(art,{az:[Grad,…],h:3.4,nur:null|0|1|2|'boden'}) Helligkeit und Farbton je Entfernungsring; __ff.paare(art) = dieselbe Stelle nur mit Stufe L gegen Stufe L+1 (bzw. Boden) am Übergang: Faktoren sollen nahe 1 sein
 (()=>{ window.NO_LWHIDE=window.NO_LATEWARM=1; const F=FBS, D0=window.__FD0||(window.__FD0=F.D.map(d=>d.slice())), lin=new Float32Array(256).map((_,i)=>{ const c=i/255; return c<=0.04045?c/12.92:Math.pow((c+0.055)/1.055,2.4); }), LU3=[0.2126,0.7152,0.0722], warte=ms=>new Promise(r=>setTimeout(r,ms));
  const cv=document.createElement('canvas'), g2=cv.getContext('2d',{willReadFrequently:true});
