@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.477.0 (aus UEBERGABE.md verschoben am 29.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.477.0** | **Gravelparadies: Im Wasser spiegelt sich genau das, was dahinter steht, aus jeder Blickrichtung** (Heiko 29.12. 12:54: „die Spiegelungen sollen bitte zu den jeweiligen Hintergrund dazu passen … genau das immer aus jeder Perspektive, aus jedem Blickwinkel“). Modul `SPG`: für den See, der am meisten im Bild ist, wird die Welt ein zweites Mal klein (640 × 320) mit einer an der Wasserfläche gespiegelten Kamera gezeichnet, nur jedes zweite Bild, ohne Gras und Kleinkram, ferne Bäume und Gelände mit gröberem Index. Übrige Seen weiter mit `GWP`. Kosten in der Cloud: im Mittel 12 bis 15 % mehr Dreiecke am See, kein neuer Shader, Grafikspeicher gleich. Dazu `gwRing`: die Platzhalter-Hauptrunde dieser Welt (1,3 Mio. Dreiecke, 55 MB) wird nicht mehr gebaut. Alt: `OLD_GWSPIEGELBILD`, `OLD_GWRING`. Einzelheiten `docs/GRAVELPARADIES.md`, Prüfung `tests/tgwelt_spiegel*_snip.js` |
+
 ## Versionsnotiz 0.476.0 (aus UEBERGABE.md verschoben am 29.12.2026)
 
 | Version | Inhalt |
