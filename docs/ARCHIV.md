@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.458.1 (aus UEBERGABE.md verschoben am 29.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.458.1** | **Gravelparadies liegt für Strava und FIT auf der Insel Anticosti (Kanada)**, `GEO.gwelt` in `src.html` (Heiko 29.12. 11:59: „eine Insel irgendwo aussuchen, die ungefähr die Topografie und die Größe hat“); nicht in `net.lat0` ändern, daran hängt die Kurvenglättung. **0.458.0:** **Massive Felsenschlucht im Gravelparadies, gut 400 m lang, Wände 8 bis 19 m, der Weg schlängelt sich hindurch, nur Gravelparadies, fest für alle, die die Welt sehen** (Heiko 29.12. 10:37: „wie eine Felsenschlucht … richtig massiv … wo wir sozusagen mittendrin durchfahren, sozusagen uns vielleicht ein bisschen durchschlängeln“). Runden: „Felsen und Weitblick“ (`gw20a`) km 11,1 bis 11,5 und „Felsenwald“ (`gw10b`) km 4,8 bis 5,25 in Gegenrichtung. **Gelände:** `werkzeuge/gravelwelt_bau.py` legt den Weg in Bögen (engster Radius 19 m, bis 3,3 %), hebt die Hochfläche an und liefert die Wandlinien als `net.schlucht`. **Wände:** Modul `SCH` in `src.html` (`/*SCH-BEGIN*/`): Pfeiler mit Bankung und Klüften in 16 Stücken, 102.000 Punkte, 0,15 s Bau; `schHit` sperrt Felsen, Pflanzen und Pfützen, `schKam` hält die Kamera zwischen den Wänden. Alt `window.OLD_GWSCHLUCHT` (nur Wände weg, das Gelände bleibt ein Hohlweg). Gemessen: Fels mindestens 2,43 m von der Wegmitte, Gelände vor der Wand 0, Kamera verdeckt 0 von 1.370 Lagen, in der Schlucht weniger Dreiecke als davor (2,1 bis 2,45 gegen 2,6 Mio.), Grafikspeicher mit iPad-Kennung 120 MB. iPad-Bildrate ungemessen. Vorschau 979. |
+
 ## Versionsnotiz 0.457.0 (aus UEBERGABE.md verschoben am 29.12.2026)
 
 | Version | Inhalt |
