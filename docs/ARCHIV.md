@@ -1,5 +1,17 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.469.0 (aus UEBERGABE.md verschoben am 29.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.469.0** | **Ferner Himmel flackert abends nicht mehr, schwarze senkrechte Linie weg, alle Welten, fest für alle** (Heiko 29.12. 13:32 mit zwei Bildern, Mac, Gravelparadies, Winter mit Schneefall, Tageszeit Abend: der Himmel „flackert auch immer kurz auf … nur der ziemlich weit entfernt ist“, „von oben nach unten quer durch den Himmel eine ganz gerade Linie“). Beides kam mit der Abendstimmung (`ABD`, 0.449.0/0.463.0). **Flackern:** `ABD.step` färbt `scene.fog.color` um, die Wolkenkuppel nahm ihre Horizontfarbe (`WK.U.cHor`) daraus, im Bild nach jedem `ATMO.apply` (Schneefall: 1×/s) stand dort aber die Tagesfarbe. Jetzt immer die Tagesfarbe, den Abend mischt der Shader dazu. Cloud: 57 Aufblitzer je Minute bis 49 % der Himmelsfläche → 0. Der Dunstring wird jetzt weich ein- und ausgeblendet statt bei `ABD.s` 0,5 an- und ausgeschaltet. **Linie:** genau gegenüber der Sonne wird die Basis von `pow()` durch Rundung knapp negativ, auf Apple-Chips keine Zahl = schwarzer Punkt. `ABD.halb` kappt bei 0. Lage passt zu Heikos Bild (Blick 321°, Gegensonne 322°). Alt: `OLD_ABFLACK`, `OLD_ABLINIE` (vor dem Weltbau). Test `tests/thimmelflack_snip.js`. **Regel für Shader: `pow()` nur mit einer Basis, die sicher nicht negativ wird (`max(…,0.0)`); die Cloud zeigt den Fehler nicht.** Auf Mac und iPad ungeprüft. |
+
+## Versionsnotiz 0.468.0 (aus UEBERGABE.md verschoben am 29.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.468.0** | **Wurzeln quer über den Waldwegen sind jetzt echte, leicht erhabene Körper, das Rad ruckelt darüber, vorerst nur Sonneninsel, fest für alle** (Heiko 29.12. 13:02: „Könnte man die erhaben machen, dass er da drüber sozusagen irgendwie ruckelt … ein bisschen leicht in 3D aussehen. Müssen ja nicht extrem viele sein, aber im Waldstück … immer mal wieder mal welche von Bäumen“). Bisher nur gemalte Streifen im Wege-Shader (0.455.0), die in den anderen Welten bleiben. Neu: Modul `WUR` (vor `MPF`). Bäume dicht an Waldweg, Küstenweg und Farnpfad schicken 1 bis 4 gegabelte Wurzeln über den Weg, dazwischen im Wald alle 10 bis 20 m einzelne; 25 Stellen auf 421 m Waldstück, 2 bis 4 cm hoch, gewunden, laufen in die Erde aus, im Winter fleckig verschneit. **Fahren:** jedes Rad rollt als Kreis über die wirkliche Form (`hub`), kurzes Nachschwingen, leichtes Kippen bei schrägen Wurzeln, Klopfen je Rad, Federgabel arbeitet; Mountainbike 30 % weicher, ab 15 km/h weicher, Bots und Mitfahrer genauso. Tempo, Watt und Zeiten unberührt. **Gemessen (Cloud):** 40.000 Dreiecke auf der ganzen Insel, 1,3 MB, höchstens 2 Zeichenaufrufe und 5.000 Dreiecke je Bild (0,4 %), 0,1 s beim Weltstart, 0,5 µs je Fahrer und Bild, WebGPU-Shader fehlerfrei. Frei bleiben Baumstämme (9 m), Pfützen, Matsch, Bodenwellen, Einmündungen. Alt: `window.OLD_WURZEL`. Tests `twurzel_snip.js`, `twurzel_bild_snip.js`. |
+
 ## Versionsnotiz 0.467.0 (aus UEBERGABE.md verschoben am 29.12.2026)
 
 | Version | Inhalt |
