@@ -67,6 +67,7 @@ if os.path.exists(D+'rtex/jacke.bin'): rj=rj+'window.JACKE_BIN='+json.dumps(glbf
 for _k,_n in (('JACKE_AN','jacke_an.bin'),('JACKE_AUS','jacke_aus.bin'),('JACKE_AN_F','jacke_an_f.bin'),('JACKE_AUS_F','jacke_aus_f.bin')):   # 0.353.0 Regenjacke an/aus (werkzeuge/jacke_alles.sh)
     if os.path.exists(D+'rtex/'+_n): rj=rj+'window.'+_k+'='+json.dumps(glbf(D+'rtex/'+_n,_n))+';'
 if os.path.exists(D+'rtex/taschen.json'): rj=rj+'window.TASCHEN='+open(D+'rtex/taschen.json').read()+';window.TASCHEN_BILD='+json.dumps(imgf(D+'rtex/taschen.jpg','rider_taschen.jpg'))+';'   # 0.359.0 Trikottaschen (werkzeuge/taschen_bau.py)
+if os.path.exists(D+'ich/ich.bin'): rj=rj+'window.ICH_DATA='+json.dumps({'bin':glbf(D+'ich/ich.bin','ich.bin'),'img':{f[4:-4]:imgf(D+'ich/'+f,f) for f in sorted(os.listdir(D+'ich')) if f.endswith('.jpg')}})+';'   # 0.484.0 Arme der Ich-Perspektive (werkzeuge/ich_arme/)
 rj=rj+'window.TEX_JPG='+json.dumps(tj)+';'
 if os.path.exists(D+'texpfl/pflaster_h.jpg'): rj=rj+'window.PFL_H='+json.dumps(imgf(D+'texpfl/pflaster_h.jpg','pflaster_h.jpg'))+';'   # 0.345.0 Höhenbild Kopfsteinpflaster (werkzeuge/pflaster_hoehe.py), wird erst bei Bedarf geladen
 # 0.192.0 Figuren (liegen nur in webgpu-spiel/figuren) mit Inhalts-Hash laden, damit der Service Worker sie dauerhaft zwischenspeichern darf
