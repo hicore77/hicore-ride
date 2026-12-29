@@ -34,11 +34,23 @@ Pfützen und Matsch kommen aus `WPF` (0.444.0), Bodenwellen aus `KUP_DEF.gwelt` 
 Sein Auftrag 29.12. 00:38: „überrasche mich mit ein paar Dingen“, „so einbauen, dass man es zur Not wieder rausnehmen kann“. Jede hat einen eigenen Schalter:
 
 - Von ihm gewünscht: Angler (Boot, Steg, Schilf) `OLD_GWANGLER`, springender Karpfen `OLD_GWKARPFEN`, Kletterer am Fels `OLD_GWKLETTER`.
-- Claudes Ideen: alte Grubenloren `OLD_GWLORE`, Steinmännchen `OLD_GWSTEIN`, ferner Heißluftballon `OLD_GWBALLON`, Glühwürmchen am Abend im Moor `OLD_GWGLUEH`, ziehende Kraniche `OLD_GWKRAN`, Ruine mit Efeu (Ort `ruine`).
+- Claudes Ideen: alte Grubenloren `OLD_GWLORE`, Steinmännchen `OLD_GWSTEIN`, Heißluftballon `OLD_GWBALLON` (seit 0.455.0 Modul `GWB` in allen Welten, zufällig nach Zeit und Ort), Glühwürmchen am Abend im Moor `OLD_GWGLUEH`, ziehende Kraniche `OLD_GWKRAN`, Ruine mit Efeu (Ort `ruine`).
 
-## Nächste Version, im Code schon enthalten, aber aus
+## Rastplätze, Zeltplatz und Übernachten (0.455.0)
 
-Rastplätze an Seen und ein Zeltplatz (`/*GSH-BEGIN*/`, `/*NAR-BEGIN*/`), Wunsch Heiko 29.12. 07:46/07:47. Einschalten mit `window.GW_SHELTER=1`. Die Plätze sind im Generator schon gesetzt (Lichtungen). Teile davon sind Überraschung: nichts in Spielertexten verraten. Offen: Bilder vom Zeltplatz, Pause direkt am Platz, Nacht, Regen, Speicher.
+Wunsch Heiko 29.12. 07:46/07:47: „ab und zu an Seen … sogenannte Shelter … mit einer Feuerstelle und allen drum und dran … Campingplatz, wo schon ein paar Bikepacker sind“, Übernachten „als Easter Egg … nur wenn man an einen Shelter direkt dran Pause macht“, „man kann es zu jeder Zeit beenden, wenn man wieder auf Pause drückt“. **Übernachten ist eine Überraschung: nie in Spielertexten, Vorschau oder Projektchat verraten.** Code zwischen `/*GSH-BEGIN*/` und `/*NAR-BEGIN*/`; Plätze, Lichtungen und Stichwege setzt der Generator.
+
+| Teil | Was | Aus |
+|---|---|---|
+| Shelter | offene Holzhütten am Wasser mit Bikepackern | `OLD_GWSHELTER` |
+| Zelte, Zeltplatz | Kuppel- und Tunnelzelte, Räder, Trampelpfade | `OLD_GWZELT` |
+| `GWF` | Feuerstelle: Flamme, Funken, Rauch, Schein auf dem Boden (kein eigenes Licht) | `OLD_GWFEUER` |
+| `GWM` | Gäste am Platz | `OLD_GWCAMPER` |
+| `NAR` | Nacht im Shelter: Pause direkt am Platz, beenden mit Pause | `OLD_GWNACHT` |
+
+## Boden der Wege gegen das Grobgelände (0.455.0)
+
+`gwHuelle` senkt das grobe Netz (28 m) im Umkreis von 2,6 km um alle Wege unter das feine Gelände, sonst schaut es an Kachelrändern als Wiese über den Weg. Nach jeder Änderung an Höhen oder Wegen `tests/tgwelt_grob_snip.js` (Soll: verdeckt 0). `terrainH`/`dlHull` dafür nicht anfassen (Schlüssel der Dolomitenhülle).
 
 ## Fallen
 
