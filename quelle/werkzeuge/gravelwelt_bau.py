@@ -205,6 +205,11 @@ from PIL import ImageDraw
 Rn = np.random.default_rng(2912); lcat = lambda a, x, z: a[np.clip(((np.asarray(z) - GZ0) / 10).astype(int), 0, lh - 1), np.clip(((np.asarray(x) - GX0) / 10).astype(int), 0, lw - 1)]
 def abt(a, x, z): z = np.asarray(z, float); q = nd.map_coordinates(a, [(np.atleast_1d(z) - GZ0) / 10, (np.atleast_1d(np.asarray(x, float)) - GX0) / 10], order=1, mode='nearest'); return q if z.ndim else float(q[0])
 hat = lambda x, z: abt(HG, x, z); sdat = lambda x, z: abt(SD, x, z)
+# Hecken und Baumreihen auf Grenzen zwischen zwei Flurstücken, einzelne Bäume und kleine Gehölze auf den Wiesen (ein Waldfeld = 10 m)
+gr_ = np.zeros(lc.shape, bool); gr_[:, :-1] |= hp[:, :-1] != hp[:, 1:]; gr_[:-1] |= hp[:-1] != hp[1:]; hk = (hp.astype(np.int64) * 7349 + np.roll(hp, -1, 1).astype(np.int64) * 911 + np.roll(hp, -1, 0).astype(np.int64) * 353) % 997 / 997.
+moor_ = nd.binary_dilation(nassK, iterations=3); of_ = np.isin(lc, (0, 3)) & (WAD > 13) & (SDM < -14); hecke = gr_ & of_ & (hk < .42) & ~moor_ & (noise(75, 91, xm, zm) > -.28)
+zz = np.random.default_rng(4411).random(lc.shape); einz = of_ & (lc == 0) & (zz < .0055) & (noise(420, 92, xm, zm) > -.1); grup = nd.binary_dilation(of_ & (lc == 0) & (zz > .9991), iterations=1) & of_ & (np.random.default_rng(8).random(lc.shape) < .7); birk = nassK & (WAD > 13) & (zz < .012)
+lc[hecke | einz | grup | birk] = 1; print('Gehölze', int(hecke.sum()), int(einz.sum()), int(grup.sum()), int(birk.sum()))
 KD = []   # Kandidaten alle 20 m: Weg, Punkt, Normale, Breite, Art, Gegend, Abstand zum nächsten Wegende
 for k, (q, he, nn, t, u) in enumerate(WD):
     for i in range(4, len(q) - 4, 8): KD.append((k, *q[i], *nn[i], BR[int(t[i])] / 2, int(t[i]), int(lcat(reg, *q[i])), min(u[i], u[-1] - u[i]), he[i], abs(he[min(i + 6, len(he) - 1)] - he[max(i - 6, 0)]) / 30))
@@ -234,24 +239,32 @@ fest = np.isin(KD[:, 6], (5,)); rand = KD[:, 8] > 14
 # Felsgruppen stehen im Entwurf fest (34), alles andere hält Abstand
 for x_, y_, *w in D['fels']: p = np.array(sp(x_, y_)); BEL.append(p); ORTE.append(['fels', round(float(p[0]), 1), round(float(p[1]), 1), 0., [round(float(v), 2) for v in w]])
 def licht(x, z, r):   # Lichtung im Wald
-    lc[(np.hypot(xm - x, zm - z) < r) & (lc == 1)] = 0
+    lc[(np.hypot(xm - x, zm - z) < r) & ((lc == 1) | (lc == 3))] = 0
 hoehe = kh - nd.map_coordinates(nd.gaussian_filter(HG, 40), [(kx[:, 1] - GZ0) / 10, (kx[:, 0] - GX0) / 10], order=1)
-best = lambda i: max(BL[1][0][i], BL[-1][0][i])
+best = lambda i: np.maximum(BL[1][0][i], BL[-1][0][i])
 # zwei Aussichtstürme aus Holz auf den Höhen
 such(2, np.where(rand & ~fest & (KD[:, 7] == 3), hoehe, -1e9), 2600, lambda i: seite(i, lambda i, sg: (lambda p: eben(*p, 5) < 1.6 and wegfern(*p) > 7 and sdat(*p) < -30 and frei(p, 60) and (setze('turm', *p, -kn[i] * sg), licht(*p, 26)) is not None)(kx[i] + kn[i] * sg * 11)))
 # Schutzhütten: am Waldrand oder an der Wiese, Blick zum Weg hin offen
 wn = nd.uniform_filter((lc == 1).astype(float), 13); wnk = lcat(wn, kx[:, 0], kx[:, 1])
-such(9, np.where(rand & ~fest & (KD[:, 8] < 90), 1 - np.abs(wnk - .45) * 2 + np.maximum(BL[1][0], BL[-1][0]) / 900 + Rn.random(len(KD)) * .6, -1e9), 2100, lambda i: seite(i, lambda i, sg: (lambda p: eben(*p, 4) < .9 and wegfern(*p) > 5.4 and sdat(*p) < -14 and frei(p, 90) and (setze('schutz', *p, -kn[i] * sg), licht(*p, 14)) is not None)(kx[i] - kn[i] * sg * 6.4)))
+such(9, np.where(rand & ~fest & (KD[:, 8] < 90), 1 - np.abs(wnk - .45) * 2 + np.maximum(BL[1][0], BL[-1][0]) / 900 + Rn.random(len(KD)) * .6, -1e9), 2100, lambda i: seite(i, lambda i, sg: (lambda p: eben(*p, 4) < .9 and wegfern(*p) > 5.4 and sdat(*p) < -14 and frei(p, 90) and (setze('schutz', *p, kn[i] * sg), licht(*p, 14)) is not None)(kx[i] - kn[i] * sg * 6.4)))
 # alte Holzhütten auf kleinen Lichtungen, eine davon am See
-such(6, np.where(rand & (KD[:, 8] > 60) & (wnk > .55) & ~fest, wnk + Rn.random(len(KD)), -1e9), 2300, lambda i: seite(i, lambda i, sg: (lambda p: eben(*p, 6) < 1.3 and wegfern(*p) > 13 and sdat(*p) < -16 and frei(p, 120) and (setze('huette', *p, -kn[i] * sg), licht(*p, 19)) is not None)(kx[i] - kn[i] * sg * (15 + 7 * Rn.random()))))
+such(6, np.where(rand & (KD[:, 8] > 60) & (wnk > .55) & ~fest, wnk + Rn.random(len(KD)), -1e9), 2300, lambda i: seite(i, lambda i, sg: (lambda p: eben(*p, 6) < 1.3 and wegfern(*p) > 13 and sdat(*p) < -16 and frei(p, 120) and (setze('huette', *p, kn[i] * sg), licht(*p, 19)) is not None)(kx[i] - kn[i] * sg * (15 + 7 * Rn.random()))))
 # verlassene, eingefallene Hütten tiefer im Wald und im Moor
-such(4, np.where(rand & (KD[:, 8] > 80) & (wnk > .3) & ~fest & np.isin(KD[:, 7], (1, 2, 4)), Rn.random(len(KD)), -1e9), 2400, lambda i: seite(i, lambda i, sg: (lambda p: eben(*p, 6) < 1.6 and wegfern(*p) > 26 and sdat(*p) < -14 and frei(p, 140) and (setze('ruine', *p, -kn[i] * sg), licht(*p, 24), licht(*(kx[i] - kn[i] * sg * 16), 11)) is not None)(kx[i] - kn[i] * sg * (30 + 12 * Rn.random()))))
+such(4, np.where(rand & (KD[:, 8] > 80) & (wnk > .3) & ~fest & np.isin(KD[:, 7], (1, 2, 4)), Rn.random(len(KD)), -1e9), 2400, lambda i: seite(i, lambda i, sg: (lambda p: eben(*p, 6) < 1.6 and wegfern(*p) > 26 and sdat(*p) < -14 and frei(p, 140) and (setze('ruine', *p, kn[i] * sg), licht(*p, 24), licht(*(kx[i] - kn[i] * sg * 16), 11)) is not None)(kx[i] - kn[i] * sg * (30 + 12 * Rn.random()))))
 # Bänke mit Blick
 def bank(i, sg):
     p = kx[i] - kn[i] * sg * (KD[i, 5] + 1.25); q = kx[i] + kn[i] * sg * (KD[i, 5] + 1.25); p = p if Rn.random() < .5 or sdat(*q) > -5 else q
     if eben(*p, 2) > .7 or wegfern(*p) < KD[i, 5] + .9 or sdat(*p) > -3 or not frei(p, 70): return False
     setze('bank', *p, kn[i] * sg); licht(*p, 7); return True
 such(44, np.where(rand & ~fest, np.maximum(BL[1][0] + 5 * BL[1][1], BL[-1][0] + 5 * BL[-1][1]), -1e9), 620, lambda i: seite(i, bank))
+# Überraschungen (siehe GWO in src.html, nie verraten): alte Moorbahn mit Loren, Steinmännchen
+nkk = lcat(nassK, kx[:, 0], kx[:, 1])
+def lore(i, sg):
+    n = kn[i] * sg; t_ = np.array([-n[1], n[0]]); p = kx[i] + n * (KD[i, 5] + 7.5); u_ = np.arange(-30, 31, 6.); q = p + t_[None] * u_[:, None]; h = hat(q[:, 0], q[:, 1])
+    if np.ptp(h) > 1.6 or QT.query(q)[0].min() < 4.6 or max(sdat(*k) for k in q) > -4 or not frei(p, 90): return False
+    ORTE.append(['lore', round(float(p[0]), 1), round(float(p[1]), 1), round(float(math.atan2(-t_[1], t_[0])), 3)]); BEL.append(p); licht(*p, 15); licht(*q[2], 12); licht(*q[-3], 12); return True
+such(2, np.where(rand & (nkk | (KD[:, 7] == 1)) & ~fest, nkk * 1. + Rn.random(len(KD)), -1e9), 2500, lambda i: seite(i, lore))
+such(3, np.where(rand & (KD[:, 7] == 3) & ~fest, hoehe / 20 + best(np.arange(len(KD))) / 500 + Rn.random(len(KD)), -1e9), 1500, lambda i: seite(i, lambda i, sg: (lambda p: eben(*p, 3) < .9 and wegfern(*p) > 4.4 and sdat(*p) < -8 and frei(p, 60) and (setze('stein', *p, kn[i] * sg), licht(*p, 9)) is not None)(kx[i] + kn[i] * sg * (KD[i, 5] + 4.2))))
 # Angler: im Boot, am kleinen Steg, im Schilf stehend
 NS = {}
 def angler(art, n, dmin, dmax, abst):
@@ -285,6 +298,33 @@ if cc:
 NASS = []; nk = lcat(nassK, kx[:, 0], kx[:, 1]); senk = -(kh - nd.map_coordinates(nd.gaussian_filter(HG, 9), [(kx[:, 1] - GZ0) / 10, (kx[:, 0] - GX0) / 10], order=1)); ok = (KD[:, 8] > 30) & np.isin(KD[:, 6], (0, 1, 2, 3, 4, 9, 12, 13, 14)) & (KD[:, 10] < .012)
 def nassb(i): NASS.append([round(float(kx[i, 0]), 1), round(float(kx[i, 1]), 1), round(float(math.atan2(kn[i, 0], -kn[i, 1])), 3), 1 if nk[i] or KD[i, 7] == 1 and wnk[i] < .5 else 2]); return True
 such(64, np.where(ok & (nk | (KD[:, 7] == 1) | (wnk > .6)), senk + 1.2 * nk + .8 * np.isin(KD[:, 6], (12, 13, 2)) + .5 * Rn.random(len(KD)), -1e9), 420, nassb)
+# Felsgruppen aus einzelnen Blöcken (Format wie quelle/sax fels2, gebaut von saxqBlock): Reihen mit Lücken, höchster Block in der Mitte, ein paar einzelne Türme und Sturzblöcke
+def rh16(a): return base64.b64encode(np.asarray(a, dtype='<i2').tobytes()).decode()
+Rf = np.random.default_rng(778); FB = []; FS = []; MB = [None] * len(WD)
+halb = lambda x, z: 1.9   # halbe Wegbreite, grob
+def block(x, z, a, b, hd, hh, ort, form):
+    r = math.hypot(a, b); d = QT.query((x, z))[0]
+    if d < r + 2.3 or sdat(x, z) > -r - 1: return False
+    w = np.linspace(0, 6.283, 9)[:-1]; hs = hat(x + r * np.cos(w), z + r * np.sin(w)); lo = float(np.min(hs)); FB.append([round(x * 2), round(z * 2), round(a * 10), round(b * 10), round((hd % 6.283) * 1000), round((float(np.mean(hs)) + hh - Y0) * 10), round((lo - Y0) * 10), ort | form << 4 | (0 if d < 45 else 1) << 8, int(Rf.integers(1, 30000))]); return True
+for o in ORTE:
+    if o[0] != 'fels': continue
+    c = np.array(o[1:3]); R_ = o[4][0]; d, k = QT.query(c); q = QT.data[k]; v = (c - q) / (d + 1e-9); start = q + v * min(d, 9.) if d < R_ + 40 else c; tief = lcat(reg, *c) == 2; ort = int(Rf.choice([0, 10, 14, 0] if lcat(lc, *c) == 1 else [12, 13])); hm = 5.5 + 7.5 * Rf.random() + (2.5 if tief else 0); quer = math.atan2(v[1], v[0]) + math.pi / 2 + .5 * (Rf.random() - .5); reihen = 2 + int(Rf.random() < .6)
+    for rr in range(reihen):
+        th = quer + .35 * (Rf.random() - .5); u = np.array([math.cos(th), math.sin(th)]); m = start + v * (4 + rr * (9 + 5 * Rf.random())); L = R_ * (.55 + .5 * Rf.random()); s = -L
+        while s < L:
+            a, b = 2.2 + 3.2 * Rf.random(), 1.9 + 2.4 * Rf.random(); s += a * 1.75 + (3.5 + 6 * Rf.random() if Rf.random() < .3 else 0); p = m + u * s + v * 2.4 * (Rf.random() - .5); hh = hm * (1 - .55 * (s / L) ** 2) * (.62 + .55 * Rf.random()) * (.8 if rr == 0 else 1.1)
+            block(float(p[0]), float(p[1]), a, b, math.pi / 2 - th + .3 * (Rf.random() - .5), max(1.8, hh), ort, int(Rf.choice([0, 0, 0, 1, 5])))
+    for _ in range(2): p = start + v * (2 + 16 * Rf.random()) + np.array([-v[1], v[0]]) * R_ * 1.4 * (Rf.random() - .5); a = 1.7 + 1.1 * Rf.random(); block(float(p[0]), float(p[1]), a, a * .9, Rf.random() * 6, hm * (.8 + .6 * Rf.random()), ort, 2)
+    for _ in range(26):
+        p = start + v * (22 * Rf.random() - 3) + np.array([-v[1], v[0]]) * R_ * 2.1 * (Rf.random() - .5); z0 = .25 + 1.0 * Rf.random() ** 2.2
+        if QT.query(p)[0] > z0 * 1.7 + 1.9 and sdat(*p) < -2: FS.append([round(float(p[0]) * 2), round(float(p[1]) * 2), round(z0 * 100)])
+FELS2 = {'n': len(FB), 'd': rh16(np.array(FB).ravel()), 'st': rh16(np.array(FS).ravel())}
+# Schilf: flaches Ufer der Seen und nasse Moorflächen, beides fleckig und nur dort, wo man es vom Weg sieht
+gx_, gz_ = np.meshgrid(np.arange(GX0 + 300, GX1 - 300, 2.6), np.arange(GZ0 + 300, GZ1 - 300, 2.6)); gx_, gz_ = gx_.ravel(), gz_.ravel(); w_ = lcat(WAD, gx_, gz_); n_ = lcat(nassK, gx_, gz_); sd_ = np.zeros(len(gx_), np.float32); nah = (lcat(nd.minimum_filter(np.abs(SD[:-1, :-1]), 3), gx_, gz_) < 12); sd_[:] = -99; sd_[nah] = abt(SD, gx_[nah], gz_[nah])
+jit = Rf.random((2, len(gx_))) * 2.2 - 1.1; fl1 = noise(46, 81, gx_[None], gz_[None])[0]; fl2 = noise(33, 82, gx_[None], gz_[None])[0]; DW = nd.distance_transform_edt(WAD > 55) * 10 + 55   # Abstand zum Weg auch weit draußen, grob
+dw_ = np.where(w_ < 59, w_, lcat(DW, gx_, gz_)); see = nah & (sd_ > -1.6) & (sd_ < 5.5 + 5 * fl1) & (fl1 > -.12) & (dw_ < 260) & (w_ > 1.9); see &= Rf.random(len(gx_)) < np.where(dw_ < 90, .95, .5)
+mo = n_ & (sd_ < -1.5) & (fl2 > np.where(dw_ < 28, .17, .24)) & (w_ > 2.1) & (dw_ < 58) & (lcat(lc, gx_, gz_) != 1); mo &= Rf.random(len(gx_)) < np.where(dw_ < 28, .85, .34)
+pk = lambda m: rh16(np.round(np.stack([(gx_ + jit[0])[m], (gz_ + jit[1])[m]], 1) * 2).astype(int).ravel()); SCHILF = {'see': pk(see), 'moor': pk(mo)}; print('Felsblöcke', len(FB), 'Sturzblöcke', len(FS), 'Schilf See', int(see.sum()), 'Moor', int(mo.sum()))
 print('Orte', {a: sum(o[0] == a for o in ORTE) for a in sorted({o[0] for o in ORTE})}, 'nasse Stellen', len(NASS))
 
 # ---------- Satellitenfarbe (Mittelwerte und Streuung an quelle/sax gemessen) ----------
@@ -296,7 +336,7 @@ def farbe(k, x, z, h, ge, feucht, hp, fein):
     F[:] = wi; F[k == 1] = wa[k == 1]; F[k == 3] = ac[k == 3]; F[k == 5] = (30, 39, 25); return F * (1 + (.05 * n4 if fein else 0))[..., None] if fein else F
 def nadel(x, z, ge): return np.clip(sum(ge[i] * v for i, v in enumerate((.34, .46, .76, .34, .72, .24))) + .24 * noise(950, 61, x, z) + .10 * noise(300, 62, x, z), 0, 1)
 feu = nd.gaussian_filter(nassK.astype(np.float32), 2)
-SN = farbe(lc, xm, zm, None, GE, feu, hp, True); SN = np.stack([nd.gaussian_filter(SN[..., i], .6) for i in range(3)], -1)
+SN = farbe(lc, xm, zm, None, GE, feu, hp, True); m1, m2 = noise(60, 55, xm, zm), noise(26, 56, xm, zm); tm = (feu * np.clip(.62 + .9 * m1 + .6 * m2, .1, 1) * (lc != 5))[..., None]; SN = SN * (1 - tm) + (np.stack([66 + 26 * m1, 56 + 17 * m1, 33 + 9 * m1], -1)) * tm; uf = (np.clip(1 - np.abs(SDM + 3) / 9, 0, 1) * (lc != 5) * .8)[..., None]; SN = SN * (1 - uf) + np.array([92., 80, 56]) * uf; SN = np.stack([nd.gaussian_filter(SN[..., i], .6) for i in range(3)], -1)
 xg, zg = XF[:-1, :-1] + 15, ZF[:-1, :-1] + 15; hf = HF[:-1, :-1]; gf = np.hypot(*np.gradient(nd.gaussian_filter(HF, 2), 30.))[:-1, :-1]
 ku = noise(1500, 71, xg, zg) * .55 + noise(520, 72, xg, zg) * .40 + noise(180, 73, xg, zg) * .2 + np.clip((gf - .09) * 7, -.7, 1.4) + np.clip((hf - 330) / 160, -.3, .7) > -.05; pf = parzellen(xg, zg, 0); kf = np.where(ku, 1, np.where((pf % 11 < 5) & (noise(2600, 75, xg, zg) > -.35), 3, 0)).astype(np.uint8)
 in_ = (xg > GX0) & (xg < GX1) & (zg > GZ0) & (zg < GZ1); li, lj = np.clip(((zg - GZ0) / 10).astype(int), 0, lh - 1), np.clip(((xg - GX0) / 10).astype(int), 0, lw - 1); rau = noise(260, 74, xg, zg) * 260 + 250; ran = np.minimum(np.minimum(xg - GX0, GX1 - xg), np.minimum(zg - GZ0, GZ1 - zg)); kf = np.where(in_, lc[li, lj], kf)
@@ -340,7 +380,7 @@ for w, (P, t) in enumerate(zip(PW, TW)):
         r = np.round(np.array(r) * 2).astype(int); r = r[np.r_[True, np.abs(np.diff(r, axis=0)).sum(1) > 0]]; WAYS.append((ART[k], BR[k], r))
 bin_ = b'WAY2' + struct.pack('<I', len(WAYS))
 for i, ((c, sf, tt), b, r) in enumerate(WAYS): bin_ += struct.pack('<BBBBBBHIii', c, round(b * 10), sf, tt, 8 if sf == 11 else 0, 0, len(r), 900001 + i, *map(int, r[0])) + np.diff(r, axis=0).astype('<i2').tobytes()
-net.update({'stege': STEGE, 'orte': ORTE, 'nass': NASS, 'dorf': DORF}); json.dump(net, open(OUT + 'net.json', 'w'), separators=(',', ':'), ensure_ascii=False)
+net.update({'stege': STEGE, 'orte': ORTE, 'nass': NASS, 'dorf': DORF, 'fels2': FELS2, 'schilf': SCHILF}); json.dump(net, open(OUT + 'net.json', 'w'), separators=(',', ':'), ensure_ascii=False)
 open(OUT + 'ways.bin', 'wb').write(bin_); print(len(WAYS), 'Wegstücke, km je Art', dict(zip((v[0] for v in WART.values()), np.round(kmT / 1000, 1).tolist())))
 # Runden: je Wegstück Anfang und ein Punkt in der Mitte (erzwingt genau dieses Stück, siehe rdgVia), Ausgabe für RD_DEF.gwelt
 o = np.r_[0, np.cumsum(D['rn'])]; RU = []
