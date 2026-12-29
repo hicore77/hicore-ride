@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.464.0 (aus UEBERGABE.md verschoben am 29.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.464.0** | **Langsamer einstauben, trockener Schlamm bröckelt ab, Schlamm am Sattelrohr, alle Welten, Fahrer und Bots, fest für alle** (Heiko 29.12. 12:48 bis 12:52: „nicht schon nach 5 Kilometern komplett eingestaubt …, sondern erst nach ca. 20 bis 25 Kilometer, je nach Runde“; Schlamm soll „ein bisschen abbröckeln, wenn es sehr trocken geworden ist“, darunter „nicht komplett sauber …, aber nicht mehr so extrem verdreckt“; Hinterrad spritzt ans „Sattelrohr und vielleicht auch ein bisschen Sattelstütze“). **Staub:** `DRK.KM` 12000 statt 3000 und fast gleichmäßiges Wachstum (`staub`), alt `window.OLD_DRECKT`. **Gemessen** auf 16 Gravelrunden (`tdreckrunde_snip.js`): Gravelparadies nach 5 km 19 bis 24 %, 10 km 38 bis 50 %, 20 km 87 bis 89 %; Sächsische Schweiz und Dreiländereck nach 30 km 74 bis 89 %, je nach Anteil Asphalt; Sonneninsel (viel Platten, Asphalt) nach 30 km 31 bis 78 %. **Abbröckeln:** Stand `br`, wächst nur bei ganz trockenem, dickem Schlamm (`BR` s, sichtbar nach rund 10 min, fertig nach 20 min Fahrt), neuer Schlamm legt sich darüber; Shader in `ein`, Rest 43 % als blasser Fleck, auf Weiß kräftiger. Alt `window.OLD_BROECKEL`. **Sattelrohr/Sattelstütze:** Gewicht `sr`, hinten am meisten, alt `window.OLD_DRECKSR`. WebGPU-Shader ohne Fehler, kein zusätzlicher Bildzugriff, FPS am iPad nicht gemessen. |
+
 ## Versionsnotiz 0.463.0 (aus UEBERGABE.md verschoben am 29.12.2026)
 
 | Version | Inhalt |
