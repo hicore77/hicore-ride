@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.478.0 (aus UEBERGABE.md verschoben am 29.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.478.0** | **Schneesturm fast ohne Sicht, richtig windige Zeiten, eiskaltes Windpfeifen, Fahrer lehnt sich gegen den Wind; Sonneninsel und Gravelparadies, Winter, fest** (Heiko 29.12. 13:41: „ab und zu mal richtig windig und richtiger Schneesturm … dass man fast nichts mehr sieht … dieses typische eiskalte Windpfeifen … minimal gegen den Wind lehnen muss, je nachdem, von welcher Seite der Wind kommt“). Modul `STW` (vor `SZN`): ein Wind mit Richtung und Böen (Bö in 1 s da, nach 2 bis 4 s vorbei) für alles. **Sicht** 24 m in der Bö, 80 m dazwischen (`NAH`, `FERN`), Nebelfarbe so hell wie der Schnee am Boden, nachts dunkel; `himmel()` legt eine Glocke in der Nebelfarbe über Himmel, Wolken und Meer, ohne deren Shader anzufassen; Sonne im Sturm aus. **Flocken** (`FLK`): Wind aus `STW`, im Sturm 2,2-fache Menge (`NS`), kleiner und zu Strichen verwischt (`ZS`). Dazu Schneefahnen auf der Fahrbahn (`fahne`, im Straßen-Shader) und Schwaden (`schleier`). **Schräglage** `neig`: aus Seitenkraft und Gewicht gerechnet, höchstens 6,5°, meist 3 bis 6°, im Wald weniger, bei Gegenwind duckt er sich; gilt auch für Bots. **Ton:** zwei echte Aufnahmen `r_pfeif`, `r_sturm` (CC0 und gemeinfrei, `werkzeuge/windton.py`, +186 KB, laden erst bei Bedarf), kommen aus der Windrichtung; Heiko 14:00: „klingt schon echt nicht schlecht“, „einen Ticken leiser“ → −2,5 dB (`STW.TON`). **Häufigkeit** `SZN.sturmPlan`: Sturm 4 bis 9 min, neu gewürfelt alle 30 bis 45 min (12 bis 60 % je nach Tageslage), windig ohne Schneefall 65 %. Nur Bild und Ton, Watt und Tempo unberührt. Rechenzeit unverändert (STW 0,006 ms je Bild). Alt `window.OLD_STW`, `NO_WINDNEIG`. Tests `tsturm_snip.js`, `tsturmwg.js` (WGSL ohne Fehler). iPad und Heikos Urteil offen. |
+
 ## Versionsnotiz 0.477.0 (aus UEBERGABE.md verschoben am 29.12.2026)
 
 | Version | Inhalt |
