@@ -1,4 +1,4 @@
-# Gravelparadies (Welt `gwelt`), Stand 0.451.0
+# Gravelparadies (Welt `gwelt`), Stand 0.453.0
 
 Erfundene Welt nur für Gravelbike und Mountainbike (Heiko 28.12.2026 23:35 bis 29.12.2026 00:44). Wegegebiet 10 × 8 km, Landschaft 15 × 13 km, 155 km Wege, höchstens 6 %, zehn Runden (je zwei mit 10, 20, 30, 40, 50 km). Keine Autos, keine Alltagsradler, keine richtigen Häuser. Nur für Admins sichtbar, Wetter wie Zittau, Strava-Punkt im Meer.
 
@@ -24,6 +24,7 @@ Erfundene Welt nur für Gravelbike und Mountainbike (Heiko 28.12.2026 23:35 bis 
 | `gwnMat`, `gwnNetz` | „Weiche Büschel“ (0.451.0): Kraut und Schilf wachsen und schrumpfen im Shader stufenlos mit der Entfernung. **Regel (Heiko 29.12. 08:14/08:21): neben der Strecke darf nichts sichtbar auf- oder abgebaut werden.** Auswahl immer 5 bis 12 m weiter als sichtbar | `OLD_GWWEICH` |
 | `wgnStoss`, `wgnBogen` | Übergänge zwischen zwei Wegarten und ausgefahrene Bögen an Abzweigen (0.451.0); Stege (`sf` 11) behalten ihre Kante, so gewollt | `OLD_GWUEBER` |
 | `gwRille`, `gwBald` | Fahrer in der rechten Radspur statt auf der Grasmitte, vor schmaleren Wegen rechtzeitig zur Mitte (0.451.0) | `OLD_GWSPUR` |
+| `KGW` (`kgwLayer`, `kgwGrund`, `kgwPaint`) | Karte und Minikarte (0.453.0): Landnutzung, Seen, alle Wege. **Hütten, Bänke, Rastplätze und Überraschungen nie einzeichnen** | `OLD_KARTEGW` |
 | Farben | weißer und Champagner-Schotter, Uferschlamm | `OLD_GWFARBE` |
 
 Pfützen und Matsch kommen aus `WPF` (0.444.0), Bodenwellen aus `KUP_DEF.gwelt` (51 Plätze), Baumstämme aus `AST` (1 bis 2 je Runde).
