@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.455.0 (aus UEBERGABE.md verschoben am 29.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.455.0** | **Erd- und Waldwege sehen in allen Welten nach Erde aus und stauben kaum, keine Wiese mehr auf dem Weg, Heißluftballon als Zufallsgast in allen Welten; Gravelparadies mit Rastplätzen und Zeltplatz, fest für alle** (Heiko 29.12. 10:01 „Wiese oder ähnliches auf dem Weg“, „der Boden sollte ein bisschen mehr nach Erde aussehen und nicht ganz so wie Schotter, weil sonst irritiert das“, 10:04 „bitte auch auf den restlichen Welten“, 10:12 Ballon „zufällig … irgendwo mal in irgendeiner Welt“, 10:14 Erde „extrem wenig Staub … nur auf Gravel“, 07:46 „Shelter … mit einer Feuerstelle … Campingplatz“). **Wiese:** das grobe Geländenetz (28 m) lag an Kachelrändern über dem Weg; `gwHuelle` senkt es im Gravelparadies beim Weltbau, `gtSenk` in allen anderen Kachelwelten beim Bau jeder Kachel (Alt `OLD_GWHUELLE`, `OLD_WEGSENK`; vorher 13 % der Wegpunkte im Gravelparadies, 1,4 % Sächsische Schweiz, nachher 0). **Erde:** neuer Zweig in `wgnCol` ab Erdanteil `er` 0,3 bis 0,7, dieselbe Zahl steuert Bild, Reifenton und Staub; Kachel 5 im Wegeatlas neu (`werkzeuge/erdtextur.py`; Alt `OLD_ERDWEG`). **Falle: die Wegetextur hat keinen `colorSpace`, Farben in `wgnCol` sind sRGB-Werte, nicht linear.** **Staub:** `STAUB.erdst` (Erde 2 %, ausgetrocknet im Sommer stellenweise bis 30 %, im Wald nie; Alt `OLD_ERDSTAUB`). **Ballon:** `GWB` (mittlere Wartezeit `GWB.MI` 2900 s, entsteht und verschwindet nur außerhalb des Bildes; `OLD_GWBALLON`, Probe `BALLON_JETZT=1`). **Rastplätze:** `docs/GRAVELPARADIES.md`, darin eine Überraschung: nie in Spielertexten verraten. |
+
 ## Versionsnotiz 0.454.0 (aus UEBERGABE.md verschoben am 29.12.2026)
 
 | Version | Inhalt |
