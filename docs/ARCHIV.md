@@ -1,5 +1,17 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.476.0 (aus UEBERGABE.md verschoben am 29.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.476.0** | **Wurzeln der Sonneninsel neu geformt, seltener, rundum am Baum, fest für alle** (Heiko 29.12. 13:57 zu 0.468.0: „sehen sehr nach Schlangen aus … mehr Struktur … wirkt mir zu glatt“, „beim Baum … gehen dann natürlich in jede Richtung weg und nicht nur in Richtung Weg“, „nicht zu viel davon. Schon ab und zu, gerade auf Waldwegen, wenn es eng am Bäumen ist“). Modul `WUR`: nur noch Waldbäume bis `NAH` 3,6 m neben dem Wegrand, Stellen mindestens `ABST` 14 m auseinander (6 bis 9 auf der ganzen Insel statt rund 27), Wurzeln ohne Baum entfallen. Am Stamm ein Wurzelanlauf (`fl`, Stammdicke je Baumart aus dem gezeichneten Baum, `dick`), 4 bis 7 Wurzeln rundum, höchstens drei laufen über den Weg. Form: Knicke, Knoten, Längsrippen, ungleiche Ränder, Rinde, Moos abseits; auf dem Weg flacher und blank gerieben. **Rand wächst weich in die Erde ein:** Deckung in der Eckpunktfarbe (4 Werte), neu `userData.vcA` in `gpuFx`, sonst lässt der Shader sie weg. Hub bis 41 mm (MTB 29). Höchstens 32.700 Dreiecke in Sicht (2,4 % des Bildes), 1,9 MB. Sommer, Herbst, Winter und WebGPU geprüft, iPad-FPS ungemessen. |
+
+## Versionsnotiz 0.475.0 (aus UEBERGABE.md verschoben am 29.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.475.0** | **Schneeflocken unförmig, verschieden groß und in der Farbe der Tageszeit, alle Welten, fest für alle** (Heiko 29.12. 13:30, Gravelparadies am Abend: „zu rund … unterschiedliche Größen und eher unförmiger … und nicht zu weiß … Der Tageszeit entsprechend auch sozusagen farblich etwas dunkler oder heller“). Vorher 3.400 gleiche, unbeleuchtete weiße Scheiben. Neu Modul `FLK` (vor `ATMO`): 16 zerzauste Formen (gerechnetes Bild 256², ca. 60 ms beim Start), bis 11.000 Flocken je nach Stärke (Handy bis 2.400), viele kleine und wenige große, jede taumelt und dreht sich, unter 0,6 m vor der Kamera ausgeblendet. Farbe = Licht der Szene wie der Schnee am Boden, etwas heller und weniger gefärbt, am hellen Tag gebremst (nie über 240), nachts dunkel und nur im Lampenkegel hell. Graupel nimmt runde Körner. Die Grafikkarte rechnet alle Lagen, die CPU setzt nur Werte: 0,01 statt 0,28 ms je Bild (Cloud). Geprüft: Gravelparadies und Sonneninsel (Morgen, Mittag, Nachmittag, Abend, Nacht, Sturm), 45 km vom Weltursprung, WebGPU-Shader ohne Fehler. iPad-FPS ungemessen. Alt `window.OLD_FLOCKEN`. Test `tests/tflocken.js`. |
+
 ## Versionsnotiz 0.474.0 (aus UEBERGABE.md verschoben am 29.12.2026)
 
 | Version | Inhalt |
