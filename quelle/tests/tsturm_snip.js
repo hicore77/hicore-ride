@@ -1,4 +1,4 @@
-// 0.477.0 Schneesturm und Wind (Modul STW): nach thalt_lib_snip.js laden (thalt.js W=insel|gwelt JZ=winter). __sturm(b,w) Schneesturm- und Windstärke sofort setzen, __sbild(m,g,seite,n,kmh) Bild an Streckenmeter m bei Bö g, Wind von 'l'|'r'|'v'|'h', n Schritte (33 ms, ohne Zeichnen) in Fahrt davor
+// 0.478.0 Schneesturm und Wind (Modul STW): nach thalt_lib_snip.js laden (thalt.js W=insel|gwelt JZ=winter). __sturm(b,w) Schneesturm- und Windstärke sofort setzen, __sbild(m,g,seite,n,kmh) Bild an Streckenmeter m bei Bö g, Wind von 'l'|'r'|'v'|'h', n Schritte (33 ms, ohne Zeichnen) in Fahrt davor
 // __neig(seite,g,kmh) Schräglage nach dem Einschwingen in Grad
 (()=>{
  window.__sturm=(b,w)=>{ SZN.stN=1e12; SZN.shw=null; SZN.fxo=b>0?{t0:SZN.t-60,len:1e9,f:0.92}:{t0:SZN.t,len:1e9,f:0}; SZN.blz=b>0?{t0:SZN.t-600,len:1e5}:null; SZN.wnd=w>0?{t0:SZN.t-600,len:1e5,s:w}:null; const c=SZN.c; c.b=b; c.w=w||0; c.x=b>0?1:0; c.cl=b>0?1:0.6; c.r=c.g=c.f=0; SZN.acc=0; SZN.step(1.01,true); c.b=b; c.w=w||0; STW.ruh=false; return SZN.windF; };

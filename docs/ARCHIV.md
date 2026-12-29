@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.475.0 (aus UEBERGABE.md verschoben am 29.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.475.0** | **Schneeflocken unförmig, verschieden groß und in der Farbe der Tageszeit, alle Welten, fest für alle** (Heiko 29.12. 13:30, Gravelparadies am Abend: „zu rund … unterschiedliche Größen und eher unförmiger … und nicht zu weiß … Der Tageszeit entsprechend auch sozusagen farblich etwas dunkler oder heller“). Vorher 3.400 gleiche, unbeleuchtete weiße Scheiben. Neu Modul `FLK` (vor `ATMO`): 16 zerzauste Formen (gerechnetes Bild 256², ca. 60 ms beim Start), bis 11.000 Flocken je nach Stärke (Handy bis 2.400), viele kleine und wenige große, jede taumelt und dreht sich, unter 0,6 m vor der Kamera ausgeblendet. Farbe = Licht der Szene wie der Schnee am Boden, etwas heller und weniger gefärbt, am hellen Tag gebremst (nie über 240), nachts dunkel und nur im Lampenkegel hell. Graupel nimmt runde Körner. Die Grafikkarte rechnet alle Lagen, die CPU setzt nur Werte: 0,01 statt 0,28 ms je Bild (Cloud). Geprüft: Gravelparadies und Sonneninsel (Morgen, Mittag, Nachmittag, Abend, Nacht, Sturm), 45 km vom Weltursprung, WebGPU-Shader ohne Fehler. iPad-FPS ungemessen. Alt `window.OLD_FLOCKEN`. Test `tests/tflocken.js`. |
+
 ## Versionsnotiz 0.474.0 (aus UEBERGABE.md verschoben am 29.12.2026)
 
 | Version | Inhalt |

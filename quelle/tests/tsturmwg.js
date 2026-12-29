@@ -1,4 +1,4 @@
-// 0.477.0 Schneesturm (STW) ohne Weltstart in ca. 10 s: Shader von Himmelsglocke, Schneeschwaden, Schneefahnen (Straßen-Shader mit rsnow) und Flocken im Sturm übersetzen und prüfen.
+// 0.478.0 Schneesturm (STW) ohne Weltstart in ca. 10 s: Shader von Himmelsglocke, Schneeschwaden, Schneefahnen (Straßen-Shader mit rsnow) und Flocken im Sturm übersetzen und prüfen.
 // Aufruf: [WG=1 = WebGPU mit WGSL-Prüfung] [ALT=1 = OLD_STW] node tsturmwg.js   Soll: keine Zeile „WGSLERR“, wg > 0, alle da, fahne true (ALT: false)
 const {chromium}=require('playwright'); const serve=require('./serve'); const E=process.env;
 (async()=>{ const t0=Date.now(), b=await chromium.launch({args:E.WG?['--enable-unsafe-webgpu','--use-webgpu-adapter=swiftshader','--enable-features=Vulkan']:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']}); const ctx=await b.newContext({viewport:{width:900,height:520}}); await serve(ctx); const p=await ctx.newPage();
