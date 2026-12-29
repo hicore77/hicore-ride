@@ -787,7 +787,7 @@ function gqInstall(r){ if (!r || r._gq) return; const go=()=>{ try{ if (r._gq ||
   }catch(e){ console.warn('gq',e); } };
   const i0=r.init; r.init=function(){ const p=i0.apply(r,arguments); try{ Promise.resolve(p).then(go,()=>{}); }catch(_){} return p; }; }
 function gqInfo(){ if (window.OLD_GQ) return 'aus (alt)'; const S=gqS(); return S.n+' Puffer kompakt, '+Math.round(S.saved/1048576)+' MB gespart'+(S.fail?' · Float-Rückfall nach Fehler: '+S.fail:'')+(S.clamp?' · nachträglich abgeschnitten: '+Object.entries(S.clamp).map(([k,v])=>v+' '+k).join(', '):'')+(Object.keys(S.skip).length?' (nicht umgestellt: '+Object.entries(S.skip).map(([k,v])=>v+' '+k).join(', ')+')':''); }
-const HR_VER='0.488.0';   /* 0.137.0: stand seit 0.67.0 still (Ladeprotokoll und Schlüssel der Geländehülle). Bei jeder Version mit „Version 0.x.y Beta“ zusammen ändern */ try{ if (!(Error.stackTraceLimit>=60)) Error.stackTraceLimit=60; }catch(e){}   /* Chrome merkt sonst nur 10 Zeilen */
+const HR_VER='0.490.0';   /* 0.137.0: stand seit 0.67.0 still (Ladeprotokoll und Schlüssel der Geländehülle). Bei jeder Version mit „Version 0.x.y Beta“ zusammen ändern */ try{ if (!(Error.stackTraceLimit>=60)) Error.stackTraceLimit=60; }catch(e){}   /* Chrome merkt sonst nur 10 Zeilen */
 function gfxStackTxt(e){ const L=String(e&&e.stack||'').split('\n').map(l=>l.trim()).filter(l=>l && /:\d+:\d+\)?$|\[native code\]/.test(l)).map(l=>{ const m=l.match(/([^\/\s()@]*):(\d+):(\d+)\)?$/);
     const nm=(/^at /.test(l)?((l.match(/^at (?:async )?(?:new )?(.*?) \(/)||[])[1]||''):(l.indexOf('@')>=0?l.split('@')[0]:'')).slice(0,22); if (!m) return (nm||'?')+'@nativ';
     const f=m[1].split('?')[0]; return (nm||'?')+'@'+(/^index\.html$|^$/.test(f)?'':f.slice(0,10)+':')+m[2]+':'+m[3]; });
@@ -7259,10 +7259,18 @@ const SURF_DE=['Asphalt','Kopfsteinpflaster','Pflaster','Beton','Schotter','Fein
 /* 0.16.1 (Hicore): grober Untergrund merklich langsamer (wirksamer Rollwiderstand inkl. Erschütterung). Spalten Rennrad/Gravel/MTB, Zeilen = sf (siehe WAY_SURF). Ca. 200 W, flach: Rennrad Asphalt 34 km/h, Gravel Schotter 25, Feldweg Erde 23, Waldweg 21, Wiese 19, Waldpfad 15–19, Fels-Pfad 11–18 */
 const BIKE_CRR=[[.004,.006,.008],[.016,.013,.012],[.007,.008,.010],[.0045,.0065,.0085],[.016,.012,.013],[.018,.015,.016],[.030,.022,.022],[.035,.026,.024],[.050,.040,.034],[.080,.060,.045],[.060,.050,.035],[.006,.007,.009],[.028,.022,.021],[.005,.0065,.0085],[.006,.0075,.0092],[.008,.009,.010],[.013,.0105,.0115],[.011,.009,.0105]];   /* 14 Betonplatten, 15 Betonspuren (0.368.0) */
 const ROOT_CRR=[.09,.075,.028];
+/* 0.490.0 (Heiko 29.12.2026, nach der Runde „Felsenwald“ mit dem Gravelbike: im echten Leben sei er bei gleicher Anstrengung schneller, „sagen wir machen mal 5% schneller … Gerade bergauf, bergunter wird ja immer mal von allein bremsen“):
+   Loser Boden rollte zu schwer, Erde im Wald mit 0,034 bis 0,054. Im Freien gemessen: Gravelreifen auf Schotter im Mittel 0,013 bis 0,016, die raueste Stufe kurz vor Mountainbike-Pfad rund 0,020. ROLL_LOS = Werte [Gravel, MTB] je Belag
+   bei langsamer Fahrt, ROLL_WALD = Zuschlag für Waldboden, ROLL_PFAD = für schmale Pfade. Das Rütteln frisst mit dem Tempo mehr Kraft, darum gilt der neue Wert bis 9 km/h ganz (bergauf) und ab 22 km/h zur Hälfte (rollK), dazwischen
+   gleitend. Rangfolge wie bisher: auf Schotter Gravel knapp vorn, auf Erde, Wiese, Pfaden das Mountainbike. Rennrad, feste Beläge, Sand und Wurzelstellen unverändert. Schneller machen: Werte in ROLL_LOS kleiner. Test tradtempo_snip.js.
+   Alt: window.OLD_ROLLT */
+const ROLL_LOS={4:[.0095,.0105],5:[.0115,.0123],6:[.0172,.0172],7:[.0228,.0210],8:[.036,.031],12:[.019,.0182],16:[.0087,.0096],17:[.0078,.009]}, ROLL_WALD=[1.3,1.26,1.26], ROLL_PFAD=[1.3,1.5,1.15];
+function rollK(v){ return window.OLD_ROLLT?0:clamp(1-(v-2.5)/7,0.5,1); }
+function rollW(sf, b, k){ const a=(BIKE_CRR[sf]||BIKE_CRR[12])[b], n=b&&ROLL_LOS[sf]; return n?a+(n[b-1]-a)*k:a; }
 function bikeIx(){ return BIKE==='gravel'?1:BIKE==='mtb'?2:0; }
-function gEdgeCrr(E, wo){ const b=bikeIx(); if (E && E.kind==='r') return BIKE_CRR[wo==null?HPF.ich():wo][b]; if (wo==null && ldhIch(E)) return BIKE_CRR[1][b];   /* wo: Belag der großen Straße an einer anderen Stelle als unter dem Fahrer (BOTF.roll) */ if (!E || E.sf==null) return BIKE_CRR[0][b]; let c=(BIKE_CRR[E.sf]||BIKE_CRR[12])[b];
-  if (E.kind==='w' && (E.c===11||E.c===14) && [7,8,10,12].indexOf(E.sf)>=0) c*=[1.3,1.6,1.2][b];   /* schmaler Pfad: Gravel deutlich langsamer, MTB im Vorteil */
-  if (E.kind==='w' && [7,12].indexOf(E.sf)>=0){ if (E.fo==null){ const xz=E.xz||[], m=(xz.length/4|0)*2; E.fo=xz.length?gnForest(xz[m],xz[m+1]):0; } if (E.fo) c*=1.3; }   /* 0.16.1: Waldboden (Laub, Wurzeln, weich) */
+function gEdgeCrr(E, wo, v){ const b=bikeIx(); if (E && E.kind==='r') return BIKE_CRR[wo==null?HPF.ich():wo][b]; if (wo==null && ldhIch(E)) return BIKE_CRR[1][b];   /* wo: Belag der großen Straße an einer anderen Stelle als unter dem Fahrer (BOTF.roll) */ if (!E || E.sf==null) return BIKE_CRR[0][b]; const k=rollK(v==null?meP.v:v), z=(a,n)=>a+(n[b]-a)*k; let c=rollW(E.sf,b,k);
+  if (E.kind==='w' && (E.c===11||E.c===14) && [7,8,10,12].indexOf(E.sf)>=0) c*=z([1.3,1.6,1.2][b],ROLL_PFAD);   /* schmaler Pfad: Gravel deutlich langsamer, MTB im Vorteil */
+  if (E.kind==='w' && [7,12].indexOf(E.sf)>=0){ if (E.fo==null){ const xz=E.xz||[], m=(xz.length/4|0)*2; E.fo=xz.length?gnForest(xz[m],xz[m+1]):0; } if (E.fo) c*=z(1.3,ROLL_WALD); }   /* 0.16.1: Waldboden (Laub, Wurzeln, weich) */
   return c; }
 /* 0.123.0 (Heiko 08.12.: „bei Gravelbike die Straßen, die man mit dem Gravelbike fahren kann, und die Wege, beim Mountainbike alles, auch die Trails“): eigenes Gravel-Netz 'G' (ohne Treppen, Trails, weiche Feldwege). Alt: window.OLD_GRAVELADJ (Gravel = alles wie MTB) */
 function gAdjBike(){ return BIKE==='road'?'S':(BIKE==='gravel'&&!window.OLD_GRAVELADJ)?'G':'W'; }
@@ -21585,8 +21593,8 @@ const BOTF={ on(){ return !window.OLD_BOTLANE; },
   /* 0.411.0 (Heiko 28.12.2026: „wenn ich … 280 Watt eingestellt habe und ein anderer Bot kommt von hinten mit 245 Watt … wie kann es sein, dass er mich überholt … auch mit einem Gravelbike“): Bots wogen 75 statt 88 kg und rollten
      auch im Wald wie auf Asphalt (0,004 statt 0,026 bis 0,08), mit 125 W waren sie dort schneller als der Fahrer mit 280 W. Jetzt gleiches Gewicht, gleicher Luft- und Rollwiderstand wie beim Fahrer an derselben Stelle:
      Es zählen nur noch die Watt. Alt: window.OLD_BOTKRAFT */
-  kraft(b, st){ if (window.OLD_BOTKRAFT) return st; st.m=meP.m; st.cda=(BIKES[BIKE]||BIKES.road).cda; if (st.crr==null || b._rB!==BIKE || !(Math.abs(b.d-b._rD)<4)){ b._rD=b.d; b._rB=BIKE; st.crr=this.roll(b.d); } return st; },
-  roll(d){ if (!(NET && NET.graph && GN.rg)) return BIKE_CRR[0][bikeIx()]; d=((d%L)+L)%L; const E=gEdgeAt(d), p=posAt(d); if (E && E.kind==='w' && gRootAt(p.x,p.z)) return ROOT_CRR[bikeIx()]; let wo=0; if (E && E.kind==='r' && HPF.karte()){ const h=headingAt(d); wo=HPF.an(p.x,p.z,Math.sin(h),Math.cos(h)); } return gEdgeCrr(E, wo); },
+  kraft(b, st){ if (window.OLD_BOTKRAFT) return st; st.m=meP.m; st.cda=(BIKES[BIKE]||BIKES.road).cda; if (st.crr==null || b._rB!==BIKE || !(Math.abs(b.d-b._rD)<4)){ b._rD=b.d; b._rB=BIKE; st.crr=this.roll(b.d,st.v); } return st; },
+  roll(d, v){ if (!(NET && NET.graph && GN.rg)) return BIKE_CRR[0][bikeIx()]; d=((d%L)+L)%L; const E=gEdgeAt(d), p=posAt(d); if (E && E.kind==='w' && gRootAt(p.x,p.z)) return ROOT_CRR[bikeIx()]; let wo=0; if (E && E.kind==='r' && HPF.karte()){ const h=headingAt(d); wo=HPF.an(p.x,p.z,Math.sin(h),Math.cos(h)); } return gEdgeCrr(E, wo, v); },
   /* freie Stelle zwischen r0 und r1 Metern vor (−: hinter) dem Fahrer; null = gerade keine */
   ort(b, r0, r1, dir, sicht){ const I=this.I; for (let k=0;k<10;k++){ const d=I.d+I.s*(r0+Math.random()*(r1-r0)); if (dir<0 && this.owV(d)<500) continue; if (sicht){ const p=posAt(d); if (!this.weit(p)) continue; } if (bots.some(o=>o!==b && !o.ctl && Math.abs(this.wrap(o.d-d))<45)) continue; return d; } return null; },
   weit(p){ const c=camera.position; return Math.hypot(p.x-c.x,p.z-c.z)>480; },
@@ -32942,7 +32950,7 @@ function rwCard(box){ if (window.OLD_RWMENU) return; const L=WORLDS.filter(w=>w.
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){} try{ if (!window.OLD_ZGKOPF) zgVorab(); }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
   try{ SZN.menu(); }catch(e){}   /* 0.163.0 */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.488.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.490.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();
@@ -35957,25 +35965,43 @@ window.DRK=DRK;
    Ablauf st: 1 = bremst stark und ist ausgelost (Beine ruhen schon), 2 = Hinterrad steht, das Heck rutscht zur Kurvenaußenseite, das Vorderrad lenkt gegen, 3 = Bremse gelöst, das Heck fängt sich mit einem kleinen Gegenschwung.
    a = Winkel, um den das Rad über das Vorderrad quer steht (+ = Nase nach links), geht als WF.slipA in placeRider; me.blk = 1, solange das Hinterrad steht (animRider). Tempo, Strecke, Watt und Zeiten bleiben unberührt.
    Ausgelöst wird es von jeder starken Verzögerung (Kurve, Ampel, Pause), nicht nur von der Kurve. Spur: höchstens MN Streifen am Boden, verschwinden erst außer Sicht. Bei Schnee fliegt Schnee, ohne braune Spur.
-   Stellschrauben: AB (m/s, ab hier möglich), P (Wahrscheinlichkeit je Bremsung bei 40 und ab 55 km/h), PAUSE (Mindestabstand s), W (Querstellung rad), T (Dauer s), ST (Steinchen je s). Alt: window.OLD_RUT, erzwingen window.RUT_P=1. Test: tests/trut.js, trut_snip.js */
+   0.489.0 vor Kurven schon ab 20 km/h (Heiko 29.12.2026 18:44, Felsenrunde im Gravelparadies: „manchmal ein bisschen eher mal so mit blockierten Hinterrad gebremst … Gerade wenn er schnell an Kurven ranfährt, die er dann abrupt abbremsen muss,
+   da kann er selbst aus 30 oder 20 km/h mal kurz hinten das Rad blockieren … Nicht immer vor jeder Kurve … auch auf Schnee und so weiter. Alles was eher rutschig ist oder auf Waldboden“). Je Kurve wird einmal ausgelost:
+   bremst er für sie (kurve), mit KP (bei 20 und ab gut 45 km/h); kommt er zügig an, ohne wirklich bremsen zu müssen (vorn: ab KQ der Seitenkraft, mit der er Kurven höchstens fährt), mit KT ein kurzer Tupfer (tup). Auf Nässe, Matsch und
+   Schnee öfter (KG). Je langsamer, desto kleiner und kürzer. Auch auf Graswegen. Ohne Kurve (Ampel, Pause) bleibt es bei 40 km/h. Alt: window.OLD_RUTK
+   Stellschrauben: AB (m/s, ab hier möglich), P (Wahrscheinlichkeit je Bremsung bei 40 und ab 55 km/h), PAUSE (Mindestabstand s), W (Querstellung rad), T (Dauer s), ST (Steinchen je s); vor Kurven KV (m/s), KP, KT, KQ, KG, KPAUSE. Alt: window.OLD_RUT, erzwingen window.RUT_P=1. Test: tests/trut.js, trut_snip.js */
 const RUT={ AB:11.1, BR:2, P:[0.4,0.8], PAUSE:20, W:[0.19,0.33], T:[0.32,0.68], ST:300, MN:6, MP:72, TON:[0.87,0.87,0.78],   /* TON = Tonhöhe je Rad (Rennrad, Gravelbike, Mountainbike), 1 = 0.409.0; 0.420.0 Heiko 28.12. 21:13: „etwas leicht tiefer … beim Mountainbike noch ein bisschen tiefer, aber nicht viel“ */
   st:0, a:0, av:0, t:0, A:0, D:0, b:0, pv:null, cd:0, ev:0, v0:0, m:null, ms:null, mi:-1, acc:0, sa:0, snd:null, zahl:0,
-  aus(){ this.st=0; this.a=this.av=0; this.ev=0; if (me) me.blk=0; this.ton(); },
+  aus(){ this.st=0; this.a=this.av=0; this.ev=0; this.ek=false; if (me) me.blk=0; this.ton(); },
   ton(){ if (this.snd){ try{ this.snd.stop(); }catch(e){} this.snd=null; } },
-  lose(){ return !!STAUB_ART[WF.sb]; },
+  lose(){ return !!STAUB_ART[WF.sb] || !window.OLD_RUTK && DUR.gras(); },
+  /* 0.489.1 im Winter auf Asphalt nur, wo unter dem Hinterrad wirklich Schnee liegt (SUR), nicht auf freien Flecken */
+  weiss(){ if (window.OLD_RUTK || !SUR.an() || this.lose()) return true; const p=me.g.position; return SUR.k(p.x,p.z,p.y)>0.35; },
+  KV:5.5, KP:[0.35,0.8], KT:[0.25,0.45], KQ:0.6, KG:0.15, KPAUSE:[9,20], ku:false, tup:false, ek:false, kz:0,   /* kz = so viele m, bis wieder nach einer Kurve gesehen wird */
+  /* Kurve, die sein Tempo gerade begrenzt (gleiche Rechnung wie curveVmax): Abstand s, erlaubtes Tempo va, Seite sg (+ = links); dazu der gewählte Abzweig (GEG), der erst kurz vorher in der Strecke steht */
+  kurve(v){ const C=GEG.C, dir=S.dir||1; let m=C && C.neu && C.x>2 && C.x<40 && Math.abs(C.w)>0.5 ? {s:C.x, va:v, sg:Math.sign(C.w)} : null; for (let s=4;s<=60;s+=4){ const h=this.knick(s,dir), k=Math.abs(h); if (k<0.02) continue; const c=eckTempo(k), va=Math.sqrt(c*c+6*Math.max(0,s-5)); if (!m || va<m.va) m={s, va, sg:Math.sign(h)}; } return m && m.va<v+0.8 ? m : null; },
+  /* nächste Kurve kurz voraus, in die er zügig hineinfährt; muss er dort deutlich bremsen (q über 1,2), lost gleich die Bremsung aus */
+  vorn(v,q0){ const dir=S.dir||1; let m=null; for (let s=5;s<=(m?m.s0+14:v*1.1+3);s+=3){ const h=this.knick(s,dir), k=Math.abs(h); if (k<0.02) continue; const c=eckTempo(k), q=v*v/(c*c); if (q>=q0){ if (q>1.2) return null; if (!m) m={s0:s, s, q, sg:Math.sign(h)}; else if (q>m.q){ m.s=s; m.q=q; m.sg=Math.sign(h); } } } return m; },
+  knick(s,dir){ const h=headingAt(S.dist+dir*(s+5))-headingAt(S.dist+dir*(s-5)); return Math.atan2(Math.sin(h),Math.cos(h))/10; },
   /* 0.472.0 auf Schnee: auch auf verschneitem Asphalt, schon ab SAB m/s, dafür kleiner (SW) */
   SAB:5.5, SP:0.5, SW:0.5, schnee(){ return !window.OLD_GELS && DUR.sw>0.4 && SNOW.a.value>0.5; },
   step(dt,v){ if (window.OLD_RUT || !S.running || S.ut || RAST.my || STAIR.k>0.01 || !me || !me.wR){ if (this.st || me&&me.blk) this.aus(); this.pv=null; return; }
-    const R=Math.random, G=GEL.st===1, sn=this.schnee(), AB=sn?(G?4:this.SAB):this.AB, los=sn||this.lose(), b=this.pv==null?0:clamp((this.pv-v)/dt,-5,10); this.pv=v; this.b+=(b-this.b)*Math.min(1,dt*14); this.cd-=dt;   /* G = bremst gerade am steilen Hang (GEL): dort entscheidet GEL.will, der Rutscher ist kleiner und kürzer */
-    if (this.b>(G?0.7:this.BR)){ if (!this.ev){ this.ev=0.5; const k=smooth01((v-AB)/(sn?6:4.2)), p=G?(GEL.will?1:0):window.RUT_P!=null?+window.RUT_P:sn?this.SP:this.P[0]+(this.P[1]-this.P[0])*k;
-        if (!this.st && v>=AB && (G || this.cd<=0) && !AST.my() && !KUP.flug() && los && R()<p){ this.st=1; this.t=0; this.v0=v; const l=me.turnAhead||0, sg=Math.abs(l)>0.05&&R()<0.88?Math.sign(l):R()<0.5?-1:1; this.A=sg*(this.W[0]+(this.W[1]-this.W[0])*(0.65*R()+0.35*k)); this.D=this.T[0]+(this.T[1]-this.T[0])*R(); this.g=G; if (G){ const Z=GEL.Z||GEL; GEL.will=false; this.A*=Z.RW; this.D=Z.RT[0]+(Z.RT[1]-Z.RT[0])*R(); } else if (sn) this.A*=this.SW; if (!me.tp) KUR.pause(me,sg,3); } } else this.ev=0.5; }
-    else if (this.ev && (this.ev-=dt)<=0) this.ev=0;
-    if (!this.st){ me.blk=0; return; } this.t+=dt; const T=me.tp;
-    if (this.st===1){ if (!this.ev || v<AB*0.8 || !los) this.st=0; else if (v<this.v0-(this.g?0.3:1)){ this.st=2; this.t=0; this.zahl++; if (T&&T.m===1){ T.m=2; T.h=0; } } else return; }
-    if (this.st===2){ if (T&&T.m<3) T.T=Math.max(T.T,T.h+0.35); if (this.t>this.D || v<(sn?2.5:4.2) || this.b<0.4 || !los){ this.st=3; this.t=0; } }
+    const R=Math.random, K=!window.OLD_RUTK, GB=GEL.st===1, sn=this.schnee(), los=sn||this.lose(), b=this.pv==null?0:clamp((this.pv-v)/dt,-5,10); this.pv=v; this.b+=(b-this.b)*Math.min(1,dt*14); this.cd-=dt;   /* GB = bremst gerade am steilen Hang (GEL): dort entscheidet GEL.will, der Rutscher ist kleiner und kürzer */
+    const kann=()=>!this.st && !AST.my() && !KUP.flug() && los && this.weiss(), rutsch=()=>K?Math.max(sn?1:0,WET.w.value,MPF.nass(1)):0;
+    /* los geht es: G = Hangbremse, c = Kurve (null = keine), tup = kurzer Tupfer ohne echte Bremsung */
+    const start=(k,G,c,tup)=>{ this.st=1; this.t=0; this.v0=v; this.g=G; this.ku=!!c; this.tup=!!tup; const l=c?c.sg:me.turnAhead||0, sg=Math.abs(l)>0.05&&R()<0.88?Math.sign(l):R()<0.5?-1:1; this.A=sg*(this.W[0]+(this.W[1]-this.W[0])*(0.65*R()+0.35*k)); this.D=this.T[0]+(this.T[1]-this.T[0])*R();
+      if (G){ const Z=GEL.Z||GEL; GEL.will=false; this.A*=Z.RW; this.D=Z.RT[0]+(Z.RT[1]-Z.RT[0])*R(); } else { if (sn) this.A*=this.SW; if (c){ const f=clamp((v-this.KV)/6,0,1); this.A*=(sn?0.75:0.6)+(sn?0.25:0.4)*f; this.D*=0.7+0.3*f; if (tup){ this.A*=0.75; this.D=0.17+0.17*R(); } } } if (!me.tp) KUR.pause(me,sg,3); };
+    if (this.b>(GB?0.7:K?1.5:this.BR)){ let c=null; if (K && this.b>1.5 && v>=this.KV && los && !this.st && !this.ek && (GB || !this.ev)) c=this.kurve(v); const G=GB&&!c;
+      if (c || !this.ev && (G || this.b>this.BR)){ this.ev=0.5; this.ek=!!c; const AB=c?this.KV:sn?(G?4:this.SAB):this.AB, k=smooth01((v-AB)/(c?8:sn?6:4.2)), p=G?(GEL.will?1:0):window.RUT_P!=null?+window.RUT_P:c?this.KP[0]+(this.KP[1]-this.KP[0])*k+this.KG*rutsch():sn?this.SP:this.P[0]+(this.P[1]-this.P[0])*k; if (c) this.kz=c.s+14;
+        if (kann() && v>=AB && (G || this.cd<=0) && R()<p) start(k,G,c); } else if (this.ev) this.ev=0.5; }
+    else if (this.ev && (this.ev-=dt)<=0){ this.ev=0; this.ek=false; }
+    if (K && (this.kz-=v*dt)<=0 && !this.st && !this.ev && !GB){ this.kz=1; if (this.cd<=0 && v>=this.KV && kann() && (me.gr||0)<0.02 && !((me.stand||0)>0.3) && !S.paused){ const c=this.vorn(v,sn?this.KQ*0.85:this.KQ); if (c){ this.kz=c.s+14; if (R()<(window.RUT_P!=null?+window.RUT_P:this.KT[0]+(this.KT[1]-this.KT[0])*clamp((c.q-this.KQ)/(1-this.KQ),0,1)+this.KG*rutsch())) start(smooth01((v-this.KV)/8),false,c,true); } } }
+    if (!this.st){ me.blk=0; return; } this.t+=dt; const T=me.tp, AB=this.ku?this.KV:sn?(this.g?4:this.SAB):this.AB;
+    if (this.st===1){ if (!this.ev&&!this.tup || v<AB*0.8 || !los) this.st=0; else if (this.tup?this.t>0.28:v<this.v0-(this.g?0.3:this.ku?0.5:1)){ this.st=2; this.t=0; this.zahl++; if (T&&T.m===1){ T.m=2; T.h=0; } } else return; }
+    if (this.st===2){ if (T&&T.m<3) T.T=Math.max(T.T,T.h+0.35); if (this.t>this.D || v<(this.ku?2.8:sn?2.5:4.2) || this.b<0.4&&!this.tup || !los){ this.st=3; this.t=0; } }
     me.blk=this.st===2?Math.min(1,(me.blk||0)+dt*18):Math.max(0,(me.blk||0)-dt*8);
     const L=this.st===2, w=L?7.5:8.5, z=L?0.75:0.36, zi=L?this.A*(1+0.13*Math.sin(this.t*19)):0, n=Math.ceil(dt*120), h=dt/n; for (let i=0;i<n;i++){ this.av+=((zi-this.a)*w*w-2*z*w*this.av)*h; this.a+=this.av*h; }
-    if (this.st===3 && this.t>0.4 && Math.abs(this.a)<0.004 && Math.abs(this.av)<0.03){ this.aus(); this.cd=this.PAUSE*(0.8+0.8*R()); } },
+    if (this.st===3 && this.t>0.4 && Math.abs(this.a)<0.004 && Math.abs(this.av)<0.03){ const ku=this.ku; this.aus(); this.cd=ku?this.KPAUSE[0]+(this.KPAUSE[1]-this.KPAUSE[0])*R():this.PAUSE*(0.8+0.8*R()); } },
   bau(){ const n=this.MP; this.ms=[];
     /* Spurbild (quer × längs 1,4 m, wiederholt sich): R = Rille mit Schleifstriemen, Rand und Tiefe unregelmäßig; G = aufgeworfene Steinchen, in Häufchen, nach außen weniger, einzelne in der Rille */
     const W=64, H=512, q=new Uint8Array(W*H*4), pi2=2*Math.PI; let sd=99; const R=()=>((sd=(sd*16807)%2147483647)/2147483647), st=[], wl=(y,a)=>a.reduce((s,[f,k,o])=>s+k*Math.sin(y/H*pi2*f+o),0); for (let i=0;i<W;i++) st.push(0.55+0.45*R());
@@ -35998,7 +36024,7 @@ const RUT={ AB:11.1, BR:2, P:[0.4,0.8], PAUSE:20, W:[0.19,0.33], T:[0.32,0.68], 
     const p=me.g.position; for (const M of this.ms) M.ms.visible=M.n>1 && Math.hypot(M.x-p.x,M.z-p.z)<110;
     const k=me.blk||0; if (this.st<2 || k<0.04){ this.m=null; this.ton(); return; } GIS.lage(); const {X,Y,Z,H}=GIS, r=GIS.R, x=H.x-Y.x*r, y=H.y-Y.y*r, z=H.z-Y.z*r;
     const sn=this.schnee(); if (!sn && (WF.sk?STAUB.fest(1,x,z,dt):IW.on && !iwNah(x,z,0))){ if (this.st===2){ this.st=3; this.t=0; } this.m=null; this.ton(); return; }   /* Hinterrad schon auf Asphalt */
-    let A=STAUB.art()||(sn?STAUB_ART.schotter:null); if (!A) return; const R=Math.random, schnee=SNOW.a.value>0.5, sh=STAUB.hell(1,x,z)*(1-0.4*clamp(WET.w.value,0,1)), qu=Math.min(1,Math.abs(this.a)/0.2), sg=-(Math.sign(this.a)||1), E=A, un=schnee?STAUB.unten(0.45)*clamp(this.t/0.12,0,1):0; if (schnee) A=[A[0],1,A[2],[0.86,0.88,0.93]];   /* erst Schnee, dann kommt darunter Laub und Dreck hervor */
+    let A=STAUB.art()||(sn?STAUB_ART.schotter:DUR.gras()?STAUB_ART.erde:null); if (!A) return; const R=Math.random, schnee=SNOW.a.value>0.5, sh=STAUB.hell(1,x,z)*(1-0.4*clamp(WET.w.value,0,1)), qu=Math.min(1,Math.abs(this.a)/0.2), sg=-(Math.sign(this.a)||1), E=A, un=schnee?STAUB.unten(0.45)*clamp(this.t/0.12,0,1):0; if (schnee) A=[A[0],1,A[2],[0.86,0.88,0.93]];   /* erst Schnee, dann kommt darunter Laub und Dreck hervor */
     this.acc+=dt*this.ST*k*(0.45+0.55*qu)*Math.min(1.2,v/10)*(0.3+0.7*A[1])*(LITE?0.45:1); while (this.acc>=1){ this.acc-=1; const s=R()<0.82?sg:-sg, q=[s*(0.35+R()*2.6*(0.35+0.65*qu)), v*(0.3+R()*0.55), 0.5+R()*R()*2.8, schnee]; if (un && R()<un){ STAUB.laub(x,y,z,v,E,sh,q); continue; } STAUB.stein(1,x,y,z,v,A,sh,q); const F=WF.fx; if (F) F.Z[F.i]=window.OLD_KIES?0.011+Math.pow(R(),3)*0.03:F.Z[F.i]*(0.8+0.35*R()); }
     if (!schnee && STAUB.ms && STAUB.tr>0 && SZN.opt==='sommer'){ this.sa+=dt*42*k*A[0]*STAUB.k*Math.min(1,1.5*STAUB.erdst(STAUB.f[1]))*(LITE?0.5:1); while (this.sa>=1){ this.sa-=1; STAUB.puff(1,x,y,z,v,dt,A,sh); const i=STAUB.i, o=i*3, u=sg*(0.3+R()*1.1); STAUB.V[o]+=X.x*u; STAUB.V[o+2]+=X.z*u; STAUB.Z[i*2+1]*=1.35; } }
     if (!schnee || un) this.spur(x,y,z,([0.034,0.042,0.052][bikeIx()]+0.13*Math.abs(Math.sin(this.a)))*1.5,k*(un?0.72*un/0.45:window.OLD_SPURD?1:0.74),un?[E[0],E[1],E[2],E[3].map(c=>c*1.9)]:A,sh);   /* im Schnee: aufgescharrte Erde, heller angesetzt, sonst wirkt sie grau */
@@ -37196,7 +37222,7 @@ function frame(now, wd){
     meP.draft=Math.min(draft, TRAFFIC.draft||1);
     /* 0.15.0: Rollwiderstand nach Untergrund und Rad, Wurzelstellen auf Waldpfaden; beim Wechsel des Untergrunds kurzer Hinweis */
     try{ meP.cda=(BIKES[BIKE]||BIKES.road).cda; let crr=CRR; if (NET && NET.graph && GN.rg){ const E=gEdgeAt(S.dist); crr=gEdgeCrr(E); const p=posAt(S.dist); const rt=E && E.kind==='w' && gRootAt(p.x,p.z); if (rt) crr=ROOT_CRR[bikeIx()];
-        const sk=E?(E.kind==='r'?'r':gWayName(E)):'r'; if (sk!==S.surfK){ if (S.surfK!=null && sk!=='r' && S.running) toast(sk.replace(' · ',' – ')); S.surfK=sk; } } else { const iw=IW.on&&iwIch(); crr=BIKE_CRR[iw?IW_ART[iw.w.art][2]:0][bikeIx()]; } meP.crr=crr; }catch(e){ meP.crr=CRR; }
+        const sk=E?(E.kind==='r'?'r':gWayName(E)):'r'; if (sk!==S.surfK){ if (S.surfK!=null && sk!=='r' && S.running) toast(sk.replace(' · ',' – ')); S.surfK=sk; } } else { const iw=IW.on&&iwIch(); crr=rollW(iw?IW_ART[iw.w.art][2]:0,bikeIx(),rollK(meP.v)); } meP.crr=crr; }catch(e){ meP.crr=CRR; }
     S.grade = stepPhysics(meP, S.power, S.dist, dt);
     if (!S.ut){ const vm=curveVmax(); if (meP.v>vm) meP.v=Math.max(vm, meP.v-5*dt); }
     try{ KUP.step(dt); }catch(e){ if (!KUP._e){ KUP._e=1; console.warn('bodenwelle',e); } }
