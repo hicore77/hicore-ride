@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# 0.478.0 Dreiländereck auf amtliche Laserscan-Höhen stellen (Heiko 29.12.2026: „ob wir dort zu steile Rampen drin haben oder zu viel Wellen“). Vorher SRTM 1" (30 m, Radar, Baumkronen mitgemessen): Wege im Wald 10 bis 20 m zu hoch, falsche Rampen.
+# 0.480.0 Dreiländereck auf amtliche Laserscan-Höhen stellen (Heiko 29.12.2026: „ob wir dort zu steile Rampen drin haben oder zu viel Wellen“). Vorher SRTM 1" (30 m, Radar, Baumkronen mitgemessen): Wege im Wald 10 bis 20 m zu hoch, falsche Rampen.
 # Quellen: Sachsen DGM1 © GeoSN, dl-de/by-2-0; Tschechien DMR 5G © ČÚZK, CC BY 4.0 (Laden: zittau_dgm_holen.py). Ohne Laserscan (Polen) bleibt SRTM, weich angeschlossen.
 # Das Raster des Spiels bleibt gleich groß (25 m). Die Werte sind so gewählt, dass das Gelände zwischen den Rasterpunkten dem Laserscan möglichst nahe kommt (kleinste Quadrate), auf Straßen und Wegen 20-fach gewichtet.
 # Aufruf (Reihenfolge einhalten):

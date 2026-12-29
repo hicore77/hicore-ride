@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# 0.478.0 Feste Runden einer Welt gegen die amtlichen Laserscan-Höhen: falsche Rampen, falsche Wellen, Höhenmeter. Dreiländereck.
+# 0.480.0 Feste Runden einer Welt gegen die amtlichen Laserscan-Höhen: falsche Rampen, falsche Wellen, Höhenmeter. Dreiländereck.
 # Aufruf: python3 runden_steigung.py DGM_ORDNER AUSGABE.json RH.json [RH.json …]     RH aus tests/trundenhoehe_snip.js, DGM_ORDNER aus zittau_dgm_holen.py (sn.npy, cz.npy)
 # Rampe falsch = Steigung über 20 m im Spiel mindestens 8 Punkte steiler als die steilste echte im Umkreis von 25 m. Brücken, Unterführungen und 60 m daneben zählen dort nicht (im Geländemodell fehlt die Fahrbahn).
 # Brücken extra: echte Fahrbahn = gerade Linie zwischen den Widerlagern; Ergebnis im Schlüssel bruecken.

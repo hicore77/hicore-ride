@@ -1,4 +1,4 @@
-# Dreiländereck auf amtlichen Höhen (0.478.0)
+# Dreiländereck auf amtlichen Höhen (0.480.0)
 
 Auftrag Heiko 29.12.2026: „ob wir dort zu steile Rampen drin haben oder zu viel Wellen“, wie bei der Sächsischen Schweiz mit der 1-Meter-Topografie.
 
@@ -102,7 +102,7 @@ Höhenmeter zählen nur auf den Abschnitten mit Laserscan. Der erste Vergleich a
 | Seidelberg und Dürrhennersdorf (auch: Dürrhennersdorf und Kottmar) | 0,4 | 0,5 km südlich von Dürrhennersdorf | 33 % | 23 % | 10 m | Weg quert ein Gleis im Einschnitt, in echt auch bis 23 % steil | [Karte](https://www.openstreetmap.org/?mlat=51.04651&mlon=14.60580#map=17/51.04651/14.60580) |
 | Töpfer und Oybin | 7,8 | bei Scharfensteinnadel | 35 % | 25 % | 5 m | Felsweg am Töpfer, echt schon 25 % | [Karte](https://www.openstreetmap.org/?mlat=50.84053&mlon=14.75848#map=17/50.84053/14.75848) |
 | Kottmar und Herrnhut (auch: Schlegelberg und Neundorf, Zwei Cunnersdorfer und Herrnhut) | 11,8 | 0,4 km südöstlich von Schwan | 13 % | 4 % | 15 m | Weg am Bacheinschnitt, das 25-m-Gelände liegt 1 bis 2 m zu tief | [Karte](https://www.openstreetmap.org/?mlat=51.01226&mlon=14.74001#map=17/51.01226/14.74001) |
-| Oberland und Kinderberg (auch: Oberland und Wolfstein) | 50,4 | 0,5 km südlich von Kirschau | 38 % | 29 % | 10 m | Kurzer Steilabsatz neben der Bahn, in echt auch 29 % | [Karte](https://www.openstreetmap.org/?mlat=51.08748&mlon=14.42333#map=17/51.08748/14.42333) |
+| Oberland und Kinderberg (auch: Oberland und Wolfstein) | 50,4 | 0,5 km südlich von Kirschau | 38 % | 29 % | 10 m | In echt führt hier eine 13 m lange Feldwegbrücke über die Bahn, im Spiel geht der Weg durch den Einschnitt | [Karte](https://www.openstreetmap.org/?mlat=51.08748&mlon=14.42333#map=17/51.08748/14.42333) |
 | Dürrhennersdorf und Kottmar | 9,8 | 1,4 km nordöstlich von Dürrhennersdorf | 13 % | 4 % | 10 m | Weg am Hohlweg, das 25-m-Gelände liegt gut 1 m zu tief | [Karte](https://www.openstreetmap.org/?mlat=51.05938&mlon=14.62203#map=17/51.05938/14.62203) |
 | Von Löbau zum Stausee Sohland | 86,6 | 0,7 km nordöstlich von Die Finke (Neucunnersdorf) | 19 % | 10 % | 10 m | Weg auf einem schmalen Teichdamm, daneben das tiefe Ufer | [Karte](https://www.openstreetmap.org/?mlat=51.05206&mlon=14.64312#map=17/51.05206/14.64312) |
 
@@ -113,3 +113,12 @@ Verglichen mit der geraden Linie zwischen den beiden Enden der Brücke.
 | Runde | bei km | Ort | Spiel | echt höchstens | Länge | Grund | Karte |
 |---|---:|---|---:|---:|---:|---|---|
 | Taubenheim und Hopfenberg | 1,9 | 1,0 km südlich von Fuchs | 15 % | 1 % | 25 m | Feldwegbrücke über die Bahn, die Auflager liegen im 25-m-Gelände 2 bis 3 m zu tief | [Karte](https://www.openstreetmap.org/?mlat=51.04033&mlon=14.50021#map=17/51.04033/14.50021) |
+
+## Bahnunterführungen: neu und mit Rest
+
+Auf echter Höhe liegt die Bahn an vielen Stellen höher über den Wegen als bisher. Darum haben jetzt 136 statt 60 Bauwerke eine offene Durchfahrt (147 Kreuzungen, alle mit `tbbr_snip.js` geprüft, dazu 291 Bahnstellen mit `tfrei_objekte_snip.js`). An 11 Stellen lag der Fuß des Bahndamms auf der Fahrbahn daneben, das ist behoben (`bbrRand`). Zwei Feldwege haben eine niedrige Durchfahrt:
+
+| Ort | lichte Höhe | Grund | Karte |
+|---|---:|---|---|
+| 0,5 km nordwestlich von Herrnhut | 2,1 m | Gleis und Weg liegen beide auf Laserscan-Höhe, der Fahrer (1,9 m) passt durch | [Karte](https://www.openstreetmap.org/?mlat=51.01903&mlon=14.73828#map=17/51.01903/14.73828) |
+| 1,0 km nordöstlich von Oberoderwitz | 1,9 m | wie oben, sehr knapp | [Karte](https://www.openstreetmap.org/?mlat=50.97950&mlon=14.70632#map=17/50.97950/14.70632) |

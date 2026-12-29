@@ -6,7 +6,7 @@
 # Ausgabe quelle/regionen/nord/bahn.bin (gzip). Alles, was längs der Strecke global ist (Höhenprofil mit höchstens 2 % Neigung, Brücken waagerecht, Kreuzungen mit
 # Straßen: Bahnübergang = Straßenhöhe, Bahnbrücke ≥ 6,4 m über der Straße, Straßenbrücke ≥ 6,6 m über dem Gleis, Zwillingsgleise gleich hoch, Fahrwege für Züge),
 # wird hier vorab gerechnet. Das Spiel baut nur die Stücke im Umkreis des Fahrers.
-#   0.478.0: mit DGM=<Ordner aus zittau_dgm_holen.py> liegen die Gleise auf der Höhe des amtlichen Laserscans (vorher geglättetes 25-m-Gelände, bis 14 m daneben, Bahndamm doppelt gerechnet)
+#   0.480.0: mit DGM=<Ordner aus zittau_dgm_holen.py> liegen die Gleise auf der Höhe des amtlichen Laserscans (vorher geglättetes 25-m-Gelände, bis 14 m daneben, Bahndamm doppelt gerechnet)
 # Gleise im Zittau-Rechteck (ZREG) und bis 20 m neben den Zittauer Gleisen (zgdb.json, zsb.json) entfallen: dort gilt weiter ZSB.
 import sys, os, math, gzip, json, struct, collections, base64
 import numpy as np
