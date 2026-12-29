@@ -7,7 +7,7 @@ Stand 28.12.2026. Auftrag Heiko vom 27.12.2026, 21:28: alles prüfen, ob die Str
 | Was | vorher | jetzt |
 |---|---|---|
 | Pflanzen, die in Straße oder Weg ragen (von rund 7,1 Mio.) | rund 49.500 | 43, davon 13 Felskanten, kein Stamm in der Fahrbahn |
-| Häuser, die in die Straße ragen | rund 12.700 | 11.752 zurückgesetzt, 711 verkleinert, 164 an der Straße geteilt, 75 Schuppen und 25 kleine Nebenbauten entfernt; an engen Gassen bleiben Ecken bis 0,9 m, an einer Stelle 1,5 m |
+| Häuser, die in die Straße ragen | rund 12.700 | 11.752 zurückgesetzt, 711 verkleinert, 164 an der Straße geteilt, 75 Schuppen und 25 kleine Nebenbauten entfernt; an engen Gassen bleiben Ecken bis 0,9 m, an einer Stelle 1,5 m. Seit 0.445.1 gilt das nur noch abseits der 78 festen Runden: dort steht an keiner Fahrlinie mehr ein Haus oder eine Mauer (65 Stellen, 34 Häuser um höchstens 1,53 m zurückgesetzt, drei davon um 15 bis 16 % kleiner) |
 | Kreuzungen auf gleicher Höhe, die in echt Brücken sind | 363 | 0 (224 oben angehoben, 139 unten eingeschnitten) |
 | Lücken im Belag auf befahrbaren Straßen und Wegen | 928 | geschlossen |
 | Bahnübergänge mit Schotterbett im Weg | 317 | frei |
