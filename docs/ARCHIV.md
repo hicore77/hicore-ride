@@ -1,5 +1,17 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.462.0 (aus UEBERGABE.md verschoben am 29.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.462.0** | **Bots werden schmutzig, jeder anders, alle Welten, fest für alle** (Heiko 29.12. 12:19: „bitte auch auf die Bots übertragen, dass die natürlich auch dreckig werden, aber nicht alle gleich dreckig, sondern random, irgendwie jeder anders bisschen dreckig“). `DRK.bots`: jeder Bot hat eigene Stände und rechnet mit derselben `lauf()` wie der eigene Fahrer, aber mit dem Boden und den Pfützen unter ihm; Regen, Jacke, Eintrocknen wie dort. Drei Lose je Bot (`los`, `botNeu`: Staub, Schlamm, Spritzer) bestimmen Tempo und Obergrenze und sind in der Gruppe gleichmäßig von fast sauber bis ganz dreckig verteilt; Stellen der Kleckse je Bot gewürfelt. Neue Fahrt = alle sauber. Matschstellen ohne Wasser spritzen jetzt auch bei Bots (`MPF.klumpB`), ohne einzeln gelenkte Tropfen. Technik: weiter ein Material für alle Bots, je Figur vier vec4 (`packB`), Schmutzbild nur einmal statt zweimal gelesen, Gewicht am Rad je Eckpunkt (`bd`), alle drei Entfernungsstufen gleich. **Gemessen:** 12 Bots 0,004 bis 0,013 ms je Bild, WebGPU-Shader aller Stufen ohne Fehler, alle 6 Bots zusammen (Figur, Rad und Schmutz) in Nahansicht 2 bis 4 % der Bildzeit im Software-Zeichner, FPS am iPad nicht gemessen. Mitfahrer aus der Gruppenfahrt bleiben sauber. Alt: `window.OLD_DRECKB`. |
+
+## Versionsnotiz 0.461.0 (aus UEBERGABE.md verschoben am 29.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.461.0** | **Rad und Fahrer werden in allen Welten schmutzig, Felswände im Dreiländereck wieder da, fest für alle** (Heiko 29.12. 11:36: „Wenn du damit fertig bist, kannst du das bitte auch in die anderen Welten übernehmen“). `DRK.an` gilt jetzt überall, `MPF.bau` legt das Tropfennetz auch in Welten ohne Pfützen an. Schmutz gibt es nur auf Schotter, Erde und in Matschstellen; Asphalt, Platten, Pflaster, Gras und Holz bleiben sauber, darum bleibt man in Dolomiten, ERZTALER und Elbsandstein (nur Straße) sauber. **Gemessen** (`tdrecknetz_snip.js`, je Wegart bis 1 km): Schotter 15 bis 22 % Staub je km, Erde rund 10 %, Straßen 0; 0,006 bis 0,01 ms je Bild, WebGPU-Shader in Gravelparadies und Sächsischer Schweiz ohne Fehler, FPS am iPad nicht gemessen. **Behoben:** Seit 0.458.0 fehlten im Dreiländereck alle Felswände, weil die Felsenschlucht die Felsart-Nummer 16 aus `SAXQ_ORT` übernahm; Schlucht jetzt 20. **Falle:** 16 bis 19 gehören `zfwOrt` und `oyfPlan`, neue Felsarten ab 21. Alt: `window.OLD_DRECKW` (nur Sonneninsel). |
+
 ## Versionsnotiz 0.460.0 (aus UEBERGABE.md verschoben am 29.12.2026)
 
 | Version | Inhalt |
