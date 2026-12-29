@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.444.0 (aus UEBERGABE.md verschoben am 29.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.444.0** | **Pfützen für die Kachelwelten, Modul WPF, freigeschaltet nur für `gwelt`** (Heiko 29.12. 00:31: „Fahrten durch Pfützen und Matsch … soll alles jetzt auch ins Gravel-Paradies übernommen werden. Und natürlich auch entsprechend an die Stellen gebracht werden“). Sächsische Schweiz und Dreiländereck bleiben wie sie sind, bis er dafür Ja sagt (`WPF_W={gwelt:1}`, Probe `window.WPF_TEST='sax'`). **Matschstellen** kommen aus `ZGNET.nass=[[x,z,Richtung,Art],…]` (Art 1 Moor = mehr Wasser, 2 nasser Wald = mehr Schlamm), gleicher Shader, Ton und Spritzer wie die Waldpfütze der Insel (MPF); breite Wege zwei Spurrinnen, schmale Pfade eine. Stellen auf Gelände mit mehr als 14 cm Höhenunterschied fallen weg. **Regenpfützen** werden beim Fahren stückweise (48 m) gesucht, höchstens 72 gleichzeitig (iPad 44, Umkreis 105 m), im Herbst und Frühling steht auch ohne Regen in wenigen Wasser. Kein Gras und kein Baumstamm in den Stellen. Dazu: nasse Wege spiegeln bei Regen nicht mehr die Sonne (`WET.g`, Insel und WPF-Welten). Gemessen in der Sächsischen Schweiz auf 13 Runden: 6 bis 22 Regenpfützen je km, im trockenen Sommer 0, ø 0,008 ms je Bild (99 % unter 0,2, höchstens 6,5), 4,9 MB, 0,2 s Bauzeit; Sonneninsel bitgleich. Alt `window.OLD_WPF`. Tests `twpf.js`, `twpf_bild_snip.js`. |
+
 ## Versionsnotiz 0.443.2 (aus UEBERGABE.md verschoben am 29.12.2026)
 
 | Version | Inhalt |
