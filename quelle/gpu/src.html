@@ -787,7 +787,7 @@ function gqInstall(r){ if (!r || r._gq) return; const go=()=>{ try{ if (r._gq ||
   }catch(e){ console.warn('gq',e); } };
   const i0=r.init; r.init=function(){ const p=i0.apply(r,arguments); try{ Promise.resolve(p).then(go,()=>{}); }catch(_){} return p; }; }
 function gqInfo(){ if (window.OLD_GQ) return 'aus (alt)'; const S=gqS(); return S.n+' Puffer kompakt, '+Math.round(S.saved/1048576)+' MB gespart'+(S.fail?' · Float-Rückfall nach Fehler: '+S.fail:'')+(S.clamp?' · nachträglich abgeschnitten: '+Object.entries(S.clamp).map(([k,v])=>v+' '+k).join(', '):'')+(Object.keys(S.skip).length?' (nicht umgestellt: '+Object.entries(S.skip).map(([k,v])=>v+' '+k).join(', ')+')':''); }
-const HR_VER='0.487.0';   /* 0.137.0: stand seit 0.67.0 still (Ladeprotokoll und Schlüssel der Geländehülle). Bei jeder Version mit „Version 0.x.y Beta“ zusammen ändern */ try{ if (!(Error.stackTraceLimit>=60)) Error.stackTraceLimit=60; }catch(e){}   /* Chrome merkt sonst nur 10 Zeilen */
+const HR_VER='0.488.0';   /* 0.137.0: stand seit 0.67.0 still (Ladeprotokoll und Schlüssel der Geländehülle). Bei jeder Version mit „Version 0.x.y Beta“ zusammen ändern */ try{ if (!(Error.stackTraceLimit>=60)) Error.stackTraceLimit=60; }catch(e){}   /* Chrome merkt sonst nur 10 Zeilen */
 function gfxStackTxt(e){ const L=String(e&&e.stack||'').split('\n').map(l=>l.trim()).filter(l=>l && /:\d+:\d+\)?$|\[native code\]/.test(l)).map(l=>{ const m=l.match(/([^\/\s()@]*):(\d+):(\d+)\)?$/);
     const nm=(/^at /.test(l)?((l.match(/^at (?:async )?(?:new )?(.*?) \(/)||[])[1]||''):(l.indexOf('@')>=0?l.split('@')[0]:'')).slice(0,22); if (!m) return (nm||'?')+'@nativ';
     const f=m[1].split('?')[0]; return (nm||'?')+'@'+(/^index\.html$|^$/.test(f)?'':f.slice(0,10)+':')+m[2]+':'+m[3]; });
@@ -3176,9 +3176,13 @@ function gpuHelpers(){ if (_gpuH) return _gpuH; const T=TSL, {Fn,vec2,vec3,float
   const gnz=window.OLD_GNZ?vnz:Fn(([q])=>{ const p=vec2(q.x.mul(0.8).add(q.y.mul(0.6)), q.y.mul(0.8).sub(q.x.mul(0.6))), i=floor(p), f=fract(p), u=f.mul(f).mul(f).mul(f.mul(f.mul(6.0).sub(15.0)).add(10.0));
     const g=c=>{ const a=h21f(i.add(c)).mul(6.2832); return dot(vec2(T.cos(a),sin(a)), f.sub(c)); };
     return mix(mix(g(vec2(0,0)),g(vec2(1,0)),u.x), mix(g(vec2(0,1)),g(vec2(1,1)),u.x), u.y).mul(0.7).add(0.5); });
+  /* 0.488.0 Wert-Rauschen, das Grafikchip und CPU bis auf die letzte Stelle gleich rechnen (ganze Zahlen statt Sinus, CPU: SUR.vn). Damit weiß das Spiel, wo auf der Straße gerade ein Schneefleck gemalt ist (Klang der Reifen, Modul SUR). Alt: window.OLD_SCHNEEBILD */
+  const vh=Fn(([a,b])=>{ const u=T.uint, n=a.bitXor(b), m=n.bitXor(n.shiftRight(u(15))).mul(u(0x2C1B3C6D)); return float(m.shiftRight(u(8))).div(16777216.0); });
+  const vnzE=window.OLD_SCHNEEBILD?vnz:Fn(([p])=>{ const u=T.uint, i=floor(p), f0=fract(p), f=f0.mul(f0).mul(f0.mul(-2.0).add(3.0)), a=u(T.int(i.x)).mul(u(0x9E3779B1)).toVar(), b=u(T.int(i.y)).mul(u(0x85EBCA77)).toVar(), a1=a.add(u(0x9E3779B1)).toVar(), b1=b.add(u(0x85EBCA77)).toVar();
+    return mix(mix(vh(a,b),vh(a1,b),f.x), mix(vh(a,b1),vh(a1,b1),f.x), f.y); });
   const bay2=Fn(([a0])=>{ const a=floor(a0); return fract(a.x.div(2.0).add(a.y.mul(a.y).mul(0.75))); });
   const bay8=Fn(([a])=>bay2(a.mul(0.25)).mul(0.0625).add(bay2(a.mul(0.5)).mul(0.25)).add(bay2(a)));
-  return (_gpuH={h21,vnz,gnz,bay8,h21f}); }
+  return (_gpuH={h21,vnz,vnzE,gnz,bay8,h21f}); }
 /* 0.34.0 Alpenblumen auf den Almwiesen der Dolomiten (Heiko): Punkte im Gelände-Shader, nur bis ca. 40 m (kein Flimmern in der Ferne, kein Zeichenaufruf).
    Zellen 31 cm, je Zelle höchstens eine Blüte mit Zufallsversatz; Dichte fleckig (blütenreiche und karge Stellen). Farben: Arnika/Hahnenfuß gelb, Margerite/Silberwurz weiß, Glockenblume violett, Enzian blau, Mehlprimel/Klee rosa. Aus: window.NO_DLBLUMEN */
 function dlBlumenNode(c, Pw, dC, mask){ if (window.NO_DLBLUMEN) return c; const T=TSL, H=gpuHelpers(), {vec2,vec3,float,floor,fract,length,smoothstep,mix,step}=T;
@@ -3715,7 +3719,7 @@ function gpuFx(nm, m){ const T=TSL, u=m.userData||{}, fx=u.fx||{}; if (u.wrpFx){
     const el=Pw.y.add(S.y0), on=smoothstep(0.0,0.12,S.a);
     const A=S.a.add(el.sub(420.0).mul(0.0007).mul(on));
     const pn=sk==='b' ? H.vnz(vec2(Pw.x.add(Pw.y.mul(0.8)),Pw.z.sub(Pw.y.mul(0.5))).mul(1.7)).mul(0.6).add(H.vnz(P.mul(0.05)).mul(0.4))
-      : H.vnz(P.mul(0.045)).mul(0.5).add(H.vnz(P.mul(0.21)).mul(0.32)).add(H.vnz(P.mul(1.3)).mul(0.18));
+      : H.vnzE(P.mul(0.045)).mul(0.5).add(H.vnzE(P.mul(0.21)).mul(0.32)).add(H.vnzE(P.mul(1.3)).mul(0.18));   /* 0.488.0 vnzE: dieselben Flecken kennt die CPU (SUR), wer hier etwas ändert, ändert es dort mit */
     const pen=S.m.mul(max(n.z,0.0).mul(0.45).add(float(1.0).sub(up).mul(0.9))).add(float(1.0).sub(up).mul(0.18));
     const tk=sk==='t'?smoothstep(0.5,0.82,up):sk==='h'?smoothstep(0.3,0.6,up):sk==='b'?smoothstep(-0.35,0.5,up):sk==='g'?float(1.0):smoothstep(0.4,0.7,up);
     let cov=tk.mul(smoothstep(-0.05,0.07,A.sub(float(1.0).sub(pn)).sub(pen))).mul(on);
@@ -3753,9 +3757,9 @@ function gpuFx(nm, m){ const T=TSL, u=m.userData||{}, fx=u.fx||{}; if (u.wrpFx){
     /* 0.222.0 (Heiko 11.12.2026, Großschönau: Nebenstraßen und Wege „einfach nur weiß, wo Asphalt sein müsste“, sollen wie die Hauptstraßen sein, auch mal frei, mit Fahrspuren):
        Wege bekamen die volle Geländeschneedecke ohne jede Struktur. Jetzt wie eine Straße: geräumt = Schnee an den Rändern und in Flecken, Fahrspuren frei;
        festgefahren (S.r) bzw. mit Straßenschnee-Verlauf (S.rs) schließt sich die Decke, die Fahrspuren bleiben dunkler. Unbefestigte Wege behalten mehr Schnee. Alt: window.OLD_WAYSNOW */
-    if (fx.ways && !window.OLD_WAYSNOW){ const acw=T.uv().x, lyw=T.floor(T.attribute('wl','vec4').x.add(0.5)), edW=T.min(acw,float(1.0).sub(acw)).add(H.vnz(P.mul(0.7)).sub(0.5).mul(0.1)).add(fn.sub(0.5).mul(0.04));
-      const bankW=smoothstep(0.17,0.05,edW); let trW=float(0.0); for (const c of [0.3,0.7]){ const w=H.vnz(vec2(P.x.add(P.y).mul(0.21),c*13.0)).sub(0.5).mul(0.08); trW=max(trW, smoothstep(0.12,0.04,T.abs(acw.sub(c).add(w)).add(fn.sub(0.5).mul(0.05)))); }
-      const pnW=H.vnz(P.mul(0.31).add(vec2(4.0,9.0))).mul(0.6).add(fn.mul(0.4)), kS=rsdSh()?smoothstep(0.05,0.6,S.rs):S.r;
+    if (fx.ways && !window.OLD_WAYSNOW){ const acw=T.uv().x, lyw=T.floor(T.attribute('wl','vec4').x.add(0.5)), edW=T.min(acw,float(1.0).sub(acw)).add(H.vnzE(P.mul(0.7)).sub(0.5).mul(0.1)).add(fn.sub(0.5).mul(0.04));
+      const bankW=smoothstep(0.17,0.05,edW); let trW=float(0.0); for (const c of [0.3,0.7]){ const w=H.vnzE(vec2(P.x.add(P.y).mul(0.21),c*13.0)).sub(0.5).mul(0.08); trW=max(trW, smoothstep(0.12,0.04,T.abs(acw.sub(c).add(w)).add(fn.sub(0.5).mul(0.05)))); }
+      const pnW=H.vnzE(P.mul(0.31).add(vec2(4.0,9.0))).mul(0.6).add(fn.mul(0.4)), kS=rsdSh()?smoothstep(0.05,0.6,S.rs):S.r;
       const openW=max(bankW, smoothstep(0.5,0.8,pnW).mul(0.6).mul(float(1.0).sub(trW))), packW=float(1.0).sub(trW.mul(smoothstep(0.3,0.7,pnW).mul(0.35).add(0.4)));
       const hardW=T.select(lyw.lessThan(3.5),float(1.0),float(0.0)), covW=mix(max(mix(openW,packW,kS), float(0.8).sub(trW.mul(0.45))), mix(openW,packW,kS), hardW);
       cov=cov.mul(covW); }
@@ -3797,7 +3801,7 @@ function gpuFx(nm, m){ const T=TSL, u=m.userData||{}, fx=u.fx||{}; if (u.wrpFx){
     let rem=sky.mul(F.mul(wet.mul(0.2).add(wm.mul(0.8)))).add(vec3(1.0,0.95,0.85).mul(gl).mul(wet.mul(0.3).add(wm))), wmG=wm;
     if (szIfMode()==='neu'){ const r0=rem, gW=szGate(szWetLive(), vec4(0.0), ()=>vec4(r0, wm)); rem=gW.xyz; wmG=gW.w; }   /* 0.272.0 trocken: Pfützen/Spiegelung nicht rechnen */
     col=vec4(col.rgb.mul(mix(float(1.0),float(0.45),wet)).mul(mix(float(1.0),float(0.72),wmG)), col.a);
-    if (snowR){ const S=SNOW, rsnow=(col)=>{ const A=clamp(snowR.A,0.0,1.1), ed=T.min(ac,float(1.0).sub(ac)).add(H.vnz(P.mul(0.6)).sub(0.5).mul(0.07)).add(H.gnz(P.mul(3.0)).sub(0.5).mul(0.03));
+    if (snowR){ const S=SNOW, rsnow=(col)=>{ const A=clamp(snowR.A,0.0,1.1), ed=T.min(ac,float(1.0).sub(ac)).add(H.vnzE(P.mul(0.6)).sub(0.5).mul(0.07)).add(H.gnz(P.mul(3.0)).sub(0.5).mul(0.03));
       const bank=smoothstep(mix(float(0.03),float(0.11),smoothstep(0.3,1.0,A)),float(0.0),ed).mul(smoothstep(0.15,0.55,A)).mul(float(1.0).sub(S.m.mul(0.4)));
       let tr=float(0.0); for (const c of [0.2,0.36,0.64,0.8]){ const w=H.vnz(vec2(along.mul(0.25),c*13.0)).sub(0.5).mul(0.05); tr=max(tr, smoothstep(0.07,0.02,T.abs(ac.sub(c).add(w)))); }
       const pk=S.r.mul(smoothstep(0.35,0.8,A)).mul(float(1.0).sub(S.m)).mul(snowR.on), fn=window.OLD_GNZ?H.vnz(P.mul(4.0)).mul(0.5).add(H.vnz(P.mul(17.0)).mul(0.5)):clamp(H.gnz(P.mul(4.0)).sub(0.5).mul(0.75).add(H.gnz(P.mul(13.0).add(7.3)).sub(0.5).mul(0.6)).add(0.5),0.0,1.0);
@@ -3805,9 +3809,9 @@ function gpuFx(nm, m){ const T=TSL, u=m.userData||{}, fx=u.fx||{}; if (u.wrpFx){
       let rc=clamp(max(bank, pk),0.0,1.0), cutB=float(0.0);
       if (rsdSh()){   /* 0.219.0 Straßenschnee als Verlauf (RSD): dünner Schleier, schließt sich fleckig, Fahrspuren fahren ihn frei (dünn) oder fest (tief), Verwehungen in Windrichtung, Reste an Rand und Mitte */
         const RS=S.rs, WR=clamp(S.rw,0.0,1.0), eC=T.min(ac,float(1.0).sub(ac));
-        const pn2=H.vnz(P.mul(0.09)).mul(0.55).add(H.vnz(P.mul(0.37)).mul(0.3)).add(fn.mul(0.15));
+        const pn2=H.vnzE(P.mul(0.09)).mul(0.55).add(H.vnzE(P.mul(0.37)).mul(0.3)).add(fn.mul(0.15));
         const wq=vec2(P.x.mul(SNWD.x).add(P.y.mul(SNWD.y)), P.y.mul(SNWD.x).sub(P.x.mul(SNWD.y)));
-        const dn=H.vnz(wq.mul(vec2(0.03,0.2))).mul(0.7).add(H.vnz(wq.mul(vec2(0.1,0.55)).add(7.0)).mul(0.3));
+        const dn=H.vnzE(wq.mul(vec2(0.03,0.2))).mul(0.7).add(H.vnzE(wq.mul(vec2(0.1,0.55)).add(7.0)).mul(0.3));
         const drift=smoothstep(0.47,0.74,dn).mul(S.rv);
         const dep=RS.add(drift.mul(0.9));
         const wd=mix(float(0.03),float(0.105),WR).add(clamp(S.rw.sub(1.0),0.0,0.5).mul(0.07)).mul(mix(float(1.0),float(0.5),smoothstep(0.25,0.9,dep))); let tk2=float(0.0);   /* tiefer Schnee: schmale Spuren */
@@ -32068,7 +32072,7 @@ const AMB={ ctx:null, on:true, vol:{}, preview:0, t:0, nextBird:2, clickAcc:0, g
   rut(tief,streu=0.12){ const c=this.ctx; if (!c || !this.on || c.state!=='running') return null; const b=this.rutVor(), s=c.createBufferSource(), g=c.createGain(); s.buffer=b; s.loop=true; s.playbackRate.value=(tief||1)*(1-streu+Math.random()*2*streu); g.gain.value=0; s.connect(g); g.connect(this.master); s.start(0,Math.random()*1.5);
     return {k:(v,tc)=>this.set(g.gain,(this.vol.sndRide??0.5)*0.8*v,tc||0.03), stop:()=>{ this.set(g.gain,0,0.08); s.stop(c.currentTime+0.6); s.onended=()=>g.disconnect(); }}; },
   /* Wie viel Schnee liegt unter den Reifen: Wege/Nebenstraßen wie das Gelände, Hauptstraße nur festgefahren (geräumt: wenig Matsch) */
-  snowUnder(){ const a=SNOW.a.value, d=SNOW.d.value, m=SNOW.m.value; if (a<0.35 || window.NO_SNOWSND) return 0; let E=null; try{ if (S.running && NET && NET.graph && GN.rg) E=gEdgeAt(S.dist); }catch(e){}
+  snowUnder(){ if (SUR.an()) return S.running && me && me.g ? SUR.k(me.g.position.x,me.g.position.z,me.g.position.y) : 0; const a=SNOW.a.value, d=SNOW.d.value, m=SNOW.m.value; if (a<0.35 || window.NO_SNOWSND) return 0; let E=null; try{ if (S.running && NET && NET.graph && GN.rg) E=gEdgeAt(S.dist); }catch(e){}
     const cov=clamp((a-0.45)/0.4,0,1)*(0.35+0.65*d)*(1-0.5*m); return (!E || E.kind==='r') ? cov*(RSD.on?Math.max(0.1,clamp((SNOW.rs.value-0.15)/0.4,0,1)*(1-0.6*clamp(SNOW.rw.value,0,1))):SNOW.r.value>0.5?1:0.15) : cov; },
   /* 0.161.0 (Heiko 09.12.: Motoren klingen manchmal wie Aussetzer): Motorschleifen liefen als ganze Datei mit loop=true, ohne loopStart/End.
      Am Nahtpunkt sprang die Wellenform (bis 0,03), Lautstärke am Anfang teils 25 % leiser als am Ende (Chopper), und wo der Browser die
@@ -32137,7 +32141,7 @@ const AMB={ ctx:null, on:true, vol:{}, preview:0, t:0, nextBird:2, clickAcc:0, g
     this.near(world,V,t);
     const sv=clamp(v/13,0,1.4);
     const wet=Math.min(1,Math.max(ATMO.rainAmt||0,WET.w.value*0.8)), nite=ATMO.night(); this.mixL('regen', V('sndWind')*0.75*Math.min(1.3,ATMO.rainAmt||0), 1.2); this.mixL('nassreifen', V('sndRide')*wet*Math.pow(sv,1.1)*0.9*(1-0.95*RTON.sn.k), 0.25, null, 0.8+0.35*sv); this.mixL('nacht', nite&&world!=='pass'?V('sndAnimal')*0.55:0, 1.5);
-    const su=this.snowUnder();   /* bis 0.465.0 stand hier eine Schneeaufnahme, die es nie gab; seitdem r_schnee und r_tau in RTON */
+    const su=SUR.an()?RTON.sn.k:this.snowUnder();   /* bis 0.465.0 stand hier eine Schneeaufnahme, die es nie gab; seitdem r_schnee und r_tau in RTON */
     /* 2.9: Reifen-Sample (klickerte wie eine Kette) ersetzt durch weiches Abrollrauschen */ { { const lu=KUP.luft(0)&&KUP.luft(1); this.set(this.tyre.g.gain, lu?0:V('sndRide')*Math.pow(sv,1.5)*0.35*(1-0.6*su), lu?0.02:0.2); } this.set(this.tyre.f.frequency, 300+420*sv, 0.3); }
     if (!this.mixL('fahrtwind', V('sndRide')*sv*sv*0.55, 0.3, ['air'], 0.85+0.3*sv)) this.set(this.air.g.gain, V('sndRide')*sv*sv*0.12, 0.3);
     RTON.ton(this, V('sndRide'), v, su);   /* 0.447.0 Schotter, Erde, Laub unter den Reifen */
@@ -32906,7 +32910,7 @@ function rwCard(box){ if (window.OLD_RWMENU) return; const L=WORLDS.filter(w=>w.
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){} try{ if (!window.OLD_ZGKOPF) zgVorab(); }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
   try{ SZN.menu(); }catch(e){}   /* 0.163.0 */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.487.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.488.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();
@@ -35573,7 +35577,44 @@ const STAUB={ms:null, n:0, i:0, tr:null, a:[0,0], sT:1, k:1, st:1, F:new THREE.V
    0.470.0 (Heiko 29.12.2026 13:30, Winter, Waldweg auf Gravel: „klingt zu … holprig, … eher wie ein Störgeräusch“, angetauter Schnee „an einigen Stellen … kann … ruhig ein bisschen matschig klingen“): Unter Schnee war nur der halb leise Schotter zu hören und darüber
    das stark schwankende Rauschen für nassen Asphalt, eine Schneeaufnahme gab es nicht. Jetzt r_schnee (fester Schnee, ruhig knirschend) und r_tau (angetaut, matschig), in allen Welten. schnee(): k = wie viel Schnee trägt, t = Anteil angetaut (Flecken von etwa 8 m, bei Tauwetter fast überall).
    Alt: window.OLD_SCHNEETON. Bau: werkzeuge/schneeton.py, Test: tests/tschneeton_snip.js */
-const RTON={ W:{insel:1, gwelt:6, sax:4, zittau:4}, GR:{4:0,5:0.15,6:1,7:0.6,12:0.5,16:0.35,17:0.35}, k:0.6, N:['r_fein','r_grob','r_erde','r_laub','r_holz','r_schnee','r_tau'], M:[1,1,0.75,0.3,1.5,0.85,0.9], A:[[0,0,0,0,0],[0,0,0,0,0]], s:[0,0,0,0,0,0,0], sn:{k:0,t:0}, r:1, F:new THREE.Vector3(),
+/*SUR-BEGIN*/
+/* 0.488.0 Schnee unter dem einzelnen Reifen (Heiko 29.12.2026 17:45, Weberstraße in Spitzkunnersdorf: „klingt es so, als wenn ich auf Schotter fahre … wenn ich zwischendurch auf Asphalt komme, soll es natürlich nicht nach Schnee klingen … immer wieder Flecken,
+   wo mal Asphalt durchkommt … Oder wenn ich jemand ausweiche und auf den Asphalt fahre, dann soll es natürlich anders klingen“). Bis 0.486.0 galt je Straße ein Wert für die ganze Breite, auf Neben- und Ortsstraßen immer eine geschlossene Decke.
+   Jetzt rechnet k(x,z) die Deckung 0..1 am Aufstandspunkt genauso wie der Shader (rsnow für Fahrbahnen, fx.ways für Ortsstraßen und Wege): Randschnee, Flecken, Fahrspuren, Verwehungen, Reste, Spuren (TRK), Räumbahn. Möglich, weil das Rauschen dort (H.vnzE) auf CPU
+   und Grafikchip gleich rechnet. Wer die Formeln im Shader ändert, ändert sie hier mit. Vereinfacht: feinste Körnung (fn) gemittelt, Schlängeln der Fahrspuren großer Straßen 0. Genutzt von Reifenton, Schuhen und Schneespritzern. Lose Wege und Wiese bleiben bei RTON.schnee.
+   Alt: window.OLD_SCHNEEBILD. Test: tests/tschneebild_snip.js */
+const SUR={ L:[], x:1e9, z:1e9, w:null, xw:null, xr:null, o:{a:0,u:0.5,ly:0}, q:{},
+  an(){ return !window.OLD_SCHNEEBILD; },
+  h(a,b){ let n=a^b; n=Math.imul(n^(n>>>15),0x2C1B3C6D); return (n>>>8)/16777216; },
+  vn(x,y){ const i=Math.floor(x), j=Math.floor(y), f0=x-i, g0=y-j, f=f0*f0*(3-2*f0), g=g0*g0*(3-2*g0), a=Math.imul(i,0x9E3779B1), b=Math.imul(j,0x85EBCA77), a1=a+0x9E3779B1|0, b1=b+0x85EBCA77|0, p=this.h(a,b), r=this.h(a,b1); return (p+(this.h(a1,b)-p)*f)*(1-g)+(r+(this.h(a1,b1)-r)*f)*g; },
+  s(a,b,x){ const t=clamp((x-a)/(b-a),0,1); return t*t*(3-2*t); },
+  /* gezeichnete Ortsstraßen und befestigte Wege im Umkreis, je Stück: Anfang, Richtung, Länge², Breite, Bildschicht */
+  liste(x,z){ if (this.w===WORLD && Math.abs(x-this.x)<12 && Math.abs(z-this.z)<12) return this.L; const L=this.L=[], S=GT.S, D=new Set(), R=26; this.w=WORLD; this.x=x; this.z=z; let I=null; try{ I=gtSideIdx(); }catch(e){}
+    for (const a of [-R,R]) for (const b of [-R,R]) D.add(Math.floor((x+a)/S)+','+Math.floor((z+b)/S)); for (const k of D) for (const l of [I&&I.get(k), rgSideTile(k)]) if (l) for (const r of l){ if (WGN.on && r.ly>3.5) continue; const P=r.P; for (let i=0;i+1<P.length;i++){ const p=P[i], q=P[i+1], dx=q[0]-p[0], dz=q[1]-p[1], l2=dx*dx+dz*dz; if (l2<1e-6) continue; const t=clamp(((x-p[0])*dx+(z-p[1])*dz)/l2,0,1); if (Math.hypot(x-p[0]-dx*t,z-p[1]-dz*t)<R) L.push(p[0],p[1],dx,dz,l2,r.w,r.ly>9?3:r.ly); } }
+    return L; },
+  /* was liegt im Bild unter dem Punkt? a: 1 Fahrbahn, 2 Kreuzungsfläche, 3 Ortsstraße oder Weg, 0 nichts davon; u = Lage quer 0..1 wie im Shader (uv.x), ly = Bildschicht (unter 3,5 befestigt) */
+  ort(x,z){ const o=this.o; o.a=0; o.u=0.5; o.ly=9; const G=NET && NET.graph && GN.rg;
+    if (!G){ const n=iwNear(x,z); if (n && n.od>=0 && n.d<IW.W[n.k].hw+iwTr(n.od)+0.1){ o.a=3; o.u=0.5+n.d/8; return o; } const q=RAST.lage(x,z,S.dist), W=roadWAt(q.d); if (Math.abs(q.lat)<W/2+0.05){ o.a=1; o.u=0.5-q.lat/W; return o; } const r=XH?xrNear(x,z,8):null; if (r && r.k>=0){ const w=(XR[r.k]&&XR[r.k].w)||XW; if (r.d<w/2+0.05){ o.a=1; o.u=0.5+0.86*r.d/w; } } return o; }
+    if (JP && jpIn(x,z)){ o.a=2; return o; } const g=gnNear(x,z,20); if (g.k>=0 && g.d<g.w/2){ if (this.xw!==WORLD){ this.xw=WORLD; this.xr=new Set(); for (const r of XR) if (r.e!==undefined) this.xr.add(r.e); } o.a=1; o.u=0.5+g.d/g.w*(this.xr.has(g.k)?0.86:1); return o; }
+    const L=this.liste(x,z); let b=1; for (let i=0;i<L.length;i+=7){ const dx=L[i+2], dz=L[i+3], ex=x-L[i], ez=z-L[i+1], t=(ex*dx+ez*dz)/L[i+4]; if (t<-0.02 || t>1.02) { const c=clamp(t,0,1); if (Math.hypot(ex-dx*c,ez-dz*c)>L[i+5]/2) continue; } const la=(ez*dx-ex*dz)/Math.sqrt(L[i+4])/L[i+5], e=Math.abs(la)*2; if (e<b){ b=e; o.a=3; o.u=0.5-la; o.ly=L[i+6]; } } if (o.a) return o;
+    const w=wgnLage(x,z,this.q); if (w && Math.abs(w.lat)<w.w.hw+(w.w.un?0.3:0)){ o.a=3; if (w.w.un) o.u=0.5+w.lat/2/(w.w.hw+WGN.SH); else { o.u=0.5-w.lat/2/w.w.hw; o.ly=w.w.ar>3?9:w.w.ar||0; } } return o; },   /* Ortsstraße, deren Stück unter der Nachbarkachel abgelegt ist */
+  /* Spurbild (TRK) am Punkt, 0..1 */
+  spur(x,z){ const T=TRK, c=T.cU; if (!T.buf || !T.on() || !rsdSh() || Math.hypot(x-c.value.x,z-c.value.y)>48) return 0; const N=T.N, u=x/T.TX-0.5, v=z/T.TX-0.5, i=Math.floor(u), j=Math.floor(v), f=u-i, g=v-j, B=(a,b)=>T.buf[(((j+b)%N+N)%N)*N+((i+a)%N+N)%N]; return ((B(0,0)*(1-f)+B(1,0)*f)*(1-g)+(B(0,1)*(1-f)+B(1,1)*f)*g)/255; },
+  /* Deckung im Bild 0..1 */
+  bild(x,z,y){ const o=this.ort(x,z), N=SNOW, s=this.s, vn=this.vn.bind(this), an=s(0,0.12,N.a.value), A=N.a.value+((y||0)+N.y0.value-420)*0.0007*an, m=N.m.value, d=N.d.value, RS=N.rs.value, rm=N.rm.value, u=o.u, tv=this.spur(x,z), tS=clamp(tv*1.316,0,1)*(1-s(0.8,0.83,tv));
+    if (o.a===0 || o.a===3){ const pn=vn(x*0.045,z*0.045)*0.5+vn(x*0.21,z*0.21)*0.32+vn(x*1.3,z*1.3)*0.18; let c=s(-0.05,0.07,A-(1-pn))*an*(0.474+0.526*d); if (o.a){ const ed=Math.min(u,1-u)+(vn(x*0.7,z*0.7)-0.5)*0.1, bank=1-s(0.05,0.17,ed); let tr=0; for (const q of [0.3,0.7]) tr=Math.max(tr,1-s(0.04,0.12,Math.abs(u-q+(vn((x+z)*0.21,q*13)-0.5)*0.08)));
+        const p=vn(x*0.31+4,z*0.31+9)*0.6, kS=rsdSh()?s(0.05,0.6,RS):N.r.value; let fl=0; for (const f of [0.08,0.14,0.2,0.26,0.32]) fl+=s(0.5,0.8,p+f)*0.2; const off=Math.max(bank,fl*0.6*(1-tr)), zu=1-tr*(s(0.3,0.7,p+0.2)*0.35+0.4), w=off+(zu-off)*kS; c*=o.ly<3.5?w:Math.max(w,0.8-tr*0.45); }
+      if (tS>0){ const kT=s(0.18,0.7,tS)*0.72, ta=clamp((m+rm*0.35+(1-d)*0.35)*(s(0.32,0.68,pn)*0.8+0.45),0,1); c*=1-clamp(kT*(TRK.DU[0]+(TRK.DU[1]-TRK.DU[0])*ta),0,0.92); } return clamp(c,0,1); }
+    const Q=clamp(A,0,1.1), eC=Math.min(u,1-u), ed=eC+(vn(x*0.6,z*0.6)-0.5)*0.07, bank=(1-s(0,0.03+0.08*s(0.3,1,Q),ed))*s(0.15,0.55,Q)*(1-0.4*m), pk=N.r.value*s(0.35,0.8,Q)*(1-m)*an; let rc=clamp(Math.max(bank,pk),0,1);
+    if (rsdSh()){ const rw=N.rw.value, re=N.re.value, W=SNWD.value, pn=vn(x*0.09,z*0.09)*0.55+vn(x*0.37,z*0.37)*0.3+0.075, wx=x*W.x+z*W.y, wz=z*W.x-x*W.y, dr=N.rv.value>0?s(0.47,0.74,vn(wx*0.03,wz*0.2)*0.7+vn(wx*0.1+7,wz*0.55+7)*0.3)*N.rv.value:0, dep=RS+dr*0.9, wd=(0.03+0.075*clamp(rw,0,1)+clamp(rw-1,0,0.5)*0.07)*(1-0.5*s(0.25,0.9,dep)); let t2=0;
+      if (o.a===1 && rw>0) for (const q of [0.2,0.36,0.64,0.8]) t2=Math.max(t2,1-s(wd*0.4,wd,Math.abs(u-q)+(pn-0.5)*0.035)); const pf=s(0.9,0.95,tv), wall=s(0.8,0.83,tv)*(1-s(0.89,0.92,tv)), we=Math.max(t2*s(0,0.25,rw)*(1-dr*0.6), clamp(tS*(3.4-2.4*s(0.1,0.5,dep)),0,1))*(1-wall);
+      const d0=dep-we*(0.5-0.3*s(0.15,0.7,dep))-tS*0.75-rm*0.12*s(0,0.2,eC), dT=(d0+wall*0.45*s(0.08,0.35,dep))*(1-pf)+Math.min(d0,0)*pf, rest=re*Math.max(1-s(0.03,0.13,eC),(1-s(0,0.045,Math.abs(u-0.5)))*0.6*s(0.3,0.55,0.5+re*0.35))*(1-s(0.3,0.62,pn-re*0.3)), d2=Math.max(dT,rest*0.55), v=s(0.012,0.2,d2)*0.42, a0=v+(1-v)*s(rm*0.12+0.2,rm*0.15+0.58,d2+(pn-0.5)*0.32);
+      rc=Math.max(rc,a0*(1-pf)+(s(0.42,0.85,pn)*0.6+0.1)*s(0.05,0.3,dep)*pf); } return rc; },
+  /* wie viel davon der Reifen zu spüren bekommt: ein Hauch zählt nicht, ab 0,6 Deckung voll (mehr trägt auch ein gemalter Fleck nicht) */
+  k(x,z,y){ if (SNOW.a.value<0.35 || window.NO_SNOWSND) return 0; try{ return clamp((this.bild(x,z,y)-0.06)/0.54,0,1); }catch(e){ if (!this._e){ this._e=1; console.warn('schnee unterm rad',e); } return 0; } } };
+window.SUR=SUR;
+/*SUR-END*/
+const RTON={ W:{insel:1, gwelt:6, sax:4, zittau:4}, GR:{4:0,5:0.15,6:1,7:0.6,12:0.5,16:0.35,17:0.35}, k:0.6, N:['r_fein','r_grob','r_erde','r_laub','r_holz','r_schnee','r_tau','r_weich'], M:[1,1,0.75,0.3,1.5,0.85,0.9,0.85], A:[[0,0,0,0,0],[0,0,0,0,0]], s:[0,0,0,0,0,0,0,0], sn:{k:0,t:0}, q:{k:0,t:0}, r:1, F:new THREE.Vector3(),
   an(){ if (window.OLD_REIFENTON || !WORLD) return 0; const w=this.W[WORLD.id]||0; return (IW.on?w&1:0) | (window.OLD_BRETTERTON || !GWO.on?0:w&2) | (window.OLD_REIFENNETZ?0:w&4); },
   /* steht das Rad h auf den Bohlen eines Stegs? Vorderrad 0,6 m vor, Hinterrad 0,42 m hinter S.dist */
   steg(h,o){ o[0]=o[1]=o[2]=o[3]=0; let E=null; try{ if (NET && NET.graph && GN.rg) E=gEdgeAt(S.dist+(h?-0.42:0.6)*((S.dir||1)<0?-1:1)); }catch(e){} o[4]=E && E.sf===11 && E.kind!=='r' ? 1-0.15*WET.w.value : 0; return o; },
@@ -35588,15 +35629,15 @@ const RTON={ W:{insel:1, gwelt:6, sax:4, zittau:4}, GR:{4:0,5:0.15,6:1,7:0.6,12:
   /* l = wie viel loser Boden, st = Anteil Steine statt Erde, gr = Anteil grob */
   misch(h,b,l,st,gr,o,sand){ if (h<2) l*=1-clamp(MPF.nass(h)/0.15,0,1); if (l<0.03) return o; const fe=Math.max(WET.w.value,b.u);
     o[0]=l*Math.sqrt(st*(1-gr))*(1-0.3*fe); o[1]=l*Math.sqrt(st*gr)*(1-0.3*fe); o[2]=l*Math.sqrt(1-st)*(1-0.15*fe); o[3]=sand?0:o[2]*b.w*(1-0.7*fe)*(SZN.opt==='herbst'?1.35:1); return o; },
-  /* Schnee am Ort x,z: weg = loser Weg oder Wiese (dort liegt er überall, in der Fahrspur dünner), sonst Straße mit su = AMB.snowUnder() (geräumt oder festgefahren) */
+  /* Schnee am Ort x,z: weg = loser Weg oder Wiese (dort liegt er überall, in der Fahrspur dünner), sonst Straße, Platten: was dort im Bild zu sehen ist (SUR), oder die Vorgabe su */
   schnee(x,z,weg,su,o){ const a=SNOW.a.value, m=clamp(SNOW.m.value,0,1), d=clamp(SNOW.d.value,0,1); o.k=o.t=0; if (a<0.35 || window.NO_SNOWSND || window.OLD_SCHNEETON) return o;
-    o.k=weg?smooth01((a-0.3)/0.3)*(0.82+0.18*d)*(1-0.2*m):clamp(su,0,1); o.t=smooth01((wrpVn(x/8,z/8,77)-(0.56+0.24*d-0.56*(weg?m:Math.max(m,SNOW.rm.value))))/0.22); return o; },
-  /* aus AMB.update: V = Regler Fahrgeräusch, v = m/s, su = Schnee auf der Straße */
-  ton(A,V,v,su){ const s=this.s, w=this.an(), da=v>0.3 && S.running && !S.ut && !RAST.my && me && me.g && me.wF && me.wR, ok=w && da, n=this.sn; s.fill(0); if (da) this.schnee(me.g.position.x,me.g.position.z,!!WF.sb&&WF.sb!=='platten'||!!WF.sk&&WF.sk.sf===8,su,n); else n.k=n.t=0;
-    if (ok){ GIS.lage(); GIS.nabe(me.wF,this.F); const {Y,H}=GIS, r=GIS.R; for (let h=0;h<2;h++){ const N=h?H:this.F, a=this.A[h]; if (AST.luft(h) || KUP.luft(h)){ a.fill(0); continue; } const x=N.x-Y.x*r, z=N.z-Y.z*r; a.fill(0); if (w&1) this.rad(h,x,z,a); else { if (w&2) this.steg(h,a); if (!a[4] && w&4) this.netz(h,x,z,a); } for (let i=0;i<5;i++) s[i]+=a[i]*a[i]*(h?0.55:0.45); } }
+    o.k=weg?smooth01((a-0.3)/0.3)*(0.82+0.18*d)*(1-0.2*m):su===undefined?SUR.k(x,z,me&&me.g?me.g.position.y:0):clamp(su,0,1); o.t=smooth01((wrpVn(x/8,z/8,77)-(0.56+0.24*d-0.56*(weg?m:Math.max(m,SNOW.rm.value))))/0.22); return o; },
+  /* aus AMB.update: V = Regler Fahrgeräusch, v = m/s, su = Schnee auf der Straße (nur noch für OLD_SCHNEEBILD). 0.488.0: jedes Rad hört auf den Schnee, der an seinem Aufstandspunkt zu sehen ist; auf Straße und Platten der weiche Klang r_weich, auf Wegen und Wiese weiter r_schnee */
+  ton(A,V,v,su){ const s=this.s, w=this.an(), da=v>0.3 && S.running && !S.ut && !RAST.my && me && me.g && me.wF && me.wR, ok=w && da, n=this.sn, weg=!!WF.sb&&WF.sb!=='platten'||!!WF.sk&&WF.sk.sf===8, neu=SUR.an()&&!window.OLD_SCHNEETON; s.fill(0); if (da && !neu) this.schnee(me.g.position.x,me.g.position.z,weg,su,n); else n.k=n.t=0;
+    if (ok || neu && da && SNOW.a.value>=0.35){ GIS.lage(); GIS.nabe(me.wF,this.F); const {Y,H}=GIS, r=GIS.R; for (let h=0;h<2;h++){ const N=h?H:this.F, a=this.A[h]; if (AST.luft(h) || KUP.luft(h)){ a.fill(0); continue; } const x=N.x-Y.x*r, z=N.z-Y.z*r; a.fill(0); if (neu){ const q=this.schnee(x,z,weg,undefined,this.q); n.k+=q.k*0.5; n.t+=q.k*q.t*0.5; if (!ok) continue; } if (w&1) this.rad(h,x,z,a); else { if (w&2) this.steg(h,a); if (!a[4] && w&4) this.netz(h,x,z,a); } for (let i=0;i<5;i++) s[i]+=a[i]*a[i]*(h?0.55:0.45); } }
     const km=v*3.6, g=V*this.k*Math.min(1.3,Math.pow(km/25,0.85)), l=g*(window.OLD_SCHNEETON?1-clamp(su,0,1):Math.pow(1-n.k,1.5)), R=this.r=clamp(0.78+0.0128*(km-10),0.72,1.28), rh=clamp(Math.pow(km/25,0.8),0.5,1.4);   /* Holz: das Klappern folgt dem Tempo, darum weiter gespreizt */
-    if (n.k>0){ const b=((AST.luft(0)||KUP.luft(0)?0:0.5)+(AST.luft(1)||KUP.luft(1)?0:0.5))*n.k; s[5]=b*(1-n.t); s[6]=b*n.t; }
-    for (let i=0;i<7;i++){ s[i]=Math.sqrt(s[i])*this.M[i]*(i>4?g:i===4?g*(1-0.6*n.k):l); A.mixL(this.N[i], s[i]<1e-3?0:s[i], i===4?0.05:i>4?0.2:0.1, null, i===4?rh:i>1?0.6+0.4*R:R); } } };
+    if (neu && n.k>0) n.t/=n.k; if (n.k>0){ const b=neu?n.k:((AST.luft(0)||KUP.luft(0)?0:0.5)+(AST.luft(1)||KUP.luft(1)?0:0.5))*n.k; if (neu && !weg){ s[7]=b*b*(1-n.t); s[6]=b*b*n.t; } else { s[5]=b*(1-n.t); s[6]=b*n.t; } }
+    for (let i=0;i<8;i++){ s[i]=Math.sqrt(s[i])*this.M[i]*(i>4?g:i===4?g*(1-0.6*n.k):l); A.mixL(this.N[i], s[i]<1e-3?0:s[i], i===4?0.05:i>4?(neu&&!weg?0.07:0.2):0.1, null, i===4?rh:i>1?0.6+0.4*R:R); } } };
 window.RTON=RTON;
 /*SCHUH-BEGIN*/
 /* 0.470.0 Schuhe des eigenen Fahrers (Heiko 29.12.2026 13:21: „wenn er den Fuß absetzt, dass es dann auch … so ein Knistern, schottermäßiges Knistern gibt“; 13:22: „Asphalt bleibt natürlich nicht still, weil die Radschuhe … klappern ja so ein bisschen …
@@ -35615,7 +35656,7 @@ const SCHUH={ Z:{fein:[0.1,0.62,5],grob:[3.2,0.62,5],erde:[6.3,0.62,4],laub:[8.7
   boden(x,z){ const m=this.m; for (const k in m) m[k]=0; let weg=false, frei=false;
     if (CAF.on && CAF.l && cafGH(x,z)!==null){ weg=true; const [u,v]=vlaUV(CAF.l,x,z); if (CAF.gw){ if (v>5.1 && Math.abs(u)<4.66){ m.holz=1; frei=true; } else { m.fein=0.55; m.grob=0.3; m.erde=0.35; } } else if (v>=2) m.hart=1; else { m.fein=0.7; m.grob=0.6; } }
     else weg=this.grund(x,z,m);
-    if (!frei){ const n=RTON.schnee(x,z,weg,AMB.snowUnder(),this.sn); if (n.k>0){ const l=Math.pow(1-n.k,1.5); for (const k in m) m[k]*=l; m.schnee=Math.sqrt(n.k*(1-n.t)); m.tau=Math.sqrt(n.k*n.t); } } return m; },
+    if (!frei){ const n=RTON.schnee(x,z,weg,SUR.an()?undefined:AMB.snowUnder(),this.sn); if (n.k>0){ const l=Math.pow(1-n.k,1.5); for (const k in m) m[k]*=l; m.schnee=Math.sqrt(n.k*(1-n.t)); m.tau=Math.sqrt(n.k*n.t); } } return m; },
   /* wie die Reifen (RTON), dazu Straße, Platten, Holz und Gras; true = loser Weg oder Wiese */
   grund(x,z,m){ const o=this.O, A=RAST.my, hart=()=>{ m.hart=1; return false; }, setz=()=>{ m.fein=o[0]; m.grob=o[1]; m.erde=o[2]; m.laub=o[3]; const l=Math.max(o[0],o[1],o[2]); if (l<0.35) m.erde=Math.max(m.erde,0.4-l); return true; };   /* 0,4 = Gras: leise und weich */
     const wiese=()=>{ m.erde=A && RAST.tritt(x,z)?0.7:0.4; let w=false; try{ w=NET&&NET.graph?gnForest(x,z):landUse(x,z).t===6; }catch(e){} if (w){ m.erde=0.6; m.laub=0.5; } return true; };
@@ -36003,10 +36044,11 @@ const SPS={ k:1, KR:[42,52], PU:[26,36], DP:0.85, NE:0.35, nl:null, sh:0, li:[1,
   A:[1,1,[0.88,0.91,0.97],[0.86,0.88,0.93]], a:[0,0], b:[0,0], w:0, t:0, o:{k:0,t:0}, n:0,
   step(dt){ if (window.OLD_SPRITZSCHNEE || !(dt>0) || !scene || !me || !me.g || !me.wR || !S.running || S.ut || RAST.my || !WF.fx || !(SNOW.a.value>0.5)){ this.w=0; return; } dt=Math.min(dt,0.1);
     if ((this.t-=dt)<=0){ this.t=0.25; DUR.sT=0; this.w=DUR.schnee(0)/(1-0.5*clamp(SNOW.m.value,0,1)); if (RSD.on && !WF.unp && !WF.sb){ const W=roadWAt(S.dist)||6, e=0.5-Math.abs(TRAFFIC.rLane+WF.add)/W; this.w=Math.max(this.w,0.75*SNOW.re.value*smooth01((0.13-e)/0.1)); }   /* geräumte Straße: Schneerest am Rand, wie im Bild (resid) */ const p=me.g.position; RTON.schnee(p.x,p.z,true,1,this.o); }
-    const v=Math.max(0,meP.v||0), g=smooth01((v-1.4)/6.5)*(0.75+0.25*Math.min(1.6,v/8)), w=clamp((this.w-0.12)/0.6,0,1); if (!(w>0) || !(g>0)) return; if (!STAUB.ms) STAUB.bau();
+    const B0=SUR.an() && !WF.unp && !WF.sb;   /* 0.488.0 auf Straßen zählt der sichtbare Schnee unter dem einzelnen Reifen */
+    const v=Math.max(0,meP.v||0), g=smooth01((v-1.4)/6.5)*(0.75+0.25*Math.min(1.6,v/8)), w1=clamp((this.w-0.12)/0.6,0,1); if (!(B0||w1>0) || !(g>0)) return; if (!STAUB.ms) STAUB.bau();
     GIS.lage(); GIS.nabe(me.wF,STAUB.F); { const Z=GIS.Z, S=SUN_DIR, h=Math.hypot(Z.x,Z.z)||1, st=Z.y/h; this.nl=Math.max(0,(S.y-st*(Z.x*S.x+Z.z*S.z)/h)/Math.hypot(1,st)); }
     const alt=!!window.OLD_SPRITZLICHT, KR=alt?[52,66]:this.KR, PU=alt?[52,72]:this.PU, {X,Y,Z,H}=GIS, r=GIS.R, R=Math.random, F=WF.fx, d=clamp(SNOW.d.value,0,1), ta=this.o.t, L=LITE?0.35:1, B=[0.9,1,1.2][bikeIx()], hl=Math.hypot(Z.x,Z.z)||1;
-    for (let h=0;h<2;h++){ if (AST.luft(h) || KUP.luft(h)) continue; const N=h?H:STAUB.F, x=N.x-Y.x*r, y=N.y-Y.y*r, z=N.z-Y.z*r, sh=1-0.5*(1-STAUB.hell(h,x,z)), fl=0.25+2.1*Math.pow(wrpVn(x/1.6,z/1.6,97),1.6), m=dt*this.k*L*B*g*w*fl*(0.6+0.4*d);
+    for (let h=0;h<2;h++){ if (AST.luft(h) || KUP.luft(h)) continue; const N=h?H:STAUB.F, x=N.x-Y.x*r, y=N.y-Y.y*r, z=N.z-Y.z*r, w=B0?SUR.k(x,z,y):w1; if (!(w>0)) continue; const sh=1-0.5*(1-STAUB.hell(h,x,z)), fl=0.25+2.1*Math.pow(wrpVn(x/1.6,z/1.6,97),1.6), m=dt*this.k*L*B*g*w*fl*(0.6+0.4*d);
       this.a[h]+=m*KR[h]; while (this.a[h]>=1){ this.a[h]-=1; this.n++; const u=R(), t=R()*dt, dr=R()<STAUB.unten(0.2*(1-d)); let q, c=0, s=0;
         const hi=h||R()<0.4; if (hi){ const a=0.2+(h?1.15:0.8)*u; s=Math.sin(a); c=Math.cos(a); q=[(R()+R()-1)*0.75, v*(1-(0.55+0.3*R())*c), (0.5+R()*R()*2.7)*Math.min(1,0.4+v/12)*(0.5+0.5*s), 1]; }
         else q=[(R()<0.5?-1:1)*(0.3+R()*1.15), v*(0.5+0.3*R()), 0.45+R()*1.15, 1];

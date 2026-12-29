@@ -1,6 +1,7 @@
-# Baut die Rollgeräusche auf Schnee (Modul RTON): quelle/sfx/r_schnee.mp3 (fester Schnee, knirscht gleichmäßig) und r_tau.mp3 (angetauter Schnee, matschig)
-# Aufruf: python3 quelle/werkzeuge/schneeton.py ORDNER quelle/sfx   (braucht numpy, ffmpeg; ORDNER/schnee/*.flac und ORDNER/mud/mud_*.ogg)
+# Baut die Rollgeräusche auf Schnee (Modul RTON): quelle/sfx/r_schnee.mp3 (fester Schnee, knirscht gleichmäßig), r_tau.mp3 (angetauter Schnee, matschig) und r_weich.mp3 (0.488.0: Schnee auf Straße und Platten, weich, ohne Körner)
+# Aufruf: python3 quelle/werkzeuge/schneeton.py ORDNER quelle/sfx   [NAME …]   (braucht numpy, ffmpeg; ORDNER/schnee/*.flac und ORDNER/mud/mud_*.ogg, für r_weich nur ORDNER/bsb2890.mp3 und bsb3363.mp3)
 # Quellen, alle CC0, echter Schnee, opengameart.org/content/…: 42-snow-and-gravel-footsteps und 41-snow-shoe-steps (Corsica_S), 4-dry-snow-steps und 9-wet-snow-steps (qubodup, Berlin 2008/09), Matsch: 25-cc0-mud-sfx
+# r_weich: BigSoundBank (Joseph Sardin, CC0) 2890 „Footstep in the snow #2“ (langes, weiches Rauschen beim Eindrücken) und etwas 3363 „Steps in the snow #3“ für die Tiefe
 # Weg: viele kurze Stücke aus Schritten dicht und unregelmäßig übereinander, danach Schritt-Takt und Einzelschläge eingeebnet, damit es rollt und nicht holpert. Die Naht der Schleife macht das Spiel (AMB.seam)
 import sys, subprocess, wave, os, glob, numpy as np
 from numpy.fft import rfft, irfft, rfftfreq
@@ -29,7 +30,13 @@ def tau(d):
     Z=np.random.default_rng(12); w=teile(d,'schnee/snow_step_wet-*.flac',350,5200); a=teile(d,'schnee/Corsica_S-Snow_Shoes-*.flac',150,2600); m=teile(d,'mud/mud_*.ogg',220,3000); m=[x for x in m if len(x)>.12*SR]
     y=koerner(m,11,.26,Z,(.8,1.1)); y=y/rms(y); q=koerner(w,24,.18,Z,(.75,1.0)); y+=.75*q/rms(q); q=koerner(a,16,.20,Z,(.8,1)); y+=.55*q/rms(q)
     y=spitz(eben(y,.62,160),2.4); return flt(mitte(y),170,3600)
-W={'r_schnee':schnee,'r_tau':tau}
+def schritte(x,lo,hi,thr):                                                      # einzelne Schritte aus einer langen Aufnahme, lo..hi s lang
+    e=huell(x,60); an=e>thr*np.percentile(e,95); d=np.flatnonzero(np.diff(np.r_[0,an.astype(int),0])); v=int(.08*SR); return [x[max(0,a-v):b+v] for a,b in zip(d[::2],d[1::2]) if lo*SR<b-a<hi*SR]
+def weich(d):
+    Z=np.random.default_rng(21); a=schritte(flt(ld(f'{d}/bsb2890.mp3'),250,4200),.35,1.4,.28); b=schritte(flt(ld(f'{d}/bsb3363.mp3'),300,1800),.15,1.2,.2)
+    y=koerner(a,30,.36,Z,(.65,.9)); y=y/rms(y); q=koerner(b,16,.30,Z); y+=.35*q/rms(q)
+    y=spitz(eben(eben(y,.8,140),.5,45),1.7); return flt(mitte(y),220,2600)
+W={'r_schnee':schnee,'r_tau':tau,'r_weich':weich}
 if __name__=='__main__':
     for n in sys.argv[3:] or W:
         x=W[n](sys.argv[1]); x=x/rms(x)*10**(-24/20); x=np.tanh(x/.8)*.8; z=f'{sys.argv[2]}/{n}'; w=wave.open(z+'.wav','wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((x*32767).astype(np.int16).tobytes()); w.close()

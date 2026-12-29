@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.485.0 (aus UEBERGABE.md verschoben am 29.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.485.0** | **Schnee brennt in der Sonne nicht mehr aus, Schnee zeigt Struktur, alle Welten, fest für alle** (Heiko 29.12. 14:29 mit zwei Bildern, Dreiländereck, Abend: „Einige Stellen im Winter sind mir zu weiß, zu glänzend, zu überzogen, also zu ausgebrannt sozusagen“). **Ursache:** Die Abendsonne steht 7,5° hoch und ist stark aufgedreht (`ABD`), damit flacher Boden hell genug ist; Böschungen, Bäume, Häuser und Fahrer, die zu ihr zeigen, bekamen 5- bis 7-mal so viel Licht wie flacher Schnee und liefen ins Weiße. **Jetzt** Modul `WSO` in `src.html` (nach `scene.add(sun)`): Kurve auf dem Sonnenlicht selbst (`sun.colorNode`), gilt für jedes Material, flacher Schnee bleibt gleich hell, Hänge höchstens gut doppelt so hell; dazu weiche Schulter in der Tonkurve und Windwellen im Schnee. Mittags schwächer (`TG`), weil flacher Schnee dort bei 250 von 255 lag. Wirkt nur mit Schnee, nachts und ohne Schnee neutral. Ausgebrannte Bildpunkte: Dreiländereck Graben 4,75 % → 0, ERZTALER 2,1 % → 0, Mittag 0,7 bis 7,5 % → 0. **Fallen:** Wer Sonnenlicht von Hand abzieht oder dazurechnet (`llLeaf`), muss `WSO.k` benutzen, sonst werden Blätter falsch hell. Die Tonkurve wirkt auf das ganze Bild, auch auf den Himmel: volle Schulter am Abend nimmt der Sonne den hellen Hof, darum `H` nur 0,25. Alt: `OLD_WSO` (vor dem Weltbau), im Test live `window.WSO_W=0`. Test `twintersonne_snip.js`. |
+
 ## Versionsnotiz 0.483.0 (aus UEBERGABE.md verschoben am 29.12.2026)
 
 | Version | Inhalt |
