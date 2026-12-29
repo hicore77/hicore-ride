@@ -1,0 +1,8 @@
+// 0.481.0 ganzes befahrbares Netz einer Kachelwelt mit Höhen: Schnipsel für tbau.js (DIR=/tmp/z1 W=zittau|sax BIKE=gravel GFX=0). Eine Zeile window.__TEIL=[0,4]; voranstellen = nur jedes vierte Viertel (vier tbau.js nebeneinander, je ca. 1 min).
+// Ausgabe: JSON {kopf:[[Kante, Art, Belag, OSM-Weg, Knoten a, Knoten b, Brücke/Treppe, Zahl Punkte, Name]], d: base64 Float32 [x, z, Höhe der Fahrlinie, gezeichneter Boden] alle 5 m}. Auswertung: werkzeuge/netz_steigung.py
+(()=>{ const D=gnRG(), tl=window.__TEIL||[0,1], K=[], B=[], t0=performance.now(); ZF.ho=true; TMY.m.clear(); D.edges.forEach(E=>{ if (E.kind!=='r') E._P=null; }); D.nodes.forEach(n=>{ if (!n.road) n.y=null; }); const M=Math.ceil(D.edges.length/tl[1]);
+ for (let k=tl[0]*M;k<Math.min(D.edges.length,(tl[0]+1)*M);k++){ const E=D.edges[k]; if (E.dup) continue; const P=E.P; if (!P||P.length<2) continue; const S=[0]; for (let i=1;i<P.length;i++) S.push(S[i-1]+Math.hypot(P[i].x-P[i-1].x,P[i].z-P[i-1].z)); const T=S[S.length-1]; if (!(T>0.5)) continue; const n=Math.max(2,Math.round(T/5)+1); let j=0;
+  for (let i=0;i<n;i++){ const s=T*i/(n-1); while (j<S.length-2 && S[j+1]<s) j++; const f=(s-S[j])/((S[j+1]-S[j])||1), a=P[j], b=P[j+1], x=a.x+(b.x-a.x)*f, z=a.z+(b.z-a.z)*f; B.push(x,z,a.y+(b.y-a.y)*f,terrMeshY(x,z)); }
+  K.push([k,E.kind,E.sf|0,E.wid|0,E.a,E.b,E.br?1:E.st?2:0,n,E.kind==='r'?(E.ref||'')+'|'+(E.nm||E.street||''):'']); if (TMY.m.size>400000) TMY.m.clear(); if (E.kind!=='r') E._P=null; }
+ const u=new Uint8Array(new Float32Array(B).buffer); let s=''; const T2=[]; for (let i=0;i<u.length;i+=30000){ s=String.fromCharCode.apply(null,u.subarray(i,i+30000)); T2.push(btoa(s)); }
+ return JSON.stringify({ms:Math.round(performance.now()-t0), kopf:K, d:T2.join('')}); })()
