@@ -16823,7 +16823,7 @@ function bikeRig(T){ if (_RIGS[T]) return _RIGS[T]; const G=BIKE_GEO[T]||BIKE_GE
    Federgabel (Krone mit Klemmaugen, Deckel mit Drehknopf, Standrohre, Abstreifer, Tauchrohre mit Brücke, Ausfallenden, Steckachse, Zugstufe), Vorbau mit Klemmplatte und Schrauben, geformter Rahmen, Lenker mit Bremse und Schaltgriff (MCK, dieselbe Form wie in der
    Ich-Perspektive, werkzeuge/ich_arme/cockpit.py), Naben mit Flanschen, gekreuzte Speichen, Bremssättel und Leitungen. Alles geht wie bisher ins eine Netz je Rad (BKF), also keine zusätzlichen Zeichenaufrufe. Alt: window.OLD_MTR.
    RAD_BS = Seite der Bremsscheiben am Rad (−1 = −x, +1 = +x; +x ist links) */
-const RAD_BS=-1;
+const RAD_BS=1;
 const MTR={ an(){ return !window.OLD_MTR; },
   std:(c,r,m)=>new THREE.MeshStandardMaterial({color:c, roughness:r, metalness:m||0}),
   geo(P,N,I){ const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); if (N) g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(P.length/3*2),2)); g.setIndex(I); if (!N) g.computeVertexNormals(); return g; },
@@ -17028,8 +17028,8 @@ const BKF={ m:null, einzeln:false, on(){ return !!window.GPU_MODE && GPU_READY &
   fuse(root, stop){ const L=[], walk=(o,M)=>{ for (const c of o.children.slice()){ if (stop.has(c) || !c.visible || c.userData.rohrErsatz) continue; c.updateMatrix(); const W=M?M.clone().multiply(c.matrix):c.matrix.clone(); if (this.ok(c)) L.push([c,W]); if (c.children.length) walk(c,W); } }; walk(root,null); return this.pack(root,L); },
   list(root, os){ return this.pack(root, os.filter(o=>o.parent===root && this.ok(o)).map(o=>{ o.updateMatrix(); return [o,o.matrix.clone()]; })); },
   bike(bike, R, btl){ if (bike.userData.netz) return; bike.userData.netz=true; bike.children.forEach(o=>{ if (o.isInstancedMesh) o.castShadow=false; });   /* Kette ohne Schatten: 6 mm breit, ein Schattenpunkt ist 8 cm */
-    const J=[R.wF,R.wR,R.crank,...R.pedals].concat(R.st?R.st.g:[]), seat=[R.seat.saddle,R.seat.nose,R.seat.post,...(R.seat.bag||[])], stop=new Set([...J,...seat,bike.userData.bkl,bike.userData.bkl&&bike.userData.bkl.userData.t[1]]); if (R.fork){ J.push(R.fork.g); stop.add(R.fork.g); } if (btl) btl.m.forEach(o=>stop.add(o));
-    this.fuse(bike,stop); J.forEach(o=>this.fuse(o,stop)); if (btl){ const n=this.list(bike,btl.m); if (n) btl.m=btl.m.filter(o=>o.parent).concat(n); } },
+    const J=[R.wF,R.wR,R.crank,...R.pedals].concat(R.st?R.st.g:[]), seat=[R.seat.saddle,R.seat.nose,R.seat.post,...(R.seat.bag||[])], stop=new Set([...J,...seat,bike.userData.bkl,bike.userData.bkl&&bike.userData.bkl.userData.t[1],R.chainUpd&&R.chainUpd.A&&R.chainUpd.A.G]); if (R.fork){ J.push(R.fork.g); stop.add(R.fork.g); } if (btl) btl.m.forEach(o=>stop.add(o));
+    this.fuse(bike,stop); J.forEach(o=>this.fuse(o,stop)); if (btl){ const n=this.list(bike,btl.m); if (n) btl.m=btl.m.filter(o=>o.parent).concat(n); } if (R.chainUpd && R.chainUpd.A) GANG.stoff(R.chainUpd.A); },
   /* Sattel, Klemmung und Stütze erst, wenn die Sitzhöhe feststeht (Fahrermodell geladen) */
   /* Mein Rad entsteht beim Laden der Seite, bevor die Grafik bereit ist: beim ersten Weltaufbau nachholen (dann auch das Spiegelbild, das bis dahin fehlte) */
   late(r){ const b=r&&r.bikeG; if (!b || b.userData.netz || !this.on()) return; bikeEnvSet(b); this.bike(b, r, r.g.userData.btl); if (r.glb) this.seat(r, b); r._lod=null; },
@@ -17279,7 +17279,7 @@ function buildDirtBike(T, bike, M, g, opt, seatUp){ const LK=M.LK, G=RADW.geo(T,
       const pod=new THREE.Mesh(new THREE.BoxGeometry(0.03,0.022,0.035),M.black); pod.position.copy(mtbBarAt(0.2)).add(V(0,-0.024,-0.008)); pod.position.x*=s; bike.add(pod); }); }
   TV.push(...bike.children.slice(n5)); bike.add(st); TV.forEach(o=>{ if (o.parent===bike) st.add(o); });
   /* Antrieb 1-fach */
-  const D=bikeDrive(bike, M, RA, BB, mtb?{one:32, ringR:0.0646, cogR:0.0487, cogs:[50,42,36,32,28,24,21,18,16,14,12,10], up:0.075, lo:0.165}:{one:40, ringR:0.0808, cogR:0.0426, cogs:[42,36,32,28,24,21,18,16,14,12,11], up:0.07, lo:0.15});
+  const D=bikeDrive(bike, T, M, RA, BB, {});
   /* Flaschen, Taschen, Schriftzug */
   const dd=BB.clone().sub(DT0).normalize(), side=V(0,-dd.z,dd.y); if (side.y<0) side.negate();
   const b1=bikeBottle(bike, M, BB, DT0, mtb?0.25:0.33, mtb?0.072:0.07, side, true, rDT);
@@ -17353,132 +17353,117 @@ function bikeRotorGeos(){
   const spiderG=_geoCache.rspider||(_geoCache.rspider=(()=>{ const sh=new THREE.Shape(); if (MTR.an()){ const p=(a,r)=>[Math.cos(a)*r,Math.sin(a)*r]; for (let k=0;k<6;k++){ const a=k/6*Math.PI*2; sh[k?'lineTo':'moveTo'](...p(a-0.52,0.0225)); sh.quadraticCurveTo(...p(a-0.20,0.044),...p(a-0.045,0.0645)); sh.lineTo(...p(a+0.045,0.0645)); sh.quadraticCurveTo(...p(a-0.02,0.040),...p(a+0.02,0.0225)); } sh.closePath(); } else for (let k=0;k<6;k++){ const a=k/6*Math.PI*2; sh.moveTo(0,0); sh.lineTo(Math.cos(a-0.12)*0.064,Math.sin(a-0.12)*0.064); sh.lineTo(Math.cos(a+0.12)*0.064,Math.sin(a+0.12)*0.064); sh.lineTo(0,0); }
       const g=new THREE.ExtrudeGeometry(sh,{depth:0.003,bevelEnabled:false}); g.translate(0,0,-0.0015); g.rotateY(Math.PI/2); return g; })());
   return {rotorG, spiderG}; }
-/* 0.16.0: Antrieb als eigener Baustein (Rennrad 2-fach wie bisher, Gravel/MTB 1-fach mit großer Kassette). D: one=Zähne 1-fach, ringR/cogR Kettenradius, cogs, up/lo Schaltröllchen */
-function bikeDrive(bike, M, RA, BB, D){ D=D||{}; const std=(c,r,m)=>new THREE.MeshStandardMaterial({color:c, roughness:r===undefined?0.6:r, metalness:m||0});
-  const FINE=!window.OLD_BIKEDET, fk=FINE?'f':'';   /* 0.69.1: Zähne spitzer, Blätter dünner, Kette so schmal wie eine echte 11-fach-Kette (ca. 6 statt 11 mm) */
-  // Antrieb (detailliert): Kettenblätter mit Zähnen, Spider, geformte Kurbelarme, 11-fach-Kassette, Schaltwerk, animierte Kette
-  const plateG=(key, mk, depth, bevel)=>{ if (_geoCache[key]) return _geoCache[key]; const g=new THREE.ExtrudeGeometry(mk(),{depth, bevelEnabled:!!bevel, bevelThickness:bevel||0, bevelSize:bevel||0, bevelSegments:2, curveSegments:14}); g.translate(0,0,-depth/2); g.rotateY(-Math.PI/2); g.computeVertexNormals(); return (_geoCache[key]=g); };
-  const toothShape=(rOut, T, rIn, dt)=>()=>{ const s=new THREE.Shape(), st=Math.PI*2/T, rr=rOut-(dt||0.0045);
-    for (let i=0;i<T;i++){ const a=i*st; (FINE?[[0,rr],[0.1,rr],[0.4,rOut],[0.52,rOut],[0.82,rr]]:[[0,rr],[0.28,rOut],[0.5,rOut],[0.78,rr]]).forEach(([f,r],j)=>{ const x=Math.cos(a+f*st)*r, y=Math.sin(a+f*st)*r; (i===0&&j===0)?s.moveTo(x,y):s.lineTo(x,y); }); }
-    s.closePath(); const h=new THREE.Path(); h.absarc(0,0,rIn,0,Math.PI*2,true); s.holes.push(h); return s; };
-  const crank=new THREE.Group(); crank.position.copy(BB); bike.add(crank);
-  const RING_X=0.072, RING_R=D.ringR||0.101, COG_R=D.cogR||0.0345;
-  if (!D.one){ const big=new THREE.Mesh(plateG('ring50'+fk,toothShape(0.1045,50,FINE?0.087:0.083,FINE?0.0052:0),FINE?0.0024:0.0035),FINE?(M.ring||(M.ring=std(0x3b3e44,0.3,0.8))):M.alu); big.position.x=RING_X; crank.add(big);
-  const small=new THREE.Mesh(plateG('ring34'+fk,toothShape(0.0715,34,FINE?0.059:0.056,FINE?0.0052:0),FINE?0.0024:0.0035),M.carbon); small.position.x=RING_X-0.008; crank.add(small); }
-  else { const rT=RING_R+0.0035, one=new THREE.Mesh(plateG('ring1_'+D.one+fk,toothShape(rT,D.one,rT-0.016,FINE?0.0052:0.004),FINE?0.0026:0.0035),M.black); one.position.x=RING_X-0.004; crank.add(one); }
-  const hub=new THREE.Mesh(new THREE.CylinderGeometry(0.026,0.026,0.012,20),M.black); hub.rotation.z=Math.PI/2; hub.position.x=RING_X+0.004; crank.add(hub);
-  if (!D.one) for (let k=0;k<4;k++){ const piv=new THREE.Group(); piv.rotation.x=k*Math.PI/2+Math.PI/4; piv.position.x=RING_X+0.005; crank.add(piv);
-    const arm=new THREE.Mesh(new THREE.BoxGeometry(FINE?0.0055:0.007,0.064,FINE?0.012:0.016),M.black); arm.position.y=0.052; piv.add(arm);
-    const bolt=new THREE.Mesh(new THREE.CylinderGeometry(0.0045,0.0045,0.016,10),M.alu); bolt.rotation.z=Math.PI/2; bolt.position.set(-0.004,0.0855,0); piv.add(bolt); }
-  const armShape=()=>{ const s=new THREE.Shape(); s.moveTo(-0.021,0); s.absarc(0,0,0.021,Math.PI,0,true); s.bezierCurveTo(0.02,-0.06,0.012,-0.12,0.0125,-0.172); s.absarc(0,-0.172,0.0125,0,Math.PI,true); s.bezierCurveTo(-0.012,-0.12,-0.02,-0.06,-0.021,0); return s; };
-  const armG=plateG('crankArm',armShape,0.011,0.0035);
-  const armR=new THREE.Mesh(armG,M.black); armR.position.x=0.093; crank.add(armR);                        // rechts zeigt bei 0 nach unten
-  const armL=new THREE.Mesh(armG,M.black); armL.position.x=-0.093; armL.rotation.x=Math.PI; crank.add(armL); // links nach oben
-  [0.093,-0.093].forEach(x=>{ const cap=new THREE.Mesh(new THREE.CylinderGeometry(0.012,0.012,0.004,16),M.alu); cap.rotation.z=Math.PI/2; cap.position.x=x+Math.sign(x)*0.009; crank.add(cap); });
-  const axle=new THREE.Mesh(new THREE.CylinderGeometry(0.012,0.012,0.18,14),M.alu); axle.rotation.z=Math.PI/2; crank.add(axle);
-  // Kassette 11-fach (30–11), Freilaufkörper
-  const cogT=D.cogs||[30,27,24,21,19,17,15,14,13,12,11], COG_X0=0.043, COG_DX=0.0039;
-  cogT.forEach((T,i)=>{ const r=0.00202*T+0.0028; const c=new THREE.Mesh(plateG('cog'+T+fk,toothShape(r,T,Math.max(0.015,r-0.012),0.0035),FINE?0.0014:0.0018),i%2?M.alu:std(0x9da2aa,0.3,0.9)); c.position.set(COG_X0+i*COG_DX,RA.y,RA.z); bike.add(c); });
-  { const fw=new THREE.Mesh(new THREE.CylinderGeometry(0.017,0.017,0.046,16),M.black); fw.rotation.z=Math.PI/2; fw.position.set(COG_X0+0.02,RA.y,RA.z); bike.add(fw);
-    const lock=new THREE.Mesh(new THREE.CylinderGeometry(0.016,0.016,0.004,12),M.alu); lock.rotation.z=Math.PI/2; lock.position.set(COG_X0+10*COG_DX+0.003,RA.y,RA.z); bike.add(lock); }
-  const COG_X=COG_X0+5*COG_DX;                                   // Kette liegt auf dem 17er
-  // Schaltwerk: Ausfallende, B-Knuckle, Parallelogramm, P-Knuckle, Käfig mit Zahn-Schaltröllchen
-  const UP_C=V(0,RA.y-(D.up||0.062),RA.z+0.004), LO_C=V(0,RA.y-(D.lo||0.135),RA.z+0.03), PR=0.0118;
-  /* 0.107.0: Schaltwerk und Umwerfer als erkennbare Bauteile (Heiko 07.12.: „nicht so ein viereckiger Klumpen“). Schaltauge am Ausfallende, B-Gelenk, Parallelogramm aus zwei Laschen mit vier Bolzen,
-     P-Gelenk, Käfig aus zwei ausgesparten Blechen mit Steg, zwei Zahnröllchen, Zughülle im Bogen. Umwerfer (nur 2-fach): Schelle am Sitzrohr, Gelenkkörper, zwei Arme, Leitblech-Käfig um die Kette über dem großen Blatt.
-     Alles (z,y)-Formen als dünne Platten, zusammen Rennrad +1.440, Gravel/MTB +1.070 Dreiecke. Alt: window.OLD_SW */
-  const capS=(az,ay,ra,bz,by,rb,holes)=>()=>{ const s=new THREE.Shape(), ang=Math.atan2(by-ay,bz-az); s.absarc(az,ay,ra,ang+Math.PI/2,ang+Math.PI*1.5,false); s.absarc(bz,by,rb,ang-Math.PI/2,ang+Math.PI/2,false); s.closePath();
-    (holes||[]).forEach(h=>{ const q=new THREE.Path(), g=Math.atan2(h[4]-h[1],h[3]-h[0]); q.absarc(h[0],h[1],h[2],g+Math.PI*1.5,g+Math.PI/2,true); q.absarc(h[3],h[4],h[2],g+Math.PI/2,g-Math.PI/2,true); q.closePath(); s.holes.push(q); }); return s; };
-  const xcyl=(r,len,mat,x,y,z,seg)=>{ const c=new THREE.Mesh(new THREE.CylinderGeometry(r,r,len,seg||10),mat); c.rotation.z=Math.PI/2; c.position.set(x,y,z); bike.add(c); return c; };
-  if (!window.OLD_SW){ const dark=M.swDark||(M.swDark=std(0x26282c,0.38,0.6)), silv=M.swSilv||(M.swSilv=std(0xb9bdc4,0.3,0.7)), kU=Math.round((D.up||0.062)*1000)+'_'+Math.round((D.lo||0.135)*1000);
-    const pl=(key,shape,depth,mat,x,y,z,rz)=>{ const m=new THREE.Mesh(plateG(key,shape,depth,0),mat); m.position.set(x,y,z); if (rz) m.rotation.z=rz; bike.add(m); return m; };
-    const B=[-0.022,-0.027], T=[-0.027,-0.038], Q=[UP_C.z-RA.z-0.013,UP_C.y-RA.y-0.007], CP=[UP_C.z-RA.z-0.005,UP_C.y-RA.y-0.004];   // (z,y) ab Hinterachse: Befestigungsbolzen, obere/untere Gelenkachse, Käfigachse
-    const XH=0.0895, XB=0.0995, SL=-0.28, dxQ=Math.sin(SL)*(T[1]-Q[1]);                                                              // Parallelogramm steht schräg nach innen
-    pl('swHang',capS(0,0,0.0125,B[0],B[1],0.0085,[[0,0,0.0058,0,0,0.0058]]),0.005,silv,XH,RA.y,RA.z);                              // Schaltauge
-    xcyl(0.0075,0.004,M.black,XH+0.0045,RA.y,RA.z,12);                                                                                 // Achsmutter
-    pl('swBk',capS(B[0],B[1],0.0115,T[0],T[1],0.0105),0.014,dark,XB,RA.y,RA.z);                                                    // B-Gelenk
-    xcyl(0.0048,0.004,silv,XB+0.008,RA.y+B[1],RA.z+B[0]);
-    { const st=new THREE.Mesh(new THREE.CylinderGeometry(0.002,0.002,0.014,6),silv); st.position.set(XB,RA.y+B[1]+0.004,RA.z+B[0]-0.012); st.rotation.x=1.1; bike.add(st); }   // Anschlagschraube
-    const lz=Q[0]-T[0], ly=Q[1]-T[1], lk='swL'+kU;
-    pl(lk+'a',capS(0,0,0.0105,lz,ly,0.0095),0.003,silv,XB+0.0065,RA.y+T[1],RA.z+T[0],SL);   // äußere Lasche (mit Aussparung)
-    pl(lk+'b',capS(0,0,0.007,lz,ly,0.007),0.003,dark,XB-0.0065,RA.y+T[1],RA.z+T[0],SL);                                         // innere Lasche
-    xcyl(0.0028,0.019,silv,XB,RA.y+T[1],RA.z+T[0],8); xcyl(0.0028,0.019,silv,XB+dxQ,RA.y+Q[1],RA.z+Q[0],8);                         // Gelenkbolzen
-    const XP=(COG_X+0.0073+XB+dxQ+0.008)/2, WP=XB+dxQ+0.008-(COG_X+0.0073);
-    pl('swPk'+kU,capS(Q[0],Q[1],0.0105,CP[0],CP[1],0.0115),WP,dark,XP,RA.y,RA.z);                                                  // P-Gelenk bis an das äußere Käfigblech
-    xcyl(0.0052,0.003,silv,XP+WP/2+0.001,RA.y+CP[1],RA.z+CP[0]);
-    const cz=LO_C.z-UP_C.z, cy=LO_C.y-UP_C.y, cl=Math.hypot(cz,cy), uz=cz/cl, uy=cy/cl, hole=[[uz*0.024,uy*0.024,0.0052,uz*(cl-0.027),uy*(cl-0.027),0.0062]];
-    pl('swCgA'+kU,capS(0,0,0.0135,cz,cy,0.0155,hole),0.0016,silv,COG_X+0.0065,UP_C.y,UP_C.z);                                    // Käfig: außen blank, innen dunkel
-    pl('swCgB'+kU,capS(0,0,0.0125,cz,cy,0.0155,hole),0.0016,dark,COG_X-0.0065,UP_C.y,UP_C.z);
-    { const a=0.75, tb=new THREE.Mesh(new THREE.BoxGeometry(0.0146,0.0028,0.009),dark); tb.position.set(COG_X,LO_C.y+Math.sin(a)*0.0158,LO_C.z+Math.cos(a)*0.0158); tb.rotation.x=a; bike.add(tb); }   // Steg vorn am unteren Röllchen (Kette läuft hinten/unten)
-    const pg=plateG('pulley',toothShape(PR+0.0018,11,0.004,0.0022),0.004);
-    [UP_C,LO_C].forEach(P=>{ const p=new THREE.Mesh(pg,M.black); p.position.set(COG_X,P.y,P.z); bike.add(p); xcyl(0.0042,0.0165,silv,COG_X,P.y,P.z); });
-    { const c=new THREE.CatmullRomCurve3([V(0.08,RA.y+0.02,RA.z+0.06),V(0.098,RA.y+0.026,RA.z+0.01),V(0.106,RA.y+0.016,RA.z-0.04),V(0.105,RA.y-0.012,RA.z-0.056),V(XB,RA.y+B[1]-0.003,RA.z+B[0]-0.013)]);
-      bike.add(new THREE.Mesh(new THREE.TubeGeometry(c,16,0.0022,5,false),M.black)); }                                                // Zughülle im Bogen hinter dem Ausfallende
-    if (!D.one){ const at=(z,y)=>[z,y], RT=0.1075, dg=Math.PI/180, sd=(D.st||V(0,BB.y+0.53,BB.z-0.16)).clone().sub(BB).normalize();   // Umwerfer
-      const edge=(r,a0,a1,n,o)=>{ for (let i=0;i<=n;i++){ const a=(a0+(a1-a0)*i/n)*dg; o.push([Math.cos(a)*r,Math.sin(a)*r]); } return o; };
-      const cage=(r,a0,a1,top)=>()=>{ const P=edge(r,a0,a1,7,[]).concat(top), s=new THREE.Shape(); P.forEach((q,i)=>i?s.lineTo(q[0],q[1]):s.moveTo(q[0],q[1])); s.closePath(); return s; };
-      const XO=RING_X+0.0075, XI=RING_X-0.0065;
-      pl('fdCgA',cage(RT,74,128,[[-0.0665,0.1085],[-0.03,0.116],[0.0,0.1225],[0.02,0.1235],[0.029,0.116]]),0.0016,silv,XO,BB.y,BB.z);          // Leitblech außen
-      pl('fdCgB',cage(0.099,78,133,[[-0.069,0.1085],[-0.03,0.116],[0.0,0.1225],[0.016,0.1225],[0.022,0.113]]),0.0016,dark,XI,BB.y,BB.z);     // innen, reicht tiefer
-      { const br=new THREE.Mesh(new THREE.BoxGeometry(XO-XI+0.0016,0.0025,0.022),silv); br.position.set((XO+XI)/2,BB.y+0.1215,BB.z+0.004); br.rotation.x=-0.05; bike.add(br); }   // Steg oben über der Kette
-      xcyl(0.0022,XO-XI+0.003,silv,(XO+XI)/2,BB.y+0.0905,BB.z-0.0625,6);                                                           // Bolzen am Käfigende unter der Kette
-      const C=BB.clone().addScaledVector(sd,0.162), cl2=new THREE.Mesh(cylG(0.0285,0.0285,16),dark); stretch(cl2,C.clone().addScaledVector(sd,-0.0065),C.clone().addScaledVector(sd,0.0065)); bike.add(cl2);   // Schelle
-      xcyl(0.003,0.012,silv,-0.029,C.y,C.z+0.004,6).rotation.set(Math.PI/2,0,0);
-      const bx=(w,h,d,mat,a,b)=>{ const m=new THREE.Mesh(new THREE.BoxGeometry(w,1,d),mat); stretch(m,a,b); bike.add(m); return m; }, yT=BB.y+0.118, zA=BB.z-0.032;
-      { const bd=new THREE.Mesh(new THREE.BoxGeometry(0.03,0.024,0.026),dark); bd.position.set(0.036,C.y-0.002,C.z+0.012); bd.rotation.x=-0.29; bike.add(bd); }       // Gelenkkörper an der Schelle
-      xcyl(0.0105,0.022,dark,0.05,C.y+0.004,C.z+0.011,10).rotation.set(Math.PI/2,0,0);                                               // Gelenkachse (liegt längs)
-      bx(0.0035,0,0.024,silv,V(0.052,C.y+0.008,zA+0.002),V(XO-0.004,yT+0.006,zA));                                                 // äußerer Arm
-      bx(0.0035,0,0.014,dark,V(0.038,C.y-0.012,zA+0.002),V(XI+0.004,yT-0.002,zA));                                                 // innerer Arm
-      { const hd=new THREE.Mesh(new THREE.BoxGeometry(XO-XI+0.0016,0.005,0.02),silv); hd.position.set((XO+XI)/2,yT+0.001,zA); bike.add(hd); }   // Käfigkopf
-      tube(bike,silv,0.0032,V(0.05,C.y+0.006,C.z+0.011),V(0.056,C.y+0.03,C.z+0.004)); xcyl(0.0042,0.008,M.black,0.056,C.y+0.03,C.z+0.004,8); }   // Zugarm mit Klemmschraube
-  } else
-  { const dark=std(0x2a2c30,0.35,0.6);
-    const drop=new THREE.Mesh(new THREE.BoxGeometry(0.008,0.04,0.035),M.frame); drop.position.set(0.058,RA.y-0.012,RA.z-0.005); bike.add(drop);
-    const bk=new THREE.Mesh(new THREE.CylinderGeometry(0.011,0.011,0.024,16),dark); bk.rotation.z=Math.PI/2; bk.position.set(0.074,RA.y-0.022,RA.z-0.026); bike.add(bk);
-    const pk=new THREE.Mesh(new THREE.CylinderGeometry(0.0105,0.0105,0.022,16),dark); pk.rotation.z=Math.PI/2; pk.position.set(0.085,RA.y-0.048,RA.z-0.04); bike.add(pk);
-    const linkG=new THREE.BoxGeometry(0.009,1,0.007);
-    [[0.004,0.004],[-0.004,-0.004]].forEach(([dy,dz])=>{ const l=new THREE.Mesh(linkG,dark); stretch(l,V(0.074,RA.y-0.022+dy,RA.z-0.026+dz+0.006),V(0.085,RA.y-0.048+dy,RA.z-0.04+dz+0.006)); bike.add(l); });
-    const outer=new THREE.Mesh(new THREE.BoxGeometry(0.014,0.03,0.012),M.alu); outer.position.set(0.087,RA.y-0.035,RA.z-0.036); outer.rotation.x=0.5; bike.add(outer);
-    const logo=new THREE.Mesh(new THREE.BoxGeometry(0.002,0.012,0.008),M.accent); logo.position.set(0.0945,RA.y-0.035,RA.z-0.036); logo.rotation.x=0.5; bike.add(logo);
-    tube(bike,dark,0.006,V(0.085,RA.y-0.048,RA.z-0.04),V(COG_X+0.004,UP_C.y+0.01,UP_C.z-0.004));
-    const cs=()=>{ const s=new THREE.Shape(), a=[UP_C.z,UP_C.y], b=[LO_C.z,LO_C.y], r1=0.0135, r2=0.0155, ang=Math.atan2(b[1]-a[1],b[0]-a[0]);
-      s.absarc(a[0]-UP_C.z,a[1]-UP_C.y,r1,ang+Math.PI/2,ang+Math.PI*1.5,false); s.absarc(b[0]-UP_C.z,b[1]-UP_C.y,r2,ang-Math.PI/2,ang+Math.PI/2,false); s.closePath(); return s; };
-    const cg=plateG('cage',cs,0.0016,0.0006);
-    [-0.0065,0.0065].forEach(dx=>{ const c=new THREE.Mesh(cg,dx>0?std(0xb0b4bb,0.25,0.9):dark); c.position.set(COG_X+dx,UP_C.y,UP_C.z); bike.add(c); });
-    const pg=plateG('pulley',toothShape(PR+0.0018,11,0.004,0.0022),0.004);
-    [UP_C,LO_C].forEach(P=>{ const p=new THREE.Mesh(pg,M.black); p.position.set(COG_X,P.y,P.z); bike.add(p);
-      const b=new THREE.Mesh(new THREE.CylinderGeometry(0.004,0.004,0.016,10),M.alu); b.rotation.z=Math.PI/2; b.position.set(COG_X,P.y,P.z); bike.add(b); }); }
-  // Kette: Pfad (z,y) aus Bögen + Tangenten, Glieder als Instanzen, läuft mit der Kurbel mit
-  const chainPath=(()=>{ const pts=[], arc=(cz,cy,r,a0,a1)=>{ const n=Math.max(4,Math.ceil(Math.abs(a1-a0)*r/0.003)); for(let i=0;i<=n;i++){ const a=a0+(a1-a0)*i/n; pts.push([cz+Math.cos(a)*r, cy+Math.sin(a)*r]); } }, D=Math.PI/180;
-    arc(RA.z,RA.y,COG_R,90*D,265*D); arc(UP_C.z,UP_C.y,PR,15*D,-95*D); arc(LO_C.z,LO_C.y,PR,175*D,280*D); arc(BB.z,BB.y,RING_R,272*D,450*D); pts.push(pts[0].slice());
-    const cum=[0]; for(let i=1;i<pts.length;i++) cum.push(cum[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));
-    const total=cum[cum.length-1]; let N=Math.round(total/0.0127); if (N%2) N++;
-    return {pts,cum,total,N,pitch:total/N}; })();
-  const CHN=chainPath.N, outerM=std(FINE?0xa9aeb6:0xc9cdd4,FINE?0.28:0.22,0.95), innerM=std(FINE?0x858a92:0x55585e,0.35,0.8);
-  const plG=new THREE.BoxGeometry(FINE?0.0009:0.0012,FINE?0.0072:0.0085,0.0127*(FINE?1.12:1.25)), rolG=new THREE.CylinderGeometry(FINE?0.0031:0.0034,FINE?0.0031:0.0034,FINE?0.0042:0.0085,8); rolG.rotateZ(Math.PI/2);
-  const chainIM=[mkIM(plG,outerM,CHN),mkIM(plG,innerM,CHN),mkIM(rolG,innerM,CHN)]; chainIM.forEach(im=>{ im.count=CHN; bike.add(im); });
-  const chainAt=(s,out)=>{ const P=chainPath, c=P.cum; s=((s%P.total)+P.total)%P.total; let lo=0, hi=c.length-1; while(hi-lo>1){ const m=(lo+hi)>>1; if (c[m]<=s) lo=m; else hi=m; }
-    const f=(s-c[lo])/((c[hi]-c[lo])||1), a=P.pts[lo], b=P.pts[hi]; out.z=a[0]+(b[0]-a[0])*f; out.y=a[1]+(b[1]-a[1])*f;
-    out.x=COG_X+(RING_X-COG_X)*clamp((out.z-RA.z-0.03)/(BB.z-RA.z-0.1),0,1); return out; };
-  const _c0=V(0,0,0), _c1=V(0,0,0), _cm=new THREE.Matrix4(), _cq=new THREE.Quaternion(), _cs=V(1,1,1), _ce=new THREE.Euler();
-  const updateChain=(ang)=>{ const P=chainPath, off=-ang*RING_R;
-    for (let i=0;i<CHN;i++){ chainAt(i*P.pitch+off,_c0); chainAt((i+1)*P.pitch+off,_c1); const dz=_c1.z-_c0.z, dy=_c1.y-_c0.y; _ce.set(-Math.atan2(dy,dz),0,0); _cq.setFromEuler(_ce);
-      const mz=(_c0.z+_c1.z)/2, my=(_c0.y+_c1.y)/2, mx=(_c0.x+_c1.x)/2, w=FINE?(i%2?0.0021:0.003):(i%2?0.0034:0.0047);
-      _cm.compose(_c0.set(mx-w,my,mz),_cq,_cs); chainIM[i%2].setMatrixAt(i,_cm);
-      _cm.compose(_c1.set(mx+w,my,mz),_cq,_cs); chainIM[i%2].setMatrixAt(CHN-1-i,_cm);
-      chainAt(i*P.pitch+off,_c0); _cm.compose(_c0,_cq,_cs); chainIM[2].setMatrixAt(i,_cm); }
-    chainIM.forEach(im=>im.instanceMatrix.needsUpdate=true); };
-  updateChain(0);
+/* ===== 0.5XX Schalten (Heiko 30.12.2026 22:32 bis 22:50: „Daumenschalthebel, die ab und zu mal betätigen“, „aus der anderen Perspektive … wenn man ihn umkreist“, „das Schaltwerk hinten bewegt sich, … die Kette auf das größere Ritzel“, „auch beim Gravelbike“,
+   „bei den anderen Mitfahrern auch“; Video vom Schaltwerk; Mountainbike 1×12, Rennrad 2×11, Gravelbike 1×12, „später können wir noch andere Räder hinzufügen, die andere Gänge haben“) =====
+   K = Übersetzung und Maße je Antrieb (ein neues Rad mit anderen Gängen = ein neuer Eintrag). (z,y)-Maße in Metern ab der Hinterachse, x = Abstand von der Radmitte nach rechts (der Antrieb sitzt rechts, am Rad ist rechts −x; bis dahin saß er spiegelverkehrt links).
+   rings Zähne vorn (klein zuerst), rx deren x; cogs Zähne hinten, groß zuerst (Gang 0 = ganz leicht), cx/dx x des größten Ritzels und Abstand; N Kettenglieder; Schaltwerk nach dem Video: B Befestigung am Schaltauge, P0/P1 Käfigachse beim größten/kleinsten Ritzel (steht
+   fast still), e/c Abstand der oberen/unteren Rolle von ihr, ga Winkel dazwischen, pg/pl Zähne der Rollen. Der Käfigwinkel ist nicht gesetzt, sondern folgt aus der festen Kettenlänge (loese): kleines Ritzel = Käfig nach hinten hoch, großes = nach vorn unten.
+   Kette: Bahn aus echten Tangenten und Bögen (bahn), je Glied 12,7 mm, greift in die Zähne. Beim Schalten läuft der Übergang mit der Kette vom Einlauf bis zum Auslauf um das Ritzel bzw. Kettenblatt.
+   Zeichnen: Ritzelpaket ein Netz (dreht mit der Kette, steht beim Rollen), alles Schwenkbare von Schaltwerk und Umwerfer ein Netz, das nur beim Schalten neu gerechnet wird, Rollen und Kette je ein Netz mit Kopien. */
+const GANG={ P:0.0127, S:-1, rad(T){ return this.P/(2*Math.sin(Math.PI/T)); },
+  K:{ road:{rings:[34,50], rx:[0.0535,0.061], cogs:[30,27,24,21,19,17,15,14,13,12,11], cx:0.0215, dx:0.0026, N:114, e:0.022, c:0.076, ga:70, pg:11, pl:11, P0:[0.028,-0.094], P1:[0.033,-0.082], B:[-0.008,-0.028], T:[-0.002,-0.017], Q:[-0.007,0.021], E:[-0.026,0.012], hx:0.0555, tx:0.0665, w:0.018, br:0.018, zug:[0.125,-0.043,0.052]},
+    gravel:{rings:[40], rx:[0.055], cogs:[44,38,33,28,24,21,19,17,15,13,11,10], cx:0.0225, dx:0.0028, N:118, e:0.035, c:0.1, ga:60, pg:11, pl:12, P0:[0.034,-0.094], P1:[0.036,-0.092], B:[-0.010,-0.029], T:[-0.003,-0.019], Q:[-0.010,0.024], E:[-0.034,0.017], hx:0.064, tx:0.0755, w:0.021, br:0.022, zug:[0.145,-0.022,0.058]},
+    mtb:{rings:[32], rx:[0.058], cogs:[50,42,36,32,28,24,21,18,16,14,12,10], cx:0.0245, dx:0.0033, N:118, e:0.045, c:0.113, ga:62, pg:12, pl:13, P0:[0.034,-0.103], P1:[0.036,-0.106], B:[-0.012,-0.031], T:[-0.004,-0.022], Q:[-0.012,0.030], E:[-0.044,0.024], hx:0.072, tx:0.084, w:0.024, br:0.026, zug:[0.155,-0.012,0.064]} },
+  xc(K,p){ return K.cx+K.dx*p; },
+  /* gemeinsame Tangente zweier Kreise, s = Umlaufsinn (+1 mit der Uhr, von rechts gesehen) */
+  tan(az,ay,s1,r1,bz,by,s2,r2,o){ const dz=bz-az, dy=by-ay, d=Math.hypot(dz,dy), q=s1*r1-s2*r2; o.a=Math.atan2(dy,dz)-Math.asin(clamp(q/d,-1,1)); o.l=Math.sqrt(Math.max(0,d*d-q*q)); return o; },
+  /* Umschlingung; kurz vor dem Ablösen springt der Winkel sonst auf fast 360° */
+  um(x){ const M=Math.PI*2; x=((x%M)+M)%M; return x>5.6?0:x; },
+  /* Bahn für Stand s = {ri,ro Blatt Ein-/Auslauf, ci,co Ritzel Ein-/Auslauf (Radien), p Schaltwerk (0 größtes … n−1 kleinstes Ritzel), al Käfigwinkel} */
+  lage(K,s){ const n=K.cogs.length-1, u=clamp(s.p/n,0,1), P=s.P||(s.P=[0,0]), L=s.L||(s.L=[0,0]), G=s.G||(s.G=[0,0]), b=s.al-K.ga*Math.PI/180; P[0]=K.P0[0]+(K.P1[0]-K.P0[0])*u; P[1]=K.P0[1]+(K.P1[1]-K.P0[1])*u; L[0]=P[0]+K.c*Math.cos(s.al); L[1]=P[1]+K.c*Math.sin(s.al); G[0]=P[0]+K.e*Math.cos(b); G[1]=P[1]+K.e*Math.sin(b); return s; },
+  laenge(K,B,s){ this.lage(K,s); const t=s.t||(s.t=[{},{},{},{}]), w=s.w||(s.w=[0,0,0,0]), pl=K._pl, pg=K._pg, G=s.G, L=s.L; this.tan(B[0],B[1],1,s.ro,L[0],L[1],1,pl,t[0]); this.tan(L[0],L[1],1,pl,G[0],G[1],-1,pg,t[1]); this.tan(G[0],G[1],-1,pg,0,0,1,s.ci,t[2]); this.tan(0,0,1,s.co,B[0],B[1],1,s.ri,t[3]);
+    w[0]=this.um(t[0].a-t[1].a); w[1]=this.um(t[2].a-t[1].a); w[2]=this.um(t[2].a-t[3].a); w[3]=this.um(t[3].a-t[0].a); return t[0].l+t[1].l+t[2].l+t[3].l+w[0]*pl+w[1]*pg+w[2]*(s.ci+s.co)/2+w[3]*(s.ri+s.ro)/2; },
+  /* Käfigwinkel zur festen Kettenlänge (die Feder zieht den Käfig nach hinten, bis die Kette spannt) */
+  loese(K,B,s){ let lo=2.45, hi=5.4; const Z=K.N*this.P; for (let i=0;i<16;i++){ s.al=(lo+hi)/2; if (this.laenge(K,B,s)>Z) lo=s.al; else hi=s.al; } s.len=this.laenge(K,B,s); return s; },
+  /* ---- Bauteile ---- */
+  mt(){ if (this.M) return this.M; const st=(c,r,m)=>new THREE.MeshStandardMaterial({color:c, roughness:r, metalness:m}); return (this.M={ dark:st(0x232529,0.36,0.65), matt:st(0x17181a,0.55,0.3), silv:st(0xa2a6ad,0.27,0.88), grau:st(0x6a6e75,0.33,0.85), blk:st(0x121314,0.5,0.2), ring:st(0x34373d,0.3,0.8), kette:st(0x7f848c,0.32,0.9), rolle:st(0x18191b,0.5,0.25), ers:st(0x4a4d52,0.4,0.7)}); },
+  /* Platte aus einer (z,y)-Form, Dicke entlang x um die Mitte */
+  pl(shape,d,bev){ const g=new THREE.ExtrudeGeometry(shape,{depth:d-(bev||0)*2, bevelEnabled:!!bev, bevelThickness:bev||0, bevelSize:bev||0, bevelOffset:bev?-bev:0, bevelSegments:1, curveSegments:12}); g.translate(0,0,-d/2+(bev||0)); g.rotateY(-Math.PI/2); return g; },
+  /* zwei Kreise mit gemeinsamen Außentangenten, Löcher als Langlöcher [z0,y0,r0,z1,y1,r1] */
+  kap(a,ra,b,rb,holes){ const s=new THREE.Shape(), hu=(p,a,ra,b,rb,cw)=>{ const g=Math.atan2(b[1]-a[1],b[0]-a[0]), q=Math.asin(clamp((ra-rb)/(Math.hypot(b[0]-a[0],b[1]-a[1])||1e-6),-1,1)), h=Math.PI/2; if (!cw){ p.absarc(a[0],a[1],ra,g+h-q,g-h+q+Math.PI*2,false); p.absarc(b[0],b[1],rb,g-h+q,g+h-q,false); } else { p.absarc(a[0],a[1],ra,g-h+q,g+h-q-Math.PI*2,true); p.absarc(b[0],b[1],rb,g+h-q,g-h+q,true); } p.closePath(); }; hu(s,a,ra,b,rb,false); (holes||[]).forEach(o=>{ const p=new THREE.Path(); hu(p,[o[0],o[1]],o[2],[o[3],o[4]],o[5],true); s.holes.push(p); }); return s; },
+  /* Ringstück um c von Winkel a0 bis a1 (Grad) */
+  ringS(c,r0,r1,a0,a1){ const s=new THREE.Shape(), g=Math.PI/180; s.absarc(c[0],c[1],r1,a0*g,a1*g,false); s.absarc(c[0],c[1],r0,a1*g,a0*g,true); s.closePath(); return s; },
+  /* Zahnkranz; loch: Zahl der Bohrungen */
+  zahn(T,rIn,loch,rl){ const s=new THREE.Shape(), st=Math.PI*2/T, r=this.rad(T), rr=r-0.0016, ro=r+0.0034; for (let i=0;i<T;i++) [[0,rr],[0.1,rr],[0.4,ro],[0.52,ro],[0.82,rr]].forEach(([f,q],j)=>{ const x=Math.cos((i+f)*st)*q, y=Math.sin((i+f)*st)*q; i||j?s.lineTo(x,y):s.moveTo(x,y); }); s.closePath(); const h=new THREE.Path(); h.absarc(0,0,rIn,0,Math.PI*2,true); s.holes.push(h);
+    if (loch) for (let i=0;i<loch;i++){ const a=(i+0.5)/loch*Math.PI*2, m=(rIn+rr)/2, p=new THREE.Path(); p.absarc(Math.cos(a)*m,Math.sin(a)*m,rl,0,Math.PI*2,true); s.holes.push(p); } return s; },
+  /* Stern (Kurbelstern): n Arme von r0 bis r1 */
+  stern(n,r0,r1,w0,w1){ const s=new THREE.Shape(), D=Math.PI*2/n; for (let i=0;i<n;i++){ const a=i*D+Math.PI/4, c=Math.cos(a), q=Math.sin(a), P=(r,w)=>[c*r-q*w,q*r+c*w], b=a+D/2; [[P(r0,-w0)],[P(r1,-w1)],[P(r1+w1*0.7,-w1*0.5)],[P(r1+w1*0.7,w1*0.5)],[P(r1,w1)],[P(r0,w0)],[[Math.cos(b)*r0*0.86,Math.sin(b)*r0*0.86]]].forEach(([p],j)=>{ i||j?s.lineTo(p[0],p[1]):s.moveTo(p[0],p[1]); }); } s.closePath(); return s; },
+  xz(r,l,x,y,z,seg,r2){ const g=new THREE.CylinderGeometry(r2===undefined?r:r2,r,l,seg||12); g.rotateZ(Math.PI/2); g.translate(x,y,z); return g; },   /* Zylinder quer; r2 = Radius außen (−x) … */
+  /* Vorlagen je Antrieb (geteilt): Ritzelpaket, Schwenkteile (je Teil in eigenen Maßen), Rolle, Kettenglied, feste Teile */
+  vorl(T){ const K=this.K[T]; if (K._v) return K._v; const M=this.mt(), S=this.S, n=K.cogs.length, X=x=>S*x, at=(g,x,y,z)=>{ g.translate(X(x),y||0,z||0); return g; }; K._pg=this.rad(K.pg); K._pl=this.rad(K.pl);
+    const cas=[]; K.cogs.forEach((c,i)=>{ const nx=K.cogs[i+1], rI=nx?Math.max(0.014,this.rad(nx)-0.005):0.0105, w=this.rad(c)-rI; cas.push([at(this.pl(this.zahn(c,rI,w>0.013?Math.round(c/3):0,Math.min(0.0042,w*0.2)),0.0015),this.xc(K,i)),null,i%2?M.silv:M.grau]); }); { const a=this.xc(K,0)-0.002, b=this.xc(K,n-1); cas.push([this.xz(0.0165,b-a-0.003,X((a+b)/2-0.002),0,0,18),null,M.matt],[this.xz(0.0105,0.004,X(b+0.0018),0,0,12),null,M.silv]); }
+    /* Schwenkteile: la/li Laschen (entlang +z, Länge 1 = K._l), pk Käfiggelenk (ab Käfigachse), kg Käfig (ab Käfigachse, +z zur unteren Rolle) */
+    const p1=[], l0=K._l=0.044*(K.br/0.022), b=K.br/2, G=[K.e*Math.cos(K.ga*Math.PI/180),-K.e*Math.sin(K.ga*Math.PI/180)], L=[K.c,0], rp=K.w/2, o=0.0068;
+    { const s=new THREE.Shape(); s.moveTo(-0.006,-b*0.55); s.lineTo(l0*0.5,-b*1.02); s.lineTo(l0+0.005,-b*0.85); s.quadraticCurveTo(l0+0.012,0,l0+0.004,b*0.8); s.lineTo(l0*0.35,b*1.05); s.lineTo(-0.007,b*0.75); s.quadraticCurveTo(-0.011,0,-0.006,-b*0.55); const h=new THREE.Shape(); h.moveTo(0.002,-b*0.12); h.lineTo(l0*0.62,-b*0.3); h.lineTo(l0*0.62,b*0.28); h.lineTo(0.002,b*0.3); h.closePath();
+      p1.push(['la',[[at(this.pl(s,0.0045,0.0014),rp-0.0005),null,M.dark],[at(this.pl(h,0.0006),rp+0.002),null,M.silv],[this.xz(0.0036,K.w+0.003,0,0,0,10),null,M.silv],[this.xz(0.0036,K.w+0.003,0,0,l0,10),null,M.silv]]]); p1.push(['li',[[at(this.pl(this.kap([0,0],b*0.55,[l0,0],b*0.6),0.0035),-rp+0.001),null,M.matt]]]); }
+    { const Q=K.Q, cx=0.0088+rp; p1.push(['pk',[[at(this.pl(this.kap([Q[0],Q[1]],b*0.72,[0,0],b*1.02),K.w,0.0016),cx),null,M.dark],[this.xz(b*1.0,0.005,X(cx+rp+0.0022),0,0,20,b*0.86),null,M.matt],[this.xz(b*0.58,0.0016,X(cx+rp+0.0054),0,0,16),null,M.grau]]]); }
+    { const w=K.pl>11?0.0125:0.0115, rl=K._pl+0.0058, rg=K._pg+0.0048, c=K.c, sl=[[c*0.24,0,0.0036,c*0.42,0,0.0036],[c*0.52,0,0.0036,c*0.68,0,0.0034]], A=[], a=(s,x,m,d)=>A.push([at(this.pl(s,d||0.0019),x),null,m]);
+      a(this.kap([0,0],b*0.98,L,w*0.8,sl),o,M.dark); a(this.ringS(L,rl-0.0062,rl,-118,118),o,M.dark); for (const g of [-88,0,88]){ const q=g*Math.PI/180; a(this.kap([L[0]+Math.cos(q)*0.006,Math.sin(q)*0.006],0.0036,[L[0]+Math.cos(q)*(rl-0.005),Math.sin(q)*(rl-0.005)],0.0036),o,M.dark); }
+      a(this.kap(G,0.0095,L,0.0105,[[G[0]+(L[0]-G[0])*0.22,G[1]+(L[1]-G[1])*0.22,0.0045,G[0]+(L[0]-G[0])*0.76,G[1]+(L[1]-G[1])*0.76,0.0045]]),-o,M.matt); a(this.kap([0,0],0.009,G,0.0085),-o,M.matt); a(this.ringS(L,rl-0.0062,rl,-100,118),-o,M.matt); { const g=-K.ga; a(this.ringS(G,rg-0.012,rg,g-105,g+45),-o,M.matt); }
+      A.push([this.xz(0.0042,o*2+0.003,0,G[1],G[0],10),null,M.silv],[this.xz(0.0042,o*2+0.003,0,L[1],L[0],10),null,M.silv],[this.xz(0.0055,o+0.011,X(0.004),0,0,12),null,M.matt]); { const q=102*Math.PI/180, g=new THREE.BoxGeometry(o*2,0.0034,0.008); g.rotateX(-q); g.translate(0,Math.sin(q)*(rl-0.003),L[0]+Math.cos(q)*(rl-0.003)); A.push([g,null,M.matt]); } p1.push(['kg',A]); }
+    /* Umwerfer: Leitbleche um die Kette, reichen hinten bis unter die Kette auf dem kleinen Blatt */
+    if (K.rings.length>1){ const r=this.rad(K.rings[1]), g=Math.PI/180, bl=(r0,a0,a1,top)=>{ const s=new THREE.Shape(); for (let i=0;i<=9;i++){ const a=(a0+(a1-a0)*i/9)*g; i?s.lineTo(Math.cos(a)*r0,Math.sin(a)*r0):s.moveTo(Math.cos(a)*r0,Math.sin(a)*r0); } top.forEach(q=>s.lineTo(q[0]*r,q[1]*r)); s.closePath(); return s; }, F=[], k=(s,x,m)=>F.push([at(this.pl(s,0.0017),x),null,m]);
+      k(bl(r+0.0072,73,141,[[-0.955,0.70],[-0.80,0.93],[-0.50,1.13],[-0.12,1.225],[0.18,1.225],[0.31,1.13]]),0.0068,M.silv); k(bl(r-0.003,78,143,[[-0.95,0.70],[-0.80,0.93],[-0.50,1.13],[-0.12,1.225],[0.10,1.225],[0.20,1.12]]),-0.0062,M.dark); { const q=new THREE.BoxGeometry(0.0148,0.0026,0.03); q.rotateX(-0.02); q.translate(0,r*1.225,r*0.02); F.push([q,null,M.silv]); } F.push([this.xz(0.0022,0.0155,0,r*0.735,-r*0.905,8),null,M.silv]); p1.push(['uk',F]); for (const [k2,w,m] of [['ua',0.022,M.silv],['ui',0.014,M.dark]]) p1.push([k2,[[new THREE.BoxGeometry(0.0034,1,w),null,m]]]); }
+    const all=[].concat(...p1.map(q=>q[1])), net=BKF.join(all), R=[]; let v=0; p1.forEach(([k,l])=>{ let m=0; l.forEach(([g])=>{ m+=g.attributes.position.count; }); R.push({k,o:v,n:m}); v+=m; });
+    /* Rolle und Glied. Glied: zwei Laschen mit runden Enden (Breite je Kopie über x: außen 1, innen 0,68) und ein Röllchen am Anfang */
+    const rolG=T=>{ const s=this.zahn(T,0.0048,5,this.rad(T)*0.2); return this.pl(s,0.0042); }, pP=this.P; const lk=(()=>{ const s=new THREE.Shape(), r=0.0041, h=pP/2, q=0.0029; for (const [x,y] of [[-h-r*0.75,-r*0.65],[-h,-r],[0,-q],[h,-r],[h+r*0.75,-r*0.65],[h+r*0.75,r*0.65],[h,r],[0,q],[-h,r],[-h-r*0.75,r*0.65]]) s.currentPoint.x===0&&!s.curves.length&&!s._a?(s.moveTo(x,y),s._a=1):s.lineTo(x,y); s.closePath(); const o=[]; for (const e of [-1,1]){ const g=this.pl(s,0.0009); g.translate(e*0.00245,0,0); o.push([g,null]); } const c=new THREE.CylinderGeometry(0.0037,0.0037,0.0046,7,1,true); c.rotateZ(Math.PI/2); c.translate(0,0,-h); o.push([c,null]); return mergeGeo(o); })();
+    return (K._v={cas:BKF.join(cas), net, P:net.attributes.position.array.slice(), N:net.attributes.normal.array.slice(), R, teile:p1, casT:cas, gg:rolG(K.pg), gl:K.pl===K.pg?null:rolG(K.pl), lk}); },
+  /* feste Teile (kommen ins Netz des Rads): Schaltauge, Körper mit Zugaufnahme, Zughülle, Umwerferschelle */
+  fest(bike,K,RA,BB,D){ const M=this.mt(), S=this.S, B=K.B, add=(g,m,x,y,z)=>{ const q=new THREE.Mesh(g,m); q.position.set(S*(x||0),y||0,z||0); bike.add(q); return q; }, ab=(g,m)=>add(g,m,0,RA.y,RA.z), T=[B[0]+K.T[0],B[1]+K.T[1]], E=[B[0]+K.E[0],B[1]+K.E[1]], b=K.br/2;
+    add(this.pl(this.kap([0,-0.004],0.0125,B,0.0092),0.0055,0.0008),M.matt,K.hx+0.0005,RA.y,RA.z); ab(this.xz(0.0078,0.004,S*(K.hx+0.0055),0,0,12),M.blk);
+    add(this.pl(this.kap(B,b*0.98,T,b*0.92),K.w,0.0016),M.dark,K.tx,RA.y,RA.z); add(this.pl(this.kap(B,b*0.8,E,b*0.42),K.w*0.62,0.0016),M.dark,K.tx,RA.y,RA.z); ab(this.xz(b*0.78,0.004,S*(K.tx+K.w/2+0.0012),B[1],B[0],18,b*0.66),M.silv); ab(this.xz(b*0.36,0.0012,S*(K.tx+K.w/2+0.0034),B[1],B[0],8),M.blk);
+    for (const q of [0.35,0.62]) ab(this.xz(0.0019,K.w*0.7,S*K.tx,E[1]+(T[1]-E[1])*q+0.001,E[0]+(T[0]-E[0])*q-0.004,6),M.silv);
+    { const p=(z,y,x)=>V(S*x,RA.y+y,RA.z+z), k=K.br/0.022, c=new THREE.CatmullRomCurve3([p(E[0],E[1]-0.004,K.tx),p(E[0]-0.001*k,E[1]+0.014*k,K.tx+0.001),p(E[0]+0.022*k,E[1]+0.036*k,K.tx+0.004),p(E[0]+0.062*k,E[1]+0.036*k,K.tx+0.004),p(0.062*k,-0.004,K.hx+0.012),p(0.095*k,-0.022*k,K.hx+0.004),p(...K.zug)]); bike.add(new THREE.Mesh(new THREE.TubeGeometry(c,26,0.0024,6,false),M.blk)); const e=new THREE.Mesh(cylG(0.0036,0.0036,8),M.silv); stretch(e,p(E[0],E[1]-0.002,K.tx),p(E[0]-0.0005,E[1]+0.009,K.tx)); bike.add(e); }
+    if (K.rings.length>1){ const up=(D.st||V(0,BB.y+0.53,BB.z-0.16)).clone().sub(BB).normalize(), rs=(D.rs||0.0245)+0.0025, C=BB.clone().addScaledVector(up,0.158), c=new THREE.Mesh(cylG(rs,rs,18),M.dark); stretch(c,C.clone().addScaledVector(up,-0.0065),C.clone().addScaledVector(up,0.0065)); bike.add(c); const F=this.uw={z:C.z-BB.z+0.004,y:C.y-BB.y}; K._f=[F.z,F.y,rs];
+      const bo=new THREE.Mesh(new THREE.BoxGeometry(0.02,0.022,0.026),M.dark); bo.position.set(S*(rs+0.006),C.y-0.002,C.z+0.004); bo.rotation.x=-0.29; bike.add(bo); const ac=new THREE.Mesh(new THREE.CylinderGeometry(0.0088,0.0088,0.024,12),M.dark); ac.rotation.x=Math.PI/2; ac.position.set(S*(rs+0.016),C.y+0.002,C.z+0.004); bike.add(ac); } },
+  /* Antrieb eines Rads: Gruppe mit Netzen und Zustand. g Gang hinten (0 = größtes Ritzel), f vorn (0 = kleines Blatt) */
+  neu(bike,T,RA,BB,einzeln){ const K=this.K[T], v=this.vorl(T), M=this.mt(), A={K, T, v, B:[BB.z-RA.z,BB.y-RA.y], RA:RA.clone(), BB:BB.clone(), G:new THREE.Group(), n:K.cogs.length, g:Math.round(K.cogs.length*0.45), f:K.rings.length-1, h:null, q:[], s:{}, ang:0, weg:0, ca:0, ga:0, la:0, neu:true, kn:1}; A.G.name='schaltung'; bike.add(A.G); A.pos=A.g; A.fp=A.f; A.c0=A.c1=A.g; A.r0=A.r1=A.f; A.ct=A.rt=1;
+    const net=v.net.clone(); net.attributes.position.setUsage(THREE.DynamicDrawUsage); net.attributes.normal.setUsage(THREE.DynamicDrawUsage); net.boundingSphere=new THREE.Sphere(V(this.S*0.05,RA.y-0.1,RA.z+0.05),K.rings.length>1?0.55:0.3);
+    const mk=(g,m,p)=>{ const q=new THREE.Mesh(g,m); q.castShadow=q.receiveShadow=true; p.add(q); return q; }; A.cg=new THREE.Group(); A.cg.position.copy(RA); A.cg.userData.drehteil=1; A.G.add(A.cg); A.cas=mk(v.cas,M.ers,A.cg); A.net=mk(net,M.ers,A.G); A.rol=[mkIM(v.gg,M.rolle,v.gl?1:2)]; if (v.gl) A.rol.push(mkIM(v.gl,M.rolle,1)); A.ket=mkIM(v.lk,M.kette,K.N); [...A.rol,A.ket].forEach(q=>{ q.castShadow=false; A.G.add(q); }); A.net.frustumCulled=true; this.stoff(A); this.stell(A); this.kette(A,0,true); return A; },
+  stoff(A){ if (BKF.on()) A.cas.material=A.net.material=BKF.mat(); },
+  /* Schwenkteile auf den Stand s bringen (nur wenn sich etwas bewegt) */
+  stell(A){ const K=A.K, s=A.s, S=this.S, rr=T=>this.rad(K.rings[T]), rc=T=>this.rad(K.cogs[T]), mix=(a,b,t)=>a+(b-a)*t, sm=smooth01;
+    /* Übergang: das Teil am Einlauf ist zuerst auf dem neuen Radius, der Auslauf zuletzt */
+    const ci=sm(A.ct/0.35), co=sm((A.ct-0.6)/0.4), ri=sm(A.rt/0.35), ro=sm((A.rt-0.6)/0.4); s.ci=mix(rc(A.c0),rc(A.c1),ci); s.co=mix(rc(A.c0),rc(A.c1),co); s.ri=mix(rr(A.r0),rr(A.r1),ri); s.ro=mix(rr(A.r0),rr(A.r1),ro); s.p=A.pos; this.loese(K,A.B,s);
+    s.xd=this.xc(K,A.pos); s.xci=mix(this.xc(K,A.c0),this.xc(K,A.c1),ci); s.xco=mix(this.xc(K,A.c0),this.xc(K,A.c1),co); s.xri=mix(K.rx[A.r0],K.rx[A.r1],ri); s.xro=mix(K.rx[A.r0],K.rx[A.r1],ro);
+    const v=A.v, P=v.P, N=v.N, op=A.net.geometry.attributes.position, on=A.net.geometry.attributes.normal, OP=op.array, ON=on.array, m=this._m||(this._m=new THREE.Matrix4()), X=this._x||(this._x=[V(0,0,0),V(0,0,0),V(0,0,0),V(0,0,0)]), RA=A.RA, BB=A.BB;
+    const tz=K.B[0]+K.T[0], ty=K.B[1]+K.T[1], xk=s.xd+0.0088+K.w/2;
+    for (const t of v.R){ if (t.k==='la'||t.k==='li'){ const [d,x,y]=X; d.set(S*(xk-K.tx),s.P[1]+K.Q[1]-ty,s.P[0]+K.Q[0]-tz); const l=d.length(); d.multiplyScalar(1/l); x.set(1,0,0).addScaledVector(d,-d.x).normalize(); y.crossVectors(d,x); m.makeBasis(x,y,d.multiplyScalar(l/K._l)); m.setPosition(S*K.tx,RA.y+ty,RA.z+tz); }
+      else if (t.k==='pk') m.makeTranslation(S*s.xd,RA.y+s.P[1],RA.z+s.P[0]); else if (t.k==='kg'){ m.makeRotationX(-s.al); m.setPosition(S*s.xd,RA.y+s.P[1],RA.z+s.P[0]); }
+      else { const xf=mix(K.rx[0],K.rx[1],A.fp)+(A.fp-0.5)*0.0012, yf=0.003*(A.fp-1), r=rr(1); if (t.k==='uk') m.makeTranslation(S*xf,BB.y+yf,BB.z); else { const [a,b,d]=X, [fz,fy,rs]=K._f||[-0.045,0.152,0.027], o=t.k==='ua'; a.set(S*(rs+(o?0.022:0.010)),BB.y+fy+(o?0.007:-0.010),BB.z+fz); b.set(S*(xf+(o?0.0045:-0.0045)),BB.y+yf+r*1.222,BB.z+r*(o?-0.02:-0.06)); d.subVectors(b,a); const l=d.length(), q=this._q||(this._q=new THREE.Quaternion()); d.multiplyScalar(1/l); q.setFromUnitVectors(UPV,d); a.lerp(b,0.5); m.compose(a,q,b.set(1,l,1)); } }
+      const e=m.elements; for (let i=t.o*3,n=(t.o+t.n)*3;i<n;i+=3){ let x=P[i], y=P[i+1], z=P[i+2]; OP[i]=e[0]*x+e[4]*y+e[8]*z+e[12]; OP[i+1]=e[1]*x+e[5]*y+e[9]*z+e[13]; OP[i+2]=e[2]*x+e[6]*y+e[10]*z+e[14]; x=N[i]; y=N[i+1]; z=N[i+2]; ON[i]=e[0]*x+e[4]*y+e[8]*z; ON[i+1]=e[1]*x+e[5]*y+e[9]*z; ON[i+2]=e[2]*x+e[6]*y+e[10]*z; } }
+    op.needsUpdate=on.needsUpdate=true; A.neu=true; },
+  /* Kette, Rollen und Ritzelpaket zur Kurbelstellung ang */
+  kette(A,ang,zwang){ const K=A.K, s=A.s, da=ang-A.ang; if (!zwang && !A.neu && Math.abs(da)<1e-5) return; A.ang=ang; const M2=Math.PI*2, f=A.rt>0.5?A.r1:A.r0, dl=Math.abs(da)<3?da*K.rings[f]/M2:0; A.weg=(A.weg+dl)%K.N; if (A.weg<0) A.weg+=K.N; A.neu=false;
+    const S=this.S, RA=A.RA, B=A.B, N=K.N, len=s.len, t=s.t, w=s.w, pp=len/N, pl=K._pl, pg=K._pg, h=Math.PI/2, e=A.ket.instanceMatrix.array, J=this._J&&this._J.length>=(N+1)*3?this._J:(this._J=new Float32Array((N+9)*3)), sm=smooth01;
+    /* Abschnitte: Tangente Blatt→untere Rolle, Bogen, Tangente, obere Rolle, Tangente, Ritzel, Tangente, Blatt */
+    const Q=this._Q||(this._Q=[0,1,2,3,4,5,6,7].map(()=>({}))), C=[s.L,s.G,[0,0],B], rI=[pl,pg,s.ci,s.ri], rO=[pl,pg,s.co,s.ro], sg=[1,-1,1,1], xI=[s.xd,s.xd,s.xci,s.xri], xO=[s.xd,s.xd,s.xco,s.xro]; let S0=0;
+    for (let i=0;i<4;i++){ const a=t[i].a, j=(i+3)%4, q=Q[i*2], c=C[j], r=rO[j], g=sg[j]; q.s=S0; q.l=t[i].l; q.b=0; q.z=c[0]-Math.sin(a)*g*r; q.y=c[1]+Math.cos(a)*g*r; q.dz=Math.cos(a); q.dy=Math.sin(a); q.x0=xO[j]; q.x1=xI[i]; S0+=q.l; const k=Q[i*2+1]; k.s=S0; k.b=1; k.c=C[i]; k.r0=rI[i]; k.r1=rO[i]; k.w=w[i]; k.g=sg[i]; k.a=a+h*sg[i]; k.l=w[i]*(rI[i]+rO[i])/2; k.x0=xI[i]; k.x1=xO[i]; k.t=i===2?A.ct:i===3?A.rt:1; k.R=i>1; S0+=k.l; }
+    const kb=Q[7], sf=kb.s+((kb.a%M2)+M2)%M2*(kb.r0+kb.r1)/2;   /* vorderster Punkt des Kettenblatts: dort greift die Kette fest in die Zähne */
+    let s1=(sf+(A.weg+0.04)*pp)%len; const i0=Math.floor(s1/pp), s2=s1-i0*pp; let k=0;
+    for (let i=0;i<N;i++){ const u=s2+i*pp; while (k<7 && u>=Q[k+1].s) k++; const q=Q[k], j=i*3; let z, y, x; if (!q.b){ const d=u-q.s; z=q.z+q.dz*d; y=q.y+q.dy*d; x=q.x0+(q.x1-q.x0)*(q.l>0?d/q.l:0); } else { const o=q.l>0?(u-q.s)/q.l:0, v=!q.R||q.t>=1||q.t<=0?o:sm((o-(q.t*1.5-0.5))/0.5), r=q.r0+(q.r1-q.r0)*v, a=q.a-q.g*q.w*o; z=q.c[0]+Math.cos(a)*r; y=q.c[1]+Math.sin(a)*r; x=q.x0+(q.x1-q.x0)*v; } J[j]=S*x; J[j+1]=RA.y+y; J[j+2]=RA.z+z; }
+    const id=((Math.round(A.weg-i0-A.weg%1))%2+2)%2;
+    for (let i=0;i<N;i++){ const a=i*3, b=(i+1<N?i+1:0)*3, dx=J[b]-J[a], dy=J[b+1]-J[a+1], dz=J[b+2]-J[a+2], l=Math.hypot(dy,dz)||1, y=dy/l, z=dz/l, o=i*16, W=(i+id)%2?0.68:1; e[o]=W; e[o+1]=0; e[o+2]=0; e[o+3]=0; e[o+4]=0; e[o+5]=z; e[o+6]=-y; e[o+7]=0; e[o+8]=dx/l; e[o+9]=y; e[o+10]=z; e[o+11]=0; e[o+12]=(J[a]+J[b])/2; e[o+13]=(J[a+1]+J[b+1])/2; e[o+14]=(J[a+2]+J[b+2])/2; e[o+15]=1; }
+    A.ket.instanceMatrix.needsUpdate=true;
+    /* Zähne von Ritzel und Rollen auf die nächste Lücke der Kette: Bogen q beginnt bei Winkel q.a, Röllchen liegen bei s2 + i·pp */
+    const zahn=(q,T,alt,dreh)=>{ const st=M2/T, fr=((s2-q.s)/pp%1+1)%1, c=(0.96*st*q.g-(q.a-q.g*fr*st)*q.g)*q.g, n=alt+dreh*M2/T; let d=(c-n)%st; if (d>st/2) d-=st; else if (d<-st/2) d+=st; return n+d; };
+    A.ca=zahn(Q[5],K.cogs[A.ct>0.5?A.c1:A.c0],A.ca,dl)%(M2*360); A.cg.rotation.x=A.ca; A.la=zahn(Q[1],K.pl,A.la,dl)%(M2*360); A.ga=zahn(Q[3],K.pg,A.ga,-dl)%(M2*360);
+    const ro=(im,i,P,a)=>{ const m=this._m2||(this._m2=new THREE.Matrix4()); m.makeRotationX(a); m.setPosition(S*s.xd,RA.y+P[1],RA.z+P[0]); im.setMatrixAt(i,m); im.instanceMatrix.needsUpdate=true; }; ro(A.rol[0],0,s.G,A.ga); if (A.rol[1]) ro(A.rol[1],0,s.L,A.la); else ro(A.rol[0],1,s.L,A.la); } };
+window.GANG=GANG;
+/* Antrieb eines Rads: Kurbel mit Kettenblättern und Pedalen, dazu die Schaltung (GANG) des Radtyps T */
+function bikeDrive(bike, T, M, RA, BB, D){ const K=GANG.K[T], S=GANG.S, m=GANG.mt(), crank=new THREE.Group(); crank.position.copy(BB); bike.add(crank); const ge=(k,f)=>_geoCache[k]||(_geoCache[k]=f()), ad=(g,mt,x)=>{ const q=new THREE.Mesh(g,mt); q.position.x=S*(x||0); crank.add(q); return q; };
+  const nr=K.rings.length, big=K.rings[nr-1], rb=GANG.rad(big), xb=K.rx[nr-1];
+  K.rings.forEach((Z,i)=>{ const r=GANG.rad(Z), top=i===nr-1; ad(ge('blatt'+Z+(nr>1?'d':'e'),()=>GANG.pl(GANG.zahn(Z,r-(nr>1?(top?0.0135:0.012):0.0135),0),0.0023)),nr>1&&!top?m.grau:m.ring,K.rx[i]); });
+  { const r1=nr>1?rb-0.0165:rb-0.0105; ad(ge('stern'+big,()=>GANG.pl(GANG.stern(4,0.024,r1,0.0085,0.0062),0.0046,0.0009)),m.blk,xb+(nr>1?-0.0004:0.0042)-(nr>1?0.0:0.0012)); if (nr>1) for (let k=0;k<4;k++){ const a=k*Math.PI/2+Math.PI/4, b=ad(ge('blattbolzen',()=>GANG.xz(0.0042,0.0125,0,0,0,10)),m.silv,xb-0.0032); b.position.y=Math.sin(a)*(r1+0.001); b.position.z=Math.cos(a)*(r1+0.001); }
+    ad(ge('blattnabe'+T,()=>GANG.xz(0.0245,0.077-xb,0,0,0,24,0.021)),m.blk,(0.077+xb)/2); ad(ge('lagerschale',()=>GANG.xz(0.021,0.008,0,0,0,20)),m.dark,0.0465); ad(_geoCache.lagerschale,m.dark,-0.0465); }
+  /* Kurbelarme: an der Achse näher am Rahmen, zum Pedal hin nach außen. crankAng 0 = linkes Pedal (+x) unten */
+  const arm=si=>ge('kurbelarm'+si,()=>{ const s=new THREE.Shape(); s.moveTo(-0.0205,0); s.absarc(0,0,0.0205,Math.PI,0,true); s.bezierCurveTo(0.0195,-0.05,0.0125,-0.11,0.0128,-0.172); s.absarc(0,-0.172,0.0128,0,Math.PI,true); s.bezierCurveTo(-0.0125,-0.11,-0.0195,-0.05,-0.0205,0); const g=new THREE.ExtrudeGeometry(s,{depth:0.0075,bevelEnabled:true,bevelThickness:0.0032,bevelSize:0.0032,bevelOffset:-0.001,bevelSegments:2,curveSegments:14}); g.translate(0,0,-0.00375); g.rotateY(-Math.PI/2); const p=g.attributes.position; for (let i=0;i<p.count;i++) p.setX(i,p.getX(i)-si*0.0125*(1-_sst(0.02,0.15,Math.hypot(p.getY(i),p.getZ(i))))); g.computeVertexNormals(); return g; });
+  { const L=new THREE.Mesh(arm(1),M.black); L.position.x=0.093; crank.add(L); const R=new THREE.Mesh(arm(-1),M.black); R.position.x=-0.093; R.rotation.x=Math.PI; crank.add(R); for (const s of [1,-1]){ const c=new THREE.Mesh(ge('kurbelkappe',()=>GANG.xz(0.0105,0.003,0,0,0,16)),m.silv); c.position.x=s*0.0878; crank.add(c); const e=new THREE.Mesh(ge('pedalauge',()=>GANG.xz(0.0068,0.0035,0,0,0,12)),m.silv); e.position.set(s*0.1005,-s*0.172,0); crank.add(e); } }
+  ad(ge('tretachse',()=>GANG.xz(0.0125,0.165,0,0,0,16)),M.alu,0);
   // Pedale: Achse, Körper (Rennradpedal), Cleat
-  const pedalBody=_geoCache.pedalBody2||(_geoCache.pedalBody2=(()=>{ const g=new THREE.ExtrudeGeometry((()=>{ const s=new THREE.Shape(); s.moveTo(-0.022,0.048); s.lineTo(0.022,0.048); s.quadraticCurveTo(0.04,0.02,0.036,-0.03); s.quadraticCurveTo(0,-0.045,-0.036,-0.03); s.quadraticCurveTo(-0.04,0.02,-0.022,0.048); return s; })(),{depth:0.011,bevelEnabled:true,bevelThickness:0.003,bevelSize:0.003,bevelSegments:2,curveSegments:10}); g.translate(0,0,-0.0055); g.rotateX(Math.PI/2); g.computeVertexNormals(); return g; })());
-  const pedals=[-1,1].map(sd=>{ const p=new THREE.Group(); bike.add(p);
-    const b=new THREE.Mesh(pedalBody,M.black); p.add(b);
-    const ax=new THREE.Mesh(new THREE.CylinderGeometry(0.006,0.006,0.04,10),M.alu); ax.rotation.z=Math.PI/2; ax.position.x=-sd*0.022; p.add(ax);
-    const plate=new THREE.Mesh(new THREE.BoxGeometry(0.03,0.002,0.05),M.alu); plate.position.y=0.0075; p.add(plate);
-    return p; });
-  return {crank, pedals, updateChain};
-}
-/* Rennrad (bis 0.15.0 direkt in makeRider): unverändert, nur als eigener Baustein */
+  const pedalBody=ge('pedalBody2',()=>{ const g=new THREE.ExtrudeGeometry((()=>{ const s=new THREE.Shape(); s.moveTo(-0.022,0.048); s.lineTo(0.022,0.048); s.quadraticCurveTo(0.04,0.02,0.036,-0.03); s.quadraticCurveTo(0,-0.045,-0.036,-0.03); s.quadraticCurveTo(-0.04,0.02,-0.022,0.048); return s; })(),{depth:0.011,bevelEnabled:true,bevelThickness:0.003,bevelSize:0.003,bevelSegments:2,curveSegments:10}); g.translate(0,0,-0.0055); g.rotateX(Math.PI/2); g.computeVertexNormals(); return g; });
+  const pedals=[-1,1].map(sd=>{ const p=new THREE.Group(); bike.add(p); p.add(new THREE.Mesh(pedalBody,M.black)); const ax=new THREE.Mesh(new THREE.CylinderGeometry(0.006,0.006,0.04,10),M.alu); ax.rotation.z=Math.PI/2; ax.position.x=-sd*0.022; p.add(ax); const plate=new THREE.Mesh(new THREE.BoxGeometry(0.03,0.002,0.05),M.alu); plate.position.y=0.0075; p.add(plate); return p; });
+  GANG.fest(bike,K,RA,BB,D||{}); const A=GANG.neu(bike,T,RA,BB), updateChain=ang=>GANG.kette(A,ang); updateChain.A=A; return {crank, pedals, updateChain, A}; }
 function buildRoadBike(T, bike, M, g, opt, seatUp){ const std=(c,r,m)=>new THREE.MeshStandardMaterial({color:c, roughness:r===undefined?0.6:r, metalness:m||0});
   const RA=V(0,0.335,-0.505), FA=V(0,0.335,0.555), BB=V(0,0.27,-0.08), ST=V(0,0.80,-0.24), HT=V(0,0.83,0.36), HB=V(0,0.69,0.40), DT0=HB.clone().lerp(HT,0.22), LK=M.LK, RR=RADW.RR[LK.f], rohr=LK.f===1||LK.f===2;   // Renngeometrie: Lenkwinkel ~74°, Vorbiegung 45 mm
   if (rohr) ST.set(0,...RR.ST);   /* 0.533.0 Klassisch und Bergrad: Rahmen aus Rohren (RADW.renn) statt des Aero-Modells */
@@ -17530,10 +17515,10 @@ function buildRoadBike(T, bike, M, g, opt, seatUp){ const std=(c,r,m)=>new THREE
   // Scheibenbremsen (links): Rotor 160 mm mit Aussparungen, Flat-Mount-Sattel
   const {rotorG, spiderG}=bikeRotorGeos();
   const discM=std(0xb9bdc4,0.22,0.95), calM=std(0x1c1d20,0.4,0.5);
-  if (LK.f!==1) [[RA,-1],[FA,1]].forEach(([P,f])=>{ const n1=bike.children.length, rr=new THREE.Mesh(rotorG,discM); rr.position.set(-0.041,P.y,P.z); bike.add(rr); const sp=new THREE.Mesh(spiderG,calM); sp.position.set(-0.041,P.y,P.z); bike.add(sp);
+  if (LK.f!==1) [[RA,-1],[FA,1]].forEach(([P,f])=>{ const n1=bike.children.length, rr=new THREE.Mesh(rotorG,discM); rr.position.set(RAD_BS*0.041,P.y,P.z); bike.add(rr); const sp=new THREE.Mesh(spiderG,calM); sp.position.set(RAD_BS*0.041,P.y,P.z); bike.add(sp);
     const ang=f>0?-0.55:0.75, cz=P.z+Math.cos(ang)*0.074*(f>0?-1:-1), cy=P.y+Math.sin(ang)*0.074*(f>0?1:1);
-    const cal=new THREE.Mesh(new THREE.BoxGeometry(0.03,0.026,0.05),calM); cal.position.set(-0.03,f>0?P.y+0.048:P.y+0.05,f>0?P.z-0.055:P.z+0.055); cal.rotation.x=f>0?0.75:-0.75; bike.add(cal);
-    const cap=new THREE.Mesh(new THREE.BoxGeometry(0.006,0.018,0.034),M.alu); cap.position.copy(cal.position).add(V(-0.016,0,0)); cap.rotation.x=cal.rotation.x; bike.add(cap); if (f>0) LENK.nimm(bike,st,n1); });
+    const cal=new THREE.Mesh(new THREE.BoxGeometry(0.03,0.026,0.05),calM); cal.position.set(RAD_BS*0.03,f>0?P.y+0.048:P.y+0.05,f>0?P.z-0.055:P.z+0.055); cal.rotation.x=f>0?0.75:-0.75; bike.add(cal);
+    const cap=new THREE.Mesh(new THREE.BoxGeometry(0.006,0.018,0.034),M.alu); cap.position.copy(cal.position).add(V(RAD_BS*0.016,0,0)); cap.rotation.x=cal.rotation.x; bike.add(cap); if (f>0) LENK.nimm(bike,st,n1); });
   // Laufräder (0.533.0: Felgenhöhe je Form, klassisch poliert)
   const ri=RR.ri, rimM=LK.f===1?M.alu:M.rim;
   function wheel(pos){
@@ -17552,7 +17537,7 @@ function buildRoadBike(T, bike, M, g, opt, seatUp){ const std=(c,r,m)=>new THREE
   }
   const wR=wheel(RA), wF=wheel(FA); st.add(wF);
 
-  const D=bikeDrive(bike, M, RA, BB, {st:ST}), crank=D.crank, pedals=D.pedals;
+  const D=bikeDrive(bike, 'road', M, RA, BB, {st:ST}), crank=D.crank, pedals=D.pedals;
   // Flaschenhalter + Flasche (eine Flasche, sauber auf dem Unterrohr)
   { const dd=new THREE.Vector3().subVectors(BB,DT0).normalize(), nn=V(0,-dd.z,dd.y), C=DT0.clone().addScaledVector(dd,0.36).addScaledVector(nn,0.068);
     const bot=C.clone().addScaledVector(dd,0.11), top=C.clone().addScaledVector(dd,-0.11);
@@ -17577,14 +17562,12 @@ function buildRoadBike(T, bike, M, g, opt, seatUp){ const std=(c,r,m)=>new THREE
   const n2=bike.children.length; [-1,1].forEach(sx=>tube(bike,M.black,0.0028,V(sx*0.012,0.845,0.385),V(sx*0.014,0.85,0.40)));
   // Steuersatz-Spacer, Vorbaukappe
   [0.795,0.81].forEach(y=>{ const sp=new THREE.Mesh(cylG(0.02,0.02,14),M.black); stretch(sp,V(0,y,0.383),V(0,y+0.012,0.386)); bike.add(sp); }); LENK.nimm(bike,st,n2);
-  // Umwerfer vorn
-  if (window.OLD_SW){ const fd=new THREE.Mesh(new THREE.BoxGeometry(0.014,0.03,0.07),M.alu); fd.position.set(0.075,BB.y+0.13,BB.z-0.045); fd.rotation.x=-0.3; bike.add(fd); }
   // Sattelstreben
   if (window.OLD_BIKEDET){ [-0.02,0.02].forEach(x=>tube(bike,M.black,0.003,V(x,0.927,-0.33),V(x,0.929,-0.2)));   // Sattelgestell kurz unter der Schale
   { const cl=new THREE.Mesh(new THREE.BoxGeometry(0.05,0.016,0.03),M.black); cl.position.set(0,0.925,-0.275); bike.add(cl); } }
   // Ventile und Schnellspanner
   [RA,FA].forEach(P=>{ const n3=bike.children.length, qr=new THREE.Mesh(cylG(0.006,0.006,8),M.alu); stretch(qr,V(-0.07,P.y,P.z),V(0.07,P.y,P.z)); bike.add(qr);
-    const lev=new THREE.Mesh(new THREE.BoxGeometry(0.006,0.012,0.05),M.alu); lev.position.set(-0.072,P.y,P.z-0.02); bike.add(lev); if (P===FA) LENK.nimm(bike,st,n3); });
+    const lev=new THREE.Mesh(new THREE.BoxGeometry(0.006,0.012,0.05),M.alu); lev.position.set(RAD_BS*0.072,P.y,P.z-0.02); bike.add(lev); if (P===FA) LENK.nimm(bike,st,n3); });
   if (seatUp){ saddle.position.y+=seatUp; nose.position.y+=seatUp; stretch(post, ST, SP.clone().add(V(0,seatUp,0))); }
   const TS=RADW.TA.road[LK.t][1], stt=TS.s?RADW.sattel(bike, M, TS.s, 0, seatUp):[]; if (TS.o) bikeBags(bike, M, V(0,...RR.ta), V(0,...RR.tb), RR.rTT, DT0, BB, null, TS);   /* 0.533.0 Taschen */
   const keep=new Set([saddle, nose, post, ...stt, ...g.userData.btl.m]); mergeBikeStatic(bike, keep); mergeBikeStatic(st, new Set());
