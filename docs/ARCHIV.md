@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.537.0 (aus UEBERGABE.md verschoben am 30.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.537.0** | **Alle Welten wieder auf demselben Stand: Bäche und Flüsse jetzt auch im ERZTALER (alle fünf Runden) und in der Sächsischen Schweiz, Bachufer der Dolomiten im Winter verschneit, fest für alle** (Heiko 30.12. 22:23: „wieder alle Welten auf den gleichen Stand zu bringen“). Abgleich 0.512.0 bis 0.535.0 in allen sieben Welten am laufenden Spiel; Tabelle mit Gründen für jede Lücke: `docs/WELTENSTAND.md`. Modul **`EZB`** in `src.html` (Kopfkommentar lesen): nimmt die Bachlinien aus den Kartendaten (`ZGNET.streams`), glättet den Spiegel so, dass er in Fließrichtung nie steigt, passt den Talboden an (`ezbH`) und nutzt die Technik des Dreiländerecks (`rwLine`, `RW`: Rinne, fließendes Wasser, Steine, Brücken, Durchlässe, Rauschen). Je Runde 83 bis 379 km Bach, Weltstart +0,2 bis 0,6 s in der Cloud, unter 1 % mehr Dreiecke, 13 bis 40 Zeichenaufrufe am Bach. Alt: `window.OLD_ERZBACH`, `OLD_DLUFERW`. **Falle:** `ezbH` und `ezbRw` sind aus den Schlüsseln der vorberechneten Daten ausgenommen (`BAUPRE`), sonst rechnen Dolomiten und Dreiländereck beim Start alles neu. |
+
 ## Versionsnotiz 0.536.0 (aus UEBERGABE.md verschoben am 30.12.2026)
 
 | Version | Inhalt |
