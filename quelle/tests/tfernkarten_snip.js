@@ -1,4 +1,4 @@
-// 0.505.0 Ferne Bäume als Baumbilder (FKA) alt gegen neu in EINER Sitzung (nach thalt_lib_snip.js in thalt.js laden, alle Kachelwelten; Weltstart mit PRE='window.NO_WARM=1;window.WK_LAGE="heiter"').
+// 0.508.0 Ferne Bäume als Baumbilder (FKA) alt gegen neu in EINER Sitzung (nach thalt_lib_snip.js in thalt.js laden, alle Kachelwelten; Weltstart mit PRE='window.NO_WARM=1;window.WK_LAGE="heiter"').
 // Sucht die freieste Stelle mit Wald in 0,7 bis 2,8 km (oder window.__FK=[Strecke m, Blickrichtung rad]), baut Wald und Fernsicht um (window.OLD_FKA) und liefert je Fassung Bild fk_alt/fk_neu, Ausschnitt dreifach fk_altz/fk_neuz,
 // Zeichenzeit [Median, zweitkleinster Wert] ms, Zeichenaufrufe und Tausend Dreiecke im Hauptbild, Bäume je Stufe, Dauer der Zelldaten (49 Zellen Fernsicht) und des Verteilens. Dauer rund 90 s.
 (async()=>{ const W=t=>new Promise(r=>setTimeout(r,t)), gl=renderer.backend.gl, px=new Uint8Array(4), o={imgs:{}}; ATMO.wx='sonne'; window.CLD_OCC=0; window.CLD_SPD=1e-4;   /* Wolken stehen, keine vor der Sonne: beide Bilder gleich hell */
