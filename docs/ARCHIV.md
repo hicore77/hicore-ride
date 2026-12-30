@@ -1,5 +1,17 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.493.0 (aus UEBERGABE.md verschoben am 30.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.493.0** | **Vier Griffpositionen an Rennrad und Gravelbike, Umgreifen während der Fahrt, alle Welten, fest für alle** (Heiko 30.12. 09:07 mit 2 Fotos: „4 verschiedene Griffpositionen, die am Lenker … benutzt werden während der Fahrt“ und „wie man in den sogenannten Hoods … sich festhält oben“). **Griffe der Ich-Perspektive neu gelöst** (`werkzeuge/ich_arme/griffe.py`): Bremsgriffe mit freiem Horn zwischen Daumen und Zeigefinger (vorher lag die Hand wie eine Faust darüber), Oberlenker direkt am Vorbau, Unterlenker mit der Hand außen, **neu der Lenkerbogen** hinter den Bremsgriffen. **`griffWahl`** (vor `animRider`): im ruhigen Fahren greift man etwa alle 45 s um, je nach Tempo und Steigung; in der Ebene 65 % Bremsgriffe, 19 % Bogen, 9 % Unterlenker, 7 % Oberlenker; am Berg 61 % Oberlenker; vor Kurven, beim Bremsen, im Wiegetritt und bei Gesten bleibt oder geht die Hand an die Bremse. `me.gw` hat 5 Plätze (0 Oberlenker, 1 Bremsgriffe, 2 Unterlenker, 3 tiefe Bremsgriffe, 4 Bogen), `me.gwS` = je Hand, eine nach der anderen; die Figur von außen (auch Bots) nutzt den Bogen mit (`GRIPS`/`GRIPF`). **Mit behoben:** Arme und Kleidung waren beim ersten Umschalten kurz schwarz, jetzt erst sichtbar, wenn ihre Bilder da sind (`ICH.bilder`, höchstens 5 s). Rechenzeit 0,04 ms je Arm, Speicher und Dreiecke wie vorher, keine Shader geändert. Tests `tgriff.js`, `tgriff_welt_snip.js`. Alt `OLD_GRIFFE` (nur das Umgreifen), `GRIP_FORCE=0…4` erzwingt einen Griff. iPad-FPS und Heikos Urteil offen. |
+
+## Versionsnotiz 0.492.0 (aus UEBERGABE.md verschoben am 30.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.492.0** | **Winterfelder: Pflanzen unter dem Schnee tauchen nicht mehr vor dem Fahrer auf, alle Welten mit Feldern, fest für alle** (Heiko 29.12. 19:49 mit 2 Bildern, Mac, Dreiländereck, Spitzkunnersdorf nach Niederoderwitz: „die schieben sich sozusagen vor mir her oder werden während der Fahrt vor mir aufgebaut … kann man das ändern“). **Ursache:** junge Saat, Raps-Rosetten und Stoppeln standen nur bis 30 m als echte Pflanzen; ohne Schnee trägt der Boden dahinter ihre Farbe, unter Schnee war er reinweiß, der Rand lief mit. **Jetzt** (1) reichen sie im Schnee bis 90 m, ab 21 m mit einer sparsamen Stufe 2 (`FBS_BAU.fern`, ein Büschel = 2 Dreiecke, nur bei Schnee: `fbsDl`), nach hinten weißer (`FBS_SN.HE`); (2) malt der Boden-Shader dahinter dieselben Reihen in den Schnee (`fbsSchnee`, von 46 bis 90 m gegenläufig eingeblendet, bis zum Horizont). REGEL aus dem Gravelparadies gilt überall: neben der Strecke darf nichts sichtbar auf- oder abgebaut werden. **Gemessen** aus Fahrerhöhe (Helligkeit gegen reinen Schnee je Entfernung): Saat vorher 0,87 → schlagartig 1,00 bei 30 m, jetzt 0,87 bis 0,92 ohne Sprung; Rosetten 0,72 bis 0,82 statt 0,72 → 1,00. **Kosten:** an drei Stellen dieser Straße 47.000 bis 90.000 Dreiecke mehr je Bild (jetzt 117.000 bis 201.000, Raps im Frühling bis 600.000), ein bis zwei Zeichenaufrufe mehr, Auswahl unter 1 bis 2,6 ms und nur bei Bewegung; iPad-FPS ungemessen. Ohne Schnee Farbe nah gegen fern unverändert. Alt `window.OLD_FELDSCHNEE`. Test `tfeldschnee_snip.js`. |
+
 ## Versionsnotiz 0.491.0 (aus UEBERGABE.md verschoben am 30.12.2026)
 
 | Version | Inhalt |
