@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.494.0 (aus UEBERGABE.md verschoben am 30.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.494.0** | **Radcomputer kleiner und vor dem Lenker, Griffe nach Fahrsituation, alle Welten, fest für alle** (Heiko 30.12. 10:14 „den Fahrradcomputer bitte etwas kleiner machen“, 10:17 „kann auch ein Stück vor dem Lenker sitzen. Es gibt ja direkt Halterungen“, 10:15 zu den Griffen: „geradeaus … normal … die Bremsgriffe … berghoch …, locker … Oberlenker … bergab schnell … auch gern mal im Unterlenker … bei Sprints … wo er dann aus dem Sattel geht … runtergreifen“). **Radcomputer** (`RCO`): Halter mit Schelle neben dem Vorbau, Arm und Drehverschluss, Gerät 9 cm vor der Lenkermitte über der Frontlampe (`B` Lenkermitte, `V` Höhe und Abstand), Größe `K` 0,38 statt 0,58; Auge und Bildausschnitt richten sich weiter nach `P`. **Griffe:** `griffLage` wählt den Grundgriff: normal Bremsgriffe; ab 3,5 % und unter 28 km/h Oberlenker, solange der 20-s-Schnitt unter 90 % der Schwellenleistung liegt (ohne Angabe 240 W), kräftig oder im Wiegetritt Bremsgriffe; bergab ab 40 km/h oder überall ab 50 km/h Unterlenker. `griffWahl` wechselt dazwischen kurz (Ebene 78 % Bremsgriffe, 22 % Bogen; bergab 73 % Unterlenker, 27 % tiefe Bremsgriffe). **Sprint** (`r._spr`, ab rund 490 W, bei hohem 20-s-Schnitt erst ab 1,3 × Schnitt + 36 W, ab 650 W immer, über 18 km/h): beide Hände in 0,4 s unten, erst dann aus dem Sattel, danach 3 s unten bleiben. Vorher kam der Unterlenker auch bei 290 W im Sitzen. Gilt auch für Bots. Tests `tgriff.js`, `tsprint_snip.js`. Heikos Urteil offen. |
+
 ## Versionsnotiz 0.493.0 (aus UEBERGABE.md verschoben am 30.12.2026)
 
 | Version | Inhalt |
