@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.504.0 (aus UEBERGABE.md verschoben am 30.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.504.0** | **Räumfahrzeug räumt die ganze Runde und schiebt eine Schneekante auf, alle Winterwelten mit Autoverkehr, fest für alle** (Heiko 30.12. 13:37: „am Rand dementsprechend so die Schneehäufchen liegen … je nachdem wie viel Schnee gelegen hat“, „nicht irgendwo plötzlich aufhören … erst aufhören, wenn er die Runde rum hat oder irgendwo in sein Depot abgebogen ist … das soll man sehen“). Ursachen: Spur nur bis 240 m um den Fahrer gemerkt, Pflug nach 700 bis 1.700 m gelöscht. Modul **`PFE`** (Räumeinsatz): fester Auftrag je Pflug, im Straßennetz Kantenplan (kommt aus einer Seitenstraße, ganze Runde, Rad- und Waldwege umfährt er bis 9 km, notfalls 30 km, danach sichtbar in eine Seitenstraße, dort noch `AUS` 1.200 m), sonst die Runde einmal ganz. Planung in Zeitscheiben (1,5 ms je Bild). Außer Sicht fährt er ohne Modell weiter (`J.G`) und wird nahe am Fahrer wieder zum Fahrzeug (`J.c`). Modul **`RKA`** (Schneekante): Stücke zu 8 bis 9 m aus klumpigem Schnee rechts am Schildende, Höhe `HO` 0,13 + 0,41 × Schneemenge (rund 23 bis 60 cm), vier Feinheiten bis 190 m, dazu Brocken; in Geländeschneefarbe (Lambert). Geräumte Bahn ohne Randschnee bis an die Kante (`bkP` in `rsnow`), der gemalte Wall 0,86 entfällt, sie schneit halb so schnell zu (Teiler 16 in `TRK.step`). Cloud: 0,2 bis 0,3 ms je Bild, 11.000 bis 16.000 Dreiecke. Geprüft: Sonneninsel, Elbe, Dreiländereck (13 und 33 km), Sächsische Schweiz, ERZTALER, Dolomiten, WebGPU (Sonneninsel, Dreiländereck) ohne Fehler. Grenzen: Beim Überholen räumt er rund 150 m die linke statt der rechten Spur; Radwege räumt er nicht. Alt `OLD_PFLUGRUNDE`, `OLD_RKANTE`. Test `tpflugrunde_snip.js`. |
+
 ## Versionsnotiz 0.503.0 (aus UEBERGABE.md verschoben am 30.12.2026)
 
 | Version | Inhalt |
