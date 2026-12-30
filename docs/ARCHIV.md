@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.510.1 (aus UEBERGABE.md verschoben am 30.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.510.1** | **Räumfahrzeug und Schneekante auch in den Dolomiten, damit in jeder Winterwelt mit Autoverkehr, fest für alle** (Heiko 30.12. 15:05 zu 0.504.0: „Das passt so erstmal. Bitte in alle Welten holen.“). Alle Welten mit echt ausgelöstem Schneesturm nachgeprüft (Sonneninsel, Elbsandstein, Sächsische Schweiz, Dreiländereck, Dolomiten, ERZTALER 40/60/80/100/150 km): überall räumt er die ganze Runde, nur in den Dolomiten kam er seit 0.222.0 nie, weil dort noch der alte Fahrzeugsatz `typesO` läuft und der Typ `pflug` darin fehlte. Jetzt in beiden Sätzen. Entgegen fährt er dort nicht (Einbahn), er kommt immer von hinten. Dazu: Unter geschlossener Schneedecke spiegelt keine Pfütze mehr (bei Tauwetter blitzte die Sonne als heller Fleck durch den Schnee, alle Welten), Menütext „Richtig windig“ ohne die überholte Einschränkung auf zwei Welten. Grenzen: Auf den ERZTALER-Runden und in den Dolomiten gibt es keine Seitenstraßen, dort fährt er nach der Runde außer Sicht weiter; auf 150 km vergisst das Spurgedächtnis (12.000 Zellen) am Ende die ersten rund 29 km; im Gravelparadies fährt kein Auto, also auch kein Räumfahrzeug. Alt `OLD_PFLUGDOLO` (vor dem Weltbau), `OLD_SCHNEEGLANZ`. Test `tpflugsturm_snip.js`. |
+
 ## Versionsnotiz 0.509.0 (aus UEBERGABE.md verschoben am 30.12.2026)
 
 | Version | Inhalt |

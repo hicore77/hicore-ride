@@ -787,7 +787,7 @@ function gqInstall(r){ if (!r || r._gq) return; const go=()=>{ try{ if (r._gq ||
   }catch(e){ console.warn('gq',e); } };
   const i0=r.init; r.init=function(){ const p=i0.apply(r,arguments); try{ Promise.resolve(p).then(go,()=>{}); }catch(_){} return p; }; }
 function gqInfo(){ if (window.OLD_GQ) return 'aus (alt)'; const S=gqS(); return S.n+' Puffer kompakt, '+Math.round(S.saved/1048576)+' MB gespart'+(S.fail?' · Float-Rückfall nach Fehler: '+S.fail:'')+(S.clamp?' · nachträglich abgeschnitten: '+Object.entries(S.clamp).map(([k,v])=>v+' '+k).join(', '):'')+(Object.keys(S.skip).length?' (nicht umgestellt: '+Object.entries(S.skip).map(([k,v])=>v+' '+k).join(', ')+')':''); }
-const HR_VER='0.512.0';   /* 0.137.0: stand seit 0.67.0 still (Ladeprotokoll und Schlüssel der Geländehülle). Bei jeder Version mit „Version 0.x.y Beta“ zusammen ändern */ try{ if (!(Error.stackTraceLimit>=60)) Error.stackTraceLimit=60; }catch(e){}   /* Chrome merkt sonst nur 10 Zeilen */
+const HR_VER='0.513.0';   /* 0.137.0: stand seit 0.67.0 still (Ladeprotokoll und Schlüssel der Geländehülle). Bei jeder Version mit „Version 0.x.y Beta“ zusammen ändern */ try{ if (!(Error.stackTraceLimit>=60)) Error.stackTraceLimit=60; }catch(e){}   /* Chrome merkt sonst nur 10 Zeilen */
 function gfxStackTxt(e){ const L=String(e&&e.stack||'').split('\n').map(l=>l.trim()).filter(l=>l && /:\d+:\d+\)?$|\[native code\]/.test(l)).map(l=>{ const m=l.match(/([^\/\s()@]*):(\d+):(\d+)\)?$/);
     const nm=(/^at /.test(l)?((l.match(/^at (?:async )?(?:new )?(.*?) \(/)||[])[1]||''):(l.indexOf('@')>=0?l.split('@')[0]:'')).slice(0,22); if (!m) return (nm||'?')+'@nativ';
     const f=m[1].split('?')[0]; return (nm||'?')+'@'+(/^index\.html$|^$/.test(f)?'':f.slice(0,10)+':')+m[2]+':'+m[3]; });
@@ -16471,7 +16471,11 @@ const BIKE_GEO={
     W:{rim:0.311, Rc:0.341, rt:0.031, rw:0.034, skin:false, knob:'mtb'}, rot:1.15, bar:V(0,0.995,0.425)} };
 /* Gravel-Lenker = Rennrad-Lenker, ca. 5 % breiter, Unterlenker mit 15° Flare, Bremsgriffe (Hoods) oben 13° nach innen gedreht.
    Dieselbe Abbildung setzt Lenkerrohr, Griffe UND die Greif-Rahmen der Hände -> Hände sitzen immer exakt am Rohr. */
-const GRAVEL_BAR={c0:V(0,0.86,0.52), c:V(0,0.922,0.465), wx:1.05, flare:Math.tan(15*Math.PI/180), hood:Math.tan(13*Math.PI/180), hy:0.006};
+/* 0.513.0 Vorbau kürzer in Metern (Heiko 30.12.2026 17:48: „Arme jetzt zu sehr durchgestreckt, wenn er normal fährt … bisschen entspannter drauf sitzen, also die Unterarme weiter nach unten … der Vorbau etwas kürzer“). Alle Griffdaten (GRIPS, GRIPF, GRIFFV, ich.bin) stehen weiter in der alten Lage, abgezogen wird erst beim Verwenden (roadMap, barMap, BRE.stell, BKL.geo, RCO.ort, ICH). Alt window.OLD_VORBAU vor dem Laden */
+const VORBAU=window.OLD_VORBAU||window.OLD_BIKEDET?{road:0,gravel:0,mtb:0}:{road:0.06, gravel:0.055, mtb:0};
+BIKE_GEO.gravel.bar.z-=VORBAU.gravel;
+const roadMap=p=>{ const q=p.clone(); q.z-=VORBAU.road; return q; }, barMap=(t,p)=>t==='gravel'?gravelMap(p,true):roadMap(p);
+const GRAVEL_BAR={c0:V(0,0.86,0.52), c:BIKE_GEO.gravel.bar.clone(), wx:1.05, flare:Math.tan(15*Math.PI/180), hood:Math.tan(13*Math.PI/180), hy:0.006};
 function gravelMap(p, hood){ const G=GRAVEL_BAR, q=p.clone().sub(G.c0), s=q.x<0?-1:1; let x=Math.abs(q.x)*G.wx;
   x+=Math.max(0,-0.004-q.y)*G.flare; if (hood) x-=Math.max(0,q.y-G.hy)*G.hood; return V(s*x, q.y, q.z).add(G.c); }
 /* MTB: gerader Lenker 760 mm, 20 mm Rise, 9° Backsweep, 5° Upsweep; Griffe von 0,248 bis 0,378 */
@@ -16487,7 +16491,7 @@ function bikeRig(T){ if (_RIGS[T]) return _RIGS[T]; const G=BIKE_GEO[T]||BIKE_GE
     K.th=[34,12]; }
   else if (T==='mtb'){ const c=mtbBarAt(0.262), X=mtbBarAt(0.3).sub(mtbBarAt(0.22)), F=gripFr(c, X, V(0,0.72,-0.69), V(0,0.69,0.72)), p0=c.clone().addScaledVector(F.Y,0.022).addScaledVector(F.X,0.024);
     const w=p0.clone().add(V(0.004,0.036,-0.068)); K.grips=[0,1,2,3].map(()=>({w:w.clone(), f:V(0,-0.05,0.07)})); K.gripf=[F,F,F,F]; K.th=[43,33]; K.flat=true; }
-  else { K.grips=null; K.gripf=GRIPF; K.road=true; }
+  else { K.grips=GRIPS.map(g=>({w:roadMap(g.w), f:g.f})); K.gripf=GRIPF.map(F=>Object.assign({},F,{c:roadMap(F.c)})); K.road=true; }
   return (_RIGS[T]=K); }
 function bikeMats(T, opt){ const std=(c,r,m)=>new THREE.MeshStandardMaterial({color:c, roughness:r===undefined?0.6:r, metalness:m||0});
   const C=Object.assign({}, BIKE_COLS[T]||{frame:opt.frame, fr:0.32, fm:0.35, cc:1, accent:opt.frameAccent, logo:opt.frameAccent}, (opt.cols&&opt.cols[T])||{});
@@ -16641,12 +16645,12 @@ const BRE={ RUHE:0, ZUG:11*Math.PI/180, HP:[0.870,0.697], MRUHE:8*Math.PI/180, M
      f = Finger am Hebel (0 darunter durch, 1 Zeige- und Mittelfinger vorn darauf). An den Hebel gehen sie beim Bremsen (danach noch 1,2 s), kurz vor einer Kurve mit Bremsbedarf und bremsbereit im steilen Gefälle (st: STEIL Steigung über rund 1 s geglättet und VST m/s, je hinein, heraus) */
   finge(r,v,an,dt){ this.gm+=((r.gr||0)-this.gm)*Math.min(1,dt); this.st=this.gm<this.STEIL[this.st?1:0]&&v>this.VST[this.st?1:0]?1:0; this.ft=an?1.2:this.ft-dt; },
   marke(r){ if (r.st&&r.st.g) for (const o of r.st.g.children) if (o.isMesh && o.material && /^radnetz/.test(o.material.name||'')) o.userData.hebel=1; },
-  stell(r){ const m=r.type==='mtb', P=m?this.MP:r.type==='gravel'?[this.HP[0]+GRAVEL_BAR.c.y-GRAVEL_BAR.c0.y,this.HP[1]+GRAVEL_BAR.c.z-GRAVEL_BAR.c0.z]:this.HP, w=m?this.MZUG:this.ZUG, o=m?10:0; this.A.set(this.k[1]*w+o,this.k[0]*w+o,P[0],P[1]); },
+  stell(r){ const m=r.type==='mtb', P=m?this.MP:r.type==='gravel'?[this.HP[0]+GRAVEL_BAR.c.y-GRAVEL_BAR.c0.y,this.HP[1]+GRAVEL_BAR.c.z-GRAVEL_BAR.c0.z]:[this.HP[0],this.HP[1]-VORBAU.road], w=m?this.MZUG:this.ZUG, o=m?10:0; this.A.set(this.k[1]*w+o,this.k[0]*w+o,P[0],P[1]); },
   /* Hand der Figur (gripHandGeo): Zeige- und Mittelfinger (Mountainbike nur Zeigefinger) liegen an den Bremsgriffen vorn auf dem Hebel und gehen mit ihm; an den anderen Griffen umfassen sie wie bisher das Rohr.
      Eigene Punktlisten je Hand, gerechnet nur, wenn sich etwas ändert. c,X,Y,Z = Rahmen der linken Hand; rechts ist dieselbe Form gespiegelt */
   F:[[0.0,0.0088,3.6],[0.0185,0.0092,3.8]],
   ziele(f,k,c,X,Y,Z){ const t=me.type, P=(x,y,z)=>new THREE.Vector3(x,y,z), L=[]; if (t==='mtb'){ const a=this.MRUHE+this.MZUG*k, h=x=>this.mdreh(mtbBarAt(0.292).add(P(x-0.292,0.004,0.054)),a), q=h(0.274); L.push(P(q.x-0.004,q.y+0.020,q.z-0.030),P(q.x-0.001,q.y+0.0145,q.z+0.001),P(q.x+0.001,q.y-0.004,q.z+0.0135)); }
-    else { const y0=f?0.850:0.873, z0=f?0.7215:0.7255, h=(x,dy,dz,m)=>{ const [y,z]=this.dreh(y0,z0,-this.RUHE+this.ZUG*k*m); const p=P(x,y+dy,z+dz); return t==='gravel'?gravelMap(p,true):p; }; L.push(h(f?0.2385:0.2365,0.014,-0.026,0.5),h(0.2315,0.003,0.0095,1),h(0.2010,-0.002,0.0125,1)); }
+    else { const y0=f?0.850:0.873, z0=f?0.7215:0.7255, h=(x,dy,dz,m)=>{ const [y,z]=this.dreh(y0,z0,-this.RUHE+this.ZUG*k*m); const p=P(x,y+dy,z+dz); return barMap(t,p); }; L.push(h(f?0.2385:0.2365,0.014,-0.026,0.5),h(0.2315,0.003,0.0095,1),h(0.2010,-0.002,0.0125,1)); }
     return L.map(p=>{ p.sub(c); return p.set(p.dot(X),p.dot(Y),p.dot(Z)); }); },
   finger(R,H,s,side,c,X,Y,Z,gw){ const fl=!!(me.rig&&me.rig.flat), i=side>0?0:1, ov=R._ghF&&R._ghF[s], w=(fl?1:_sst(0.5,0.95,gw[1]||0)*_sst(0,1,this.f))*(ov&&ov.w>0?1-ov.w:1), k=this.k[i], q=H._br||(H._br={w:0,k:0,t:''}); if (Math.abs(w-q.w)<0.004 && (w<0.004 || Math.abs(k-q.k)<0.004) && (w<0.004 || q.t===me.type) && !(w===0&&q.w>0)) return; q.w=w; q.k=k; q.t=me.type;
     const [a,b]=H.g.children; if (!q.G){ const e=o=>{ const g=o.geometry.clone(); for (const n of ['position','normal']) g.attributes[n].setUsage(THREE.DynamicDrawUsage); g.boundingSphere=new THREE.Sphere(new THREE.Vector3(),0.25); o.geometry=g; return g; }; q.G=e(a); q.S=e(b); q.k0=this.F.map((F,f)=>{ const p=q.S.attributes.position, n=[], A=0.25+F[2], o=f*162+99; for (let j=0;j<63;j++) n.push(p.getX(o+j)-F[0],p.getY(o+j)-Math.cos(A)*0.0205,p.getZ(o+j)-Math.sin(A)*0.0205); return n; }); }
@@ -16686,7 +16690,7 @@ const BKL={ k:0, on:false, M:null, G:null,
   /* gerundeter Quader (w, h in x/y, Tiefe d in Richtung +z ab 0), UV je Glasfläche 0..1 */
   box(w,h,r,d,b){ const s=new THREE.Shape(), x=w/2-b, y=h/2-b, q=Math.min(r-b,x-1e-4,y-1e-4); s.moveTo(-x+q,-y); s.lineTo(x-q,-y); s.absarc(x-q,-y+q,q,-Math.PI/2,0,false); s.lineTo(x,y-q); s.absarc(x-q,y-q,q,0,Math.PI/2,false); s.lineTo(-x+q,y); s.absarc(-x+q,y-q,q,Math.PI/2,Math.PI,false); s.lineTo(-x,-y+q); s.absarc(-x+q,-y+q,q,Math.PI,Math.PI*1.5,false);
     const g=new THREE.ExtrudeGeometry(s,{depth:Math.max(0.0005,d-2*b), bevelEnabled:true, bevelThickness:b, bevelSize:b, bevelSegments:3, curveSegments:5}); g.translate(0,0,b); const p=g.attributes.position, u=g.attributes.uv; for (let i=0;i<p.count;i++) u.setXY(i, p.getX(i)/w+0.5, p.getY(i)/h+0.5); g.computeVertexNormals(); return g; },
-  geo(T,up){ const k='bkl_'+T+(up?'':'_t'); if (_geoCache[k]) return _geoCache[k]; const P0=this.P[T], dn=up?0:0.055, P=up?P0:{f:P0.f, b:P0.b, r:[0,P0.r[1]-dn,P0.r[2]+dn*0.342], p:[0,P0.p[1]-dn,P0.p[2]+dn*0.342]}, m4=(x,y,z,rx,ry)=>new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx||0,ry||0,0)).setPosition(x,y,z), cyl=(r,h)=>new THREE.CylinderGeometry(r,r,h,18), F=P.f, R=P.r, C=P.p, B=P.b, L=[];
+  geo(T,up){ const k='bkl_'+T+(up?'':'_t'); if (_geoCache[k]) return _geoCache[k]; const P1=this.P[T], vb=v=>[v[0],v[1],v[2]-(VORBAU[T]||0)], P0={f:vb(P1.f), b:vb(P1.b), r:P1.r, p:P1.p}, dn=up?0:0.055, P=up?P0:{f:P0.f, b:P0.b, r:[0,P0.r[1]-dn,P0.r[2]+dn*0.342], p:[0,P0.p[1]-dn,P0.p[2]+dn*0.342]}, m4=(x,y,z,rx,ry)=>new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx||0,ry||0,0)).setPosition(x,y,z), cyl=(r,h)=>new THREE.CylinderGeometry(r,r,h,18), F=P.f, R=P.r, C=P.p, B=P.b, L=[];
     L.push([this.box(0.040,0.032,0.012,0.062,0.004), m4(F[0],F[1],F[2]-0.064)], [this.box(0.030,0.020,0.008,0.022,0.004), m4(F[0],F[1]-0.004,F[2]-0.078)]);   // Gehäuse, Fuß nach hinten
     { const c=cyl(0.0185,0.02); c.rotateZ(Math.PI/2); L.push([c, m4(B[0],B[1],B[2])]); }                                                                      // Schelle am Lenker
     L.push([this.box(0.028,0.056,0.012,0.016,0.004), m4(R[0],R[1],R[2]+0.018,0,Math.PI).multiply(new THREE.Matrix4().makeTranslation(0,0,0.0015))]);          // Gehäuse hinten
@@ -17067,15 +17071,15 @@ function buildRoadBike(T, bike, M, g, opt, seatUp){ const std=(c,r,m)=>new THREE
   else { saddle=new THREE.Mesh(bikeSaddleGeo('road'),M.saddle); saddle.position.set(0,0.949,-0.27); bike.add(saddle);
     nose=new THREE.Mesh(new THREE.BoxGeometry(0.034,0.016,0.044),M.black); nose.position.set(0,0.932,-0.282); bike.add(nose); }   /* 0.69.1: nose = Klemmung auf der Stütze */
   // Vorbau, Lenker, Schalt-/Bremsgriffe, Lenkerband
-  const n0=bike.children.length; tube(bike,M.black,0.017,HT,V(0,0.865,0.37)); tube(bike,M.black,0.016,V(0,0.865,0.37),V(0,0.86,0.52));
+  const n0=bike.children.length; tube(bike,M.black,0.017,HT,V(0,0.865,0.37)); tube(bike,M.black,0.016,V(0,0.865,0.37),roadMap(V(0,0.86,0.52)));
   /* 0.4.9: Lenker als durchgehend geschwungene Kurve (runde Ecke Oberlenker->Rampe, weiter runder Drop, leicht ausgestellte Enden) */
-  const barG=_geoCache.bar2||(_geoCache.bar2=(()=>{ const gs=[]; [-1,1].forEach(sx=>{ const P=[[0,0.86,0.52],[0.1,0.86,0.52],[0.165,0.8605,0.522],[0.198,0.8615,0.536],[0.209,0.863,0.562],[0.211,0.866,0.595],[0.212,0.864,0.622],[0.213,0.852,0.646],[0.214,0.83,0.662],[0.215,0.803,0.665],[0.216,0.778,0.655],[0.217,0.757,0.632],[0.219,0.744,0.6],[0.221,0.738,0.565],[0.223,0.736,0.53]].map(a=>V(a[0]*sx,a[1],a[2]));
+  const barG=_geoCache.bar2||(_geoCache.bar2=(()=>{ const gs=[]; [-1,1].forEach(sx=>{ const P=[[0,0.86,0.52],[0.1,0.86,0.52],[0.165,0.8605,0.522],[0.198,0.8615,0.536],[0.209,0.863,0.562],[0.211,0.866,0.595],[0.212,0.864,0.622],[0.213,0.852,0.646],[0.214,0.83,0.662],[0.215,0.803,0.665],[0.216,0.778,0.655],[0.217,0.757,0.632],[0.219,0.744,0.6],[0.221,0.738,0.565],[0.223,0.736,0.53]].map(a=>roadMap(V(a[0]*sx,a[1],a[2])));
       gs.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P,false,'centripetal'),90,0.0128,12,false)); }); const g=mergeGeo(gs.map(x=>[x,null])); g.computeVertexNormals(); return g; })());
   bike.add(new THREE.Mesh(barG,M.black));
   [-0.21,0.21].forEach(x=>{
-    { const cap=new THREE.Mesh(sphG(0.0128,10,8),M.black); cap.position.set(Math.sign(x)*0.223,0.736,0.53); bike.add(cap); }
+    { const cap=new THREE.Mesh(sphG(0.0128,10,8),M.black); cap.position.copy(roadMap(V(Math.sign(x)*0.223,0.736,0.53))); bike.add(cap); }
     // Bremsschalthebel (Hoods): langer Griffkörper auf der Lenkerkurve, Horn vorn, Hebel folgt dem Unterlenker
-    if (!window.OLD_BIKEDET) bikeSTI(bike, M, x, p=>p, p=>p, 'road', M.sti||(M.sti=std(0x34373c,0.32,0.75))); else {
+    if (!window.OLD_BIKEDET) bikeSTI(bike, M, x, roadMap, roadMap, 'road', M.sti||(M.sti=std(0x34373c,0.32,0.75))); else {
     const hb0=V(x,0.872,0.592), hb1=V(x,0.902,0.668); const body=tube(bike,M.black,0.0185,hb0,hb1,0.0155); body.scale.x=0.82;
     const horn=new THREE.Mesh(sphG(0.017,12,10),M.black); horn.scale.set(0.8,1.25,1.0); horn.position.set(x,0.912,0.672); bike.add(horn);
     const clamp=new THREE.Mesh(sphG(0.02,12,10),M.black); clamp.scale.set(0.85,1.1,1.2); clamp.position.set(x,0.866,0.598); bike.add(clamp);
@@ -17218,7 +17222,7 @@ function poseRider(r, effort){
     [-1,1].forEach(s=>{ const a=r.crankAng+(s>0?0:Math.PI); r.pedals[s>0?1:0].position.set(s*0.125, r.BB.y-Math.cos(a)*CL, r.BB.z-Math.sin(a)*CL); });
     { const g4=r.gw||[0,1,0,0], l=r.low==null?0.33:r.low, le=(r.rig&&r.rig.flat)?l:g4[0]*Math.min(l,0.12)+g4[1]*Math.max(l,0.42)+g4[3]*Math.max(l,0.95)+g4[2]*Math.max(l,0.82)+(g4[4]||0)*0.3, gw=[g4[0],g4[1]+(g4[3]||0),g4[2],g4[4]||0]; const cy=r.rast?r.rast.cy:(r===me && r.stairK>0.001 && r.stairM && r.stairM!=='ride')?stairCarry(r):null; if (!cy && r.bikeG && r.bikeG.userData.cm){ r.bikeG.position.set(0,0,0); r.bikeG.quaternion.identity(); r.bikeG.userData.cm=false; }
       const jkF=!!(r._kg && !window.OLD_JKPOSE && !cy);   /* 0.189.0: während der Jacken-Stoffsimulation feste Grundhaltung wie bei der Aufnahme (sitzen, Bremsgriffe, kein Wiegetritt/Stand/Umschauen), sonst liegt die Jacke neben dem Körper */
-const hw=jkF?JK2.hw(r._kg):0, hu=1-hw; poseGLB(r.glb, r.g, r.crankAng, effort, {rig:r.rig, low:(le+(1-le)*0.22*(r._wk||0))*hu+0.42*hw, stand:(r.stand||0)*hu, lean:(r.lean||0)*hu, gw:jkF?[gw[0]*hu,gw[1]*hu+hw,gw[2]*hu,gw[3]*hu]:gw, stop:(r.stopK||0)*hu, look:((r.look||0)+(r.lkC||0)+(r._wnl||0)*0.9)*hu, cl:window.OLD_KURVE?0:((r.cl||0)-(r._wnl||0))*(r.clU||0)*hu, wi:(r._wnl||0)*hu, st:r.st&&r.st.a&&!window.OLD_KURVE&&(!r.bot||!r._blv)?r.st:null, lookP:(r.lookPi||0)*hu, gest:gestState(r), carry:cy, hop:r._as?AST.leib(r):r._ku?KUP.leib(r):r._ka?WKA.leib(r):null}); if (r._as && r._as.m==='trag') try{ AST.tragPose(r, r._dt||0.016); }catch(e){ if (!AST._e){ AST._e=1; console.warn('ast tragen',e); } } if (r.fem) BOTG.haar(r); if (r._sg) try{ SCHT.fx(r, r._dt||0.016); }catch(e){ if (!SCHT._e){ SCHT._e=1; console.warn('schnee faellt',e); } } } return;
+const hw=jkF?JK2.hw(r._kg):0, hu=1-hw; poseGLB(r.glb, r.g, r.crankAng, effort, {rig:r.rig, low:(le+(1-le)*0.22*(r._wk||0))*hu+0.42*hw, stand:(r.stand||0)*hu, lean:(r.lean||0)*hu, gw:jkF?[gw[0]*hu,gw[1]*hu+hw,gw[2]*hu,gw[3]*hu]:gw, stop:(r.stopK||0)*hu, look:((r.look||0)+(r.lkC||0)+(r._wnl||0)*0.9)*hu, cl:window.OLD_KURVE?0:((r.cl||0)-(r._wnl||0))*(r.clU||0)*hu, wi:(r._wnl||0)*hu, sitz:SITZ.fuer(r,g4,hu), st:r.st&&r.st.a&&!window.OLD_KURVE&&(!r.bot||!r._blv)?r.st:null, lookP:(r.lookPi||0)*hu, gest:gestState(r), carry:cy, hop:r._as?AST.leib(r):r._ku?KUP.leib(r):r._ka?WKA.leib(r):null}); if (r._as && r._as.m==='trag') try{ AST.tragPose(r, r._dt||0.016); }catch(e){ if (!AST._e){ AST._e=1; console.warn('ast tragen',e); } } if (r.fem) BOTG.haar(r); if (r._sg) try{ SCHT.fx(r, r._dt||0.016); }catch(e){ if (!SCHT._e){ SCHT._e=1; console.warn('schnee faellt',e); } } } return;
   }
   // Vorwärts treten: oben nach vorn, unten nach hinten.
   // Winkel 0 = rechtes Pedal unten. Pedal-Position: y = -cos(a), z = -sin(a)
@@ -17241,7 +17245,7 @@ const hw=jkF?JK2.hw(r._kg):0, hu=1-hw; poseGLB(r.glb, r.g, r.crankAng, effort, {
     L.shoe.position.set(_p.x, _p.y+0.045, _p.z+0.03); L.shoe.rotation.set(footPitch,0,0);
   });
   r.arms.forEach(A=>{
-    _sh.set(A.s*0.19, 1.3+r.body.position.y, 0.23); if (r.rig&&r.rig.grips){ const w=r.rig.grips[1].w; _t.set(A.s*Math.abs(w.x), w.y-0.06, w.z+0.05); _sh.y+=r.rig.dy+0.08; } else _t.set(A.s*0.21, 0.895, 0.6);
+    _sh.set(A.s*0.19, 1.3+r.body.position.y, 0.23); if (r.rig&&r.rig.grips&&!r.rig.road){ const w=r.rig.grips[1].w; _t.set(A.s*Math.abs(w.x), w.y-0.06, w.z+0.05); _sh.y+=r.rig.dy+0.08; } else _t.set(A.s*0.21, 0.895, 0.6);
     ik2(_sh,_t,0.3,0.29,-1,_e); _e.x=A.s*0.235;
     _m.lerpVectors(_sh,_e,0.55); stretch(A.upper,_sh,_m);
     A.cuff.position.copy(_m); A.cuff.quaternion.copy(A.upper.quaternion); A.cuff.rotateX(Math.PI/2);
@@ -17414,6 +17418,9 @@ function jkTarget(GT, side, G, B){ const tt=jkTT(GT), KF=side>0?JK_KF.L:JK_KF.R,
    AUS = Reißverschluss runter, Jacke über die Schultern streifen, hinter dem Rücken am rechten Ärmel ziehen, linken Ärmel vorn abziehen, zusammenknüllen, in die Tasche stopfen (kein Rückwärtslauf mehr).
    Hände laufen in einer glatten Kurve durch die Schlüsselbilder (Punkt im Rumpfsystem: x links, y Rumpf hoch, z vorn, ab Schultermitte; k = weg vom Lenker, g = 1 Faust, 0 offene Hand).
    Der Stoff ist dazu vorberechnet (tests/tjkcap.js → werkzeuge/jacke_bau.py → jacke_sim.py → data/jacke_an.bin, jacke_aus.bin); ändert sich hier etwas, beide neu rechnen. Alt: window.OLD_JACKE */
+/* 0.513.0 Entspannter sitzen an Rennrad und Gravelbike, Werte je Griff (Oberlenker, Bremsgriffe, Unterlenker, tief, Bogen): A Rumpf aufrichten in Grad, Z Schulter weniger nach vorn ziehen in m, P Ellbogen nach unten statt nach außen (Richtung E). Gemessen Beugung im Ellbogen am Bremsgriff: Rennrad 10 -> 45 Grad, Gravelbike 3 -> 41 Grad. Im Wiegetritt ohne Wirkung */
+const SITZ=window.SITZ={ A:[5,-1,4,5,5], Z:[0,0.02,0,0,0], P:[0,1,0,0,0], E:[0.30,-0.75,-0.45], o:[0,0,0],
+  fuer(r,g,hu){ if (!VORBAU[r.type] || !(hu>0)) return null; const o=this.o; o[0]=o[1]=o[2]=0; for (let i=0;i<5;i++){ const k=(g[i]||0)*hu; if (!k) continue; o[0]+=this.A[i]*k; o[1]+=this.Z[i]*k; o[2]+=this.P[i]*k; } return o; } };
 const JK2={ SH:[[5.0,6.15]],
   AN:{T:18.85, U:[[0,0],[0.5,0],[1.7,1],[17.75,1],[18.85,0]],
     R:[[0,'bar',0,1],[0.4,'bar',0,1],[1.0,[-0.31,-0.33,0.02],1,0],[1.4,[-0.20,-0.20,-0.235],1,0],[1.7,[0.0,-0.12,-0.225],1,0],[2.05,[0.022,-0.245,-0.165],1,0],[2.25,[0.022,-0.245,-0.165],1,1],[2.6,[0.0,-0.10,-0.225],1,1],[2.95,[-0.22,-0.19,-0.25],1,1],[3.3,[-0.34,-0.29,-0.02],1,1],[3.9,[-0.07,-0.13,0.30],1,1],[4.2,[-0.06,-0.12,0.31],1,1],[4.8,[-0.18,-0.03,0.36],1,1],[6.2,[-0.18,-0.03,0.36],1,1],
@@ -17746,11 +17753,12 @@ function poseGLB(R, G, crank, effort, opt){
   const hipL=new THREE.Vector3(hx, K.hipY+bob+0.03*st, _lerp(-0.23,-0.19,low)+0.2*st);
   const sh=new THREE.Vector3(sx, _lerp(1.37,1.12,low)+bob*0.6+0.07*st, _lerp(0.36,0.50,low)+0.05*st);
   if (!K.road){ const th=_lerp(K.th[0],K.th[1],low)*Math.PI/180; sh.y=K.hipY+0.64*Math.sin(th)+bob*0.6+0.07*st; sh.z=-0.21+0.64*Math.cos(th)+0.05*st; }   /* 0.16.0: Gravel/MTB aufrechter, Winkel je Rad */
+  const SZ=opt.sitz; if (SZ && SZ[0]){ const a=SZ[0]*Math.PI/180*(1-st), y=sh.y-hipL.y, z=sh.z-hipL.z; sh.y=hipL.y+y*Math.cos(a)+z*Math.sin(a); sh.z=hipL.z+z*Math.cos(a)-y*Math.sin(a); }   /* 0.513.0 SITZ */
   if (R._shk!=null && !window.OLD_RSNOW){ const q=R._shk, e=Math.sin(Math.PI*Math.min(1,q/1.2)); sh.x+=0.04*Math.sin(q*31)*e; sh.y+=0.02*Math.abs(Math.sin(q*31))*e; }   /* 0.181.0 Schnee abschütteln */
   const kS=opt.stop||0, lkY=(opt.look||0)+(R._shk!=null && !window.OLD_RSNOW && !window.OLD_EINSCHNEI?0.21*Math.sin(R._shk*23)*Math.sin(Math.PI*Math.min(1,R._shk/1.1)):0), lkP=opt.lookP||0; const _jb=opt.gest&&opt.gest.n?JK2.body(opt.gest):null, _sb=opt.gest&&opt.gest.K?SCHT.leib(opt.gest.K):null, _lb=_jb||_sb; if (_sb){ sh.x+=_sb.rx; sh.y+=_sb.ry; } let _jkU=_lb?_lb.u:opt.gest&&(opt.gest.id==='jkAn'||opt.gest.id==='jkAus')?jkUp(jkTT(opt.gest)):0; if (_jkU>0) sh.lerp(new THREE.Vector3(sx, hipL.y+0.63, hipL.z+0.05), _jkU);   /* 0.178.0 Regenjacke: aufrichten */ const _dg=opt.gest&&opt.gest.id==='drink'?opt.gest:null, _dUp=_dg?drinkUp(_dg.t)*_dg.w:0, _dRe=_dg?_dg.w*(1-drinkUp(_dg.t))*(_sst(0.2,0.8,_dg.t)*(1-_sst(3.7,4.3,_dg.t))):0; if (_dRe>0){ sh.y-=0.2*_dRe; sh.x-=0.09*_dRe; sh.z+=0.04*_dRe; } if (kS>0){ hipL.lerp(new THREE.Vector3(0.035,1.0,-0.06),kS); sh.lerp(new THREE.Vector3(0.025,1.49,0.19),kS); }   /* Stand: vom Sattel nach vorn über das Oberrohr, aufrechter */
   const HP=opt.hop||null; if (HP){ hipL.lerp(HP.hip,HP.w); sh.lerp(HP.sh,HP.w); }   /* 0.414.0 Sprung über den Ast (AST.leib) */
   const CY=opt.carry&&opt.carry.k>0.001?opt.carry:null; R._ghF=null; R._wr={}; if (CY) carryBody(CY,L,hipL,sh);
-  const gw=opt.gw||[0,1,0], GP=K.road?(window.GRIPS||GRIPS):K.grips; R._hand=new THREE.Vector3(); R._fing=new THREE.Vector3();
+  const gw=opt.gw||[0,1,0], GP=K.grips; R._hand=new THREE.Vector3(); R._fing=new THREE.Vector3();
   for (let i=0;i<4;i++){ const k=gw[i]||0; if (!k) continue; R._hand.addScaledVector(GP[i].w,k); R._fing.addScaledVector(GP[i].f,k); } R._hg=null;
   if (kS>0){ const hc=new THREE.Vector3(sh.x,R._hand.y,R._hand.z), mx=(L.upper+L.fore)*0.9, d=sh.distanceTo(hc); if (d>mx) sh.lerp(hc,(d-mx)/d); }   /* Stand: Schultern nur so weit zurück, dass die Arme den Lenker erreichen (sonst Hand vom Unterarm getrennt) */
   if (_lb) for (const [sd,kk] of [[1,_lb.kL],[-1,_lb.kR]]){ const w=1-_sst(0,1,kk); if (w<=0) continue; const hc=new THREE.Vector3(sd*R._hand.x,R._hand.y,R._hand.z), mx=(L.upper+L.fore)*0.965, s0=sh.clone();   /* 0.353.0: solange eine Hand am Lenker ist, richtet er sich nur so weit auf, wie der Arm reicht (Schulter liegt ca. 0,35 m über dem Becken auf der Rumpflinie) */
@@ -17815,10 +17823,10 @@ function poseGLB(R, G, crank, effort, opt){
   const _jJ=_jb?jkPts(G,B):null;
   [['Left',1],['Right',-1]].forEach(([s,side])=>{
     // Schultern locker nach vorn-unten (nicht hochgezogen)
-    if (B[s+'Shoulder']){ const aL=G.worldToLocal(B[s+'Arm'].getWorldPosition(new THREE.Vector3())); const so=new THREE.Vector3(-side*0.012,-0.06,0.035); if (CR && !window.OLD_CARRYSPINE) so.lerp(new THREE.Vector3(0,side>0?-0.01:0.01,0),CR.w); if (_lb){ so.y+=(side>0?_lb.sL:_lb.sR)+0.045*_jkU; so.z-=0.03*_jkU; }   /* 0.19.3: beim Tragen Schultern waagerecht, nicht nach vorn-unten wie am Lenker */ aL.add(so); aimBone(B[s+'Shoulder'], B[s+'Arm'], W(aL)); }
+    if (B[s+'Shoulder']){ const aL=G.worldToLocal(B[s+'Arm'].getWorldPosition(new THREE.Vector3())); const so=new THREE.Vector3(-side*0.012,-0.06,0.035-(SZ?SZ[1]:0)); if (CR && !window.OLD_CARRYSPINE) so.lerp(new THREE.Vector3(0,side>0?-0.01:0.01,0),CR.w); if (_lb){ so.y+=(side>0?_lb.sL:_lb.sR)+0.045*_jkU; so.z-=0.03*_jkU; }   /* 0.19.3: beim Tragen Schultern waagerecht, nicht nach vorn-unten wie am Lenker */ aL.add(so); aimBone(B[s+'Shoulder'], B[s+'Arm'], W(aL)); }
     const shW=B[s+'Arm'].getWorldPosition(new THREE.Vector3()); const shL=G.worldToLocal(shW.clone());
     let hand=new THREE.Vector3(side*R._hand.x, R._hand.y, R._hand.z);
-    const pole=new THREE.Vector3(side*(0.45+0.25*low),-0.55,-0.55); let elbow=ik3(shL, hand, L.upper, L.fore, pole, new THREE.Vector3());
+    const pole=new THREE.Vector3(side*(0.45+0.25*low),-0.55,-0.55); if (SZ && SZ[2]) pole.lerp(new THREE.Vector3(side*SITZ.E[0],SITZ.E[1],SITZ.E[2]),SZ[2]); let elbow=ik3(shL, hand, L.upper, L.fore, pole, new THREE.Vector3());
     if (!window.OLD_HANDS && !window.OLD_WRIST){ /* Handgelenk gerade bis leicht nach unten: Handgelenk liegt auf der Verlängerung Ellbogen -> Handballen, etwas darüber */
       const p0=gripPalm(gw, side, K.gripf); if (LS) LENK.punkt(LS,p0); for (let it=0; it<3; it++){ const d=p0.clone().sub(elbow).normalize(), up=new THREE.Vector3(0,1,0).addScaledVector(d,-d.y).normalize();
         hand=p0.clone().addScaledVector(d,-WRIST_HL).addScaledVector(up,WRIST_FLEX); elbow=ik3(shL, hand, L.upper, L.fore, pole, new THREE.Vector3()); }
@@ -34043,7 +34051,7 @@ function rwCard(box){ if (window.OLD_RWMENU) return; const L=WORLDS.filter(w=>w.
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){} try{ if (!window.OLD_ZGKOPF) zgVorab(); }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
   try{ SZN.menu(); }catch(e){}   /* 0.163.0 */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.512.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.513.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();
@@ -34799,7 +34807,7 @@ const POV={ an:false, w:0, n:0, A:null, leibAus:false, rl:0, t:0,
       if (id==='wave' && sd>0) dv=this.v(9).set(0.03,ey+0.02-(S0.y+0.16),ez+0.60-(S0.z+0.10)).multiplyScalar(GT.w);
       if (trink>0 && s==='Right'){ const m=loc('Head',10); dv=this.v(9).set(-0.075-(-0.01), ey-0.17-(m.y+0.02), ez+Math.max(0.47,Math.min(0.57,this.near0+0.18))-(m.z+0.10)).multiplyScalar(trink); if (R._btl) R._btl.position.add(dv); }
       if (dv){ hand.add(dv); if (H && !frei){ const el=H.g.matrix.elements; el[12]+=dv.x; el[13]+=dv.y; el[14]+=dv.z; H.g.matrixWorldNeedsUpdate=true; } }
-      if (neu){ const hg=R._hg&&R._hg[s]; ICH.arm(s,sd,this.v(5).set(sd*ICH.H.SCH[0],ey+ICH.H.SCH[1],ez+ICH.H.SCH[2]),hand,hg||this.v(19).set(sd*R._hand.x,R._hand.y,R._hand.z),id==='vorbei'?pole:this.v(20).set(sd*ICH.H.POL[0],ICH.H.POL[1]-0.15*low,ICH.H.POL[2]),GT); continue; }
+      if (neu){ const hg=R._hg&&R._hg[s]; ICH.arm(s,sd,this.v(5).set(sd*ICH.H.SCH[0],ey+ICH.H.SCH[1],ez+ICH.H.SCH[2]),hand,hg||this.v(19).set(sd*R._hand.x,R._hand.y,R._hand.z),id==='vorbei'?pole:(P=>this.v(20).set(sd*P[0],P[1]-0.15*low,P[2]))(VORBAU[me.type]?ICH.ELLB:ICH.H.POL),GT); continue; }
       let k=1; const len=()=>{ k=Math.max(1,S1.distanceTo(hand)/((L.upper+L.fore)*0.965)); if (k>1.22){ S1.lerp(hand,1-1.22/k); k=1.22; } }; len(); let E1=ik3(S1,hand,L.upper*k,L.fore*k,pole,new THREE.Vector3());
       if (H && !frei){ /* Handgelenk und Handballen in der Flucht des neuen Unterarms, wie in poseGLB / placeGripHands */
         const e=H.g.matrix.elements, p0=this.v(11).set(e[12],e[13],e[14]).add(this.v(12).set(e[4],e[5],e[6]).multiplyScalar(0.022)).add(this.v(12).set(e[0],e[1],e[2]).multiplyScalar(0.024)); if (H.P) p0.add(H.P);
@@ -34821,7 +34829,7 @@ window.POV=POV;
 const RCO={ g:null, k:-1, t:0, txt:'', pt:0, W:0.058, H:0.096, CW:512, CH:848, K:0.38, V:[0.020,0.092],   /* K: so viel größer als echt in der Ich-Perspektive (bis 0.493.0: 0,58) */
   P:{ road:[0,0.885,0.445], gravel:[0,0.947,0.405], mtb:[0,1.020,0.385] },   /* Punkt auf dem Vorbau, nach dem sich Auge und Bildausschnitt richten (POV) */
   B:{ road:[0,0.860,0.520], gravel:[0,0.922,0.465], mtb:[0,0.995,0.425] },
-  ort(T){ return this.P[T]||this.P.road; },
+  ort(T,Q){ const o=(Q||this.P)[T]||(Q||this.P).road; return [o[0],o[1],o[2]-(VORBAU[T]||0)]; },   /* 0.513.0 mit dem Vorbau nach hinten */
   bau(){ const W=this.W, H=this.H, g=new THREE.Group(), c=document.createElement('canvas'); c.width=this.CW; c.height=this.CH; const tx=new THREE.CanvasTexture(c); tx.colorSpace=THREE.SRGBColorSpace; tx.generateMipmaps=true; tx.minFilter=THREE.LinearMipmapLinearFilter; tx.anisotropy=8; tx._gspPin=1;
     const std=(col,r)=>{ const m=window.GPU_MODE&&THREE.MeshStandardMaterial?new THREE.MeshStandardMaterial({color:col, roughness:r, metalness:0}):new THREE.MeshLambertMaterial({color:col}); m.userData={noStd:true,noSnow:true,keepPBR:true}; return m; };
     const hm=std(0x1b1c1f,0.62), gm=std(0x0e0f11,0.85), am=std(0x2b2d31,0.42), sm=this.glas(tx), flach=q=>q.rotateX(-Math.PI/2).rotateY(Math.PI), kap=_geoCache.rcoKap||(_geoCache.rcoKap=flach(BKL.box(W,H,0.0105,0.0125,0.0026))), rand=_geoCache.rcoRand||(_geoCache.rcoRand=flach(BKL.box(W-0.0006,H-0.0006,0.0103,0.0030,0.0010)).translate(0,0.0123,0));
@@ -34844,7 +34852,7 @@ const RCO={ g:null, k:-1, t:0, txt:'', pt:0, W:0.058, H:0.096, CW:512, CH:848, K
   /* e: 0 = echte Größe, liegt auf dem Vorbau; 1 = Ich-Perspektive */
   gross(e){ if (!this.g || e===this.k) return; this.k=e; const s=1+this.K*e, w=-(0.10+0.36*e); this.kopf.scale.setScalar(s); this.kopf.rotation.x=w; this.kopf.position.set(0,this.V[0]+0.004-Math.sin(w)*0.016*s,this.V[1]+0.013*e); },
   step(dt){ if (window.OLD_RCO || !me || !me.bikeG){ if (this.g && this.g.parent) this.g.parent.remove(this.g); return; }
-    const st=me.st&&me.st.g||me.bikeG; if (!this.g) this.bau(); if (this.g.parent!==st){ if (BKF.on() && !me.bikeG.userData.netz) return; const o=this.B[me.type]||this.B.road; this.g.position.set(o[0],o[1],o[2]); st.add(this.g); this.k=-1; this.gross(POV.an?POV.w:0); }
+    const st=me.st&&me.st.g||me.bikeG; if (!this.g) this.bau(); if (this.g.parent!==st){ if (BKF.on() && !me.bikeG.userData.netz) return; const o=this.ort(me.type,this.B); this.g.position.set(o[0],o[1],o[2]); st.add(this.g); this.k=-1; this.gross(POV.an?POV.w:0); }
     this.t-=dt; if (this.t>0) return; this.t=POV.leibAus?0.5:1.5; this.mal(); },
   /* Leistungszone nach Coggan, Puls nach Anteil am Höchstpuls */
   zone(w){ const f=+store.get('ftp',0)||0; if (!f || !(w>0)) return null; const q=w/f; return q<0.55?['Z1','#8d9499']:q<0.75?['Z2','#2f86e0']:q<0.90?['Z3','#22a85a']:q<1.05?['Z4','#e8a80c']:q<1.20?['Z5','#ee6a1c']:['Z6','#dc3030']; },
@@ -34877,7 +34885,8 @@ window.RCO=RCO;
    (gewickeltes Band, Griffkörper, Hebel, Züge). Alles vorgerechnet in quelle/ich (werkzeuge/ich_arme/): ich.bin = Netze der linken Seite in Bindehaltung (Hände an den Bremsgriffen), Knochen, Griffe, Lenker je Rad; rechts wird gespiegelt.
    Griffe (Oberlenker, Bremsgriffe, Lenkerbogen, Unterlenker nach Heikos Fotos vom 30.12.2026, dazu MTB) sind Handlage + Drehung je Fingerglied, gelöst gegen das echte Lenkernetz; dazwischen wird überblendet (me.gw). Der Arm vom Auge zur Hand: ik3 + Verdrehung des Unterarms auf drei Knochen.
    Geladen erst bei der ersten Ich-Perspektive (rund 2,5 MB), bis dahin und im Fehlerfall die alten Arme (POV.arme). Alt: window.OLD_POVARM. Bilder: tests/tpov_snip.js, tests/tich.js */
-const ICH={ st:0, H:null, M:{}, T:{}, art:'', tr:'', v:[], q:[],
+const ICH={ st:0, H:null, M:{}, T:{}, art:'', tr:'', v:[], q:[], ELLB:[0.36,-0.80,-0.40],   /* 0.513.0 ELLB Ellbogenrichtung am Rennlenker: enger und tiefer als POL aus ich.bin, damit der Unterarm auf den Griff zuläuft (Heiko 30.12.2026 17:57: „mehr die Unterarme und Richtung Lenker mehr eine Linie“) */
+ 
   an(){ return this.st===2 && !window.OLD_POVARM && this.bereit(); },
   /* 0.493.0: Arme und neue Kleidung erst zeigen, wenn ihre Bilder da sind (sonst waren sie beim ersten Umschalten kurz schwarz); so lange die alten Arme bzw. die bisherige Kleidung, höchstens 5 s */
   bilder(L,jk){ const N=['gewebe_n','trikot_n',L<2?'hs_kurz':'hs_lang',L<2?'hs_kurz_n':'hs_lang_n']; if (L<2) N.push('haut','haut_n'); if (jk) N.push('jacke','jacke_n'); const im=this.trTex().image; let ok=!!(im&&im.width); for (const n of N){ const b=this.tex(n,/^(haut|hs_kurz|hs_lang)$/.test(n)).image; if (!b || !b.width) ok=false; }
@@ -34888,7 +34897,7 @@ const ICH={ st:0, H:null, M:{}, T:{}, art:'', tr:'', v:[], q:[],
   lesen(b){ const k=new Uint32Array(b,0,2), H=this.H=JSON.parse(new TextDecoder().decode(new Uint8Array(b,8,k[1]))), o=8+k[1], Vv=a=>new THREE.Vector3(a[0],a[1],a[2]), Qq=a=>new THREE.Quaternion(a[0],a[1],a[2],a[3]);
     H.arr=(T,a)=>new T(b,o+a[0],a[1]); this.nb=H.kn.length; this.J=H.J.map(Vv); this.S0=Vv(H.S0); this.E0=Vv(H.E0); this.H0=Vv(H.H0); this.n0=Vv(H.n0); this.HFi=Qq(H.HF).invert(); this.ax=this.H0.clone().sub(this.E0).normalize();
     this.Ru0=this.rahmen(this.E0.clone().sub(this.S0),this.n0,new THREE.Quaternion()).invert(); this.Rf0=this.rahmen(this.ax,this.n0,new THREE.Quaternion()).invert();
-    this.bind=H.bind.map(([q,p])=>new THREE.Matrix4().compose(Vv(p),Qq(q),new THREE.Vector3(1,1,1))); this.bS=Vv(H.bI.S); const pose=f=>f.map(Qq); this.pose={}; for (const n in H.pose) this.pose[n]=pose(H.pose[n]); this.gr={}; for (const t in H.griff){ this.gr[t]={}; for (const n in H.griff[t]){ const g=H.griff[t][n]; this.gr[t][n]={q:Qq(g.q),p:Vv(g.p),f:pose(g.f)}; } }
+    this.bind=H.bind.map(([q,p])=>new THREE.Matrix4().compose(Vv(p),Qq(q),new THREE.Vector3(1,1,1))); this.bS=Vv(H.bI.S); const pose=f=>f.map(Qq); this.pose={}; for (const n in H.pose) this.pose[n]=pose(H.pose[n]); this.gr={}; for (const t in H.griff){ this.gr[t]={}; for (const n in H.griff[t]){ const g=H.griff[t][n]; this.gr[t][n]={q:Qq(g.q),p:Vv(g.p),f:pose(g.f)}; this.gr[t][n].p.z-=VORBAU[t]||0; } }
     /* Eltern der Handknochen (ab 7): Mittelhand und Daumen am Handgelenk (6), sonst das Glied davor */
     this.el=[6,6,6,6]; for (let f=1;f<=5;f++) this.el.push(f>1?5+f:6, 11+(f-1)*3, 12+(f-1)*3); this.f=[0,1].map(()=>this.pose.locker.map(q=>q.clone())); this.L=Array.from({length:this.nb+1},()=>new THREE.Matrix4()); this.R=Array.from({length:this.nb},()=>new THREE.Quaternion()); this.t=Array.from({length:this.nb},()=>new THREE.Vector3()); },
   /* Drehung mit x = Achse, y = Normale (senkrecht dazu) */
@@ -34936,8 +34945,8 @@ const ICH={ st:0, H:null, M:{}, T:{}, art:'', tr:'', v:[], q:[],
     an('haut',L<2); if (L<2) this.zonen(this.netz('haut').geometry,Z); an('armling',L===1&&!ganz); if (L===1&&!ganz) this.zonen(this.netz('armling').geometry,[1]); an('kurz',L<2); an('lang',L>=2); an('trikot',!ganz); an('jacke',jk); },
   /* ---- Lenker ---- */
   lenker(){ const st=me.st&&me.st.g||null, b=me.bikeG; if (!st || !b.userData.netz) return null; if (this.lk && this.lk.b===b) return this.lk; let alt=null; st.children.forEach(o=>{ if (o.isMesh && o.material && /^radnetz/.test(o.material.name||'') && (!alt || o.geometry.attributes.position.count>alt.geometry.attributes.position.count)) alt=o; }); if (!alt || !this.H.rad[me.type]) return null; if (this.lk) this.lenkerAus();
-    const R=this.H.rad[me.type], a=this.H.arr, L=['tape','rub','hart'].filter(k=>R[k]).map(k=>R[k]), nv=L.reduce((s,d)=>s+d.n,0)*2, ni=L.reduce((s,d)=>s+d.idx[1],0)*2, P=new Float32Array(nv*3), N=new Float32Array(nv*3), C=new Uint8Array(nv*4), Q=new Uint8Array(nv*4), X=nv>65535?new Uint32Array(ni):new Uint16Array(ni), s=1.8/32767; let o=0, k=0;
-    for (const d of L){ const p=a(Int16Array,d.p), n=a(Int8Array,d.nor), c=a(Uint8Array,d.col), m=a(Uint8Array,d.met), I=a(Uint16Array,d.idx); for (let r=0;r<2;r++){ const x=r?-1:1; for (let i=0;i<d.n;i++){ const j=o+i; P[j*3]=p[i*4]*s*x; P[j*3+1]=p[i*4+1]*s; P[j*3+2]=p[i*4+2]*s; N[j*3]=n[i*4]/127*x; N[j*3+1]=n[i*4+1]/127; N[j*3+2]=n[i*4+2]/127; if (m[i*4+1]>200){ const h=BRE.FARBI[me.type]||BRE.FARBI.road; C[j*4]=h>>16; C[j*4+1]=h>>8&255; C[j*4+2]=h&255; } else { C[j*4]=c[i*4]; C[j*4+1]=c[i*4+1]; C[j*4+2]=c[i*4+2]; } C[j*4+3]=(m[i*4]>128?255:70)+(m[i*4+1]?(m[i*4]>128?-4:1):0); Q[j*4]=c[i*4+3]; Q[j*4+1]=m[i*4]; Q[j*4+2]=26; Q[j*4+3]=255; }
+    const R=this.H.rad[me.type], a=this.H.arr, L=['tape','rub','hart'].filter(k=>R[k]).map(k=>R[k]), nv=L.reduce((s,d)=>s+d.n,0)*2, ni=L.reduce((s,d)=>s+d.idx[1],0)*2, P=new Float32Array(nv*3), N=new Float32Array(nv*3), C=new Uint8Array(nv*4), Q=new Uint8Array(nv*4), X=nv>65535?new Uint32Array(ni):new Uint16Array(ni), s=1.8/32767, vb=VORBAU[me.type]||0; let o=0, k=0;
+    for (const d of L){ const p=a(Int16Array,d.p), n=a(Int8Array,d.nor), c=a(Uint8Array,d.col), m=a(Uint8Array,d.met), I=a(Uint16Array,d.idx); for (let r=0;r<2;r++){ const x=r?-1:1; for (let i=0;i<d.n;i++){ const j=o+i; P[j*3]=p[i*4]*s*x; P[j*3+1]=p[i*4+1]*s; P[j*3+2]=p[i*4+2]*s-vb; N[j*3]=n[i*4]/127*x; N[j*3+1]=n[i*4+1]/127; N[j*3+2]=n[i*4+2]/127; if (m[i*4+1]>200){ const h=BRE.FARBI[me.type]||BRE.FARBI.road; C[j*4]=h>>16; C[j*4+1]=h>>8&255; C[j*4+2]=h&255; } else { C[j*4]=c[i*4]; C[j*4+1]=c[i*4+1]; C[j*4+2]=c[i*4+2]; } C[j*4+3]=(m[i*4]>128?255:70)+(m[i*4+1]?(m[i*4]>128?-4:1):0); Q[j*4]=c[i*4+3]; Q[j*4+1]=m[i*4]; Q[j*4+2]=26; Q[j*4+3]=255; }
         for (let i=0;i<I.length;i+=3){ X[k++]=I[i]+o; X[k++]=I[i+(r?2:1)]+o; X[k++]=I[i+(r?1:2)]+o; } o+=d.n; } }
     const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(P,3)); g.setAttribute('normal',new THREE.BufferAttribute(N,3)); g.setAttribute('bkC',new THREE.BufferAttribute(C,4,true)); g.setAttribute('bkP',new THREE.BufferAttribute(Q,4,true)); g.setIndex(new THREE.BufferAttribute(X,1));
     const neu=new THREE.Mesh(g,alt.material); neu.name='ich_lenker'; neu.userData.hebel=1; neu.castShadow=neu.receiveShadow=true; neu.frustumCulled=false; neu._gspPin=1;
@@ -36915,7 +36924,7 @@ const SCHUH={ Z:{fein:[0.1,0.62,5],grob:[3.2,0.62,5],erde:[6.3,0.62,4],laub:[8.7
     if (m.holz>0.05) this.ton('holz',l*m.holz); const h=this.h=m.hart*l; if (h>0.05){ if (vorn){ this.ton('platte',h); this.ton('ferse',h*0.45,0,0.10); } else { this.ton('ferse',h); return true; } } return false; },
   /* Füße eines Ablaufs mit eigenen Tritten: u > 0 = in der Luft, p < 0 = Ferse zuerst */
   gang(A,F,ende){ if (!F || !F.Left || !F.Right) return; if (this.A!==A){ this.A=A; this.f={}; } for (const n of ['Left','Right']){ const f=F[n], q=this.f[n]||(this.f[n]={u:0,x:f.x,z:f.z,r:0}); if (!(f.x===f.x)) continue; const u=f.u||0; if (u>0.25) q.u=1;
-      else if (q.u && u<0.05){ q.u=0; const d=Math.hypot(f.x-q.x,f.z-q.z); q.x=f.x; q.z=f.z; if (!ende) q.r=this.auf(f.x,f.z,f.y||0,0.4+0.35*Math.min(1,d/0.6),false,!((f.p||0)<-0.04))?this.h:0; }
+      else if (q.u && u<0.05){ q.u=0; const d=Math.hypot(f.x-q.x,f.z-q.z)||0; q.x=f.x; q.z=f.z; if (!ende) q.r=this.auf(f.x,f.z,f.y||0,0.4+0.35*Math.min(1,d/0.6),false,!((f.p||0)<-0.04))?this.h:0; }
       if (q.r && (f.p||0)>-0.03){ this.ton('platte',q.r); q.r=0; } } },
   /* 0.473.0 Einrasten (Heiko 29.12.2026 14:01, „Ja, mach das so.“ zum Klick beim Losfahren): ein Ton, wenn ein Fuß, der sichtbar weg war (über 8 cm), wieder auf dem Pedal sitzt (unter 1,5 cm, Abstand aus poseGLB). Gilt nach dem Halt, nach dem Tragen und nach Treppen.
      Nach einer Rast sitzt der rechte Fuß schon beim Aufsteigen (RASTA.abBau rückwärts, k gegen 0). Alt: window.OLD_KLICK. Test: tests/tklick_snip.js */
