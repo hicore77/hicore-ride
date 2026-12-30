@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.494.1 (aus UEBERGABE.md verschoben am 30.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.494.1** | **Ladebildschirm ohne Zeitangabe, alle Welten, fest für alle** (Heiko 30.12. 10:30: „nur noch den Ladebalken anzeigen, mit dem was drunter steht, aber die Sekundenangabe drunter bitte nicht … weil es hin und her springt“). REGEL: beim Laden keine Minuten oder Sekunden zeigen. Es bleiben Balken und Schritttext, beim ersten Start einer Version dazu „Neue Version: Grafik wird einmalig neu vorbereitet“. **Auch der Balken selbst sprang zurück**, wenn ein Schritt länger dauerte als geschätzt (Cloud, Sonneninsel, erster Start: 7×, einmal um 34 %). Jetzt bekommt jeder Schritt sein Stück vom restlichen Balken (`LETA.cap`, wächst mit, wenn er länger dauert) und folgt darin dem echten Fortschritt (`LETA.prog`): Der Balken wird langsamer, läuft aber nie zurück. Geschätzte und echte Dauer stehen weiter im Ladeprotokoll (nur Admin, Zeile „Ladedauer“). Test `tladebalken.js`. |
+
 ## Versionsnotiz 0.494.0 (aus UEBERGABE.md verschoben am 30.12.2026)
 
 | Version | Inhalt |
