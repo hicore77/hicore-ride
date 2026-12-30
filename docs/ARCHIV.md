@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.492.0 (aus UEBERGABE.md verschoben am 30.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.492.0** | **Winterfelder: Pflanzen unter dem Schnee tauchen nicht mehr vor dem Fahrer auf, alle Welten mit Feldern, fest für alle** (Heiko 29.12. 19:49 mit 2 Bildern, Mac, Dreiländereck, Spitzkunnersdorf nach Niederoderwitz: „die schieben sich sozusagen vor mir her oder werden während der Fahrt vor mir aufgebaut … kann man das ändern“). **Ursache:** junge Saat, Raps-Rosetten und Stoppeln standen nur bis 30 m als echte Pflanzen; ohne Schnee trägt der Boden dahinter ihre Farbe, unter Schnee war er reinweiß, der Rand lief mit. **Jetzt** (1) reichen sie im Schnee bis 90 m, ab 21 m mit einer sparsamen Stufe 2 (`FBS_BAU.fern`, ein Büschel = 2 Dreiecke, nur bei Schnee: `fbsDl`), nach hinten weißer (`FBS_SN.HE`); (2) malt der Boden-Shader dahinter dieselben Reihen in den Schnee (`fbsSchnee`, von 46 bis 90 m gegenläufig eingeblendet, bis zum Horizont). REGEL aus dem Gravelparadies gilt überall: neben der Strecke darf nichts sichtbar auf- oder abgebaut werden. **Gemessen** aus Fahrerhöhe (Helligkeit gegen reinen Schnee je Entfernung): Saat vorher 0,87 → schlagartig 1,00 bei 30 m, jetzt 0,87 bis 0,92 ohne Sprung; Rosetten 0,72 bis 0,82 statt 0,72 → 1,00. **Kosten:** an drei Stellen dieser Straße 47.000 bis 90.000 Dreiecke mehr je Bild (jetzt 117.000 bis 201.000, Raps im Frühling bis 600.000), ein bis zwei Zeichenaufrufe mehr, Auswahl unter 1 bis 2,6 ms und nur bei Bewegung; iPad-FPS ungemessen. Ohne Schnee Farbe nah gegen fern unverändert. Alt `window.OLD_FELDSCHNEE`. Test `tfeldschnee_snip.js`. |
+
 ## Versionsnotiz 0.491.0 (aus UEBERGABE.md verschoben am 30.12.2026)
 
 | Version | Inhalt |
