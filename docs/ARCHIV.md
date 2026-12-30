@@ -1,5 +1,23 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.532.0 (aus UEBERGABE.md verschoben am 30.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.532.0** | **Menschen mit allen Gelenken, alle 41 Figuren, alle Welten, fest für alle** (Heiko 30.12. 21:41: „unsere Figuren richtig lebendig machen, dass sie sich wirklich an allen Stellen bewegen können. Also jedes Gelenk funktioniert“, Hände „an der richtigen Stelle“). Modul **`GELENK`** in `src.html`: liest beim ersten Gebrauch aus dem Netz jeder Figur, wo Finger und Daumen sitzen (kein neues Modell, keine größeren Dateien), 15 Glieder je Hand, ab rund 42 m starre Hand. **`GELENK.greif(W,'Left'|'Right',{p,a,r,…})`** legt die Hand um eine Stange (Punkt, Richtung, Radius in m) und rechnet Schulter, Ellbogen (`pol`), Unterarmdrehung und Finger; `gleit` = Hand darf auf der Stange rutschen, `art` = offen, Faust, spitz, flach, handy. Dazu `hand`, `fuss`, `rumpf`, `kopf`, `punkt`, `hang` (Füße auf schrägem Boden), `steh` (sieben Armhaltungen im Stand, wechseln alle 9 bis 30 s), `halt`. `WALK.pose/idle/work/sit/climb/ride` nutzen das selbst: Becken kippt aufs Standbein, Schultern gegen Hüfte, Hände pendeln nach; `WALK.work` nimmt `gL`/`gR` (Greifangaben), `knie` 0 bis 1, `seit`. **Umgestellt:** fegen und verschnaufen, harken, jäten (kniet, zieht Unkraut, wirft es in den Eimer), Rücken strecken, Hund mit Leine, Beutel und Ball, Paar und Familie Hand in Hand, Kinderwagen, Gehstock, Schirm, Rad fahren und schieben, Schaukel, Schneemann, Schneeball, Schlitten, Rodeln, Bank, Reiter und Kutscher, Klettern und Sichern. Drei Figuren (alltag_33 bis 35) hatten Arme am Rumpf festgewachsen: getrennt mit `werkzeuge/figuren/arm_trennen.py`. Rechenzeit je naher Mensch in der Cloud 0,09 bis 0,13 ms je Bild (alt 0,09 bis 0,11), WebGPU-Shader ohne Fehler, Speicher gleich. Alt: `window.OLD_GEL=1` vor dem Laden. Bilder: `tests/tgelenk.js` (10 s, ohne Welt). |
+
+## Versionsnotiz 0.531.0 (aus UEBERGABE.md verschoben am 30.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.531.0** | **Straßenrand ruhiger, vor allem auf schmalen Straßen ohne Seitenlinie, alle Welten** (Heiko 30.12. 21:33: „Vorher war zu wenig, jetzt … schon fast zu viel“; 21:35: schmale Straße ohne weiße Seitenlinie „gefühlt zu viel“, Bild mit Randlinie „geht es ja“). `grkRuh` = ruhige Abschnitte und Stellen mit Abbrüchen im Wechsel, `grkCut` höchstens 34 statt 42 cm, Breitenfaktor kleiner; Straßen mit gemalter Randlinie (`ck`: Runde Sonneninsel, Elbsandstein) unverändert. Randausbrüche der Schlaglöcher (rund einer je km) nicht die Ursache, unverändert. Alt: `window.OLD_RANDRUHE`. |
+
+## Versionsnotiz 0.530.0 (aus UEBERGABE.md verschoben am 30.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.530.0** | **Hänger laufen der Zugmaschine sauber nach, alle Gespanne, alle Welten, fest für alle** (Heiko 30.12. 21:32: „er geht nicht richtig mit in die Kurve, sondern ruckelt sozusagen stückweise hinterher“). **Ursachen, seit 0.165.0/0.205.0:** in Netz-Welten kam die Hängerrichtung aus dem einen geraden Streckenstück unter seiner Achse und sprang an jedem Stützpunkt; dazu kannte der Hänger den Spurwechsel beim Überholen nicht, schwenkte starr mit und rutschte hinten quer. **Jetzt** `zugLauf`: die Achse wird an der Zugöse hinterhergezogen wie auf dem Feld (`ABF.stell`), Lage in der Welt in `an.zx/zz`; der Übergang Feld ↔ Straße übernimmt sie. `zugNick`: Neigung in Kuppen jetzt auch für Güllefass und Strohhänger. `landNvHd` nimmt die Sehne über 6 m, damit läuft auch die Vorderachse der Kutsche ruhig. **Gemessen** (`tests/thaenger_snip.js`, 60 Bilder/s, mit Überholen): Sprung der Drehrate je Bild Sächsische Schweiz 1.048 → 8,7 Grad/s, Dreiländereck 703 → 7,7 (Zugmaschine selbst bis 6,5), Räder rutschen höchstens 0,06 m/s quer (vorher auch auf der Sonneninsel bis 2,0); Übergänge Feld/Hof unter 0,7 Grad. In engen Kurven läuft der Hänger echt etwas weiter innen, höchstens 0,3 m über den Asphaltrand. Alt `window.OLD_HAENGER` (wirkt sofort). |
+
 ## Versionsnotiz 0.529.0 (aus UEBERGABE.md verschoben am 30.12.2026)
 
 | Version | Inhalt |
