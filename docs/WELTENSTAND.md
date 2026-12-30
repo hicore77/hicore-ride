@@ -13,7 +13,7 @@ Kurz: Insel = Sonneninsel, DLE = Dreiländereck, Sax = Sächsische Schweiz, ERZ 
 | Autos überholen Kutsche, Traktor, Gespann (0.518) | ✓ | ✓ | ✓ | ✓ | ✓ | – A | ✓ |
 | Linien verschneit, Matsch- und Pfützenklang (0.498, 0.500) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Winterfelder (0.492) | ✓ | ✓ | ✓ | ✓ | – B | ✓ | ✓ |
-| Hände, Griffe, Bremsen, Radcomputer, Umschauen, entspannte Haltung (0.484 bis 0.513) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Hände, Griffe, Bremsen, Radcomputer, Umschauen, entspannte Haltung, ausgeformte Hände außen (0.484 bis 0.525) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Trinken mit gegriffener Flasche, Flaschenhalter (0.514) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Bäume am Hang auf dem Boden (0.508) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Ferne Bäume als Baumbilder (0.509) | – C | ✓ | ✓ | ✓ | ✓ | ✓ | – C |
@@ -25,6 +25,8 @@ Kurz: Insel = Sonneninsel, DLE = Dreiländereck, Sax = Sächsische Schweiz, ERZ 
 | Bäume im Wind, knorriger Wuchs, neue Rinde (Dolo 0.512) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Feldtraktor bearbeitet das ganze Feld (0.517) | ✓ | ✓ | ✓ | ✓ | – B | – B | ✓ |
 | Mähdrescher bearbeitet das ganze Feld (0.517) | – L | ✓ | ✓ | ✓ | – B | – B | – L |
+| Ernte mit Abfuhr: Traktor mit Hänger neben dem Mähdrescher, leer hin und voll zurück auf Feldweg und Straße, selten ein Mähdrescher auf der Straße (0.524) | ✓ | ✓ | ✓ | ✓ | – B | – B | ✓ |
+| Höfe, an denen die Hänger abkippen (0.524) | ✓ O | ✓ O | ✓ O | ✓ O | – B | – B | – P |
 | Schlaglöcher und Randausbrüche mit Ausweichen (0.519) | ✓ M | ✓ | ✓ | ✓ | ✓ | – N | ✓ |
 | Unregelmäßiger Straßenrand, abgebröckelte Asphaltkante (0.521) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Leute und Hunde an Wohnhäusern (0.135, Dolo 0.512) | ✓ | ✓ | ✓ | ✓ | ✓ | – H | – I |
@@ -34,6 +36,6 @@ Kurz: Insel = Sonneninsel, DLE = Dreiländereck, Sax = Sächsische Schweiz, ERZ 
 | Bestenliste, Sprint- und Bergwertung (0.491) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Bergregel: Bergwertung beginnt unten und endet oben (0.297) | ✓ | – K | – K | – K | – K | – K | ✓ |
 
-**Gründe:** A: dort fahren keine Autos. B: keine Äcker, nur Wiesen und Almen. L: Mähdrescher drischt dort ein Rechteck im Feld (seit 0.165.0), Traktor schon das ganze. M: nur auf den Querungen, die Küstenstraße ist in gutem Zustand. N: Runden dort laufen auf Feldwegen ohne Asphalt, nur fünf Stellen auf der Dorfstraße. C: hatte nie Kugelbäume, die Bildbäume reichen bis 1000 m, dahinter steht kein Wald. D: man fährt dort nur auf Straßen (Runden-Welten) bzw. die Welt hat keine solchen Wege. E: seit 0.520 alle Seen, weggelassen nur schmale Gräben am Hang und Becken unter Häusern (ERZTALER 6 bis 9 je Runde, Dolomiten keiner). Bäche zeichnet der ERZTALER noch nicht. F: keine Teiche, die Elbe bleibt offen. G: nur Tannen und warmweiße Ketten, keine Schwibbögen und keine deutschen Schaufenster. H: keine Orte, nur einzelne Hütten. I: das Modul braucht die Häuser aus den Kartendaten (`GT.bi`), die alte Rundwelt hat keine. J: Dolomiten nur niedrige Seggen (Bergseen), Elbe nur die Badeteiche; Flüsse (Elbe, Neiße, Mandau) und Bäche haben überall ihr eigenes fließendes Wasser und spiegeln nur den Himmel. K: in den echten Welten nicht gewünscht (Heiko 26.12.2026); Welten mit Straßennetz bestimmen die Anstiege auf der gewählten Runde.
+**Gründe:** A: dort fahren keine Autos. B: keine Äcker, nur Wiesen und Almen. L: Mähdrescher drischt dort ein Rechteck im Feld (seit 0.165.0), Traktor schon das ganze. M: nur auf den Querungen, die Küstenstraße ist in gutem Zustand. N: Runden dort laufen auf Feldwegen ohne Asphalt, nur fünf Stellen auf der Dorfstraße. C: hatte nie Kugelbäume, die Bildbäume reichen bis 1000 m, dahinter steht kein Wald. D: man fährt dort nur auf Straßen (Runden-Welten) bzw. die Welt hat keine solchen Wege. E: seit 0.520 alle Seen, weggelassen nur schmale Gräben am Hang und Becken unter Häusern (ERZTALER 6 bis 9 je Runde, Dolomiten keiner). Bäche zeichnet der ERZTALER noch nicht. F: keine Teiche, die Elbe bleibt offen. G: nur Tannen und warmweiße Ketten, keine Schwibbögen und keine deutschen Schaufenster. H: keine Orte, nur einzelne Hütten. I: das Modul braucht die Häuser aus den Kartendaten (`GT.bi`), die alte Rundwelt hat keine. J: Dolomiten nur niedrige Seggen (Bergseen), Elbe nur die Badeteiche; Flüsse (Elbe, Neiße, Mandau) und Bäche haben überall ihr eigenes fließendes Wasser und spiegeln nur den Himmel. O: Sonneninsel mit eigener Getreidehalle neben der Runde, in den echten Welten nur an Scheunen und Ställen aus den Gebäudedaten, die von der Straße erreichbar sind (im ERZTALER stehen wenige davon in den Daten). P: an der Strecke kein Platz, der eben genug ist (kleinster Höhenunterschied 6,5 m). K: in den echten Welten nicht gewünscht (Heiko 26.12.2026); Welten mit Straßennetz bestimmen die Anstiege auf der gewählten Runde.
 
 Nur an ihrem Ort: Meer, Seebrücke, Villen und die uralte Eiche der Sonneninsel, Seen und Stege im Gravelparadies, Ringbauten in Zittau. Holzzäune: Dolomiten haben seit 0.394.0 eigene neue.
