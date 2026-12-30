@@ -1,4 +1,4 @@
-// 0.498.0 Filmstreifen vom Schütteln ohne Weltstart (ca. 25 s), Szene aus tradlicht.js: ein Bild je Zeitpunkt der Bewegung, ohne fallenden Schnee (den zeigt tschuetteln_snip.js in der Welt).
+// 0.499.0 Filmstreifen vom Schütteln ohne Weltstart (ca. 25 s), Szene aus tradlicht.js: ein Bild je Zeitpunkt der Bewegung, ohne fallenden Schnee (den zeigt tschuetteln_snip.js in der Welt).
 // Aufruf: OUT=/tmp/sf/ [ART=lang|kurz|hand] [B=road|gravel|mtb] [W1=0|1|2 wischt nach Arm 1/2] [SD=1|-1 Arm zuerst] [ZT=0.3,0.8,…] [K="Kamera x,y,z,zx,zy,zz,Winkel"] [BOT=1 = Bot statt Fahrer] [WG=1] node tschuetteln.js
 const {spawnSync}=require('child_process'), E=process.env; const o={art:E.ART||'lang', w:+(E.W1||1), sd:+(E.SD||1), bot:!!E.BOT};
 const ZT=(E.ZT||(o.art==='kurz'?'0.0,0.3,0.45,0.6,0.75,0.9,1.2,2.0':o.art==='hand'?'0.1,0.4,0.8,0.9,1.0,1.1,1.2,2.5,3.3,3.7,3.8,3.9,4.0,5.4':'0.0,0.35,0.8,0.86,0.92,0.98,1.5,1.85,2.2,2.7,3.3,3.7,3.8,3.9,4.4,5.0,5.15,5.3,5.45,5.6,6.6')).split(',').map(Number); o.T=ZT;
