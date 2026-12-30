@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.509.0 (aus UEBERGABE.md verschoben am 30.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.509.0** | **Ferne Bäume als echte Baumbilder statt runder Kronen, alle Welten, fest für alle** (Heiko 30.12. 14:28, zwei Bilder aus der Sächsischen Schweiz: „sehen die Fernbäume irgendwie noch wie runde Kugeln aus … ein bisschen detailreicher“; 14:28: „Keine Ahnung, ob das woanders auch so ist“; 15:10 „alles in alle Welten bringen“). Ursache: hinter den Bildbäumen (ab 700 m, Hoch/Ultra 900) standen Minikronen, ab 1,4 km 24 m breite Ballen und Kegel, in **allen** Kachelwelten (Sächsische Schweiz, Dreiländereck, ERZTALER, Dolomiten, Gravelparadies). Modul **`FKA`**: derselbe Bildbaum (`IMP.mat`, kein neuer Shader) bis zum Kachelrand (`F.ka`, alle Bäume der Kachel in einem Netz, die nahen blendet der Shader aus, `iP.w` über 1e6) und in der Fernsicht bis 6 km (`fkaZelle` je Zelle, `fkaFuell` sortiert nah nach fern, in 2-ms-Scheiben). Waldboden unter fernen Bäumen dunkler (`fkaGrund`), im Winter Schnee in Placken auf fernen Nadelbäumen statt einfarbig grau. Sonneninsel und altes Elbsandstein hatten keine Kugeln (`setupTreeLOD`, Bildbäume bis 1000 m), dort nichts geändert. Kosten Cloud: Zeichenzeit wie vorher (Sommer und Herbst ±3 %, ERZTALER im Winter auf der Straße gleich, beim weitesten Blick über den ganzen Wald rund 12 % mehr), 15 bis 37 % weniger Dreiecke, gut 2 MB Grafikspeicher, rund 0,5 s Rechenzeit mehr, auf die ersten Sekunden verteilt. Alt `window.OLD_FKA`, Test `tfernkarten_snip.js`. |
+
 ## Versionsnotiz 0.508.0 (aus UEBERGABE.md verschoben am 30.12.2026)
 
 | Version | Inhalt |
