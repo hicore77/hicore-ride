@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.519.0 (aus UEBERGABE.md verschoben am 30.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.519.0** | **Größere Schlaglöcher und weit abgebrochene Ränder auf schlechteren Nebenstraßen, der Fahrer fährt darum herum, alle Welten mit asphaltierten Nebenstraßen, fest für alle** (Heiko 30.12. 18:12: „ab und zu … ein größeres Schlagloch …, wo er dann drum, zirkelt“, „vom Rand her so viel abgebrochen“, „immer da aufpassen, dass er den Verkehr nicht damit gefährdet“, „in alle Welten“). Modul **`SLO`** (Kopfkommentar lesen): sucht Orte aus Straßenklasse, Breite und Untergrund (nicht auf Hauptstraßen, Kreuzungen, Brücken; im Ort nur Löcher, keine Ausbrüche), malt sie mit eigenem Shader (Tiefe durch Suchstrahl, Wasser bei Regen, Schnee bleibt im Loch). Ausweichen: `SLO.spur` setzt nur die Wunschspur; vorher rechnet er seinen Bogen gegen alle Autos, Mitfahrer und Radler durch. Passt es nicht, bremst er (`SLO.brk`, bis rund 8 km/h), lässt vorbei und fährt dann erst. Autos beginnen kein Überholen, während er ausholt (`SLO.eng`, auch in `nvUeb`/`actUeb` aus 0.518.0). Bots: `SLO.bot`. Orte: Dreiländereck 10.809 (9 auf 13 km Hauptrunde), Sächsische Schweiz 716 (13 auf 18 km), ERZTALER 51 auf 41 km und 99 auf 83 km, Dolomiten 24 auf 50 km, Elbsandstein 12 auf 10 km, Sonneninsel 18 (nur Querungen), Gravelparadies 5 (nur Dorfstraße, Runden dort ohne Asphalt). Notausgang `OLD_SLO`. **Geprüft** ohne Zeichnen in sechs Welten: Reifen mindestens 0,21 m vom Lochrand, Abstand zu Autos mindestens 1,16 m (Straßen ab 4,8 m Breite). Kommt ein Auto sehr spät, rollt er selten mit 8 km/h über den Lochrand statt auszuweichen (gewollt). Kosten: 0,014 ms je Bild, einmalig 225 bis 410 ms beim Weltstart (Cloud). iPad-Bildrate ungemessen, Dreiländereck nur gemessen, nicht im Bild. Grenze: Auf 3-m-Wirtschaftswegen kommen Autos dem Fahrer so nah wie vorher. |
+
 ## Versionsnotiz 0.518.0 (aus UEBERGABE.md verschoben am 30.12.2026)
 
 | Version | Inhalt |

@@ -35,7 +35,7 @@ function wa(j){ const o=JSON.parse(j);
 
  const GT=()=>{ window.GATE_TEST=1; };
  const st=p=>p.evaluate(()=>({gated:$('menu').classList.contains('gated'), box:getComputedStyle($('gateBox')).display, tx:$('gateTx').textContent, go:getComputedStyle($('bGo')).display!=='none' && getComputedStyle($('bGo').closest('.row2')).display!=='none',
-   st:GATE.st, ok:GATE.ok(), accGate:getComputedStyle($('accGate')).display, full:getComputedStyle($('accFull')).display, mp:getComputedStyle($('mpBox')).display, usr:getComputedStyle($('accUsr')).display, btn:$('accBtn').textContent, nUsr:document.querySelectorAll('#accUsrL .usrRow').length }));
+   st:GATE.st, ok:GATE.ok(), accGate:getComputedStyle($('accGate')).display, full:getComputedStyle($('accFull')).display, mp:getComputedStyle($('mpBox')).display, usr:getComputedStyle($('accUsr')).display, btn:$('admBtn').textContent, nUsr:document.querySelectorAll('#accUsrL .usrRow').length }));
  // 1) Besucher: gesperrt, Losfahren startet nicht
  let {ctx:c1,p:p1}=await mk(); await p1.addInitScript(GT); await go(p1); let s=await st(p1);
  ok('Besucher: Menü gesperrt mit Anmelde-Hinweis', s.gated && (s.box==='block'||s.box==='flex') && /Konto/.test(s.tx) && !s.go, s);
@@ -48,9 +48,9 @@ function wa(j){ const o=JSON.parse(j);
  // 3) Admin gibt frei
  let {ctx:c3,p:p3}=await mk(); await p3.addInitScript(GT); await go(p3); await login(p3,'admin@test.de'); DB.admins.add(await p3.evaluate(()=>ACC.user.id));
  await p3.evaluate(()=>{ WA.check(); GATE.check(); }); await p3.waitForTimeout(800); s=await st(p3);
- ok('Admin: frei, Liste mit wartendem Konto, Hinweis am Konto-Knopf', s.ok && !s.gated && s.usr==='block' && s.nUsr>=1 && /1 neu/.test(s.btn), s);
+ ok('Admin: frei, Liste mit wartendem Konto, Zahl am Admin-Knopf', s.ok && !s.gated && s.usr==='block' && s.nUsr>=1 && /👤 1/.test(s.btn), s);
  await p3.evaluate(uid=>{ const r=[...document.querySelectorAll('#accUsrL .usrRow')].find(x=>x.textContent.includes(uid.slice(0,8))); r.querySelector('button.pri').click(); }, nuid); await p3.waitForTimeout(800);
- ok('Admin: Freigeben gespeichert', DB.users[nuid].status==='frei', DB.users[nuid]); s=await st(p3); ok('Admin: Hinweis „neu“ weg', !/neu/.test(s.btn), s.btn);
+ ok('Admin: Freigeben gespeichert', DB.users[nuid].status==='frei', DB.users[nuid]); s=await st(p3); ok('Admin: Zahl wieder weg', !/👤/.test(s.btn), s.btn);
  await p1.evaluate(()=>$('gateRe').click()); await p1.waitForTimeout(800); s=await st(p1);
  ok('Nutzer nach Freigabe: Losfahren da, Konto voll', s.st==='frei' && !s.gated && s.go && s.full!=='none' && s.mp!=='none', s);
  // 4) Server weg: Freigegebener und Admin bleiben drin (Merker)
