@@ -13,5 +13,6 @@ for t in ('road','gravel','mtb'):
             for j in range(i+1,4):
                 a,b=N[i],N[j]; v=HU.get((t,a,b)); v=HU[(t,b,a)] if v is None else v; d['hub'][f'{i}{j}']=r(v,1000)
         d['hubb']={i:r(HU[(t,N[i],'bereit')],1000) for i in (0,2,3)}
+    if t!='mtb': d['sch']={k[2]:r(X,100) for k,X in pickle.load(open('schalt_weg.pkl','rb')).items() if k[0]==t}   # Finger an die Schaltwippe (schalt_weg.py)
     D[t]=d
 s=json.dumps(D,separators=(',',':')); open('/tmp/arm/umg.json','w').write(s); print(len(s))
