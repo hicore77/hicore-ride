@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.523.0 (aus UEBERGABE.md verschoben am 30.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.523.0** | **Grasstreifen quer über der Fahrbahn weg (Sonneninsel)** (Heiko 30.12. 20:32, Mac, 2,42 km: „Bildfehler“). Ursache seit 0.362.0: am Ende der Schotter-/Wiesenwege (`iwNetz`, `wwoNetz`) liegt der Randpunkt auf der Fahrbahn, dort ist b = −1e9; die Böschung wurde 1,7 Millionen km breit, 32 Eckpunkte; Lage des Streifens hängt an der Rundung des Grafikchips. Jetzt `iwFu`, alt OLD_IWFU. Neuer Test `tests/tausreisser_snip.js` (Punkte weit draußen, NaN, lange dünne Dreiecke). |
+
 ## Versionsnotiz 0.522.0 (aus UEBERGABE.md verschoben am 30.12.2026)
 
 | Version | Inhalt |
