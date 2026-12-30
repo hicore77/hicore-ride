@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.518.0 (aus UEBERGABE.md verschoben am 30.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.518.0** | **Autos überholen Kutschen, Traktoren und Gespanne wieder, alle Welten, fest für alle** (Heiko 30.12. 18:17, Sächsische Schweiz bei Kleinhennersdorf: „eine Pferdekutsche und das Auto dahinter fuhr nicht vorbei. Das fuhr die ganze Zeit dahinter … Eigentlich ist die Straße breit genug gewesen“). **Ursache:** Im Netzverkehr (Sächsische Schweiz, Dreiländereck, ERZTALER, Dolomiten) verglich `nvOv` das schon auf den Vordermann gebremste Tempo mit dessen Tempo. Klappte es nicht sofort beim Heranfahren (Gegenverkehr, Kurve), hielt sich das Auto danach für zu langsam und blieb für immer dahinter. Jetzt zählt `c.vF` (Tempo bei freier Bahn); Zeit und Weg werden aus Ausscheren, Beschleunigen, Vorbeifahren und Einscheren gerechnet (`ovPlan`, `ovKern`, Netz `nvUeb`, Strecke `actUeb`), Sicht bis 400 m, nach 12 s Warten etwas mutiger bei Kurve und leerer Kreuzung. **Zweiter Fehler:** Kutsche und Traktor, kaum schneller als der Fahrer, setzten zum Überholen an, blieben neben ihm und sperrten die linke Spur; jetzt nur noch ab 2 m/s mehr Tempo. **Merkmal für neue langsame Fahrzeuge:** `slow:1`, dazu richtige `len` und `w`; `proc` nur für Fahrzeuge, die selbst nie überholen. Innerorts wird nur überholt, was langsamer als 8 m/s fährt. **Gemessen** (`tests/tkutsche_snip.js`, mit Gegenverkehr): Sächsische Schweiz vorher blieben fast alle hängen, jetzt 58 von 58 vorbei, im Mittel nach 19 s; Sonneninsel 40/40, Elbsandstein 60/60, Dreiländereck 89/90, ERZTALER 79/80 (Rest: Ende der Runde), Dolomiten 40/40 (Traktor), Winter mit Schneedecke und Sturm 58/58. Berührungen 0, Gegenverkehr nie nah, Rechenzeit gleich. Die Tests `traser.js` und `tnv.js` liefen seit Längerem ohne ein einziges Auto, repariert. iPad ungeprüft. Alt `window.OLD_OVLANG`. |
+
 ## Versionsnotiz 0.516.0 (aus UEBERGABE.md verschoben am 30.12.2026)
 
 | Version | Inhalt |
