@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.531.0 (aus UEBERGABE.md verschoben am 30.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.531.0** | **Straßenrand ruhiger, vor allem auf schmalen Straßen ohne Seitenlinie, alle Welten** (Heiko 30.12. 21:33: „Vorher war zu wenig, jetzt … schon fast zu viel“; 21:35: schmale Straße ohne weiße Seitenlinie „gefühlt zu viel“, Bild mit Randlinie „geht es ja“). `grkRuh` = ruhige Abschnitte und Stellen mit Abbrüchen im Wechsel, `grkCut` höchstens 34 statt 42 cm, Breitenfaktor kleiner; Straßen mit gemalter Randlinie (`ck`: Runde Sonneninsel, Elbsandstein) unverändert. Randausbrüche der Schlaglöcher (rund einer je km) nicht die Ursache, unverändert. Alt: `window.OLD_RANDRUHE`. |
+
 ## Versionsnotiz 0.530.0 (aus UEBERGABE.md verschoben am 30.12.2026)
 
 | Version | Inhalt |
