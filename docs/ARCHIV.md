@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.522.0 (aus UEBERGABE.md verschoben am 30.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.522.0** | **Eigene Admin-Seite** (Heiko 30.12. 20:12 zum Postfach im Konto-Fenster: „wird auf Dauer vielleicht ein bisschen unübersichtlich … auf eine extra Seite bringen“). Knopf „🛠 Admin“ neben 👤 im Menü, nur für den Admin, mit Zahl (📬 neue Meldungen, 👤 wartende Konten). Ganze Seite mit Reitern Feedback (zusätzlich nach Fehler, Ideen, Lob filterbar), Konten (Freigabe, Strava-Plätze) und Welten; Tipp auf einen Reiter lädt neu. Das Konto-Fenster enthält nur noch Persönliches. Modul **`ADM`** (`#admModal`), Inhalte weiter aus `FBK`, `GATE`, `WA`. Neue Admin-Bereiche künftig als Reiter dort. Kein SQL nötig. Tests `tfbk.js`, `tfrei.js`. |
+
 ## Versionsnotiz 0.521.0 (aus UEBERGABE.md verschoben am 30.12.2026)
 
 | Version | Inhalt |
