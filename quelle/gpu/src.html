@@ -3976,7 +3976,9 @@ function biegStep(x,z,hx,hz,v){ const B=BIEG; if (!B.on || !B.t) return; B.w.val
   B.neu=neu; if (neu || an) B.t.needsUpdate=true; }
 /* Verschiebung (x, y, z) eines Pflanzenpunkts. P Fuß der Pflanze in Weltlage (Zweige an Büschen und Bäumen: der Punkt selbst), dV Punkt minus P, y Höhe über dem Boden, z01 Zufall der Pflanze, dS Stamm minus P (bestimmt die Seite, sonst P).
    Abstände statt Weltlagen: 30 km vom Ursprung rundet der Grafikchip Lagen auf 2 bis 4 mm, der Unterschied zweier Lagen würde zittern */
-function biegOff(P, dV, y, z01, dS){ if (window.OLD_BIEGD) return biegOffAlt(P,dV,y,z01,dS); const T=TSL, {vec2,vec3,float,dot,exp,abs,smoothstep,mix,select,max,min,floor,length,cos}=T, B=BIEG, N=B.N, c=B.c, D=0.07;
+/* FALLE y: Bäume und Büsche geben die Höhe über dem Rad an (nicht über ihrem eigenen Boden). Am Hang liegt ihr Fuß tiefer als der Weg, y war dann negativ: Das Absenken (höchstens y/2) wurde zum Anheben um die halbe Tiefe, Stämme bis
+   17 m um den Punkt vor dem Fahrer hingen in der Luft (Heiko 30.12.2026, Sächsische Schweiz, „stehen einige Bäume in der Luft“), und e^(-y/0,1) lief über. Unterhalb des Rads bewegt sich jetzt nichts. Alt: window.OLD_BIEGTIEF. Test tests/tbiegtief_snip.js */
+function biegOff(P, dV, y, z01, dS){ if (!window.OLD_BIEGTIEF) y=TSL.max(y,0.0); if (window.OLD_BIEGD) return biegOffAlt(P,dV,y,z01,dS); const T=TSL, {vec2,vec3,float,dot,exp,abs,smoothstep,mix,select,max,min,floor,length,cos}=T, B=BIEG, N=B.N, c=B.c, D=0.07;
   /* rand: so weit muss ein Punkt im Abstand q von der Mitte eines Körpers der halben Breite W nach außen: Was in ihm läge, liegt danach auf seinem Rand, die äußeren D Meter davor werden weich zusammengeschoben; der Fuß bleibt stehen */
   const fuss=exp(y.div(-0.1)).oneMinus().mul(smoothstep(1.7,2.1,y).oneMinus()), rand=(q,W)=>{ const e=q.sub(W).sub(D).toVar(); return min(max(select(e.lessThan(0.0),exp(e.div(D)).mul(D).add(W).sub(q),float(0.0)),0.0),1.2).mul(fuss); };
   /* halbe Breite von Beinen und Hüfte, gilt im Raster */ const bein=smoothstep(0.0,0.4,y).mul(0.04).add(0.14);
@@ -8519,6 +8521,16 @@ function tgSize(x,z,ctx,k){ const u=tgH(x,z,1), v=tgH(x,z,2);
 /* Obstbaum statt Laubbaum? Nur bei Häusern (Gärten, Höfe, Dorfstraßen), nicht in der Kernstadt, etwa jeder vierte. Liefert die Art oder '' */
 function tgFruitAt(x,z,BL){ if (!tgOn() || tgH(x,z,5)>=0.27 || !BL || !BL.length || (typeof zgCity==='function' && zgCity(x,z))) return ''; let ok=false; for (const o of BL){ const dx=x-o.cx, dz=z-o.cz, R=(o.r||0)+26; if (dx*dx+dz*dz<R*R){ ok=true; break; } } if (!ok) return ''; const f=GT.fk||{}, v=tgH(x,z,6), k=v<0.42?'apple':v<0.6?'plum':v<0.76?'cherry':v<0.9?'pear':'walnut'; return f[k]?k:''; }
 function tgShape(x,z){ const u=tgH(x,z,3), v=tgH(x,z,4); return u<0.14?0.76+v*0.1 : u>0.86?1.14+v*0.14 : 0.94+v*0.12; }   /* Breite zur Höhe: manche schlank, manche ausladend */
+/* 0.505.0 Stammfuß an Steilhängen: Ein Baum steht mit seiner Mitte auf dem Gelände, der Stamm reicht rund 40 cm in den Boden. Ab etwa 40° Hang (Dolomiten, Felsränder) war das auf der Talseite zu wenig, dort hing der Rand des dicken
+   Stammfußes bis 1,5 m in der Luft. Solche Bäume (rund 1 von 100) sinken jetzt so weit ein, dass auch die Talseite im Boden steckt. Bäume auf Felsen (nicht auf dem Geländenetz) bleiben. Alt: window.OLD_HANGTIEF. Test tests/thangtief_snip.js */
+const HGT={fk:null, F:null, n:0};
+function hangFuss(k){ if (HGT.fk!==GT.fk){ HGT.fk=GT.fk; HGT.F={}; } let f=HGT.F[k]; if (f!==undefined) return f; f=null; const K=GT.fk&&GT.fk[k]; if (K && K.near && !/^(bush|hk|lat)/.test(k)) for (const [g,m] of K.near){ if (m.alphaTest>0 || (m.userData&&m.userData.deco)) continue; const p=g.attributes.position; let y0=1e9, r=0; for (let i=0;i<p.count;i++) y0=Math.min(y0,p.getY(i)); for (let i=0;i<p.count;i++) if (p.getY(i)<y0+0.02) r=Math.max(r,Math.hypot(p.getX(i),p.getZ(i))); if (!f || y0<f[0]) f=[y0,r]; } return HGT.F[k]=f; }
+/* Elbsandstein (Rundwelt mit grobem Gelände): Am Elbufer liegt das gezeichnete Gelände bis 2 m unter der berechneten Höhe, 174 Bäume und Büsche standen dort zu hoch, 38 Stämme sichtbar in der Luft. Auf das gezeichnete Gelände setzen; steht der Fuß dann im Fluss, entfällt der Baum. Bäume auf den Felsen bleiben */
+function uferFuss(sets, def){ HGT.ufer=null; if (!def || def.graph || def.terrain!=='sandstone' || !TERR || window.OLD_HANGTIEF) return; const st=HGT.ufer={tiefer:0,weg:0}, wy=def._rY===undefined?-1e9:def._rY+0.1;
+  for (const s of Object.values(sets)){ if (!s || !s.mats || !s.mats.length) continue; const nm=[], nc=[], nr={}, na={}; s.mats.forEach((mm,i)=>{ const e=mm.elements, x=e[12], z=e[14], h=terrainH(x,z), g=terrainMeshH(x,z); if (g<h-0.1 && Math.abs(e[13]+0.1-h)<0.25){ if (g<wy){ st.weg++; return; } e[13]=g-0.1; st.tiefer++; } if (s.rf && s.rf[i]!=null) nr[nm.length]=s.rf[i]; if (s.al && s.al[i]) na[nm.length]=1; nm.push(mm); nc.push(s.cols[i]); });
+    if (nm.length!==s.mats.length){ s.mats=nm; s.cols=nc; if (s.rf) s.rf=nr; if (s.al) s.al=na; s.c=nm.length; } } }
+function* hangTief(by){ if (window.OLD_HANGTIEF || !(WORLD&&WORLD.graph)) return; const V=by._v||by; let n=0; for (const k of Object.keys(V)){ const F=hangFuss(k); if (!F) continue;
+  for (const E of V[k]){ if (++n%200===0) yield 0; const e=E[0].elements, x=e[12], z=e[14], h=gtMeshH(x,z); if (Math.abs(e[13]+0.1-h)>0.25) continue; const r=F[1]*Math.max(Math.hypot(e[0],e[1],e[2]),Math.hypot(e[8],e[9],e[10])), a=Math.max(0,h-gtMeshH(x+r,z),h-gtMeshH(x-r,z)), b=Math.max(0,h-gtMeshH(x,z+r),h-gtMeshH(x,z-r)), t=e[13]+F[0]*Math.hypot(e[4],e[5],e[6])-(h-Math.hypot(a,b)-0.05); if (t>0){ e[13]-=Math.min(t,2); HGT.n++; } } } }
 function gtVegY(x,z,h){ return (WORLD && WORLD.graph && !window.OLD_VEGY) ? gtMeshH(x,z) : h; }
 /* 0.389.0 Baumart nach der Waldkarte: erst Nadel- oder Laubbaum, dann die Art aus der Mischung der Welt. Kiefer/Fichte und Buche/Birke/Eiche wechseln dabei in Beständen von 200 bis 300 m. r ist dieselbe Zufallszahl wie bisher */
 const WA_MX=new WeakMap();
@@ -8587,6 +8599,7 @@ function* gtForestGen(i,j){ if (!GN.fo && !window.LCD) return null; const S=GT.S
       if (t===6 && fk.hkLaub && hkRowM(L,k,x,z,m,p,q,sc,rnd)){ if (fk.hkThuja && hkThuAt(L,k,BL)){ hkThuRow(m,by,kt); continue; } const f=0.88+rnd()*0.2, w=(rnd()-0.5)*0.1; col.setRGB(f*(1+w),f,f*(1-w)); (by[kt]=by[kt]||[]).push([m.clone(),col.clone(),rnd()<0.5?'hkLaub':'hkLaub2']); continue; }
       const f=0.76+rnd()*0.32; col.setRGB(f*(0.92+rnd()*0.12),f*(0.97+rnd()*0.06),f*(0.85+rnd()*0.15)); (by[kt]=by[kt]||[]).push([m.clone(),col.clone()]); } }
   if (SPK.S) gtVar(by, i, j);   /* 0.326.0 Baumformen, Schiefstand, Hecken */
+  yield* hangTief(by);   /* 0.505.0 Stammfuß an Steilhängen; vor dem Freiräumen, damit tiefer sitzende Kronen mitgeprüft werden */
   yield* freiRaeumen(by, BL, i, j);   /* 0.395.0 nichts ragt in Straßen und Wege */
   yield 'A'; const grp=new THREE.Group(), RT=gtNearR(), out={grp, types:[], cx:x0+S/2, cz:z0+S/2}, bs=new THREE.Sphere(new THREE.Vector3(x0+S/2, terrainH(x0+S/2,z0+S/2), z0+S/2), S*0.72+90);   /* Kachel-Hülle: Wald hinter der Kamera wird nicht gezeichnet */
   Object.entries(by._v||by).forEach(([k,L])=>{ const c=L.length, mk=(parts,mats,far)=>parts.map(([g],pi)=>{ const geo=new THREE.BufferGeometry(); for (const nm in g.attributes) if (nm!=='iLodR'&&nm!=='iO') geo.setAttribute(nm,g.attributes[nm]); if (g.index) geo.setIndex(g.index); geo.groups=g.groups; geo.boundingSphere=g.boundingSphere;   /* Puffer teilen statt kopieren */ geo.setAttribute('iLodR',new THREE.InstancedBufferAttribute(new Float32Array(c).fill(RT),1)); geo.setAttribute('iO',new THREE.InstancedBufferAttribute(new Float32Array(c*2),2)); const im=mkIM(geo,mats[pi],c); im.castShadow=false; im.receiveShadow=true; im.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(c*3).fill(1),3); L.forEach(([mm,cc],ii)=>{ im.setMatrixAt(ii,mm); im.setColorAt(ii,cc); }); im.count=0; im.frustumCulled=true; im.boundingSphere=bs; grp.add(im); return im; });
@@ -15917,6 +15930,7 @@ function buildWorld(def){ XMG.H.clear(); XMG.CH.clear(); KUP.init(def); WUR.leer
     try{ vlaTrees(sets); }catch(e){ console.warn('villen-baeume',e); }   /* 0.111.0 */
     try{ cafTrees(sets, def); }catch(e){ console.warn('cafe-baeume',e); }
     try{ ueePlant(sets, def); }catch(e){ console.warn('uralt-eiche',e); }   /* 0.292.0 */
+    try{ uferFuss(sets, def); }catch(e){ console.warn('uferfuss',e); }
     try{ bfrRaeumen(sets, kit, def); }catch(e){ console.warn('bäume frei',e); }   /* 0.370.1 */
     try{ if (inselW(def,'WINTER')) wszTrees(sets); else WSZ.tg=null; }catch(e){ console.warn('winter-baeume',e); }   /* 0.181.0 */
     try{ ngLitter(sets, worldGroup, def); }catch(e){ console.warn('zapfen/obst',e); }   /* 0.196.0 */
