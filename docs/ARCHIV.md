@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.502.0 (aus UEBERGABE.md verschoben am 30.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.502.0** | **Umschauen in der Ich-Perspektive ohne scheinbare Schräglage, alle Welten, alle drei Räder, fest für alle** (Heiko 30.12. 13:44 mit zwei Bildern: „sieht es so aus, als wenn er Schräglage hätte. Das darf natürlich nicht sein“; 13:45: „mit der Maus oder mit den Finger … wenn ich mich umgucke … nicht beim Einlenken“). Es war keine Neigung, sondern Bildperspektive: der Lenker liegt 0,5 m vor und 0,5 m unter dem Auge, bei 30° Blick zur Seite steht er dort im Bild rund 26° schief. Modul **`UMB`** (vor `POV`): Beim Blick zur Seite zeigt die eigene Kamera Lenker, Arme, Beine und Radcomputer wie beim Blick geradeaus und rückt sie nur dorthin, wo der Radcomputer wirklich im Bild steht (Ansicht-Matrix jedes Netzes am eigenen Rad, `multiplyMatrices` je Objekt eingehakt, keine Shader geändert; Welt, Lage, Schatten und andere Kameras unberührt). Beim Blick geradeaus rechnet alles wie vorher, echte Schräglage in Kurven und Lenkeinschlag bleiben. Damit auch weg: der offene Kragen beim Blick schräg nach unten. Gemessen in allen 11 Welten und Runden: Lenker höchstens 1° schief (echte Neigung zwischen zwei Bildern) statt rund 26°, Umrisse von Rad, Armen und Beinen deckungsgleich mit dem Blick geradeaus. FALLE: hpWahl wählt den Matrixweg je Shader, nicht je Netz; teilt sich ein Rahmen den Shader mit einem Mitfahrer, rechnet er über `ankMat` (darum `UMB.welt`). Alt `OLD_POVUMB`. Test `tumschau_welt_snip.js`. |
+
 ## Versionsnotiz 0.501.0 (aus UEBERGABE.md verschoben am 30.12.2026)
 
 | Version | Inhalt |
