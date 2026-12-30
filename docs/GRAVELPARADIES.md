@@ -98,6 +98,7 @@ Wunsch Heiko 29.12. 12:54. `GWP` kennt je See nur ein grobes Bild je Himmelsrich
 | `spgFarbe` | im Wasser-Shader: Wasserpunkt mit Wellenversatz ins Spiegelbild; Versatz wächst mit der Entfernung des Ufers (aus `GWP`, über drei Richtungen gemittelt) |
 | Takt | jedes zweite Bild (`SPG.TAKT`), bei Lastbremse jedes dritte; bei Sprung oder schneller Drehung sofort |
 
+- Seit 0.526.0 nutzen alle Welten mit Seen dieselbe Technik (Modul `SPW` in `src.html`: Seen anmelden, Auswahl, Sparliste `spwOhne`; Uferbewuchs `SUF`; Eis `eisFeld`/`eisM`). Änderungen an `SPG`, `GWP`, `GWS`, `seeWaterMat`, `gweUeber` wirken überall, Test `tests/tspiegel_snip.js`.
 - Aus: `OLD_GWSPIEGELBILD` (dann überall `GWP`), auf Grafik Niedrig/MINI nie an. Fehler schalten es für die Fahrt ab (`SPG.aus`, Warnung „spiegelbild“).
 - **Falle:** ein getauschter `geometry.index` wird auf WebGPU nicht von selbst hochgeladen, darum `renderer._attributes.update(index,2)`. Im WebGL-Rückfall fällt das nicht auf, immer mit `WG=1` prüfen (`SPG.aus` muss 0 sein).
 - **Falle:** Uferentfernung nie direkt mit dem Wellenstrahl abfragen, das gibt harte Kanten und Punkte im Wasser.
