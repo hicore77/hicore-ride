@@ -57,10 +57,11 @@ if os.path.isdir(td):
     for f in sorted(os.listdir(td)):
         if f.endswith('.jpg'): tj[f[:-4]]=imgf(td+f,'tex_'+f)
 jj={}
-for k in ('eyb','petz','navy','sand','patch','sprint','berg','lausche'):
+for k in ('eyb','petz','navy','sand','patch','sprint','berg','lausche','gelb','rosa','bogen','srg','magenta','koenig','waben','linie','verlauf','mond','molt','schach','celeste','streif'):   # werkzeuge/trikots.py
     if os.path.exists(D+'jer/tex_%s.jpg'%k): jj[k]={'tex':imgf(D+'jer/tex_%s.jpg'%k,'jer_tex_%s.jpg'%k),'thumb':imgf(D+'jer/thumb_%s.jpg'%k,'jer_thumb_%s.jpg'%k)}
 rj=rj+'window.RIDER_SKIN='+json.dumps({'base':base64.b64encode(open(D+'rtex/base2.jpg','rb').read()).decode(),'normal':base64.b64encode(open(D+'rtex/normal2.jpg','rb').read()).decode()})+';'
 rj=rj+'window.JERSEY_JPG='+json.dumps(jj)+';'
+if os.path.exists(D+'jer/thumb_std.jpg'): rj+='window.JERSEY_STD='+json.dumps(imgf(D+'jer/thumb_std.jpg','jer_thumb_std.jpg'))+';'   # Bild des Standardtrikots für die Kacheln (seine Farben stehen in der Grundtextur)
 if os.path.exists(D+'rtex/kleid.png'): rj=rj+'window.RIDER_KLEID='+json.dumps(imgf(D+'rtex/kleid.png','rider_kleid.png'))+';'   # 0.169.0 Fahrerkleidung
 if os.path.exists(D+'rtex/bot.png') and os.path.exists(D+'rtex/bot_lod.bin'): rj=rj+'window.RIDER_BOT='+json.dumps(imgf(D+'rtex/bot.png','rider_bot.png'))+';window.RIDER_BOTLOD='+json.dumps(glbf(D+'rtex/bot_lod.bin','bot_lod.bin'))+';'   # 0.317.0 Bots wie der eigene Fahrer (werkzeuge/bot_fahrer.py)
 if os.path.exists(D+'rtex/jacke.bin'): rj=rj+'window.JACKE_BIN='+json.dumps(glbf(D+'rtex/jacke.bin','jacke.bin'))+';'   # 0.188.0 Regenjacke Stoffsimulation (werkzeuge/jacke_sim.py)
