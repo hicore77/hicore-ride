@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.535.0 (aus UEBERGABE.md verschoben am 30.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.535.0** | **Gruppe fährt flüssig, alle hinterlassen Spuren, echte Mitfahrer weichen einander aus, keine Namensschilder über den Köpfen, alle Welten** (Heiko 30.12. 22:15 nach seiner Fahrt am iPad: „läuft schon echt super“, aber Abbiegen „bleibt plötzlich stocken“, Spuren der anderen fehlen, Namen weg; 22:18: „dass man sich nicht gegenseitig sozusagen durch sich durchfährt … ohne, dass man an ihm dran klebt“; 22:20: „auch abbremsen und vielleicht auch mal Hinterrad blockieren“, „nur bei den Bots“). **Abbiegen (`PEL`/`PGR`):** Leine zählt vom Feldende, `ziehen` streckt das Feld vor der Ecke, `ecke` rechnet kürzer voraus, Abstand nach dem Bild (`zl`, Nachlauf). Engste Ecke hinter der Gruppe 22 bis 23,5 km/h wie allein, vorher 3 bis 12. Alt: alte Fassung nur im Git. **Spuren (`FSG.mit`):** Bots, Gruppe und Mitfahrer ziehen Reifenspuren auf losem Boden und im Schnee, höchstens 8 Fahrer im Umkreis von 40 m, 0,3 ms je Bild. Alt `OLD_SPURMIT`. **Bremsen (`RUT.mit`, nur Bots):** Hebel, Tretpause, ab und zu blockiertes Hinterrad mit Bremsspur auf losem Boden. Alt `OLD_RUTMIT`, erzwingen `RUTMIT_P=1`. **Echte Mitfahrer:** stehen jetzt in `altObst()`, damit gelten für sie die Regeln der Alltagsradler (`altRiderPlan`): links vorbei mit Abstand, ohne Platz oder bei Gegenverkehr dahinter; `MP.dicht` verhindert Auffahren ohne Ankleben; auf Pfaden unter 1,9 m fahren beide an den Rand (`PLATZ.mpNah`/`mpRand`); Windschatten nach `PEL.schatten` (20/30 %). Vorher fuhr man durch zwei nebeneinander hindurch. Gemessen mit nachgestellten Mitfahrern auf 7, 2,6 und 1,3 m Breite: 0 Berührungen. Alt `OLD_MPWEG`. **Namensschilder** weg, Liste rechts bleibt, alt `OLD_NAMEN`. |
+
 ## Versionsnotiz 0.534.0 (aus UEBERGABE.md verschoben am 30.12.2026)
 
 | Version | Inhalt |
