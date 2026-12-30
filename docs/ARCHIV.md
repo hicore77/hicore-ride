@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.520.0 (aus UEBERGABE.md verschoben am 30.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.520.0** | **Seen und Teiche in den Dolomiten und im ERZTALER, im Winter zugefroren, fest für alle** (Heiko 30.12. 15:10: „bitte alles in alle Welten bringen“; letzte offene Lücke der Weltentabelle). ERZTALER zeichnete gar kein Wasser, in den Dolomiten lagen 25 von 26 Seen unter dem Gelände. Modul `RSE` in `src.html`: Umrisse aus `ZGNET.lakes`, Wasserspiegel je See (`rseLv`: Median der Geländehöhe innen, an Straßen gedeckelt, Hangteiche am unteren Ufer), Mulde und Ufer über `window.ZSBC` und `dlRockD`, feines 2,5-m-Ufernetz statt 10 m (`rseFein`), Wasser je 500-m-Feld (`rseBuild`), Bodenfarbe Kies bzw. Schlamm (`rseFarbe`), Eis über `eisReg`. Dicht liegende Becken bekommen einen Damm (`rseS`), um Häuser bleibt fester Boden. **Weggelassen** (ERZTALER 6 bis 9 kleine Flächen je Runde, Dolomiten keine): schmale Gräben am steilen Hang und Becken, auf denen heute ein Haus steht. **Geprüft:** alle Seen aller fünf Runden und der Dolomiten auf Wasser unter Gelände und Ufer unter Wasser (Wasser je Welt zu 99,5 bis 99,9 %, Ufer zu 99,6 bis 99,8 % richtig), Bilder Sommer und Winter, WebGPU-Shader ohne Fehler, Dreiecke +0,6 % (Dolomiten) und +0,7 % (ERZTALER), Zeichenaufrufe +0 bis 9, Speicher +32 bis 69 MB (Rechner, schwankt je Start). iPad-Bildrate ungemessen. Schnee auf dem Eis hat in allen Kachelwelten jetzt den Ton des Wiesenschnees (alt `OLD_EISTON`). Alt: `OLD_ERZSEE`, `OLD_DLSEE`, `OLD_SEEFEIN`. |
+
 ## Versionsnotiz 0.519.0 (aus UEBERGABE.md verschoben am 30.12.2026)
 
 | Version | Inhalt |
