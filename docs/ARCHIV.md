@@ -1,5 +1,23 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.523.0 (aus UEBERGABE.md verschoben am 30.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.523.0** | **Grasstreifen quer über der Fahrbahn weg (Sonneninsel)** (Heiko 30.12. 20:32, Mac, 2,42 km: „Bildfehler“). Ursache seit 0.362.0: am Ende der Schotter-/Wiesenwege (`iwNetz`, `wwoNetz`) liegt der Randpunkt auf der Fahrbahn, dort ist b = −1e9; die Böschung wurde 1,7 Millionen km breit, 32 Eckpunkte; Lage des Streifens hängt an der Rundung des Grafikchips. Jetzt `iwFu`, alt OLD_IWFU. Neuer Test `tests/tausreisser_snip.js` (Punkte weit draußen, NaN, lange dünne Dreiecke). |
+
+## Versionsnotiz 0.522.0 (aus UEBERGABE.md verschoben am 30.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.522.0** | **Eigene Admin-Seite** (Heiko 30.12. 20:12 zum Postfach im Konto-Fenster: „wird auf Dauer vielleicht ein bisschen unübersichtlich … auf eine extra Seite bringen“). Knopf „🛠 Admin“ neben 👤 im Menü, nur für den Admin, mit Zahl (📬 neue Meldungen, 👤 wartende Konten). Ganze Seite mit Reitern Feedback (zusätzlich nach Fehler, Ideen, Lob filterbar), Konten (Freigabe, Strava-Plätze) und Welten; Tipp auf einen Reiter lädt neu. Das Konto-Fenster enthält nur noch Persönliches. Modul **`ADM`** (`#admModal`), Inhalte weiter aus `FBK`, `GATE`, `WA`. Neue Admin-Bereiche künftig als Reiter dort. Kein SQL nötig. Tests `tfbk.js`, `tfrei.js`. |
+
+## Versionsnotiz 0.521.0 (aus UEBERGABE.md verschoben am 30.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.521.0** | **Straßenrand unregelmäßig gegen Gras, Schotter und Erde, Asphaltkante abgerundet und abgebröckelt, alle Welten, fest für alle** (Heiko 30.12. 18:10 zur Sächsischen Schweiz: „trotzdem ist die Kante von dem Grünstreifen zur Straße zu gerade“; 18:11: auch Schotter, „der Asphalt … abgerundet und teilweise abgebröckelt“; 18:12: „in alle Welten“). Ursache: `rrEdge` malte nur auf der Fahrbahn, deren Außenkante blieb eine Linie. Jetzt blendet `grkCut` die Fahrbahn vom Rand her bis 42 cm unregelmäßig aus (maskNode), darunter liegt der Randstreifen (Gras 60 cm, Schotter 50 cm unter der Fahrbahn); gemalter Erdsaum schmaler. `rrEdge` dazu: Ausbrüche bis 9 cm, Brocken, Licht/Schatten auf der gerundeten Kante (14 cm, nur Farbe, Höhe unverändert). Schotterstreifen (`buildCorridor`, Attribut bw) franst bis 55 cm ins Gras. Nicht an Pflaster (pv), Brückendecks und Kreuzungen (Attribut cw/rw = Breite und Maske 0/1). Sonneninsel/Elbsandstein: Randlinie bleibt heil (`ck`, höchstens 17 cm). Randausbrüche (SLO) nutzen dieselbe Linie (pm.z, pm.w). Alt: `window.OLD_GRASKANTE`. Test `tests/tgraskante_snip.js`. FPS am iPad ungemessen |
+
 ## Versionsnotiz 0.519.0 (aus UEBERGABE.md verschoben am 30.12.2026)
 
 | Version | Inhalt |
