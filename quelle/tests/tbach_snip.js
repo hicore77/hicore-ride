@@ -1,4 +1,4 @@
-/* 0.536.0 Bäche und Flüsse im ERZTALER und in der Sächsischen Schweiz (Modul EZB). Aufruf: docs/TESTS.md (W=erz40 oder sax, Snippet nach thalt_lib_snip.js).
+/* 0.537.0 Bäche und Flüsse im ERZTALER und in der Sächsischen Schweiz (Modul EZB). Aufruf: docs/TESTS.md (W=erz40 oder sax, Snippet nach thalt_lib_snip.js).
    Ergebnis: ez = Zahl der Linien, km, Rechenzeit; auf = Punkte, an denen Wasser bergauf liefe (muss 0 sein); D = wie weit der Talboden angepasst wird (Meter, 50/75/90/99 %/max);
    C = Wassertiefe unter dem Gelände neben der Strecke (0/2/5/50/75/90/95/99 %/max; der erste Wert darf vor dem Bau der Kachel leicht negativ sein, danach hebt ezbFertig das auf); R = auffällige Stellen.
    Dazu bis zu vier Bilder: b0 Fluss neben der Straße, b1 Fluss unter der Straße, b2 Bach unter der Straße, b3 Bach neben der Straße. */

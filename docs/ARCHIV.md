@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.534.0 (aus UEBERGABE.md verschoben am 30.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.534.0** | **Rasenmähen in den Vorgärten, alle Welten mit Vorgärten, fest für alle** (Heiko 30.12. 21:41: „wenn irgendjemand mal im Garten Rasen mäht … mit den richtigen, originalen, tollen Rasenmäher, detailreich“). `MAH` = Benzinmäher aus Grundformen ohne Marke (4 Farben, nah und einfache Fernfassung), `MAE` = Ablauf `an` (Seilstart), `bahn`, `wend`, `aus`, `zuk`, `abn` (Korb aushängen), `raus`, `trag`, `kipp` (in den Gartensack), `zur`, `rein`, `einh`, `hin`, `ruh`. `MAE.platz` sucht eine freie Rasenfläche (Sträucher, Haus, Weg, Zaun frei), hohes Gras steht davor, gemähte Bahnen dahinter. Los rund 16 % der Tätigkeiten ohne Hund (`window.MAE_G`), Frühling bis Herbst, trocken, hell; bei Regen Motor aus. Klang `sfx/maeher.mp3` und `maeher_zug.mp3` (Freesound 774661, CC0) räumlich. Median 0,2 ms je Bild, Netzbau bis 3,5 ms je Stück. **REGEL Heiko 30.12. 23:02, alle Figuren und Abläufe:** kein Körperteil geht durch einen Gegenstand. Messen mit `tests/tdurch_snip.js` (`DURCH(W,[Netze])`, Knochenlinien gegen Dreiecke), beim Mähen eingehalten (Arme über das Holmrohr, Füße neben dem Rad). Alt: `window.OLD_MAEH=1`. |
+
 ## Versionsnotiz 0.533.0 (aus UEBERGABE.md verschoben am 30.12.2026)
 
 | Version | Inhalt |
