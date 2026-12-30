@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.536.0 (aus UEBERGABE.md verschoben am 30.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.536.0** | **Alltagsräder und Kinderwagen neu, alle Welten, fest für alle** (Heiko 30.12. 22:47: „Kinderwagen und so weiter, soll schon richtig realistisch aussehen … Alltagsräder … relativ normale Räder … Hollandräder … City-Räder … auch mal ein Trekkingrad“; E-Bike „nur ganz selten“). `ARAD` = Räder aus Grundformen ohne Marke: `holl`, `city`, `trekk`, `ebike`, Maße aus Bein- und Armlänge (`ARAD.mass`), Verteilung nach Alter, Geschlecht, Beinlänge (`ARAD.art`, kurze Beine nie Trekkingrad), Haltung je Radart, linke Hand am nahen Griff beim Schieben (`ARAD.push`), Absteigen in 2,4 s (`ARAD.ab`). E-Bike rund 1 von 14 Radlern (vorher 1 von 33). `KIWA` = Kinderwagen als Babywanne oder Sportwagen, 7 Stoffe, Räder drehen. 19 bis 27 Tsd. Dreiecke nah, ab 45 bzw. 40 m einfache Fassung mit 1 bis 1,9 Tsd.; Netze entstehen stückweise über mehrere Bilder. Alt: `window.OLD_ARAD=1`, `window.OLD_KIWA=1`. Test: `window.ARAD_ART='trekk'`, `window.KIWA_ART='sitz'`. |
+
 ## Versionsnotiz 0.535.0 (aus UEBERGABE.md verschoben am 30.12.2026)
 
 | Version | Inhalt |
