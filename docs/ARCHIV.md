@@ -1,10 +1,21 @@
 # Hicore Ride: Archiv
 
-## Versionsnotiz 0.534.0 (aus UEBERGABE.md verschoben am 30.12.2026)
+## Versionsnotiz 0.536.0 (aus UEBERGABE.md verschoben am 30.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.536.0** | **Alltagsräder und Kinderwagen neu, alle Welten, fest für alle** (Heiko 30.12. 22:47: „Kinderwagen und so weiter, soll schon richtig realistisch aussehen … Alltagsräder … relativ normale Räder … Hollandräder … City-Räder … auch mal ein Trekkingrad“; E-Bike „nur ganz selten“). `ARAD` = Räder aus Grundformen ohne Marke: `holl`, `city`, `trekk`, `ebike`, Maße aus Bein- und Armlänge (`ARAD.mass`), Verteilung nach Alter, Geschlecht, Beinlänge (`ARAD.art`, kurze Beine nie Trekkingrad), Haltung je Radart, linke Hand am nahen Griff beim Schieben (`ARAD.push`), Absteigen in 2,4 s (`ARAD.ab`). E-Bike rund 1 von 14 Radlern (vorher 1 von 33). `KIWA` = Kinderwagen als Babywanne oder Sportwagen, 7 Stoffe, Räder drehen. 19 bis 27 Tsd. Dreiecke nah, ab 45 bzw. 40 m einfache Fassung mit 1 bis 1,9 Tsd.; Netze entstehen stückweise über mehrere Bilder. Alt: `window.OLD_ARAD=1`, `window.OLD_KIWA=1`. Test: `window.ARAD_ART='trekk'`, `window.KIWA_ART='sitz'`. |
+
+## Versionsnotiz 0.535.0 (aus UEBERGABE.md verschoben am 30.12.2026)
 
 | Version | Inhalt |
 |---|---|
 | **0.535.0** | **Gruppe fährt flüssig, alle hinterlassen Spuren, echte Mitfahrer weichen einander aus, keine Namensschilder über den Köpfen, alle Welten** (Heiko 30.12. 22:15 nach seiner Fahrt am iPad: „läuft schon echt super“, aber Abbiegen „bleibt plötzlich stocken“, Spuren der anderen fehlen, Namen weg; 22:18: „dass man sich nicht gegenseitig sozusagen durch sich durchfährt … ohne, dass man an ihm dran klebt“; 22:20: „auch abbremsen und vielleicht auch mal Hinterrad blockieren“, „nur bei den Bots“). **Abbiegen (`PEL`/`PGR`):** Leine zählt vom Feldende, `ziehen` streckt das Feld vor der Ecke, `ecke` rechnet kürzer voraus, Abstand nach dem Bild (`zl`, Nachlauf). Engste Ecke hinter der Gruppe 22 bis 23,5 km/h wie allein, vorher 3 bis 12. Alt: alte Fassung nur im Git. **Spuren (`FSG.mit`):** Bots, Gruppe und Mitfahrer ziehen Reifenspuren auf losem Boden und im Schnee, höchstens 8 Fahrer im Umkreis von 40 m, 0,3 ms je Bild. Alt `OLD_SPURMIT`. **Bremsen (`RUT.mit`, nur Bots):** Hebel, Tretpause, ab und zu blockiertes Hinterrad mit Bremsspur auf losem Boden. Alt `OLD_RUTMIT`, erzwingen `RUTMIT_P=1`. **Echte Mitfahrer:** stehen jetzt in `altObst()`, damit gelten für sie die Regeln der Alltagsradler (`altRiderPlan`): links vorbei mit Abstand, ohne Platz oder bei Gegenverkehr dahinter; `MP.dicht` verhindert Auffahren ohne Ankleben; auf Pfaden unter 1,9 m fahren beide an den Rand (`PLATZ.mpNah`/`mpRand`); Windschatten nach `PEL.schatten` (20/30 %). Vorher fuhr man durch zwei nebeneinander hindurch. Gemessen mit nachgestellten Mitfahrern auf 7, 2,6 und 1,3 m Breite: 0 Berührungen. Alt `OLD_MPWEG`. **Namensschilder** weg, Liste rechts bleibt, alt `OLD_NAMEN`. |
+
+## Versionsnotiz 0.534.0 (aus UEBERGABE.md verschoben am 30.12.2026)
+
+| Version | Inhalt |
+|---|---|
 | **0.534.0** | **Rasenmähen in den Vorgärten, alle Welten mit Vorgärten, fest für alle** (Heiko 30.12. 21:41: „wenn irgendjemand mal im Garten Rasen mäht … mit den richtigen, originalen, tollen Rasenmäher, detailreich“). `MAH` = Benzinmäher aus Grundformen ohne Marke (4 Farben, nah und einfache Fernfassung), `MAE` = Ablauf `an` (Seilstart), `bahn`, `wend`, `aus`, `zuk`, `abn` (Korb aushängen), `raus`, `trag`, `kipp` (in den Gartensack), `zur`, `rein`, `einh`, `hin`, `ruh`. `MAE.platz` sucht eine freie Rasenfläche (Sträucher, Haus, Weg, Zaun frei), hohes Gras steht davor, gemähte Bahnen dahinter. Los rund 16 % der Tätigkeiten ohne Hund (`window.MAE_G`), Frühling bis Herbst, trocken, hell; bei Regen Motor aus. Klang `sfx/maeher.mp3` und `maeher_zug.mp3` (Freesound 774661, CC0) räumlich. Median 0,2 ms je Bild, Netzbau bis 3,5 ms je Stück. **REGEL Heiko 30.12. 23:02, alle Figuren und Abläufe:** kein Körperteil geht durch einen Gegenstand. Messen mit `tests/tdurch_snip.js` (`DURCH(W,[Netze])`, Knochenlinien gegen Dreiecke), beim Mähen eingehalten (Arme über das Holmrohr, Füße neben dem Rad). Alt: `window.OLD_MAEH=1`. |
 
 ## Versionsnotiz 0.533.0 (aus UEBERGABE.md verschoben am 30.12.2026)

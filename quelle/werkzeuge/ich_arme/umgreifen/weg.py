@@ -1,4 +1,4 @@
-"""0.538.0 Umgreifen ohne Durchdringen: misst und plant den Weg der Finger um den Bremshebel und der Hand zwischen den Griffen. python3 weg.py mess|plan <Repo>"""
+"""0.539.0 Umgreifen ohne Durchdringen: misst und plant den Weg der Finger um den Bremshebel und der Hand zwischen den Griffen. python3 weg.py mess|plan <Repo>"""
 import sys; sys.path.insert(0,'/tmp/arm'); ARG=list(sys.argv); sys.argv=ARG[:1]
 from opt import *; import json
 from scipy.spatial.transform import Slerp
