@@ -15,4 +15,4 @@
         if (n%20===0 && !T.slow && !c.police){ const tw=TRAFFIC.town(q.x,q.z); V[tw?'ort':'land'].push(c.v*3.6); }
         for (const e of C){ if (e===c) continue; const u=e.o.position; if (Math.abs(u.x-q.x)<2 && Math.hypot(u.x-q.x,u.z-q.z)<2){ const k=[c,e].map(x=>x.plate||x.ti).sort().join(); if (!sto.has(k)){ sto.add(k); o.stoss++; (o.stI=o.stI||[]).push([+t.toFixed(1),T.m,+(c.v*3.6).toFixed(0),TRAFFIC.types[e.ti].m,+(e.v*3.6).toFixed(0)]); } } } } if (hi) o.hinter+=dt; o.schlange=Math.max(o.schlange,hi); }
     o.hinter=Math.round(o.hinter); for (const k in V){ const a=V[k].filter(v=>v>5).sort((x,y)=>x-y); o[k]=a.length?[a[0],a[a.length>>1],a[Math.floor(a.length*0.95)],a[a.length-1]].map(Math.round).concat(a.length):null; } o.autos=seen.size; o.ms=+(ms/n).toFixed(3); o.links=Math.round(o.links); o.nve=TRAFFIC._nveN||0; if (o.nve) o.nveMsg=TRAFFIC._nveMsg; await new Promise(r=>setTimeout(r,0)); }
-  out.wvk={on:WVK.on,kL:WVK.kL,kO:WVK.kO,q:WVK.q}; return out; })()
+  out.wvk={on:WVK.on,land:[WVK.L0,WVK.L1],ort:[WVK.O0,WVK.O1],q:WVK.q}; return out; })()
