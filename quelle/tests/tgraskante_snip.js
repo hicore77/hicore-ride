@@ -1,0 +1,5 @@
+// 0.521.0 Bilder der Straßenkante (GRASKANTE: grkCut, rrEdge, Schotterstreifen) mit thalt.js, Aufruf in docs/TESTS.md. __MS = Streckenmeter (Startrunde); je Stelle Bild w (Ich-Höhe) und n (nah am rechten Rand)
+(async()=>{ const imgs={},inf=[]; const N0=pts.length; const spots=[]; for (const m of (window.__MS||[200,900,1800,3000,4300])) spots.push(m); 
+ for (const m of spots){ const a=posAt(m).clone?posAt(m).clone():posAt(m), b=posAt(m+3); const l=Math.hypot(b.x-a.x,b.z-a.z)||1, tx=(b.x-a.x)/l, tz=(b.z-a.z)/l, w=(typeof roadWAt==='function'?roadWAt(m):6)/2, rx=-tz, rz=tx;
+  for (const [q,o,h,lo,la] of [['w',w-0.8,1.65,5,w-0.1],['n',w-0.7,1.1,1.6,w+0.05]]){ window._camFix=[a.x+rx*o,a.y+h,a.z+rz*o,a.x+tx*lo+rx*la,posAt(m+lo).y,a.z+tz*lo+rz*la]; window.__HALT=false; await new Promise(f=>setTimeout(f,q==='w'?5000:800)); window.__HALT=true; __STEP(3); imgs['m'+m+q]=renderer.domElement.toDataURL('image/jpeg',0.9); }
+  inf.push([m,Math.round(a.x),Math.round(a.z),w*2]); } return {imgs,inf}; })()

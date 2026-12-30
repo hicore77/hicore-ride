@@ -1,4 +1,4 @@
-// 0.521.0 Schnellvorschau der Landmaschinen (Modul LWM: Hänger, Mähdrescher, Häcksler, Traktoren) ohne Weltstart in rund 15 s.
+// 0.523.0 Schnellvorschau der Landmaschinen (Modul LWM: Hänger, Mähdrescher, Häcksler, Traktoren) ohne Weltstart in rund 15 s.
 // Aufruf: T='kipper;glb:veh_n_traktor' CAM='x,y,z,zx,zy,zz;…' [NACHT=1] [WG=1] [MOD=/pfad/modul.js] OUT=/pfad/ NAME=k node tlwm.js   (T = Ausdrücke für window.__lwm(name) → Gruppe; vorn = +z)
 const {chromium}=require('playwright'); const serve=require('./serve'); const E=process.env, fs=require('fs');
 (async()=>{ const b=await chromium.launch({args:E.WG?['--enable-unsafe-webgpu','--use-webgpu-adapter=swiftshader','--enable-features=Vulkan']:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']}); const W=+(E.W||1200), HH=+(E.HH||750), ctx=await b.newContext({viewport:{width:W,height:HH}}); await serve(ctx); const p=await ctx.newPage(); const t0=Date.now();

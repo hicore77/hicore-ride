@@ -1,4 +1,4 @@
-// 0.521.0 Ernte mit Abfuhr (Module LWM, ERN, ABF, HFE). Für thalt.js, vorher thalt_lib_snip.js laden. Rechnet ohne Zeichnen im Zeitraffer, unter 1 min.
+// 0.523.0 Ernte mit Abfuhr (Module LWM, ERN, ABF, HFE). Für thalt.js, vorher thalt_lib_snip.js laden. Rechnet ohne Zeichnen im Zeitraffer, unter 1 min.
 // window.__EA='feld' (Vorgabe) sucht einen Schlag und lässt __ES (90) Sekunden ernten: Überladen, Ausfahrt, Einfahrt. window.__EP=[x,z] Startort, window.__EF='weizen'|'schoten'|'maisreif' Frucht (nur Welten mit Straßennetz)
 // window.__EA='hof' sucht einen Hof am Startort und schickt ein volles Gespann von der Straße hinein: abbiegen, kippen, leer zurück
 // window.__EB=1 legt dazu Bilder in DIR/img (e1 bis e4). Nacht: vorher ATMO.tod='nacht'; ATMO.apply();
