@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.532.0 (aus UEBERGABE.md verschoben am 30.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.532.0** | **Menschen mit allen Gelenken, alle 41 Figuren, alle Welten, fest für alle** (Heiko 30.12. 21:41: „unsere Figuren richtig lebendig machen, dass sie sich wirklich an allen Stellen bewegen können. Also jedes Gelenk funktioniert“, Hände „an der richtigen Stelle“). Modul **`GELENK`** in `src.html`: liest beim ersten Gebrauch aus dem Netz jeder Figur, wo Finger und Daumen sitzen (kein neues Modell, keine größeren Dateien), 15 Glieder je Hand, ab rund 42 m starre Hand. **`GELENK.greif(W,'Left'|'Right',{p,a,r,…})`** legt die Hand um eine Stange (Punkt, Richtung, Radius in m) und rechnet Schulter, Ellbogen (`pol`), Unterarmdrehung und Finger; `gleit` = Hand darf auf der Stange rutschen, `art` = offen, Faust, spitz, flach, handy. Dazu `hand`, `fuss`, `rumpf`, `kopf`, `punkt`, `hang` (Füße auf schrägem Boden), `steh` (sieben Armhaltungen im Stand, wechseln alle 9 bis 30 s), `halt`. `WALK.pose/idle/work/sit/climb/ride` nutzen das selbst: Becken kippt aufs Standbein, Schultern gegen Hüfte, Hände pendeln nach; `WALK.work` nimmt `gL`/`gR` (Greifangaben), `knie` 0 bis 1, `seit`. **Umgestellt:** fegen und verschnaufen, harken, jäten (kniet, zieht Unkraut, wirft es in den Eimer), Rücken strecken, Hund mit Leine, Beutel und Ball, Paar und Familie Hand in Hand, Kinderwagen, Gehstock, Schirm, Rad fahren und schieben, Schaukel, Schneemann, Schneeball, Schlitten, Rodeln, Bank, Reiter und Kutscher, Klettern und Sichern. Drei Figuren (alltag_33 bis 35) hatten Arme am Rumpf festgewachsen: getrennt mit `werkzeuge/figuren/arm_trennen.py`. Rechenzeit je naher Mensch in der Cloud 0,09 bis 0,13 ms je Bild (alt 0,09 bis 0,11), WebGPU-Shader ohne Fehler, Speicher gleich. Alt: `window.OLD_GEL=1` vor dem Laden. Bilder: `tests/tgelenk.js` (10 s, ohne Welt). |
+
 ## Versionsnotiz 0.531.0 (aus UEBERGABE.md verschoben am 30.12.2026)
 
 | Version | Inhalt |
