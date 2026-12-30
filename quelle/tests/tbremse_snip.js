@@ -1,0 +1,16 @@
+/* @V@ Bremsen ohne Weltstart (rund 10 s): JS="$(cat tbremse_snip.js)" B=road|gravel|mtb CAM="1.6,1.15,0.75,0,0.95,0.45,30" node tradlicht.js – echter animRider und BRE, Tempo vorgegeben.
+   Misst ab Bremsbeginn: bis beide Hände an den Bremsgriffen sind, bis die Hebel gezogen sind, wie lange die Hände danach oben bleiben. Rollen ohne Bremse und alter Weg dürfen keinen Hebel bewegen. Soll „bremse OK“. Bild = gebremst */
+(async()=>{ const D=1/30, o=[], F=(c,t)=>{ if (!c) o.push('FEHLER '+t); }, m=me.type==='mtb', z=x=>+x.toFixed(2); try{ BKF.late(me); if (BKF.on()) me.bikeG.userData.netz=true; }catch(e){} S.running=true; S.paused=false; GEST.id=null; headingAt=()=>0; curveVmax=()=>99; let v=14, t=0;
+ const lauf=(sek,br,roll,gr,w,fn)=>{ for (let i=0;i<Math.round(sek/D);i++){ BRE.v0=v; v=Math.max(0,v-roll*D); BRE.v1=v; v=Math.max(0,v-br*D); meP.v=v; BRE.mess(D); me.gr=gr; me.turnAhead=0; BRE.step(D,false,w>0); animRider(me,w>0?90:0,v,D,w); t+=D; if (fn && fn()) return i*D; } return null; };
+ const oben=()=>m||me.gwS[0][1]>0.93&&me.gwS[1][1]>0.93, zu=()=>Math.min(...BRE.k)>0.6, e={rad:me.type};
+ me._gwl=null; lauf(12,0,0,-0.05,0); v=14; e.vorher=me.gripM; F(m||me.gripM===2,'bergab nicht unten '+me.gripM); F(Math.max(...BRE.k)===0,'Hebel ohne Bremse');
+ e.oben=lauf(3,2.5,0,-0.05,0,oben); v=14; me._bv=0; lauf(12,0,0,-0.05,0); v=14; e.hebel=lauf(3,2.5,0,-0.05,0,zu); lauf(1,2.5,0,-0.05,0); e.zug=BRE.k.map(z); F(m||e.oben!=null&&e.oben<0.9,'Hände zu spät '+e.oben); F(e.hebel!=null&&e.hebel<1.1,'Hebel zu spät '+e.hebel);
+ v=12; e.los=lauf(3,0,0,-0.05,0,()=>Math.max(...BRE.k)<0.05); F(e.los!=null&&e.los<1,'Hebel bleibt '+e.los); lauf(3,0,0,-0.05,0); e.nach4s=me.gripM; F(m||me.gripM===1,'Hände zu früh weg'); v=13; e.zurueck=lauf(30,0,0,-0.05,0,()=>me.gripM===2); F(m||e.zurueck!=null,'nie wieder unten');
+ v=12; lauf(3,0,0.6,0,0); e.rollen=BRE.k.map(z); F(Math.max(...BRE.k)===0,'Hebel beim Rollen');
+ v=9; me.avgW=250; lauf(3,0,0,0,800); e.sprint=me.gripM; F(m||me.gripM===2,'Sprint nicht unten'); lauf(1.2,2,0,0,300); e.sprintbremse=[me.gripM,...BRE.k.map(z)]; F(m||me.gripM===1,'Sprint: Bremse zieht nicht hoch'); lauf(12,0,0,0,200);
+ v=9; e.halt=null; { let i=0; while (v>0.21&&i++<200) lauf(D,3+0.5*v,0,0,0); e.halt=BRE.k.map(z); lauf(2,0,0,0,0); e.steht=BRE.k.map(z); } F(Math.min(...e.halt)>0.6,'Anhalten ohne Hebel'); F(Math.max(...e.steht)<0.05,'Hebel im Stand');
+ window.OLD_BREMSE=1; v=12; lauf(1,3,0,0,0); e.alt=BRE.k.map(z); F(Math.max(...BRE.k)===0,'alt bewegt Hebel'); window.OLD_BREMSE=0;
+ v=8; me.gripM=me.gripM; { const a=RUT.st; RUT.st=2; lauf(0.9,0,0,0,0); e.blockiert=BRE.k.map(z); RUT.st=a; F(Math.min(...BRE.k)>0.6,'blockiertes Rad ohne Hebel'); lauf(3,0,0,0,200); }
+ v=11; GEST.id='drink'; GEST.dur=4.6; for (let i=0;i<60;i++){ GEST.t=2.2; lauf(D,2,0,0,0); poseRider(me,D); me.g.updateMatrixWorld(true); } e.trinkt=BRE.k.map(z); GEST.id=null; GEST.t=0; F(BRE.k[0]>0.5&&BRE.k[1]<0.05,'einhändig zieht beide Hebel'); for (let i=0;i<60;i++){ lauf(D,0,0,0,200); poseRider(me,D); }
+ v=14; lauf(6,0,0,0,200); v=14; lauf(1.6,2.8,0,0,0); e.bild=[me.gripM,...BRE.k.map(z),z(BRE.nk)];
+ console.log((o.length?'error '+o.join(' | '):'radlicht bremse OK')+' '+JSON.stringify(e)); })()
