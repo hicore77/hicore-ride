@@ -1,4 +1,4 @@
-/* 0.527.0 Bleibt der Fahrer hinter Alltagsradlern hängen? Setzt an n Stellen der Strecke einen Radler vor den Fahrer (gleiche Richtung) und misst, bis er vorbei ist: Zeit dahinter gebremst, Grund, Seitenabstand.
+/* 0.528.0 Bleibt der Fahrer hinter Alltagsradlern hängen? Setzt an n Stellen der Strecke einen Radler vor den Fahrer (gleiche Richtung) und misst, bis er vorbei ist: Zeit dahinter gebremst, Grund, Seitenabstand.
    Aufruf: W=sax RD=r20c BIKE=road NUR=x BOTS=3 EX=tradlerhinten_snip.js PRE='window.__RH=[{n:60},{n:60,watt:120,gegen:1}]' node tplatz.js   (Start ca. 1,5 min, Messung 1 bis 4 min, ohne Zeichnen)
    __RH = ein Satz Vorgaben oder mehrere nacheinander. n Stellen, watt des Fahrers, wo: 1 = nur wo Alltagsradler vorkommen dürfen (PLATZ.wo), 0 = überall; vor = m Vorsprung; zwei:1 = zwei Radler im Abstand von 9 m; gegen:1 = dazu ein Radler entgegen; auto:1 = Gegenverkehr dicht (alle 60 bis 120 m, nur Streckenverkehr)/Netzverkehr alle 90 m; bot:1 = statt des Radlers ein Mitfahrer mit 125 W; eng = nur Breiten von…bis [3.4,4.6]; sek = höchstens
    Soll: hängt 0, „dahinter“ höchstens wenige Sekunden, seite ab 0,8 m */
