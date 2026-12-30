@@ -1,4 +1,4 @@
-// 0.523.0 Echte Spiegelung und Uferbewuchs in allen Welten (Module SPW, SUF; Eis eisM). Nach thalt_lib_snip.js in eine laufende Welt legen (thalt.js).
+// 0.526.0 Echte Spiegelung und Uferbewuchs in allen Welten (Module SPW, SUF; Eis eisM). Nach thalt_lib_snip.js in eine laufende Welt legen (thalt.js).
 // window.__SP2=[[See, Blickrichtung (rad), Augenhöhe], …]: See = Schlüssel aus SPW.L (r22, z324, s12, i, b0) oder Rang nach Größe unter den geladenen Seen. window.__SPKM=[[Meter, See-Nummer RSE], …]: Blick von der Straße (ERZTALER, Dolomiten).
 // Soll: g = [Schlüssel des Sees, Gewicht, Zeichenaufrufe, Dreiecke im Spiegelbild, 1], Dreiecke höchstens 35 % von main (gezeichnet jedes zweite Bild), aus nicht gesetzt, err leer, st.voll nicht gesetzt.
 (async()=>{ const imgs={}, o={v:HR_VER, an:gwpAn()}, T=window.OLD_SPIEGELALL?'alt':'neu', W=t=>new Promise(r=>setTimeout(r,t)); let k=0;
