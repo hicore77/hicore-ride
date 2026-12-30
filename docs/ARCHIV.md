@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.491.0 (aus UEBERGABE.md verschoben am 30.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.491.0** | **Alle Welten auf demselben Stand, fest für alle** (Heiko 29.12. 18:50: „alles, was wir jetzt überall getestet haben … auf die anderen Welten bringen. Also alles auf den gleichen Stand bringen, auf den neuesten“). **Schneesturm und Wind** (`STW.welt`, `SZN.newDay`): alle Welten mit Jahreszeiten (alt `OLD_STWALL`). **Weihnachtslichter** (`xmgW`, `xmgAl`): auch sax, elbe, ERZTALER, dolo; dolo nur Tannen und warmweiße Ketten; **Schaufenster** auch sax und ERZTALER (alt `OLD_XMASALL`). **Erhabene Wurzeln** (`WUR`, Teil „Kachelwelten“: `bauK`, `plaetze`, `umkreis`, `netzG`): sax, Dreiländereck, gwelt, je km Waldweg rund 2,5 bis 4 Stellen, gebaut in Häppchen (höchstens 0,7 ms je Bild), Matschstellen und Pfützen weichen aus (alt `OLD_WURALL`). **Weiche Wegübergänge** (`wgnGW`, Bögen `wgnBogen`, im Dreiländereck je Kachel `wgnBogLad`): sax, Dreiländereck; Graswege enden an der Einmündung nicht mehr im Nichts (`OLD_GWMUND`), alt `OLD_GWUEBALL`. **Radspur** (`gwLos`, `gwRille`): sax, Dreiländereck, nur auf unbefestigten Wegen (alt `OLD_GWSPURALL`). **Eis** (`eisZW`, `eisFluss`, `eisUmriss`): Teiche in sax, Elbe und Bäche bleiben offen (alt `OLD_EISALL`). **Wertungen:** Bestenliste in allen Welten (alt `OLD_SEGRKALL`), elbe mit Gegenrichtung und Bergregel (alt `OLD_SEGELBE`). In Welten mit Straßennetz trägt der Sprint den Ort in der Kennung (`sprint_…`), sonst stünden Zeiten verschiedener Runden in einer Liste; alte Sprintzeiten dort zählen nicht mehr fürs Trikot. **Bewusst nicht übertragen:** Matsch, Baumstämme, Wurzeln, Radspur in ERZTALER, dolo, elbe (keine befahrbaren Wege); Bergregel in echten Welten (Heiko 26.12.); Spiegelung `SPG` nach Dreiländereck/sax (rund 13 % mehr Zeichenarbeit, erst iPad-Urteil); Eis in ERZTALER (dort wird kein Wasser gezeichnet) und dolo (25 von 26 Seen liegen unter dem Gelände, siehe Abschnitt 6). **Geprüft:** Bilder je Welt, Shader mit `WG=1` in allen Welten; sax alt gegen neu: Dreiecke im Bild unter 1 % mehr, Speicher und Ladezeit gleich, Wurzeln rund 0,01 ms je Bild. Wegenetz selbst +22 % Dreiecke. iPad-Bildrate ungemessen. |
+
 ## Versionsnotiz 0.490.0 (aus UEBERGABE.md verschoben am 30.12.2026)
 
 | Version | Inhalt |
