@@ -1,4 +1,4 @@
-# Welche Neuerung in welcher Welt (Stand 0.537.0, 30.12.2026)
+# Welche Neuerung in welcher Welt (Stand 0.538.0, 30.12.2026)
 
 Prüfen: `tests/tstand_welten_snip.js` (Aufruf in `docs/TESTS.md`) löst in jeder Welt einen echten Schneesturm aus und meldet, was dort wirklich läuft. Bei neuen Neuerungen Zeile ergänzen.
 
@@ -43,6 +43,7 @@ Kurz: Insel = Sonneninsel, DLE = Dreiländereck, Sax = Sächsische Schweiz, ERZ 
 | Rasenmähen im Vorgarten (0.534), wo es Vorgärten gibt | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Alltagsräder (Holland-, City-, Trekkingrad, E-Bike) und neuer Kinderwagen (0.536) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Mountainbike mit neuer Federgabel, neuem Lenker und Rahmen, Griff mit Daumen unten, Bremsen mit zwei Fingern (0.533) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Schalten sichtbar: Finger, Schaltwerk, Umwerfer, Kette, auch bei Mitfahrern (0.538) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Reifenspuren und Schneespuren auch von Bots, Gruppe und Mitfahrern (0.535) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Bots bremsen vor Kurven, manchmal blockiert das Hinterrad (0.535) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Echte Mitfahrer: ausweichen, Platz machen auf Pfaden, Windschatten, keine Namensschilder, gemessen in Insel und Sax (0.535) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
