@@ -65,9 +65,13 @@ def schraube(T,p,ax,r,l,col,innen=True):
     C=np.array([p,p+ax*l*.75,p+ax*l]); X=np.tile(q,(3,1)); Y=np.cross(ax,X); V,F,U=loft(C,X,Y,[r,r,r*.86],[r,r,r*.86],6 if GROB else 12,cap=(0,1 if GROB else 0)); T.dazu(V,F,U,col)
     if innen and not GROB: # Sechskant
         C=np.array([p+ax*l,p+ax*l*.35]); V,F,U=loft(C,X[:2],Y[:2],[r*.86,r*.5],[r*.86,r*.5],6); T.dazu(V,F[:, ::1],U,(0.004,0.004,0.004,.8,0)); 
+# Schaltwippen am Rennlenker (GANG/SCHA in src.html): Drehpunkt WP und Achse WA (Rennrad-Koordinaten), WGR beide Wippen nach innen (leichter), WKL nur der Flügel (schwerer)
+WP=(.2205,.850,.706); WA=np.array([.15,0,1])/math.sqrt(1.0225); WGR=math.radians(9); WKL=math.radians(12)
+def drehw(V,p,a,w):   # um Achse a durch p, + = unten nach innen (linke Seite)
+    V=np.array(V,float)-p; c,s=math.cos(-w),math.sin(-w); return V*c+np.cross(a,V)*s+(V@a)[:,None]*a*(1-c)+p
 def ohne(d):   # Lenker ohne Bremshebel (nur zum Lösen des Unterlenkergriffs)
     h=d['hart']; k=h['C'][:,5]<.3; n=np.cumsum(k)-1; F=h['F'][k[h['F']].all(1)]; d['hart']=dict(V=h['V'][k],F=n[F],U=h['U'][k],C=h['C'][k],N=h['N'][k]); return d
-def lenker(typ,zug=0.0):
+def lenker(typ,zug=0.0,gross=0.0,klein=0.0):
     g=typ=='gravel'; mp=(lambda P:gmap(P)) if g else (lambda P:np.array(P,float)); mh=(lambda P:gmap(P,True)) if g else (lambda P:np.array(P,float))
     tape,rub,hart=Teil(),Teil(),Teil(); R=TAPE_R+(0.0006 if g else 0); hp=mh([[.2115,*HP]])[0]; hw=HZUG*zug-HOUT
     B,s=kurve(mp(BAR),700); L=s[-1]; x=B[:,0]
@@ -89,9 +93,11 @@ def lenker(typ,zug=0.0):
     def ab(P,mitte):   # Gravel: oben wie der Griffkörper geneigt, unten mit dem ausgestellten Unterlenker
         if not g: return P
         A_=gmap(P,True); return A_ if mitte else gmap(P)+(A_-gmap(P))*np.clip((P[:,1]-.76)/.11,0,1)[:,None]
-    ST=dict(gummi=(rub,MATT((.0215,.0218,.0225),.80),0),blende=(hart,MATT((.0095,.0095,.0102),.34,.1),0),hebel=(hart,MATT((.035,.037,.040),.30,.75),1),leiste=(hart,MATT((.0150,.0152,.0160),.5),.5),fluegel=(hart,MATT((.0150,.0152,.0160),.42),.5),rippen=(hart,MATT((.0150,.0152,.0160),.5),.5),stift=(hart,MATT((.36,.36,.37),.3,.9),0),stift2=(hart,MATT((.36,.36,.37),.3,.9),0))
+    ST=dict(gummi=(rub,MATT((.0215,.0218,.0225),.80),0),blende=(hart,MATT((.0095,.0095,.0102),.34,.1),0),hebel=(hart,MATT((.035,.037,.040),.30,.75),1),leiste=(hart,MATT((.0150,.0152,.0160),.5),.55),fluegel=(hart,MATT((.0150,.0152,.0160),.42),.6),rippen=(hart,MATT((.0150,.0152,.0160),.5),.55),stift=(hart,MATT((.36,.36,.37),.3,.9),0),stift2=(hart,MATT((.36,.36,.37),.3,.9),0))
     for k,(T,col,h) in ST.items():
         V,N,F=S[k]; P=(V+[X0*1000,0,0])/1000; e=N*1e-4; oben=h==0; Q=ab(P,oben); a=np.cross(N,[.3,.9,.2]); a/=np.linalg.norm(a,axis=1)[:,None]; b=np.cross(N,a); n=np.cross(ab(P+a*1e-4,oben)-Q,ab(P+b*1e-4,oben)-Q); n/=np.linalg.norm(n,axis=1)[:,None]
+        if k in ('leiste','rippen','fluegel') and (gross or klein):
+            w=WGR*gross+(WKL*klein if k=='fluegel' else 0); p_=ab(np.array([WP]),False)[0]; a_=ab(np.array([WP])+WA*1e-3,False)[0]-p_; a_/=np.linalg.norm(a_); Q=drehw(Q,p_,a_,w); n=drehw(n,np.zeros(3),a_,w)
         if h: Q=drehx(Q,hp,hw); n=drehx(n,(0,0,0),hw)
         T.dazu(Q,F,None,col,h,n)
     HC=mh(np.c_[np.full(34,X0),np.interp(np.linspace(0,1,34),[0,.45,.75,1],[.864,.869,.880,.905]),np.linspace(.590,.712,34)]); HEB=drehx(mh([[X0,y,z] for y,z in ((.885,.716),(.86,.722),(.83,.716),(.80,.711),(.775,.709),(.755,.713))]),hp,hw)
@@ -156,7 +162,7 @@ def mtb(zug=0.0,gross=0.0,klein=0.0):
         a0=np.array(a0);zi=np.array(zi); L_,_=kurve([a0,a0+[-.020,.0,.010],(a0+zi)/2+[-.004,.006,.052],zi+[.004,.010,.030],zi],20 if GROB else 30); T_,X,Y=drehmin(L_,[0,1,0]); V,F,U=loft(L_,X,Y,.0025,.0025,5 if GROB else 10); hart.dazu(V,F,U,MATT((.010,.010,.011),.45))
         if zi[0]>.02: nurrechts(hart,s0,len(hart.V))
     return dict(tape=None,rub=rub.fertig(),hart=hart.fertig(),bar=B,griff=GR,hebel=HEB,gross=GROSS,klein=KLEIN,mitte=np.array([0,.995,.425]))
-ALLE={'road':lambda:lenker('road'),'gravel':lambda:lenker('gravel'),'mtb':mtb,'road_b':lambda:lenker('road',1.0),'mtb_b':lambda:mtb(1.0),'mtb_g':lambda:mtb(0,1.0),'mtb_k':lambda:mtb(0,0,1.0),'road_o':lambda:ohne(lenker('road'))}   # _b = Bremse gezogen (nur zum Lösen der Griffe)
+ALLE={'road':lambda:lenker('road'),'gravel':lambda:lenker('gravel'),'mtb':mtb,'road_b':lambda:lenker('road',1.0),'mtb_b':lambda:mtb(1.0),'mtb_g':lambda:mtb(0,1.0),'mtb_k':lambda:mtb(0,0,1.0),'road_g':lambda:lenker('road',0,1.0),'road_k':lambda:lenker('road',0,0,1.0),'gravel_g':lambda:lenker('gravel',0,1.0),'gravel_k':lambda:lenker('gravel',0,0,1.0),'road_o':lambda:ohne(lenker('road'))}   # _b = Bremse gezogen (nur zum Lösen der Griffe)
 if __name__=='__main__':
     import pickle; D={k:f() for k,f in ALLE.items()}; pickle.dump(D,open('/tmp/arm/cockpit.pkl','wb')); 
     for k,d in D.items(): print(k,{q:(len(v['V']),len(v['F'])) for q,v in d.items() if isinstance(v,dict)})
