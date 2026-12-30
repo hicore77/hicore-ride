@@ -1,4 +1,4 @@
-/* 0.514.0 Autos hinter Kutsche/Traktor: an n Stellen der Runde ein langsames Fahrzeug, dahinter ein Auto. Wie lange hängt das Auto dahinter, warum überholt es nicht, kommt es Fahrer, Kutsche oder Gegenverkehr zu nah?
+/* 0.517.0 Autos hinter Kutsche/Traktor: an n Stellen der Runde ein langsames Fahrzeug, dahinter ein Auto. Wie lange hängt das Auto dahinter, warum überholt es nicht, kommt es Fahrer, Kutsche oder Gegenverkehr zu nah?
    Aufruf: W=sax RD=r20c BIKE=road NUR=x BOTS=3 EX=tkutsche_snip.js PRE='window.__TK={n:60,gegen:1}' node tplatz.js   (Start ca. 1,5 min, Messung unter 1 min). Alt PRE='window.OLD_OVLANG=1;…'
    lg = kutsche | guelle | stroh | '' (Traktor); gegen = Zahl der Autos im Gegenverkehr (alle 150 bis 250 m); fahrer = weit | dahinter (10 m hinter der Kutsche) | davor (12 m vor der Kutsche); sek = höchstens so lange; bus:1 = Bus statt Auto (nur wenn Busse im Vorrat sind); winter = 1 geräumt, 2 Schneedecke, 3 Sturm; von/bis = nur diese km
    Soll: „hängt“ nur an engen, kurvigen Stellen, Berührungen 0, Fahrer ab 1,2 m, Gegenverkehr „nah“ 0 */

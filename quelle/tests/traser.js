@@ -9,7 +9,7 @@ const {chromium}=require('playwright');
  await p.evaluate(W=>{ selWorld=W; buildWorld(WORLDS.find(w=>w.id===W)); builtWorld=W; $('bSim').click(); }, W);
  await p.waitForFunction(()=>S.running,null,{timeout:300000}).catch(()=>{});
  await p.waitForFunction(()=>{ try{ TRAFFIC.nvReset(); TRAFFIC.reset(); TRAFFIC.prebuild(true); return TRAFFIC.pool.length>=21 && TRAFFIC.pool.every(q=>q._mk); }catch(e){ return false; } },null,{timeout:300000,polling:2000}).catch(()=>console.log('modelle fehlen'));
- const res=await p.evaluate(async([SIM,RV,W])=>{ window.requestAnimationFrame=()=>0; S.running=true; TRAFFIC.on=true;   /* 0.514.0: Start läuft inzwischen später an, ohne das standen null Autos im Test */
+ const res=await p.evaluate(async([SIM,RV,W])=>{ window.requestAnimationFrame=()=>0; S.running=true; TRAFFIC.on=true;   /* 0.517.0: Start läuft inzwischen später an, ohne das standen null Autos im Test */
    const o={W, old:!!window.OLD_RASER};
    if (W==='zittau'){ setRoute(NET.main); S.dist=L*(+(window.__ST||0.3)); } else S.dist=200; S.dir=1; TRAFFIC.reset(); TRAFFIC.prebuild(true); TRAFFIC.clk=0; TRAFFIC.rasAt=null; TRAFFIC.rareAt=null;
    const dt=0.05, info=new Map(), ev={collide:0, colInfo:[], red:0, riderHit:0, rasN:0, tl:[]}; let tStep=0, steps=0;
