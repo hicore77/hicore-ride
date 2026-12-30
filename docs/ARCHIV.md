@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.498.0 (aus UEBERGABE.md verschoben am 30.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.498.0** | **Start- und Ziellinien schneien ein wie die Straße, alle Winterwelten, fest für alle** (Heiko 30.12. 13:28: „Im Winter sollen bitte Start- und Ziellinien auf der Straße auch verschneit sein. Momentan leuchten sie.“). Ursache: unbeleuchteter Stoff (`MeshBasicMaterial`) ohne Schnee. Modul **`ZLN`** (vor `btdZielBogen`): die Linie ist für den Shader ein Stück der Fläche darunter, mit derselben Lage quer und längs (`uv`), das Linienbild liegt auf `uv1` (`texture.channel=1`). Dadurch gleicher Schnee samt Fahrspuren, Räumbahn, Randschnee, Tauwetter, dazu Licht, Schatten, Nässe, Herbstlaub. Untergrund je Linie in `lage()`: Fahrbahn (Bild mit `userData.road`), Weg (`zlW` 1 befestigt, 5 lose), ins Gelände gemalter Pfad im Gravelparadies (9). Das Wegenetz ist beim Bau teils noch nicht fertig, darum sieht `ZLN.step` einmal nach. **Nebenbei behoben:** Zielbögen und Linien der Bergwertungen im Dreiländereck standen seit den Laserscan-Höhen (0.481.0) auf alten Höhen, einer schwebte 9 m über der Straße, einer lag 0,8 m darunter; die Höhe kommt jetzt von der Straße (`auf` in `SEG.build`, alt `OLD_KOMY`). Rechenzeit praktisch unverändert. Alt `window.OLD_ZLN`. Test `tziellinie_snip.js`. Heikos Urteil offen. |
+
 ## Versionsnotiz 0.497.0 (aus UEBERGABE.md verschoben am 30.12.2026)
 
 | Version | Inhalt |
