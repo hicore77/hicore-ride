@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.540.0 (aus UEBERGABE.md verschoben am 31.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.540.0** | **Echte Mülltonnen und Müllabfuhr, alle Welten mit Autos und Häusern aus den Kartendaten, fest für alle** (Heiko 30.12. 21:38: „in den Dörfern und Städten Mülltonnen leert … richtig verschiedene … Braun, schwarz und gelb … vielleicht noch blau“; „dass es wirklich so wie im wahren Leben funktioniert“; „jede 5. bis 10. Mülltonne muss dann ein zweites Mal hochgezogen werden“; „an der richtigen Stelle von der Tonne anfasst und den Deckel auch richtig aufmacht“). **`TNG`** = Tonnen aus Grundformen (Restmüll schwarz, Bio braun, Papier blauer Deckel, Wertstoffe gelb; Kragen, Griffstange, Scharnier, Räder, Prägung), 120 und 240 Liter. **`TNI`** = Tonnen an den Häusern: in Reihe auf Platten neben der Einfahrt oder am Haus. **`MUE`** = Müllauto im Code gebaut (kein Fremdmodell, keine Marke): Schüttung mit zwei Hälften, Presswanne, Trittbretter, Haltestangen, Bedientafel. **`MUK`** = zwei Müllwerker. **`MUA`** = Ablauf: Halt neben den Tonnen, absteigen, holen, drehen, einhängen, Hebel, heben, rütteln, absenken, Deckel auf und hineinschauen, bei Restmüll (jede 5. bis 10.) noch einmal, zurückstellen, aufsteigen, weiter zum nächsten Haus. Kommt nur in Ortschaften, frühestens 25 bis 140 s nach dem Start, danach alle 7 bis 15 Minuten, nicht nachts und nicht bei starkem Niederschlag; kein Halt an Kreuzungen, einmündenden Wegen, Bushaltestellen und Zielbögen. **Regel „nie durch Gegenstände“** (Heiko 23:02) an den Müllwerkern gemessen: übrig fünf einzelne Bilder mit Streifern. **Mitfahrer (`BOTF.lage`, `BOTF.cars`):** fuhren in Kurven durch stehende Wagen, jetzt Lage entlang der Strecke, warten mit 6 m Abstand und fahren vorbei, wenn frei ist. Gemessen: 0 Berührungen (Fahrer, Autos, Radler, Mitfahrer) auf Sonneninsel und im Dreiländereck. Rechenzeit in der Cloud, solange ein Müllauto da ist: rund 0,6 bis 0,8 ms je Bild; iPad ungeprüft. Alt (vor dem Weltbau): `window.OLD_TONNE`, `OLD_TONFORM`, `OLD_MUELL`; `OLD_BOTSTEH` wirkt sofort. Tests `tmuell_*` in `docs/TESTS.md`. |
+
 ## Versionsnotiz 0.539.0 (aus UEBERGABE.md verschoben am 31.12.2026)
 
 | Version | Inhalt |
