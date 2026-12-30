@@ -1,8 +1,8 @@
-# Welche Neuerung in welcher Welt (Stand 0.518.0, 30.12.2026)
+# Welche Neuerung in welcher Welt (Stand 0.520.0, 30.12.2026)
 
 Prüfen: `tests/tstand_welten_snip.js` (Aufruf in `docs/TESTS.md`) löst in jeder Welt einen echten Schneesturm aus und meldet, was dort wirklich läuft. Bei neuen Neuerungen Zeile ergänzen.
 
-Kurz: Insel = Sonneninsel, DLE = Dreiländereck, Sax = Sächsische Schweiz, ERZ = ERZTALER (40 bis 150 km, einzeln getestet 40 und 80), Dolo = Dolomiten, Gravel = Gravelparadies, Elbe = altes Elbsandstein. ✓ drin, – fehlt mit Grund.
+Kurz: Insel = Sonneninsel, DLE = Dreiländereck, Sax = Sächsische Schweiz, ERZ = ERZTALER (40 bis 150 km, Sturm einzeln getestet 40 und 80, Seen alle fünf Runden), Dolo = Dolomiten, Gravel = Gravelparadies, Elbe = altes Elbsandstein. ✓ drin, – fehlt mit Grund.
 
 | Neuerung (Version) | Insel | DLE | Sax | ERZ | Dolo | Gravel | Elbe |
 |---|---|---|---|---|---|---|---|
@@ -19,17 +19,18 @@ Kurz: Insel = Sonneninsel, DLE = Dreiländereck, Sax = Sächsische Schweiz, ERZ 
 | Ferne Bäume als Baumbilder (0.509) | – C | ✓ | ✓ | ✓ | ✓ | ✓ | – C |
 | Plastische Wege mit Fahrrinnen (0.507, 0.511) | ✓ | ✓ | ✓ | nur sichtbar D | nur sichtbar D | ✓ | – D |
 | Wurzeln, Matschstellen, Radspur (0.454 bis 0.491) | ✓ | ✓ | ✓ | – D | – D | ✓ | – D |
-| Zugefrorene Teiche (0.483, 0.491) | ✓ | ✓ | ✓ | – E | – E | ✓ | – F |
+| Seen und Teiche aus der Karte, im Winter zugefroren (0.483, 0.491, 0.520) | ✓ | ✓ | ✓ | ✓ E | ✓ E | ✓ | – F |
 | Weihnachtslichter (0.491) | ✓ | ✓ | ✓ | ✓ | ✓ G | – H | ✓ |
 | 50 Automodelle mit Lack (0.112, Dolo 0.512) | ✓ | ✓ | ✓ | ✓ | ✓ | – A | ✓ |
 | Bäume im Wind, knorriger Wuchs, neue Rinde (Dolo 0.512) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Feldtraktor bearbeitet das ganze Feld (0.517) | ✓ | ✓ | ✓ | ✓ | – B | – B | ✓ |
 | Mähdrescher bearbeitet das ganze Feld (0.517) | – L | ✓ | ✓ | ✓ | – B | – B | – L |
+| Schlaglöcher und Randausbrüche mit Ausweichen (0.519) | ✓ M | ✓ | ✓ | ✓ | ✓ | – N | ✓ |
 | Leute und Hunde an Wohnhäusern (0.135, Dolo 0.512) | ✓ | ✓ | ✓ | ✓ | ✓ | – H | – I |
-| Echte Seespiegelung (0.477) | – J | – J | – J | – E | – E | ✓ | – F |
+| Echte Seespiegelung (0.477) | – J | – J | – J | – J | – J | ✓ | – F |
 | Bestenliste, Sprint- und Bergwertung (0.491) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Bergregel: Bergwertung beginnt unten und endet oben (0.297) | ✓ | – K | – K | – K | – K | – K | ✓ |
 
-**Gründe:** A: dort fahren keine Autos. B: keine Äcker, nur Wiesen und Almen. L: Mähdrescher drischt dort ein Rechteck im Feld (seit 0.165.0), Traktor schon das ganze. C: hatte nie Kugelbäume, die Bildbäume reichen bis 1000 m, dahinter steht kein Wald. D: man fährt dort nur auf Straßen (Runden-Welten) bzw. die Welt hat keine solchen Wege. E: in ERZTALER wird kein Wasser gezeichnet (743 Seen in den Daten der 150-km-Runde), in den Dolomiten liegen 25 von 26 Seen 0,2 bis 8 m unter dem Gelände; Lösung siehe UEBERGABE.md Abschnitt 6. F: keine Teiche, die Elbe bleibt offen. G: nur Tannen und warmweiße Ketten, keine Schwibbögen und keine deutschen Schaufenster. H: keine Orte, nur einzelne Hütten. I: das Modul braucht die Häuser aus den Kartendaten (`GT.bi`), die alte Rundwelt hat keine. J: rund 13 % mehr Zeichenarbeit, erst nach Heikos Urteil am iPad. K: in den echten Welten nicht gewünscht (Heiko 26.12.2026); Welten mit Straßennetz bestimmen die Anstiege auf der gewählten Runde.
+**Gründe:** A: dort fahren keine Autos. B: keine Äcker, nur Wiesen und Almen. L: Mähdrescher drischt dort ein Rechteck im Feld (seit 0.165.0), Traktor schon das ganze. M: nur auf den Querungen, die Küstenstraße ist in gutem Zustand. N: Runden dort laufen auf Feldwegen ohne Asphalt, nur fünf Stellen auf der Dorfstraße. C: hatte nie Kugelbäume, die Bildbäume reichen bis 1000 m, dahinter steht kein Wald. D: man fährt dort nur auf Straßen (Runden-Welten) bzw. die Welt hat keine solchen Wege. E: seit 0.520 alle Seen, weggelassen nur schmale Gräben am Hang und Becken unter Häusern (ERZTALER 6 bis 9 je Runde, Dolomiten keiner). Bäche zeichnet der ERZTALER noch nicht. F: keine Teiche, die Elbe bleibt offen. G: nur Tannen und warmweiße Ketten, keine Schwibbögen und keine deutschen Schaufenster. H: keine Orte, nur einzelne Hütten. I: das Modul braucht die Häuser aus den Kartendaten (`GT.bi`), die alte Rundwelt hat keine. J: rund 13 % mehr Zeichenarbeit, erst nach Heikos Urteil am iPad. K: in den echten Welten nicht gewünscht (Heiko 26.12.2026); Welten mit Straßennetz bestimmen die Anstiege auf der gewählten Runde.
 
 Nur an ihrem Ort: Meer, Seebrücke, Villen und die uralte Eiche der Sonneninsel, Seen und Stege im Gravelparadies, Ringbauten in Zittau. Holzzäune: Dolomiten haben seit 0.394.0 eigene neue.
