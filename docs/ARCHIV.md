@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.499.0 (aus UEBERGABE.md verschoben am 30.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.499.0** | **Winterverkehr: Autos wesentlich langsamer, keine Raser, keine Motorräder, alle Welten, fest für alle** (Heiko 30.12. 13:39: „Autos fahren im Winter bitte wesentlich langsamer. Und diese Raser, die bis zu, keine Ahnung, 150, 200 km/h fahren, die soll es da nicht geben. Und auch keine Motorradfahrer bitte.“). **Ursache:** Raser und Motorräder setzten bisher nur aus, solange gerade Schnee fiel, ein Wintertempo gab es nicht. **Modul `WVK`** (vor `TRAFFIC`): Winter = Jahreszeit Winter (auch „Echtes Wetter“ im Winter) oder Schnee liegt oder fällt. Tempo nach Straßenzustand, geräumt / Schneedecke / Schneesturm: außerorts 48–60 / 38–47 / 28–35 km/h, innerorts 30–37 / 26–32 / 22–27 km/h, dazu langsamere Kurven und sanfteres Anfahren. Gilt für Strecken-, Netz- und Querverkehr, Busse und Polizei; Traktor, Kutsche und Räumfahrzeug behalten ihr Tempo. Sportwagen kommen weiter vor, fahren aber wie alle. Direkt vor dem Fahrer bleibt ein Auto etwas schneller als er, zum Überholen holt es etwas Schwung (höchstens 42 bzw. 60 km/h), überholt wird nur mit genug Tempounterschied. Beim Umstellen auf Winter sind Raser und Motorräder sofort weg. Geprüft in 6 Welten: 0 Raser, 0 Motorräder, keine Schlangen hinter dem Fahrer, Rechenzeit gleich, Sommer unverändert. Alt `window.OLD_WVERKEHR`, Test `twverkehr_snip.js`. Heikos Urteil offen. |
+
 ## Versionsnotiz 0.498.0 (aus UEBERGABE.md verschoben am 30.12.2026)
 
 | Version | Inhalt |
