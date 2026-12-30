@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.496.0 (aus UEBERGABE.md verschoben am 30.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.496.0** | **Beim Bremsen Hände an den Bremsgriffen und Hebel sichtbar gezogen, Ich-Perspektive und von außen, alle Welten, alle drei Räder, fest für alle** (Heiko 30.12. 11:09: „wenn er dann bergab fährt und bremsen muss, soll er bitte so die Hände haben, dass er an den Bremshebeln ist …, also oben in den Hoods …, und dann auch bremsen, also dass man auch sieht, dass er denn die Bremshebel betätigt, auch wenn man es von der Seite sieht … wenn er irgendwie abbremst, von sich aus …, weil es zu schnell ist bergab, oder wenn die Räder blockieren“; 11:21 „in allen Welten einbauen“). Modul **`BRE`**: Gebremst wird im Spiel an rund 20 Stellen (Kurve, Gefälle auf Schotter, Ampel, Vorfahrt, Verkehr, Pause …); `mess` misst je Bild, was nach der reinen Physik noch an Tempo weggenommen wurde, `step` macht daraus den Hebelzug je Hand. **REGEL:** Neue Bremsstellen müssen nichts melden, solange sie `meP.v` senken. **Hände:** bei Bremse sofort (0,4 s) an die Bremsgriffe, auch aus dem Unterlenker oder Sprint, danach noch 4,5 s, bergab 8 s; vor Kurven schon 1 s vorher (`griffWahl`). **Hebel:** drehen im Shader des Radnetzes (`BRE.pos`, Kennzeichen in `bkC.w`, kein zusätzliches Netz), in Ruhe 13° weiter vor dem Lenker, heller (`FARBE`), Weg 10°, Mountainbike 12°. **Finger:** Ich-Perspektive mit eigenem gelösten Griff (`bremse`, `griffb` in `ich.bin`), Figur mit `BRE.finger` (Zeige- und Mittelfinger strecken sich zum Hebel und ziehen, Mountainbike nur Zeigefinger). Beim kräftigen Bremsen nickt der Blick etwas (`NICK`), die Beine ruhen, vor Kurven das innere Pedal oben. Beim Trinken oder Winken zieht nur die freie Hand am Lenker. Mitfahrer greifen beim Bremsen um, ziehen den Hebel aber nicht sichtbar. Watt, Tempo, Strecke unverändert. Alt `window.OLD_BREMSE`. Tests `tbremse_snip.js`, `tbremse_welt_snip.js` (in allen 11 Welten gefahren). Heikos Urteil offen. |
+
 ## Versionsnotiz 0.495.0 (aus UEBERGABE.md verschoben am 30.12.2026)
 
 | Version | Inhalt |
