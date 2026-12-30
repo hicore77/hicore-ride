@@ -1,5 +1,17 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.498.0 (aus UEBERGABE.md verschoben am 30.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.498.0** | **Start- und Ziellinien schneien ein wie die Straße, alle Winterwelten, fest für alle** (Heiko 30.12. 13:28: „Im Winter sollen bitte Start- und Ziellinien auf der Straße auch verschneit sein. Momentan leuchten sie.“). Ursache: unbeleuchteter Stoff (`MeshBasicMaterial`) ohne Schnee. Modul **`ZLN`** (vor `btdZielBogen`): die Linie ist für den Shader ein Stück der Fläche darunter, mit derselben Lage quer und längs (`uv`), das Linienbild liegt auf `uv1` (`texture.channel=1`). Dadurch gleicher Schnee samt Fahrspuren, Räumbahn, Randschnee, Tauwetter, dazu Licht, Schatten, Nässe, Herbstlaub. Untergrund je Linie in `lage()`: Fahrbahn (Bild mit `userData.road`), Weg (`zlW` 1 befestigt, 5 lose), ins Gelände gemalter Pfad im Gravelparadies (9). Das Wegenetz ist beim Bau teils noch nicht fertig, darum sieht `ZLN.step` einmal nach. **Nebenbei behoben:** Zielbögen und Linien der Bergwertungen im Dreiländereck standen seit den Laserscan-Höhen (0.481.0) auf alten Höhen, einer schwebte 9 m über der Straße, einer lag 0,8 m darunter; die Höhe kommt jetzt von der Straße (`auf` in `SEG.build`, alt `OLD_KOMY`). Rechenzeit praktisch unverändert. Alt `window.OLD_ZLN`. Test `tziellinie_snip.js`. Heikos Urteil offen. |
+
+## Versionsnotiz 0.497.0 (aus UEBERGABE.md verschoben am 30.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.497.0** | **Räumfahrzeug realistisch neu gebaut, alle Winterwelten, fest für alle** (Heiko 30.12. 11:37: „sieht ein bisschen, ja, zu 3D künstlich aus. Also mach mal richtiges Räumfahrzeug draus. Richtig mit schön Schneeschiebeschild und so weiter. Hinten mit Streuer“). Modul **`RFZ`** nach `landPflug`: frei gebauter 18-t-Winterdienst-Lkw ohne Marke, nach den Maßen echter Pflüge und Streuer (Schild 3,40 m, links 1,06 m, rechts 1,20 m hoch, 30° nach rechts, vier gefederte Scharen; Aufsatzstreuer mit Plane, Soletanks, Rutsche, drehendem Streuteller, Leiter, Warntafeln). Fahrerhaus gewölbt mit Scheiben, Innenraum und Fahrer. Baukasten `RFZ.netz()` (Kasten mit runden Kanten, Zylinder, Rohr, freie Fläche, Umriss) schreibt alles in wenige Netze mit einem Bild (`RFZ.bild`, Felder `A`) und Merkmal `rq` (Rauheit, Metall, Salzschleier); Farbe je Teil in `RFZ.F`, Schleier `RFZ.SD`. Schnee setzt sich wie auf Autos ab (`snowCar`). **Bewegt:** Schneewalze vor der Schar (`walzeStep`), Wurf vom rechten Schildende, Salzkörner, Doppelblitz mit gelbem Schein auf dem Schnee, Zusatzscheinwerfer, Blinker; hebt das Schild und streut nur bei wenig Schnee. **Spur:** der vordere Rand folgt der schrägen Schar; der **Wall daneben war bläulich**, weil seine Flanke im Spurbild durch die Werte der Reifenspuren lief, jetzt `TRK.wall` (vier Abfragen, erst wenn in der Fahrt ein Pflug geräumt hat). Motor: vorhandene Aufnahme `e_van` tiefer abgespielt, vorher zufällig ein Kleinwagen. 24 statt 43 Zeichenaufrufe, 33.600 statt 1.000 Dreiecke, 0,08 ms je Bild (Cloud), 41 ms Bau beim Laden, WebGPU-Shader geprüft. Alt `window.OLD_RFZ`. Test `trfz_snip.js`. Heikos Urteil, Klang und iPad-FPS offen. |
+
 ## Versionsnotiz 0.496.0 (aus UEBERGABE.md verschoben am 30.12.2026)
 
 | Version | Inhalt |
