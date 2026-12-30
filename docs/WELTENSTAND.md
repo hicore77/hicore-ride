@@ -30,7 +30,7 @@ Kurz: Insel = Sonneninsel, DLE = Dreiländereck, Sax = Sächsische Schweiz, ERZ 
 | Höfe, an denen die Hänger abkippen (0.524) | ✓ O | ✓ O | ✓ O | ✓ O | – B | – B | – P |
 | Schlaglöcher und Randausbrüche: ohne Auto herum, bei Verkehr langsam hindurch, Handzeichen (0.519, 0.527, 0.529) | ✓ M | ✓ | ✓ | ✓ | ✓ | – N | ✓ |
 | Trainingsgruppe mit Windschatten, Schalter nur Admin, gefahren in Insel, DLE, Sax (0.529) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Unregelmäßiger Straßenrand, abgebröckelte Asphaltkante (0.521) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Unregelmäßiger Straßenrand, abgebröckelte Asphaltkante, ruhiger (0.521, 0.531) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Leute und Hunde an Wohnhäusern (0.135, Dolo 0.512) | ✓ | ✓ | ✓ | ✓ | ✓ | – H | – I |
 | Echte Seespiegelung, dunkles natürliches Wasser (0.477, alle Welten 0.526) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ J |
 | Schilf, Rohrkolben und Seggen am Ufer (0.451, alle Welten 0.526) | ✓ | ✓ | ✓ | ✓ | ✓ J | ✓ | – F |
