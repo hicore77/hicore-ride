@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.539.0 (aus UEBERGABE.md verschoben am 31.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.539.0** | **Kein Finger geht mehr durch den Bremshebel, keine Hand durch den Lenker, alle Räder, alle Welten, außen und Ich-Perspektive, fest für alle** (Heiko 30.12. 23:02: „wenn er von dem Griff … umschwenkt dazu, dass er bremsen will, soll er aufpassen, dass er dabei nicht die Finger durch den Bremshebel bewegt“). Modul `UMG` vor `HND`: Tabelle `UMG.D` mit vorgerechneten Wegen (Finger um den Hebel, Griff lösen, Bogen zwischen zwei Griffen), `HND.griff` nutzt sie. Dazu liegen Handfläche und Ringfinger an Rennrad und Gravelbike beim Bremsen sauber an (vorher 4 bis 11 mm im Griff). Gemessen im Spiel: Hebel höchstens 3 mm (vorher 5), Umgreifen 3 mm (vorher 17), ruhiger Griff unverändert. Gezogen wird erst, wenn die Finger liegen: 0,33 s, vom Oberlenker 0,4 s. Beim Grüßen und anderen Handzeichen öffnet sich die Hand erst und hebt ab. Rechenweg `werkzeuge/ich_arme/umgreifen/` (Zeile in `LIESMICH.md`), **nach jeder Änderung an Griff, Hebel oder Lenker neu rechnen**. Alt `window.OLD_UMGREIF` (vor dem Laden setzen). |
+
 ## Versionsnotiz 0.538.0 (aus UEBERGABE.md verschoben am 30.12.2026)
 
 | Version | Inhalt |
