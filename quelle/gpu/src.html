@@ -23289,6 +23289,7 @@ function rtrAudio0(A, P, V){ const G=RTR.G, c=A.ctx; if (!c || !A.has('kutsche')
 /* --- Fahrzeuge im Verkehr: Traktor mit Güllefass oder Strohhänger (eigene Typen mit anh, gleiche Zugmaschine), Pferdekutsche (proc, seltener Platz im Vorrat).
    Anhänger hängt gelenkig an der Zugmaschine: seine Richtung folgt der Strecke an seiner Achse (Kurven, Kreisel). --- */
 function landTrailer(T0, c, g, kind){ g.updateMatrixWorld(true); const bb=new THREE.Box3(); { const inv=g.matrixWorld.clone().invert(), mw=new THREE.Matrix4(); g.traverse(m=>{ if (!m.isMesh || !m.geometry) return; m.geometry.computeBoundingBox(); mw.multiplyMatrices(inv,m.matrixWorld); bb.union(m.geometry.boundingBox.clone().applyMatrix4(mw)); }); }
+  if (kind==='korn' || kind==='silo') return LWM.haenger(c, g, bb.min.z-0.25, kind, c.tf||'gn');   /* 0.514.0 */
   const A=new THREE.Group(), hz=bb.min.z-0.25, M=(col,r,mt)=>{ const m=new THREE.MeshLambertMaterial({color:new THREE.Color(col).convertSRGBToLinear()});   /* Farbmanagement ist aus: Hexwerte als sRGB gemeint */   /* Lambert: Standardmaterial spiegelte den hellen Himmel (Reifen grau) */ m.userData.lin=true; return m; };
   const tyre=M(0x1b1b1b,0.85), rim=M(0x9a9da1,0.45,0.5), frame=M(0x2a2c2e,0.6,0.3), box=(m,w,h,d,x,y,z)=>{ const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m); o.position.set(x,y,z); o.castShadow=true; o.receiveShadow=true; A.add(o); return o; };
   const wheels=[], axle=(z,r,x)=>{ [-1,1].forEach(sd=>{ const pv=new THREE.Group(); pv.position.set(sd*x,r,z); const t=new THREE.Mesh(new THREE.CylinderGeometry(r,r,0.42,20),tyre); t.rotation.z=Math.PI/2; t.castShadow=true; pv.add(t); const h=new THREE.Mesh(new THREE.CylinderGeometry(r*0.55,r*0.55,0.44,14),rim); h.rotation.z=Math.PI/2; pv.add(h); A.add(pv); wheels.push({pv, r, a:Math.random()*6}); }); };
@@ -29785,7 +29786,7 @@ const TRAFFIC={ rRight(W0,d){ return gwRille(W0,d) ? -0.7 : W0<3.4 ? -Math.max(0
     if (out.length<9*4) return null;
     const sides=[-1,1].map(sx=>{ const P=pts.filter(q=>(q.x-cxm)*sx>0.15); if (P.length<6) return null; const bb=new THREE.Box3().setFromPoints(P), c=bb.getCenter(new THREE.Vector3()), s=bb.getSize(new THREE.Vector3()); return {x:c.x, y:c.y, z:T.rot?bb.max.z:bb.min.z, sx:Math.max(s.x,0.08), sy:Math.max(s.y,0.05)}; }).filter(Boolean);
     if (sides.length<2) return null; const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.Float32BufferAttribute(out,3)); return {geo, sides}; },
-  make0(c){ { const T0=this.types[c.ti]; if (T0 && T0.proc==='pflug') return window.OLD_RFZ?landPflug(T0, c):RFZ.bau(T0, c); if (T0 && T0.proc==='kutsche') return landKutsche(T0, c, T0); }   /* 0.165.0 */
+  make0(c){ { const T0=this.types[c.ti]; if (T0 && T0.proc==='mdr') return LWM.mdrStr(T0, c); if (T0 && T0.proc==='pflug') return window.OLD_RFZ?landPflug(T0, c):RFZ.bau(T0, c); if (T0 && T0.proc==='kutsche') return landKutsche(T0, c, T0); }   /* 0.165.0 */
     const P=this.model(c.ti,c.col); if (!P) return null; const g=new THREE.Group(); c.lk=null; P.parts.forEach(({geo,mat,lm})=>{ const m=new THREE.Mesh(geo,mat); m.castShadow=true; m.receiveShadow=true; if (P.T.rot) m.rotation.y=P.T.rot; g.add(m); if (lm){ (c.lk=c.lk||[]).push({m, s:mat, l:lm}); this._lkOn=true; } });
     /* 0.10.4: Vorderräder einzeln, damit sie einlenken können (Achse 0 = vorn, beim gedrehten Modell Achse 1) */
     const rot=P.T.rot||0, cs=Math.cos(rot), sn=Math.sin(rot), fi=P.axles.length===2?(rot?1:0):-1; c.wh=[]; c.wb=P.axles.length===2?Math.abs(P.axles[0].z-P.axles[1].z):(P.T.moto?1.45:2.6);
@@ -29852,6 +29853,7 @@ const TRAFFIC={ rRight(W0,d){ return gwRille(W0,d) ? -0.7 : W0<3.4 ? -Math.max(0
         if (!TRAFFIC.beamTex){ const cv2=document.createElement('canvas'); cv2.width=64; cv2.height=128; const x2=cv2.getContext('2d'), gr=x2.createRadialGradient(32,128,4,32,128,128); gr.addColorStop(0,'rgba(255,240,205,0.75)'); gr.addColorStop(0.55,'rgba(255,235,190,0.22)'); gr.addColorStop(1,'rgba(255,235,190,0)'); x2.fillStyle=gr; x2.beginPath(); x2.moveTo(26,128); x2.lineTo(38,128); x2.lineTo(64,0); x2.lineTo(0,0); x2.closePath(); x2.fill(); TRAFFIC.beamTex=new THREE.CanvasTexture(cv2); }
         const bm2=new THREE.MeshBasicMaterial({map:TRAFFIC.beamTex, transparent:true, opacity:0.55, blending:THREE.AdditiveBlending, depthWrite:false, fog:true, polygonOffset:true, polygonOffsetFactor:-2}), bq=new THREE.Mesh(new THREE.PlaneGeometry(7,16),bm2);
         bq.rotation.x=-Math.PI/2; if (fd>0) bq.rotation.z=Math.PI; bq.position.set(0,0.06,fz+fd*8.2); bq.renderOrder=3; L.add(bq); } } }catch(e){}
+    if (P.T.m==='veh_n_traktor' && !window.OLD_ERNTE) try{ LWM.farbe(c,g); }catch(e){ console.warn('traktorfarbe',e); }   /* 0.514.0: auch rote und blaue */
     if (P.T.anh){ try{ landTrailer(P.T, c, g, P.T.anh); }catch(e){ console.warn('anhaenger',e); } }   /* 0.165.0 */
     if (!PROP_LIB[P.T.m]){ g.rotation.order='YXZ'; } return g; },
   /* 0.45.0 (Heiko 01.12.: auf dem Ring kamen Autos entgegen): Gegenverkehr nie auf Einbahnstraßen; zweispurige Einbahn: Autos auch links. Alt: window.OLD_OWCARS */
@@ -30042,6 +30044,7 @@ const TRAFFIC={ rRight(W0,d){ return gwRille(W0,d) ? -0.7 : W0<3.4 ? -Math.max(0
     }
     if (nvm){ if (this.xact.length) [...this.xact].forEach(c=>this.xKill(c)); try{ const q=this.nvStep(dt, active); drf=Math.min(drf,q.drf); pass=pass||q.pass; if (q.snd>snd){ snd=q.snd; sndV=q.sndV; } }catch(e){ this._nveN=(this._nveN||0)+1; this._nveMsg=String(e&&e.stack||e).slice(0,500); if (!this._nve){ this._nve=1; console.warn('netzverkehr',e); } } }
     else try{ this.xStep(dt, active && !onW); }catch(e){ if (!this._xe){ this._xe=1; console.warn('querverkehr',e); } }
+    try{ ERN.step(this,dt,nvm,onW); }catch(e){ if (!this._erE){ this._erE=1; console.warn('ernte',e); } }   /* 0.514.0 */
     try{ PFE.step(this,dt,nvm,onW); }catch(e){ if (!this._pfE){ this._pfE=1; console.warn('räumeinsatz',e); } }   /* 0.504.0 */
     if (!pass && !window.OLD_MPSYNC && MP.peers.size) try{ pass=MP.passFor(rp, headingAt(S.dist)+(s<0?Math.PI:0), this.rLane+(WF.add||0), this.rRight(W0,S.dist), rv); }catch(e){}   /* 0.63.0: auch echte Mitfahrer links überholen */
     let altP=null; if (!window.OLD_ALTPASS && !IW.ab){ if (window.OLD_ALTGAP){ if (!pass) try{ pass=altPassFor(rp, headingAt(S.dist)+(s<0?Math.PI:0), this.rLane+(WF.add||0), this.rRight(W0,S.dist), rv, W0); }catch(e){} }   /* 0.174.0 Radler/Fußgänger links überholen */
@@ -30835,7 +30838,7 @@ window.PFE=PFE;
   TRAFFIC.bLat=function(c,W){ return c.pf?PFE.spur(W):_b.call(this,c,W); }; }
 /*PFE-END*/
 /*LWM-ANF*/
-/* 0.513.0 Landmaschinen (Heiko 30.12.2026 18:20: „so realistisch wie möglich die ganzen Gerätschaften … Wirklich von drehenden Rädern, dicke Traktorreifen, auch die Hänger, ordentliche Reifen und so weiter, die sich drehen
+/* 0.514.0 Landmaschinen (Heiko 30.12.2026 18:20: „so realistisch wie möglich die ganzen Gerätschaften … Wirklich von drehenden Rädern, dicke Traktorreifen, auch die Hänger, ordentliche Reifen und so weiter, die sich drehen
    und mit Schildern und mit Licht und allem drum und dran“). Baukasten aus RFZ (B = netz), eigenes Bild LWM.bild (1024 × 1024: Reifen, Felgen, Bordwand, Korn, Häckselgut, Warntafel, Kennzeichen, Rückleuchte).
    kipper = Tandem-Dreiseitenkipper mit Aufsatzbordwand, silo = derselbe mit hohem Häckselaufsatz, haecksler = Feldhäcksler, schneidwerk/haspel/rohr = bewegliche Teile des Mähdreschers.
    Rahmen je Hänger: Nullpunkt = Zugöse, Fahrzeug nach −z, links = +x, Boden y = 0. Alt: window.OLD_ERNTE */
@@ -31009,11 +31012,80 @@ const LWM=Object.assign(Object.create(RFZ),{ G:new Map(), M:null, tx:null, W:102
     S.forEach(s=>[-2.9,-4.6,-6.0].forEach(z=>B.f('or3').box(0.02,0.05,0.10,s*0.12,0.82,z))); [K.ZV,K.ZA].forEach(z=>S.forEach(s=>B.f('md2').box(0.36,0.03,0.80,s*K.X,0.84,z,{r:0.012}))); return B.geo(); },
   /* Traktor in anderer Farbe: grüne Stellen der Modelltextur (Lack) werden im Shader umgefärbt, Schattierung und Schmutz bleiben. a = 'rt' | 'bu' */
   TF:{rt:[0.62,0.026,0.018], bu:[0.025,0.12,0.46]},
-  trMat(m,a){ if (!m.map || !this.TF[a]) return m; const k=m.uuid+a; this.TM=this.TM||new Map(); let n=this.TM.get(k); if (n) return n; n=matCloneUD(m); const u0=m.userData||{}, map=m.map, F=this.TF[a], C=m.color.clone(); n.userData=Object.assign({},u0,{cgK:'lwt'+a, colGrund:()=>{ const T=TSL, {vec3,mix,smoothstep,max,min,float}=T, c0=T.texture(map,T.uv()).rgb, g=(u0.lin||n.userData.lin)?c0:c0.pow(vec3(2.2)), c=g.mul(vec3(C.r,C.g,C.b)), mx=max(c0.r,max(c0.g,c0.b)), ex=c0.g.sub(max(c0.r,c0.b)), k=smoothstep(0.22,0.42,ex.div(max(mx,0.02))).mul(smoothstep(0.012,0.035,mx)), l=c.g.mul(1.9).add(0.02); return mix(c,vec3(F[0],F[1],F[2]).mul(l).add(vec3(c.g.mul(0.03))),k); }}); n.customProgramCacheKey=()=>'lwt_'+a; this.TM.set(k,n); return n; },
+  trMat(m,a){ if (!m.map || !this.TF[a]) return m; const k=m.uuid+a; this.TM=this.TM||new Map(); let n=this.TM.get(k); if (n) return n; n=matCloneUD(m); const u0=m.userData||{}, map=m.map, F=this.TF[a], C=m.color.clone(); n.userData=Object.assign({},u0,{_lk:null, cgK:'lwt'+a, colGrund:()=>{ const T=TSL, {vec3,mix,smoothstep,max,min,float}=T, c0=T.texture(map,T.uv()).rgb, g=(u0.lin||n.userData.lin)?c0:c0.pow(vec3(2.2)), c=g.mul(vec3(C.r,C.g,C.b)), mx=max(c0.r,max(c0.g,c0.b)), ex=c0.g.sub(max(c0.r,c0.b)), k=smoothstep(0.22,0.42,ex.div(max(mx,0.02))).mul(smoothstep(0.012,0.035,mx)), l=c.g.mul(1.9).add(0.02); return mix(c,vec3(F[0],F[1],F[2]).mul(l).add(vec3(c.g.mul(0.03))),k); }}); n.customProgramCacheKey=()=>'lwt_'+a; this.TM.set(k,n); return n; },
   haufen(k){ const K=this.KP, B=this.netz(), nx=12, nz=24, w=2*K.HB-0.09, l=K.BL-0.12, h=(x,z)=>{ const u=x/(w/2), v=z/(l/2); let y=0.30*Math.max(0,1-Math.pow(Math.abs(u),1.7))*(0.55+0.45*Math.cos(v*2.4)*Math.cos(v*2.4)+0.15*Math.sin(v*5.1+1))*(1-Math.pow(Math.abs(v),6)); y+=0.022*Math.sin(x*7.1+z*3.3)*Math.sin(z*5.7-x*2.1); return y; }; B.dy=()=>0; B.f('ko',k);
     const T=0.62, P=(i,j)=>[-w/2+w*i/nx,0,-l/2+l*j/nz], id=[]; /* Kacheln des Bildes spiegeln, damit das Korn fein bleibt */ for (let j=0;j<nz;j++) for (let i=0;i<nx;i++){ const q=[[i,j],[i+1,j],[i+1,j+1],[i,j+1]].map(([a,b])=>{ const p=P(a,b), y=h(p[0],p[2]), e=0.03, nxx=h(p[0]-e,p[2])-h(p[0]+e,p[2]), nzz=h(p[0],p[2]-e)-h(p[0],p[2]+e); const m=t=>{ t=Math.abs(t)%2; return t>1?2-t:t; }; return B.e(p[0],y,p[2],nxx,2*e,nzz,0.02+0.96*m(a*(w/nx)/T*0.5),0.02+0.96*m(b*(l/nz)/T*0.5)); }); B.v(q[0],q[1],q[2],q[3]); } void id; return B.geo(); }
 });
 /*LWM-ENDE*/
+/*ERN-ANF*/
+/* 0.514.0 Erntebetrieb (Heiko 30.12.2026 18:19: „dass da die Traktoren daneben fahren und auch andere Traktoren zu der Zeit, gerade wenn geerntet wird, auch auf der Straße unterwegs sind oder auf den Feldwegen …
+   leere Hänger sozusagen zum Mähdrescher fahren oder halt mit vollen Hängern zurückfahren … ganz selten mal ein Mähdrescher, zur Erntezeit auf der Straße“, 18:20: „mal zwischendurch 'n roten Traktor … Im Sommer ernten sie
+   ja zum Beispiel auch mal abends, bis in die Nacht rein“).
+   LWM.haenger = Kornkipper bzw. Häckselwagen an der Zugmaschine mit Rädern, Ladung, Rück-, Brems- und Blinklicht, LWM.mdrStr = Mähdrescher auf der Straße, Schneidwerk hinten auf dem Wagen.
+   Eigene Fahrzeugtypen (ern:1, wt:0, nie im normalen Vorrat) mit eigenem Vorrat ERN.P. Alt: window.OLD_ERNTE */
+/* was gerade geerntet wird: 'ko' Getreide und Raps (Hochsommer), 'ma' Silomais (Herbst), '' nichts. Trocken muss es sein, Mais darf auch bei Wolken und Nebel */
+function ernteZeit(){ if (window.MDR_FORCE) return window.MDR_FORCE==='ma'?'ma':'ko'; if (feldRuhe()) return '';
+  if (typeof SZN!=='undefined' && SZN.act){ if (SZN.opt==='sommer') return SZN.key==='sonne'?'ko':''; return SZN.opt==='herbst' && !window.OLD_ERNTE && !/regen|gewitter|schnee|graupel|sturm/.test(SZN.key||'') ? 'ma' : ''; }
+  if (ATMO.wx==='echt'){ const D=new Date(), q=(D.getMonth()+1)*100+D.getDate(), nass=ATMO.rainAmt>0.05 || (typeof WET!=='undefined' && WET.tw>0.3), c=RWX.cat||''; if (nass || /regen|gewitter|schnee|graupel/i.test(c)) return ''; if (q>=620 && q<=915) return /nebel/i.test(c)?'':'ko'; return q>915 && q<=1031 && !window.OLD_ERNTE ? 'ma' : ''; }
+  return ATMO.wx==='sonne'?'ko':''; }
+Object.assign(LWM,{
+  LF:[['gn',0.52],['rt',0.30],['bu',0.18]], lose(){ let r=Math.random(); for (const [k,w] of this.LF) if ((r-=w)<0) return k; return 'gn'; },
+  /* Zugmaschine in Grün, Rot oder Blau; bleibt am Platz im Vorrat hängen */
+  farbe(c,g){ const a=c.tf||(c.pick&&c.pick.tf)||this.lose(); c.tf=a; if (c.pick) c.pick.tf=a; if (a==='gn' || !this.TF[a]) return a; const lk=c.lk||[]; g.traverse(m=>{ const q=m.material; if (m.isMesh && q && q.map && q.isMeshStandardMaterial && !q.userData.carLack) m.material=this.trMat(q,a); });
+    lk.forEach(q=>{ const n=this.trMat(q.s,a); if (n===q.s) return; const nl=!n.userData._lk; if (nl){ const L=TRAFFIC.lackMat(n); L.userData.cgK='lwl'+a; L.userData.colGrund=n.userData.colGrund; L.customProgramCacheKey=()=>'lwl_'+a; } q.s=n; q.l=n.userData._lk; }); return a; },
+  hof(p,col,sx,sy,op,x,y,z){ const s=new THREE.Sprite(new THREE.SpriteMaterial({map:TRAFFIC.glowTex(), color:col, transparent:true, opacity:op, blending:THREE.AdditiveBlending, depthWrite:false, fog:false})); s.scale.set(sx,sy,1); s.position.set(x,y,z); s.userData.noSnow=s.material.userData.noSnow=true; p.add(s); return s; },
+  tl(p,geo,m,sch){ const o=new THREE.Mesh(geo,m); o.castShadow=sch!==false; o.receiveShadow=true; p.add(o); return o; },
+  /* Licht am Heck eines Hängers: Rücklicht (mit c.lights), Bremslicht, Blinker in die Gruppen des Fahrzeugs */
+  licht(c,an,q){ const A=an.A, lt=an.lt=new THREE.Group(), br=an.br=new THREE.Group(); lt.visible=br.visible=false; A.add(lt); A.add(br); [-1,1].forEach(s=>{ this.hof(lt,0xff3020,0.50,0.34,0.8,s*q.r,q.y,q.z); this.hof(br,0xff2014,0.95,0.62,1,s*q.r,q.y,q.z-0.02); if (q.v) this.hof(lt,0xfff0d8,0.26,0.2,0.7,s*q.v[0],q.v[1],q.v[2]); });
+    if (c.bl) [1,-1].forEach(s=>{ const b=new THREE.Group(); b.visible=false; this.hof(b,0xffa020,0.62,0.44,1,s*q.b,q.y,q.z); this.hof(b,0xffe0a0,0.20,0.15,1,s*q.b,q.y,q.z-0.02); A.add(b); (s>0?c.bl.L:c.bl.R).push(b); }); },
+  rad(an,x,r,z,geo){ [-1,1].forEach(s=>{ const pv=new THREE.Group(); pv.position.set(s*x,r,z); const w=this.tl(pv,geo,this.mats().R); if (s<0) w.rotation.y=Math.PI; an.A.add(pv); an.wheels.push({pv,r,a:Math.random()*6}); }); },
+  haenger(c,g,hz,art,C){ const K=this.KP, M=this.mats(), A=new THREE.Group(), hi=art==='silo', an={A,wheels:[],hz,kind:art,L:7.1,axz:-K.ZA,l:0,k:''}; A.rotation.order='YXZ'; this.tl(A,this.geo('kip'+C+(hi?1:0),()=>this.kipper(C,hi?1:0)),M.B); const rg=this.geo('radk',()=>this.radL(K.R,K.WB,1)); [1,-1].forEach(q=>this.rad(an,K.X,K.R,K.ZA+q*K.TA,rg));
+    this.licht(c,an,{r:0.87,b:1.02,y:1.03,z:-K.LD-K.BL-0.10,v:[1.10,1.24,-K.LD+0.09]}); A.position.set(0,0,hz); g.add(A); g.userData.anh=an; return an; },
+  /* Ladung l = 0 leer … 1 voll, k = ko Korn, ra Raps, ma Häckselgut */
+  laden(an,l,k){ if (!an || an.kind==='swagen') return; k=k||an.k||'ko'; const K=this.KP; if (!an.hf){ an.hf=this.tl(an.A,this.geo('hf'+k,()=>this.haufen(k)),this.mats().B,false); an.k=k; } if (an.k!==k){ an.k=k; an.hf.geometry=this.geo('hf'+k,()=>this.haufen(k)); } an.l=l; an.hf.visible=l>0.015; an.hf.position.set(0,K.FY+0.03+(an.kind==='silo'?2.02:1.09)*Math.pow(l,0.8),-K.LD-K.BL/2); an.hf.scale.y=0.45+0.55*l; },
+  /* Mähdrescher auf der Straße: Schneidwerk abgebaut und längs auf dem Wagen, Rundumleuchten, Hinterräder lenken */
+  mdrStr(T0,c){ const g=this.mdrBau(); if (!g) return null; const U=g.userData.lwm, R=this.MR, S=this.SW, M=this.mats(), A=new THREE.Group(), an={A,wheels:[],hz:-4.02,kind:'swagen',L:8.3,axz:4.45}; A.rotation.order='YXZ'; c.wh=U.wh.map(w=>({pv:w.pv,r:w.r,a:w.a,s:1,steer:false,ry0:0})); c.wb=R.ZV-R.ZH; c.zr=R.ZV; c.bl={L:[],R:[]};
+    this.tl(A,this.geo('swa',()=>this.swagen()),M.B); const rg=this.geo('radw',()=>this.radL(S.R,S.WB,1)); [S.ZV,S.ZA].forEach(z=>this.rad(an,S.X,S.R,z,rg)); g.remove(U.sw); U.sw.position.set(0.17,1.02,-4.7); U.sw.rotation.y=-Math.PI/2; A.add(U.sw);
+    const Lt=c.lights=new THREE.Group(); Lt.visible=false; g.add(Lt); [-1,1].forEach(s=>{ this.hof(Lt,0xfff0d0,0.8,0.55,0.85,s*0.91,2.12,2.80); this.hof(Lt,0xff3020,0.5,0.34,0.8,s*1.05,1.62,-4.10); }); try{ if (!window.OLD_AUTOLICHT) ALK.add(Lt,[-0.91,0.91].map(x=>({x,y:2.12,z:2.80})),false); }catch(e){}
+    [1,-1].forEach(s=>{ const b=new THREE.Group(); b.visible=false; this.hof(b,0xffa020,0.6,0.42,1,s*1.24,1.62,-4.10); this.hof(b,0xffa020,0.6,0.42,1,s*1.16,2.02,2.72); g.add(b); (s>0?c.bl.L:c.bl.R).push(b); }); this.licht(c,an,{r:0.80,b:0.92,y:0.78,z:-S.L-0.06});
+    g.userData.blz=this.rund(g,[[1.10,3.98,2.62],[-1.10,3.98,2.62]]); A.position.set(0,0,an.hz); g.add(A); g.userData.anh=an; g.userData.mdr=U; return g; },
+  /* Rundumleuchten: zwei Gruppen im Wechsel */
+  rund(g,P){ return P.map(p=>{ const q=new THREE.Group(); this.hof(q,0xff9a20,1.5,1.1,0.85,...p); this.hof(q,0xffe2a0,0.32,0.28,1,...p); q.visible=false; g.add(q); return q; }); },
+  blitz(B,t){ const ph=(t*1.25)%1; for (let i=0;i<B.length;i++){ const e=(ph-i*0.5+1)%1; B[i].visible=e<0.09 || e>0.15&&e<0.24; } } });
+{ const B={m:'veh_n_traktor', ern:1, land:1, wr:[0.56,0.84], wz:[1.33,-1.31], w:2.55, h:2.95, paint:0, n72:1, wt:0, slow:1, mw:1};
+  TRAFFIC.typesN.push({...B, anh:'korn', len:17}, {...B, anh:'silo', len:17}, {m:'mdrescher', proc:'mdr', anh:'swagen', ern:1, land:1, w:3.3, h:4.0, len:21, paint:0, wt:0, slow:1}); }
+const ERN={ P:null, w:null, t:0, mt:0, st:{neu:0,leer:0,voll:0,mdr:0},
+  an(){ return !window.OLD_ERNTE && !!WORLD && !!TRAFFIC._useN && landTr(WORLD) && !!PROP_LIB.veh_n_traktor; },
+  picks(){ if (this.P) return this.P; const N=TRAFFIC.typesN, ti=a=>N.findIndex(t=>t.ern && t.anh===a), P=this.P=[]; ['gn','rt','bu','gn'].forEach((f,i)=>P.push({id:60+i, ti:ti('korn'), tf:f})); ['gn','rt','bu'].forEach((f,i)=>P.push({id:64+i, ti:ti('silo'), tf:f})); if (PROP_LIB.mdrescher) P.push({id:70, ti:ti('swagen'), mdr:1});
+    P.forEach(p=>Object.assign(p,{ern:1, col:0, busy:false, vU:30/3.6, vR:38/3.6, vS:(p.mdr?21+Math.random()*4:31+Math.random()*8)/3.6})); return P; },
+  /* freier Platz im Vorrat für Kornwagen, Häckselwagen oder den Mähdrescher */
+  frei(a){ const N=TRAFFIC.typesN, L=this.picks().filter(p=>!p.busy && N[p.ti].anh===a); return L.length?L[Math.floor(Math.random()*L.length)]:null; },
+  /* im Ladebildschirm mitbauen, wenn die Jahreszeit passt */
+  vorbau(){ try{ if (!this.an()) return; const z=fbsSz(), a=z==='h'?'silo':z==='s'||z==='-'?'korn':null; if (!a) return; for (const p of this.picks()) if (!p._mk && !p.busy && TRAFFIC.typesN[p.ti].anh===a) TRAFFIC.make({...p,pick:p}); }catch(e){ console.warn('ernte vorbau',e); } },
+  /* Ziel, zu dem leere Hänger fahren und von dem volle kommen */
+  feld(){ const F=MDR.on && !MDR.weg && MDR.F; return F && F.tr ? F : null; },
+  /* leer oder voll nach der Fahrtrichtung: zum Feld leer, vom Feld weg voll; ohne Feld in der Nähe gemischt */
+  ladung(T,c,z){ const an=c.o.userData.anh, F=this.feld(), p=c.o.position; let v; if (F && Math.hypot(F.C[0]-p.x,F.C[1]-p.z)<1500){ v=(F.C[0]-p.x)*Math.sin(c.hd)+(F.C[1]-p.z)*Math.cos(c.hd)<0; } else v=Math.random()<0.5; if (c.voll!=null) v=c.voll; c.voll=v; LWM.laden(an,v?0.86+Math.random()*0.14:0,z==='ma'?'ma':F&&F.art==='schoten'?'ra':F?'ko':Math.random()<0.7?'ko':'ra'); this.st[v?'voll':'leer']++; },
+  /* neues Gespann auf die Straße, außer Sicht wie der übrige Verkehr */
+  setz(T,nvm,pk,z){ let c=null; if (nvm){ const rp=posAt(S.dist), fw=new THREE.Vector3(); camera.getWorldDirection(fw); fw.y=0; fw.normalize(); const tw=T.town(rp.x,rp.z), n=T.nv.cars.length, f=T.freeP, pc=T.polCd; T.freeP=()=>[pk]; T.polCd=1; try{ if (T.nvSpawn(rp,fw,tw?380:700,tw?620:1000,(tw?620:1000)*1.6)) c=T.nv.cars[n]; } finally{ T.freeP=f; T.polCd=pc; } if (c && pk.mdr && ((T.nvSegAt(c.B,c.s).E.w||6)<5.4)){ T.nvKill(c); return null; } }
+    else { const s=S.dir||1, geg=Math.random()<0.6, d=S.dist+s*(geg?650+Math.random()*450:500+Math.random()*400), cd=geg?-s:s; if (L<2600 && Math.abs(d-S.dist)>L/2-80) return null; const W=roadWAt(d), p=posAt(d); if (W<(pk.mdr?5.4:4.2) || BOTF.nah(p,50) || IW.vk && iwKam(p)<280 || T.act.some(o=>Math.abs((((o.d-d)%L)+L+L/2)%L-L/2)<45)) return null;
+      c={...pk, pick:pk, d, cd, v:pk.vS*0.9, lat:-W/4, latT:-W/4, mode:'drive', stopT:0, o:null}; c.o=T.make(c); if (!c.o) return null; pk.busy=true; c.hd=headingAt(d)+(cd<0?Math.PI:0); c.o.position.set(p.x,p.y,p.z); scene.add(c.o); T.act.push(c); }
+    if (!c) return null; c.ern=1; this.st.neu++; if (pk.mdr) this.st.mdr++; else this.ladung(T,c,z); return c; },
+  neig(g){ const q=g.quaternion; return -Math.asin(clamp(2*(q.y*q.z-q.w*q.x),-1,1)); },
+  /* je Bild: Licht am Hänger, Bremslicht, Neigung des Hängers in Kuppen, Lenkung und Blinklicht des Mähdreschers */
+  fahr(T,c,dt){ const g=c.o, an=g&&g.userData.anh; if (!an || !an.lt) return; const on=!!(c.lights&&c.lights.visible); if (an.lt.visible!==on) an.lt.visible=on; c.brT=(c.al||0)<-0.7||c.v<0.25?0.35:(c.brT||0)-dt; const b=c.brT>0; if (an.br.visible!==b) an.br.visible=b;
+    { const hz=an.hz, a=an.axz; let y0, y1; if (c.nv){ const B=c.B, q=this._q||(this._q={}); y0=T.nvAt(B,Math.max(B.cl[0],c.s+hz),q).y; y1=T.nvAt(B,Math.max(B.cl[0],c.s+hz-a),q).y; } else { y0=posAt(c.d+c.cd*hz).y; y1=posAt(c.d+c.cd*(hz-a)).y; } const w=-Math.atan((y0-y1)/a)-this.neig(g); an.nk=(an.nk||0)+(clamp(w,-0.12,0.12)-(an.nk||0))*Math.min(1,dt*4); an.A.rotation.x=an.nk; }
+    if (g.userData.blz){ this.bz=(this.bz||0)+dt; LWM.blitz(g.userData.blz,this.bz); const U=g.userData.mdr; if (U) for (const w of U.wh) if (w.steer) w.pv.rotation.y=-(c.st||0); } },
+  step(T,dt,nvm,onW){ if (!this.an()){ if (this.w){ this.w=null; } return; } if (this.w!==WORLD){ this.w=WORLD; this.t=window.ERN_T0!=null?window.ERN_T0:3+Math.random()*8; this.mt=window.ERN_M0!=null?window.ERN_M0:240+Math.random()*900; }
+    const cars=nvm?T.nv.cars:T.act; let n=0; for (const c of cars) if (T.types[c.ti].ern){ n++; if (!c.ern){ c.ern=1; } this.fahr(T,c,dt); }
+    const z=ernteZeit(); if (!z || onW) return; this.t-=dt; this.mt-=dt; if (nvm && !T.nv.init) return;
+    if (this.mt<=0){ const p=this.frei('swagen'); if (p && this.setz(T,nvm,p,z)) this.mt=window.ERN_MT!=null?window.ERN_MT:900+Math.random()*700; else this.mt=3; }
+    if (this.t<=0){ const F=this.feld(), mx=F?3:2, p=n<mx?this.frei(z==='ma'?'silo':'korn'):null; if (p && this.setz(T,nvm,p,z)) this.t=window.ERN_DT!=null?window.ERN_DT:(F?10:24)+Math.random()*(F?25:50); else this.t=p?0.7:4; } } };
+window.ERN=ERN;
+{ const _p=TRAFFIC.nvPick, _b=TRAFFIC.prebuild;
+  TRAFFIC.nvPick=function(c,node,prevK){ if (c.mdr){ let k=-1; for (let i=0;i<8;i++){ k=_p.call(this,c,node,prevK); if (k<0 || (GN.rg.edges[k].w||6)>=5.4) break; } return k; } return _p.call(this,c,node,prevK); };
+  TRAFFIC.prebuild=function(sync){ const r=_b.call(this,sync); if (sync) ERN.vorbau(); return r; }; }
+/*ERN-ENDE*/
 
 
 /* ===== 0.73.0 Bahnunterführungen (Heiko 05.12.: Eisenbahnstraße → Bergstraße in Zittau und „Zum Feierabendheim“ in Mittelherwigsdorf: „man fährt fast durchs Gleisbett“) =====
