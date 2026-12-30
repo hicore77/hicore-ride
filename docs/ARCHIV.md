@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.493.0 (aus UEBERGABE.md verschoben am 30.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.493.0** | **Vier Griffpositionen an Rennrad und Gravelbike, Umgreifen während der Fahrt, alle Welten, fest für alle** (Heiko 30.12. 09:07 mit 2 Fotos: „4 verschiedene Griffpositionen, die am Lenker … benutzt werden während der Fahrt“ und „wie man in den sogenannten Hoods … sich festhält oben“). **Griffe der Ich-Perspektive neu gelöst** (`werkzeuge/ich_arme/griffe.py`): Bremsgriffe mit freiem Horn zwischen Daumen und Zeigefinger (vorher lag die Hand wie eine Faust darüber), Oberlenker direkt am Vorbau, Unterlenker mit der Hand außen, **neu der Lenkerbogen** hinter den Bremsgriffen. **`griffWahl`** (vor `animRider`): im ruhigen Fahren greift man etwa alle 45 s um, je nach Tempo und Steigung; in der Ebene 65 % Bremsgriffe, 19 % Bogen, 9 % Unterlenker, 7 % Oberlenker; am Berg 61 % Oberlenker; vor Kurven, beim Bremsen, im Wiegetritt und bei Gesten bleibt oder geht die Hand an die Bremse. `me.gw` hat 5 Plätze (0 Oberlenker, 1 Bremsgriffe, 2 Unterlenker, 3 tiefe Bremsgriffe, 4 Bogen), `me.gwS` = je Hand, eine nach der anderen; die Figur von außen (auch Bots) nutzt den Bogen mit (`GRIPS`/`GRIPF`). **Mit behoben:** Arme und Kleidung waren beim ersten Umschalten kurz schwarz, jetzt erst sichtbar, wenn ihre Bilder da sind (`ICH.bilder`, höchstens 5 s). Rechenzeit 0,04 ms je Arm, Speicher und Dreiecke wie vorher, keine Shader geändert. Tests `tgriff.js`, `tgriff_welt_snip.js`. Alt `OLD_GRIFFE` (nur das Umgreifen), `GRIP_FORCE=0…4` erzwingt einen Griff. iPad-FPS und Heikos Urteil offen. |
+
 ## Versionsnotiz 0.492.0 (aus UEBERGABE.md verschoben am 30.12.2026)
 
 | Version | Inhalt |
