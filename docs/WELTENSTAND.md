@@ -1,4 +1,4 @@
-# Welche Neuerung in welcher Welt (Stand 0.512.0, 30.12.2026)
+# Welche Neuerung in welcher Welt (Stand 0.513.0, 30.12.2026)
 
 Prüfen: `tests/tstand_welten_snip.js` (Aufruf in `docs/TESTS.md`) löst in jeder Welt einen echten Schneesturm aus und meldet, was dort wirklich läuft. Bei neuen Neuerungen Zeile ergänzen.
 
@@ -12,7 +12,7 @@ Kurz: Insel = Sonneninsel, DLE = Dreiländereck, Sax = Sächsische Schweiz, ERZ 
 | Winterverkehr mit Wintertempo (0.499, 0.505) | ✓ | ✓ | ✓ | ✓ | ✓ | – A | ✓ |
 | Linien verschneit, Matsch- und Pfützenklang (0.498, 0.500) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Winterfelder (0.492) | ✓ | ✓ | ✓ | ✓ | – B | ✓ | ✓ |
-| Hände, Griffe, Bremsen, Radcomputer, Umschauen (0.484 bis 0.510) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Hände, Griffe, Bremsen, Radcomputer, Umschauen, entspannte Haltung (0.484 bis 0.513) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Bäume am Hang auf dem Boden (0.508) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Ferne Bäume als Baumbilder (0.509) | – C | ✓ | ✓ | ✓ | ✓ | ✓ | – C |
 | Plastische Wege mit Fahrrinnen (0.507, 0.511) | ✓ | ✓ | ✓ | nur sichtbar D | nur sichtbar D | ✓ | – D |
