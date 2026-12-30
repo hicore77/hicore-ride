@@ -16,5 +16,5 @@ def ganz(typ,g,S=None,pol=POL):
     return M,T,dict(S=S,E=E,H=H,k=k,tw=tw)
 def liste(M,T): return [M[n] for n in AB]+[T]
 if __name__=='__main__':
-    fs=fest('road'); g={n:loesung('road',{**GR[n],'n':n},fs) for n in ('hoods',)}; M,T,I=ganz('road',g['hoods']); X=haut(VB,W,liste(M,T)); print({k:np.round(v,3) for k,v in I.items()})
-    X[VH],q=(lambda sd:(X[VH]+(sd[1]*np.clip(-.0002-sd[0],0,.012)[:,None]),0))(fs(X[VH])); pickle.dump(dict(X=X,M=M,T=T,I=I,g=g['hoods']),open('/tmp/arm/binde.pkl','wb'))
+    fs=fest('road'); g={n:loesung('road',{**GR[n],'n':n},fs) for n in ('binde',)}; M,T,I=ganz('road',g['binde']); X=haut(VB,W,liste(M,T)); print({k:np.round(v,3) for k,v in I.items()})
+    X[VH],q=(lambda sd:(X[VH]+(sd[1]*np.clip(-.0002-sd[0],0,.012)[:,None]),0))(fs(X[VH])); pickle.dump(dict(X=X,M=M,T=T,I=I,g=g['binde']),open('/tmp/arm/binde.pkl','wb'))
