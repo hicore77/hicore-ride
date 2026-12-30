@@ -1,5 +1,17 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.508.0 (aus UEBERGABE.md verschoben am 30.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.508.0** | **Bäume am Hang stehen auf dem Boden, alle Welten, fest für alle** (Heiko 30.12. 14:41 mit vier Bildern aus der Sächsischen Schweiz, „Drei Kohlwege“ km 6,5 bis 6,7: „wenn das Gelände neben mir abfällig ist … stehen einige Bäume in der Luft“; 15:10: „alles in alle Welten bringen“). Nicht die 1-m-Höhen: Das Ausweichen der Zweige (`biegOff`, seit 0.437.0 in allen Welten) bekommt bei Bäumen die Höhe über dem **Rad**; am Hang ist sie negativ, und die Formel hob den Stammfuß um die halbe Tiefe an, 17 m rund um den Punkt 10 m vor dem Fahrer. Jetzt `y = max(y, 0)`, alt `window.OLD_BIEGTIEF`. An Heikos Stellen vorher 13 von 21 Stämmen in der Luft, jetzt 0 von 28. Dazu zwei kleinere Fälle: `hangTief` setzt Bäume an Steilhängen (ab ca. 40°) tiefer, höchstens 2 m (Kachelwelten; Dolomiten 297 → 1 mit 3 cm, Dreiländereck 42 → 0; alt `window.OLD_HANGTIEF`), `uferFuss` stellt im Elbsandstein 174 Bäume und Büsche am Elbufer auf das gezeichnete Gelände (38 → 0). Bäume auf Felsen sind gewollt und bleiben. Tests `tbiegtief_snip.js`, `thangtief_snip.js`. |
+
+## Versionsnotiz 0.507.0 (aus UEBERGABE.md verschoben am 30.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.507.0** | **Feld- und Waldwege plastisch, mit Fahrrinnen, nur Sonneninsel, fest für alle** (Heiko 30.12. 13:58 bis 14:35 mit zwei Bildern: „die Spuren sind ein bisschen tiefer und in der Mitte, das ist ein bisschen höher gewölbt … richtige Wiese … durch die man vielleicht durchfährt“, reiner Schotter „insgesamt glatt“, „kein gleiches Muster“, „soll er natürlich in den Fahrrinnen fahren“, Pfützen „fast nur in diesen Spuren“, auf die Kante mit schrägem Lupfer). Modul `WWO`: eigenes Netz je Weg, Mitte im Schnitt 12 cm (Erde, Wiese) bzw. 3 cm (Schotter) über den Rinnen, Abschnitte glatt/zweispurig, Grasbüschel, Steine und Herbstlaub je 6-m-Stück aus Rauschen, nichts wiederholt sich. Fahrer, Mitfahrer und Bots fahren in der rechten Rinne, überholen in der linken, bleiben bei Gegenverkehr in ihrer. Modul `WKA`: Vorderrad 8 cm hoch, Hinterrad 0,2 s später 5 cm nach, bei Nässe rutscht es manchmal ab. Regenpfützen (`RPF`) und Matsch (`MPF`) liegen in den Rinnen. Gemessen: auf diesen Wegen 7 bis 16 % mehr Dreiecke, Zeichenaufrufe gleich, rund 4 MB mehr Speicher, Aufbau +70 ms. Alt `window.OLD_WWO`. Test `twegwoelb_snip.js`. |
+
 ## Versionsnotiz 0.506.0 (aus UEBERGABE.md verschoben am 30.12.2026)
 
 | Version | Inhalt |
