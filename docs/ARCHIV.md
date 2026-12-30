@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.527.0 (aus UEBERGABE.md verschoben am 30.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.527.0** | **Kommt ein Auto, bremst er und rollt ganz langsam durch das Schlagloch; die Löcher haben echte Tiefe, alle Welten mit Schlaglöchern, fest für alle** (Heiko 30.12. 20:38: „Wenn doch ein Auto kommen sollte, dann soll er bitte abbremsen und ganz langsam durch das Schlagloch durchfahren … wie auf eine Kante rein und wieder rausfährt“). Vorher hielt er vor dem Loch an und ließ das Auto vorbei. Ohne Auto fährt er weiter darum herum, ebenso auf breiten Straßen mit genug Platz neben dem Auto. Modul `SLO`: `plan` entscheidet spätestens am Bremspunkt `vb(v)` (`k.durch`), `mitte` legt die Spur durch die Lochmitte, `step` bremst auf `DV` = 1,7 m/s, bis auch das Hinterrad draußen ist; im Trainingsmodus nie. Mitfahrer ebenso (`SLO.bot`, `b._sl`). `takt`/`nabe`: Vorder- und Hinterrad folgen einzeln dem Höhenbild (7 bis 10,5 cm tief), fallen über die Kante, klopfen unten und an der Austrittskante. Die Fahrbahn bleibt ein flaches Netz: `radClip`/`radMat` rücken die Räder im Shader vor die Straße, nur wo der Blick durch das Loch geht (alt `OLD_SLOTIEF`). Abstand zu Autos `LUFTA` 2,0 statt 1,2 m. Dicht aufeinanderfolgende Löcher werden nacheinander abgearbeitet (`k.nl`). Gemessen in sechs Welten: rund 6 km/h im Loch, frei mindestens 0,22 m zum Lochrand, mindestens 1,38 m zu Autos. |
+
 ## Versionsnotiz 0.526.0 (aus UEBERGABE.md verschoben am 30.12.2026)
 
 | Version | Inhalt |
