@@ -1,0 +1,6 @@
+/* 0.535.0 Wie tief liegen Bäche neben den Straßen? H = Punkte je Abstand zum Fahrbahnrand (0 bis 20, 20 bis 40, 40 bis 80 m) nach Tiefe unter dem Gelände (bis 2, 3, 4, 6, 9 m, mehr); auf muss 0 sein; st = tiefste Stellen
+   [Tiefe, Talboden verschoben um, Abstand Straße, Linie, Punkt, Fluss, x, z, Straße über Wasser]. Soll: nichts über 8 m. */
+(async()=>{ const B=[[0,20],[20,40],[40,80]], H=B.map(()=>[0,0,0,0,0,0]), G=[2,3,4,6,9], st=[]; let auf=0; const seen=[]; let k=0;
+ for (const L of EZB.L){ if (!L.f) ezbProf(L); } 
+ for (const L of EZB.L){ const li=EZB.L.indexOf(L); if (!L.f) continue; let last=-99; for (let i=0;i<L.n;i+=2){ if (i>1 && L.f[i]>L.f[i-1]+1e-4) auf++; if (L.FL[i]&64) continue; const q=gnNear(L.X[i],L.Z[i],85,1); if (q.k<0) continue; const e=q.d-(q.w||6)/2; if (e<0) continue; const b=B.findIndex(r=>e>=r[0]&&e<r[1]); if (b<0) continue; const t=terrainH(L.X[i],L.Z[i])-L.f[i]; let c=0; while (c<5 && t>G[c]) c++; H[b][c]++; if (t>4 && i-last>40 && e<50){ last=i; st.push([+t.toFixed(1),+L.D[i].toFixed(1),+e.toFixed(0),li,i,L.riv?1:0,Math.round(L.X[i]),Math.round(L.Z[i]),+(q.y-L.f[i]).toFixed(1)]); } if (++k%400===0) await new Promise(r=>setTimeout(r)); } }
+ st.sort((a,b)=>b[0]-a[0]); return {auf,H,nst:st.length,st:st.slice(0,25)}; })()
