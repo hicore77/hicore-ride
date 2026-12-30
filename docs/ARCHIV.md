@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.515.0 (aus UEBERGABE.md verschoben am 30.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.515.0** | **Räumfahrzeug mit breiterem, schwenkbarem Schild: räumt die ganze Straßenhälfte, alle Winterwelten mit Autos, fest für alle** (Heiko 30.12. 18:22: „ein etwas breiteres Schild …, dass er sozusagen wirklich die komplette Hälfte von der Straßenseite freiräumen kann … wenn eine schmalere Straße kommt, da kann das ja schmaler drehen“). Vorher räumte er überall 3,0 m, auf 7 m Straße blieb vor der Mitte ein halber Meter liegen. Jetzt Schar 4,20 statt 3,40 m, zwei Zylinder schwenken sie sichtbar zwischen 18° (3,99 m Räumbreite) und 45° (2,97 m) auf halbe Fahrbahn + 10 cm; das rechte Ende bleibt an der Fahrbahnkante, Bahn (`TRK.trk`), Schneekante (`RKA.punkt`) und Schneefahne folgen dem echten Winkel. Beim Überholen, beim Streuen und mit gehobenem Schild steht es schmal. **Geprüft:** ganze Runde ohne Bild in allen Winterwelten mit Autos: 96 bis 100 % der rechten Hälfte frei je Straßenbreite, Streifen vor der Mitte 0 (vorher Sonneninsel 84 %, Streifen 0,5 m). In der laufenden Fahrt Schildende immer an der Kante, beim Überholen 1,8 bis 3,2 m Abstand zum Fahrer. **Dabei behoben:** Auf Straßen unter 5 m überschnitt sich das Schild mit entgegenkommenden Autos um 0,2 m (mit dem alten Schild rechnerisch 0,35 m); jetzt weichen sie nach rechts aus und kommen zurück (`PFE.platz`/`frei`, Feld `pfL`), Abstand 0,23 bis 0,45 m. iPad-Bildrate ungemessen. Grenzen: Über 8 m Breite (nur knapp 1 km Ring in Zittau, dreispurige Einbahn) bleibt vor der Mitte ein Streifen; unter 5,7 m räumt er mehr als die Hälfte, schmaler als der Lkw geht nicht; auf ERZTALER 150 vergisst das Spurgedächtnis nach einer ganzen Runde die ersten rund 35 km (vorher 29). Modulteil `SCHILD` in `RFZ`, alt `window.OLD_SCHILD` (vor dem Weltbau). Tests `__pfHaelfte()` in `tpflugrunde_snip.js`, `tpflugfahrt_snip.js`, `tpfluggegen_snip.js`. |
+
 ## Versionsnotiz 0.514.0 (aus UEBERGABE.md verschoben am 30.12.2026)
 
 | Version | Inhalt |
