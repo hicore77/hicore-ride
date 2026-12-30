@@ -18,6 +18,7 @@ W=zittau node tbauc.js; SEQ=o,n,n,o NOCHK=1 W=zittau node tbauc.js   # 0.204.0 g
 node tzittern.js   # 0.234.0 Zittern fern vom Ursprung: rider.glb + Kamera gemeinsam verschieben, flackernde Pixel je Bild alt/neu (OFFS, MODES, SAVE=ordner)
 OUT=/tmp/c.jpg node tculv.js; N=4 OUT=/tmp/b.jpg node tbalk.js   # 0.208.0 Kastendurchlässe Dolomiten (Zahlen + Bilder je Querung), Balkone aus der Nähe
 W=zittau IPAD=1 N=2 node tvollstart.js   # 0.254.0 Vollstart: Ladeschritt + Restzeit sekündlich, Startvorlauf (Kacheln/Shader/einschwingen), Schätzung gegen echt, Nachzügler in 60 Bildern, Grafikspeicher; N=2 = 2. Start mit gemerkten Dauern; alt PRE='window.OLD_VOLLSTART=1'
+W=insel N=2 BILD=/tmp/lade.png node tladebalken.js   # 0.494.1 Ladebalken: keine Zeitangabe, läuft nie zurück, größter Schritt, Hinweistexte; Vergleich mit anderer Fassung ROOT=Ordner
 W=dolo IPAD=1 GFX=0.7 node tvorlauf.js   # was kommt in den ersten 40 Bildern der Fahrt neu dazu (Kacheln, Objekte, Geometrien); PRE='window.OLD_PREROLL=1' = ohne Vorlauf (0.65.1)
 W=dolo STACK=200 IPAD=1 GFX=0.7 QS='&ktx=uastc&gter=2' node tstack.js; node tgfxerr.js   # Stapeltiefe beim Zeichnen mit kleinem JS-Stapel (W0=insel: vorher andere Welt) / Zeichenfehler-Notiz (0.64.1)
 OUT=ordner node tzaun.js; OUT=ordner TAG=alt PRE='window.OLD_HZ=1' node tzaun.js   # 0.108.0 Holzzäune Sonneninsel: Felder, Dreiecke, größte Lücke zwischen Feld und Pfahl (0), Speicher, Bildzeit, Bilder nah/Straße/weit/Pfahl
