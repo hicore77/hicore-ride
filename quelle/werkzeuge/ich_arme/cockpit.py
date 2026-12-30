@@ -1,5 +1,5 @@
 """Lenker aus der Nähe: linke Seite (x>0) je Rad, Rad-Koordinaten (m). Teile: tape, rubber, hart (Farbe/Rauheit/Metall je Punkt)"""
-import numpy as np, math
+import numpy as np, math, pickle
 from scipy.interpolate import CubicSpline
 def kurve(P,n,ends=None):
     P=np.array(P,float); d=np.r_[0,np.cumsum(np.linalg.norm(np.diff(P,axis=0),axis=1)**0.5)]; c=CubicSpline(d,P,bc_type='natural'); t=np.linspace(0,d[-1],2000); Q=c(t); s=np.r_[0,np.cumsum(np.linalg.norm(np.diff(Q,axis=0),axis=1))]
@@ -12,12 +12,13 @@ def drehmin(C,x0):
     for t in T: x=x-t*(x@t); x=x/np.linalg.norm(x); X.append(x)
     X=np.array(X); return T,X,np.cross(T,X)
 class Teil:
-    def __init__(s): s.V=[];s.N=[];s.U=[];s.F=[];s.C=[];s.n=0
-    def dazu(s,V,F,U=None,C=(0.02,0.02,0.02,0.6,0.0),heb=0):   # heb=1: Bremshebel, dreht sich im Spiel (Spalte 6)
+    def __init__(s): s.V=[];s.N=[];s.U=[];s.F=[];s.C=[];s.E=[];s.n=0
+    def dazu(s,V,F,U=None,C=(0.02,0.02,0.02,0.6,0.0),heb=0,N=None):   # heb=1: Bremshebel, dreht sich im Spiel (Spalte 6), 0.5: Schaltwippe daran (eigene Farbe); N = eigene Normalen
+        s.E.append(np.zeros((len(V),3)) if N is None else np.asarray(N,float))
         C=np.asarray(C,float); C=np.r_[C,heb] if C.ndim==1 else np.c_[C,np.full(len(C),heb)]
         V=np.asarray(V,float); s.V.append(V); s.F.append(np.asarray(F,int)+s.n); s.U.append(np.zeros((len(V),2)) if U is None else np.asarray(U,float)); s.C.append(np.broadcast_to(C,(len(V),6)) if C.ndim==1 else C); s.n+=len(V)
     def fertig(s):
-        V=np.concatenate(s.V);F=np.concatenate(s.F);U=np.concatenate(s.U);C=np.concatenate(s.C); return dict(V=V,F=F,U=U,C=C,N=normalen(V,F))
+        V=np.concatenate(s.V);F=np.concatenate(s.F);U=np.concatenate(s.U);C=np.concatenate(s.C); E=np.concatenate(s.E); e=np.linalg.norm(E,axis=1)>.5; N=normalen(V,F); N[e]=E[e]; return dict(V=V,F=F,U=U,C=C,N=N)
 def normalen(V,F,eps=1e-6):
     n=np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]); K=np.round(V/2e-5).astype(np.int64); _,inv=np.unique(K,axis=0,return_inverse=True); inv=inv.ravel(); A=np.zeros((inv.max()+1,3))
     for k in range(3): np.add.at(A,inv[F[:,k]],n)
@@ -53,8 +54,8 @@ def gmap(P,hood=False):
     return np.stack([x,q[:,1],q[:,2]],1)+G_c
 BAR=[[0,0.86,0.52],[0.1,0.86,0.52],[0.165,0.8605,0.522],[0.198,0.8615,0.536],[0.209,0.863,0.562],[0.211,0.866,0.595],[0.212,0.864,0.622],[0.213,0.852,0.646],[0.214,0.83,0.662],[0.215,0.803,0.665],[0.216,0.778,0.655],[0.217,0.757,0.632],[0.219,0.744,0.6],[0.221,0.738,0.565],[0.223,0.736,0.53]]
 TAPE_R=0.0150
-# Bremshebel 0.495.0: Drehpunkt (Rennrad-Koordinaten y,z), in Ruhe um HOUT vom Unterlenker weg (vorher lag er fast am Band an), voll gezogen um HZUG zurück. Gleiche Zahlen in src.html (BRE)
-HP=(.900,.684); HOUT=math.radians(13); HZUG=math.radians(10); MRUH=math.radians(8); MZUG=math.radians(12)
+# Bremshebel: Drehpunkt (Rennrad-Koordinaten y,z), in Ruhe um HOUT vom Unterlenker weg (seit 0.506.0 schon im Netz aus sti.py, darum 0), voll gezogen um HZUG zurück. Gleiche Zahlen in src.html (BRE)
+HP=(.870,.697); HOUT=0.; HZUG=math.radians(11); MRUH=math.radians(8); MZUG=math.radians(12)
 def drehx(V,p,a):   # a>0: Spitze nach hinten zum Lenker
     V=np.array(V,float); y=V[:,1]-p[1]; z=V[:,2]-p[2]; c,s=math.cos(a),math.sin(a); V[:,1]=p[1]+y*c-z*s; V[:,2]=p[2]+y*s+z*c; return V
 def drehy(V,p,a):   # Mountainbike: a>0: Hebel zum Griff
@@ -65,7 +66,7 @@ def schraube(T,p,ax,r,l,col,innen=True):
     if innen: # Sechskant
         C=np.array([p+ax*l,p+ax*l*.35]); V,F,U=loft(C,X[:2],Y[:2],[r*.86,r*.5],[r*.86,r*.5],6); T.dazu(V,F[:, ::1],U,(0.004,0.004,0.004,.8,0)); 
 def ohne(d):   # Lenker ohne Bremshebel (nur zum Lösen des Unterlenkergriffs)
-    h=d['hart']; k=h['C'][:,5]<.5; n=np.cumsum(k)-1; F=h['F'][k[h['F']].all(1)]; d['hart']=dict(V=h['V'][k],F=n[F],U=h['U'][k],C=h['C'][k],N=h['N'][k]); return d
+    h=d['hart']; k=h['C'][:,5]<.3; n=np.cumsum(k)-1; F=h['F'][k[h['F']].all(1)]; d['hart']=dict(V=h['V'][k],F=n[F],U=h['U'][k],C=h['C'][k],N=h['N'][k]); return d
 def lenker(typ,zug=0.0):
     g=typ=='gravel'; mp=(lambda P:gmap(P)) if g else (lambda P:np.array(P,float)); mh=(lambda P:gmap(P,True)) if g else (lambda P:np.array(P,float))
     tape,rub,hart=Teil(),Teil(),Teil(); R=TAPE_R+(0.0006 if g else 0); hp=mh([[.2115,*HP]])[0]; hw=HZUG*zug-HOUT
@@ -83,22 +84,17 @@ def lenker(typ,zug=0.0):
     # Abschlussband am Vorbau und Lenkerendstopfen
     k=np.linspace(s[i0]-.004,s[i0]+.010,6); C=np.stack([np.interp(k,s,B[:,j]) for j in range(3)],1); T_,X,Y=rahmen(C,[0,1,0]); rr=np.array([.0128,.0147,R+.0006,R+.0007,R+.0006,R-.0003]); V,F,U=loft(C,X,Y,rr,rr,22); hart.dazu(V,F,U,MATT((.02,.02,.022),.38))
     C,co=kugelende(B[[-8,-1]],.006); rr=np.r_[R+.0002,R+.0008,(R+.0008)*co]; T_,X,Y=rahmen(C,[0,1,0]); V,F,U=loft(C,X,Y,rr,rr,20); hart.dazu(V,F,U,MATT((.01,.01,.011),.35))
-    # Griffkörper (Hood)
-    X0=.2115; H=np.array([[.8640,.5795,.0166,.0166,2.0],[.8652,.5835,.0186,.0186,2.0],[.8675,.5960,.0184,.0194,2.1],[.8720,.6150,.0170,.0200,2.25],[.8785,.6350,.0163,.0202,2.35],[.8890,.6550,.0168,.0205,2.35],[.9055,.6700,.0174,.0195,2.3],[.9230,.6775,.0172,.0172,2.25],[.9390,.6805,.0160,.0150,2.2],[.9500,.6812,.0125,.0108,2.1],[.9550,.6808,.0060,.0050,2.0]])
-    C,_=kurve(mh(np.c_[np.full(len(H),X0),H[:,0],H[:,1]]),34); u=np.linspace(0,1,34); ch=np.r_[0,np.cumsum(np.linalg.norm(np.diff(H[:,:2],axis=0),axis=1))]; ch/=ch[-1]; I=lambda k:CubicSpline(ch,H[:,k])(u); T_,X,Y=rahmen(C,[1,0,0]); V,F,U=loft(C,X,Y,I(2),I(3),28,I(4),us=8,vs=70,cap=(0,1)); rub.dazu(V,F,U,MATT((.013,.013,.0135),.72)); HC=C
-    # Kappe vorn über dem Hebellager (glänzend) und Hebel
-    K=np.array([[.9360,.6905,.0095,.0045],[.9210,.6940,.0125,.0075],[.9030,.6965,.0132,.0092],[.8880,.6975,.0120,.0090],[.8760,.6965,.0100,.0072]]); C,_=kurve(mh(np.c_[np.full(5,X0),K[:,0],K[:,1]]),14); u=np.linspace(0,1,14); I=lambda k:np.interp(u,np.linspace(0,1,5),K[:,k]); T_,X,Y=rahmen(C,[1,0,0]); V,F,U=loft(C,X,Y,I(2),I(3),20,2.6,cap=(1,1)); hart.dazu(V,F,U,MATT((.010,.010,.011),.22,.1))
-    lp=[[.8890,.6965,0,.0098,.0056],[.8700,.6990,.0004,.0095,.0052],[.8450,.6990,.0010,.0088,.0044],[.8120,.6950,.0020,.0082,.0039],[.7830,.6850,.0034,.0082,.0036],[.7570,.6690,.0052,.0086,.0033],[.7390,.6510,.0070,.0082,.0030],[.7330,.6430,.0078,.0060,.0024]]
-    Q=np.array([(mh if a[0]>.80 else mp)([[X0+a[2],a[0],a[1]]])[0] for a in lp]); 
-    if g: # Übergang oben/unten weich
-        A_=mh([[X0+a[2],a[0],a[1]] for a in lp]); B_=mp([[X0+a[2],a[0],a[1]] for a in lp]); f=np.clip((np.array([a[0] for a in lp])-.76)/.11,0,1)[:,None]; Q=B_+(A_-B_)*f
-    C,_=kurve(Q,30); u=np.linspace(0,1,30); I=lambda k:np.interp(u,np.linspace(0,1,8),[a[k] for a in lp]); T_,X,Y=rahmen(C,[1,0,0]); w,h=I(3),I(4); V,F,U=loft(C,X,Y,w,h,18,2.5,cap=(1,1)); V=V.copy(); 
-    # Hebel vorn gewölbt: Mitte nach vorn, Kanten nach hinten
-    for i in range(30):
-        b=slice(i*19,i*19+19); d=V[b]-C[i]; xx=d@X[i]; V[b]+=(-(xx/w[i])**2*.0022)[:,None]*(-Y[i])*(-1 if Y[i][2]<0 else 1)*-1
-    hart.dazu(drehx(V,hp,hw),F,U,MATT((.035,.037,.040),.30,.75) if not g else MATT((.013,.013,.014),.28,.25),1); HEB=drehx(C,hp,hw)
-    # Schalttaste hinter dem Hebel (innen)
-    C2=C[4:19]+np.array([-.0022,0,-.0105]); w2=np.interp(np.linspace(0,1,15),[0,.3,.75,1],[.0050,.0068,.0082,.0040]); V,F,U=loft(C2,X[4:19],Y[4:19],w2,.0016,14,3,cap=(1,1)); hart.dazu(drehx(V,hp,hw),F,U,MATT((.012,.012,.013),.4,.1),1)
+    # Bremsschaltgriff (0.506.0, sti.py): Griffkörper, Frontblende, Hebelblatt, Schaltwippen, Achsstift
+    S=pickle.load(open('/tmp/arm/sti.pkl','rb'))['fein']; X0=.2115
+    def ab(P,mitte):   # Gravel: oben wie der Griffkörper geneigt, unten mit dem ausgestellten Unterlenker
+        if not g: return P
+        A_=gmap(P,True); return A_ if mitte else gmap(P)+(A_-gmap(P))*np.clip((P[:,1]-.76)/.11,0,1)[:,None]
+    ST=dict(gummi=(rub,MATT((.0215,.0218,.0225),.80),0),blende=(hart,MATT((.0095,.0095,.0102),.34,.1),0),hebel=(hart,MATT((.035,.037,.040),.30,.75),1),leiste=(hart,MATT((.0150,.0152,.0160),.5),.5),fluegel=(hart,MATT((.0150,.0152,.0160),.42),.5),rippen=(hart,MATT((.0150,.0152,.0160),.5),.5),stift=(hart,MATT((.36,.36,.37),.3,.9),0),stift2=(hart,MATT((.36,.36,.37),.3,.9),0))
+    for k,(T,col,h) in ST.items():
+        V,N,F=S[k]; P=(V+[X0*1000,0,0])/1000; e=N*1e-4; oben=h==0; Q=ab(P,oben); a=np.cross(N,[.3,.9,.2]); a/=np.linalg.norm(a,axis=1)[:,None]; b=np.cross(N,a); n=np.cross(ab(P+a*1e-4,oben)-Q,ab(P+b*1e-4,oben)-Q); n/=np.linalg.norm(n,axis=1)[:,None]
+        if h: Q=drehx(Q,hp,hw); n=drehx(n,(0,0,0),hw)
+        T.dazu(Q,F,None,col,h,n)
+    HC=mh(np.c_[np.full(34,X0),np.interp(np.linspace(0,1,34),[0,.45,.75,1],[.864,.869,.880,.905]),np.linspace(.590,.712,34)]); HEB=drehx(mh([[X0,y,z] for y,z in ((.885,.716),(.86,.722),(.83,.716),(.80,.711),(.775,.709),(.755,.713))]),hp,hw)
     # Klemmschraube außen am Griffkörper unter dem Gummi angedeutet; Leitungen vom Band zum Rahmen
     b0=mp([[.050,.853,.522]])[0]; b1=mp([[.052,.835,.548]])[0]; zi=np.array([.020,.800,.452]) if not g else np.array([.021,.846,.448]); L_,_=kurve([b0+[.012,.004,-.004],b0,b1+[-.004,-.006,.006],(b1+zi)/2+[.006,-.018,.030],zi+[0,-.004,.012],zi],22); T_,X,Y=drehmin(L_,[1,0,0]); V,F,U=loft(L_,X,Y,.0025,.0025,10); hart.dazu(V,F,U,MATT((.010,.010,.011),.45))
     # Klemmplatte des Vorbaus mit Schrauben (Mitte bis x=0,022), Rest liegt unter dem Radcomputer

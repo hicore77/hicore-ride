@@ -2,13 +2,14 @@
 
 Baut `quelle/ich/` (ich.bin und Bilder). `build_gpu.py` kopiert das nach `gpu/data/`, geladen wird es erst bei der ersten Ich-Perspektive (Modul `ICH` in `src.html`).
 
-**Vorbereitung (Pfade sind fest):** diesen Ordner nach `/tmp/arm` kopieren, `ergebnis/*.pkl` dazu. Grundkörper: npm-Paket `ara3d-data` 1.4.0 (Daten aus MakeHuman, CC0) nach `/tmp/mh/n/ara3d-data/package/` auspacken, Hautbild daraus als `/tmp/mh/skin.png` ablegen. Braucht `python3-numpy`, `scipy`, `Pillow` und `blender` 4.0 (apt).
+**Vorbereitung (Pfade sind fest):** diesen Ordner nach `/tmp/arm` kopieren, `ergebnis/*.pkl` dazu. Grundkörper: npm-Paket `ara3d-data` 1.4.0 (Daten aus MakeHuman, CC0) nach `/tmp/mh/n/ara3d-data/package/` auspacken, Hautbild daraus als `/tmp/mh/skin.png` ablegen. Braucht `python3-numpy`, `scipy`, `Pillow` und `blender` 4.0 (apt); für `sti.py` dazu `scikit-image` und `fast-simplification` (pip).
 
 | Schritt | Skript | Ergebnis |
 |---|---|---|
-| Lenker je Rad (Band, Griffkörper, Hebel, Züge) | `cockpit.py` | `cockpit.pkl` |
+| Bremsschaltgriff von Rennrad und Gravelbike (0.506.0): Form als Abstandsfeld in mm (Griffkörper, Blende, Hebelblatt, Wippen, Stift), feines und grobes Netz | `sti.py`; `sti.py js` schreibt das grobe Netz als Text für `STI.D` in `src.html` (Räder von außen) | `sti.pkl`, `sti.b64` |
+| Lenker je Rad (Band, Griffe aus `sti.pkl`, Züge) | `cockpit.py` | `cockpit.pkl` |
 | Griffe gegen das Lenkernetz lösen (je rund 15 s) | `loes_alle.py road hoods`, `road tops`, `road bogen`; zum Ansehen `hg.sh NAME` (löst und zeigt 4 Ansichten der Hand, `z_hand.py`) | `fg_*.pkl` (liegt in `ergebnis/`) |
-| Bremse (0.496.0): Hebel in Ruhe 13° vor dem Lenker (`HOUT`, Mountainbike `MRUH` 8°), gezogen 10° zurück (`HZUG`, `MZUG` 12°); gleiche Zahlen im Modul `BRE` in `src.html` | `loes_alle.py road_b bremse` (gezogen), `road_o drops` (Unterlenker gegen Lenker ohne Hebel, sonst landen Finger davor); Mountainbike nur Zeigefinger: `zeige.py mtb griff`, `zeige.py mtb_b griffb` (Hand aus `fg_griff_alt.pkl`), Ansicht `hz.sh` | `fg_bremse`, `fg_drops`, `fg_griff`, `fg_griffb` |
+| Bremse (0.496.0, 0.506.0): Hebel in Ruhe wie im Netz (`HOUT` 0, Mountainbike `MRUH` 8°), gezogen 11° zurück (`HZUG`, `MZUG` 12°); gleiche Zahlen im Modul `BRE` in `src.html` | `bremse.py` (gezogen, geht vom gelösten Griff `hoods` aus, nur die Finger wandern mit), `loes_alle.py road_o drops` (Unterlenker gegen Lenker ohne Hebel, sonst landen Finger davor); Mountainbike nur Zeigefinger: `zeige.py mtb griff`, `zeige.py mtb_b griffb` (Hand aus `fg_griff_alt.pkl`), Ansicht `hz.sh` | `fg_bremse`, `fg_drops`, `fg_griff`, `fg_griffb` |
 | Haltung, in der die Netze gebunden sind | `haltung.py` (nutzt den festen Griff `binde`, das ist der alte Bremsgriff von 0.484.0; nicht ändern, sonst passt die Stoffsimulation nicht mehr) | `binde.pkl` (liegt in `ergebnis/`) |
 | Schnittteile, dann Stoffsimulation | `stoff_ein.py`; `blender -b -P stoff_sim.py -- trikot` und `-- jacke` | `stoff_*.pkl` (liegt in `ergebnis/`), `rumpf_T.pkl` |
 | Netze und UV, Verdeckung, Bilder, Ausgabe | `alles.sh` (davor einmal `bilder.py` für Haut und Handschuhe) | `aus/*`, wird nach `quelle/ich/` kopiert, danach Build |
