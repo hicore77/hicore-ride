@@ -16690,6 +16690,109 @@ const BIKE_GEO={
     W:{rim:0.311, Rc:0.331, rt:0.021, rw:0.026, skin:true, knob:'file'}, rot:1, bar:V(0,0.922,0.465)},
   mtb:{BB:V(0,0.337,-0.08), RA:V(0,0.372,-0.515), FA:V(0,0.372,0.698), HT:V(0,0.957,0.39), HB:V(0,0.8565,0.4347), stL:0.43, ttJ:0.075, wheelR:0.372, stay:0.072, forkX:0.075,
     W:{rim:0.311, Rc:0.341, rt:0.031, rw:0.034, skin:false, knob:'mtb'}, rot:1.15, bar:V(0,0.995,0.425)} };
+/* ================= 0.532.0 Rad und Helm gestalten =================
+   Heiko 30.12.2026 22:15: „ein paar mehr Fahrradtypen … nicht noch ein Typ außer Rennrad, Gravel und Mountainbike, sondern die Rahmenform ein bisschen anders oder andere Taschen und andere Farben, Helme …, dass jeder eine andere Rahmenfarbe
+   auswählen kann von Rennrad und Gravelbike und so weiter … ein bisschen mehr … Varianz“.
+   Je Radtyp eine Kennung aus sechs Zeichen (f Rahmenform, c Rahmenfarbe, a Akzentfarbe, t Taschen, b Taschenfarbe, r Reifen), dazu zwei für den Helm (h Form, c Farbe); 0 ist überall das Rad bzw. der Helm wie bis 0.531.0.
+   Gespeichert als „rrrrrr.gggggg.mmmmmm.hh“ (hicoreRide.radw, mit dem Konto), in der Gruppenfahrt schickt jeder die Kennung des gefahrenen Rads und des Helms (lk). Griffe, Sattel, Tretlager, Räder und Flaschen stehen bei jeder Form gleich:
+   Haltung, Trinken, Bremsen und Tragen bleiben gültig. Einstellungen: GEST_UI unten (radwBau). Helme: HELM. Bots: BOT. Alt: window.OLD_RADW */
+const RADW={
+  T:['road','gravel','mtb'],
+  F:{ road:['Aero','Klassisch','Bergrad','Aero, hohe Felgen'], gravel:['Abenteuer','Stahl','Carbon'], mtb:['Hardtail','Vollgefedert','Stahl'] },
+  /* Rahmenfarben: Name, Farbe, Rauheit, Metall, Klarlack */
+  FB:[['Original'],['Schwarz glänzend',0x0c0d0f,0.24,0.3,1],['Schwarz matt',0x1a1b1e,0.66,0.1,0],['Weiß',0xeef0f1,0.3,0.05,1],['Silber',0xaab0b8,0.3,0.85,1],['Rot',0xb3121d,0.28,0.3,1],['Orange',0xe85a0c,0.28,0.25,1],['Gelb',0xe8b40c,0.3,0.15,1],['Dunkelgrün',0x17432a,0.28,0.35,1],['Mint',0x7cc9b4,0.32,0.1,1],['Himmelblau',0x3591d6,0.28,0.25,1],['Blau',0x123da0,0.26,0.4,1],['Violett',0x55278a,0.26,0.5,1],['Pink',0xd93a86,0.28,0.25,1],['Kupfer',0x94522e,0.26,0.8,1],['Sand matt',0xb8a37c,0.62,0.05,0]],
+  AB:[['Original'],['Weiß',0xf2f4f6],['Schwarz',0x15171c],['Silber',0xb4bac2],['Orange',0xff7a1a],['Rot',0xd0202a],['Gelb',0xf2c21a],['Grün',0x2fa84f],['Türkis',0x2bb8b0],['Blau',0x2468e0],['Pink',0xe84393]],
+  TB:[['Anthrazit',0x3c3f45],['Schwarz',0x1c1d20],['Oliv',0x565a34],['Sand',0xa88f62],['Orange',0xcf5a18],['Petrol',0x1d5663],['Rot',0x962020]],
+  RF:['Original','schwarz','hell'],
+  /* Taschen: s Sattel (1 klein, 2 große Rolle), o Oberrohr, r Rahmen, l Lenkerrolle */
+  TA:{ road:[['keine',{}],['Satteltasche',{s:1}],['Sattel und Oberrohr',{s:1,o:1}],['Langstrecke',{s:2,o:1}]], gravel:[['Rahmen und Oberrohr',{r:1,o:1}],['keine',{}],['Satteltasche',{s:1}],['voll bepackt',{r:1,o:1,s:2,l:1}]], mtb:[['keine',{}],['Satteltasche',{s:1}],['Oberrohrtasche',{o:1}],['voll bepackt',{o:1,s:2,l:1}]] },
+  HF:['Rippen','Aero','Gravel','Mountainbike'],
+  HB:[['Original'],['Weiß',0xf1f3f4],['Schwarz',0x17181b],['Grau',0x6d747c],['Orange',0xf0640f],['Rot',0xc01722],['Gelb',0xf0c011],['Grün',0x2c7a45],['Mint',0x86d0bc],['Blau',0x1f55c4],['Violett',0x6a35a0],['Pink',0xe0478f]],
+  z(s,i,n){ const v=parseInt(s[i],36); return v>=0 && v<n?v:0; },
+  rad(T,s){ s=String(s||''); T=this.F[T]?T:'road'; return {f:this.z(s,0,this.F[T].length), c:this.z(s,1,this.FB.length), a:this.z(s,2,this.AB.length), t:this.z(s,3,this.TA[T].length), b:this.z(s,4,this.TB.length), r:this.z(s,5,3)}; },
+  helm(s){ s=String(s||''); return {h:this.z(s,0,this.HF.length), c:this.z(s,1,this.HB.length)}; },
+  code(o){ return o.h!=null?o.h.toString(36)+o.c.toString(36):[o.f,o.c,o.a,o.t,o.b,o.r].map(v=>v.toString(36)).join(''); },
+  teile(s){ const p=String(s||'').split('.'); return {road:p[0]||'', gravel:p[1]||'', mtb:p[2]||'', helm:p[3]||''}; },
+  text(o){ return this.T.map(t=>this.code(this.rad(t,o[t]))).join('.')+'.'+this.code(this.helm(o.helm)); },
+  mein(){ let s=''; try{ s=JSON.parse(localStorage.getItem('hicoreRide.radw')||'""'); }catch(e){} return this.teile(s); },
+  /* Wahl eines Fahrers für einen Radtyp */
+  blick(opt,T){ return this.rad(T, !window.OLD_RADW && opt && opt.look && opt.look[T]); },
+  hell(h){ return (0.3*(h>>16&255)+0.59*(h>>8&255)+0.11*(h&255))/255; },
+  nah(a,b){ return Math.abs((a>>16&255)-(b>>16&255))+Math.abs((a>>8&255)-(b>>8&255))+Math.abs((a&255)-(b&255))<150; },
+  /* Farben über die Grundfarben des Radtyps legen (B): Schriftzug wechselt auf hell oder dunkel, wenn er sonst im Rahmen verschwindet */
+  farben(T,B,L){ const o={}, f=this.FB[L.c], a=this.AB[L.a]; if (L.c){ o.frame=f[1]; o.fr=f[2]; o.fm=f[3]; o.cc=f[4]; } if (L.a){ o.accent=o.logo=a[1]; if (B.fork!=null) o.fork=a[1]; } else if (T==='mtb' && L.f===2) o.fork=0x1b1c1f;
+    if (L.c || L.a){ const fr=L.c?f[1]:B.frame, lg=L.a?a[1]:(B.logo||B.accent); if (this.nah(fr,lg)) o.logo=this.hell(fr)>0.4?0x15171c:0xf2f4f6; }
+    o.bag=this.TB[L.b][1]; if (L.r===2 && !B.skin) o.skin=0xa98057; return o; },
+  /* helle Reifenflanke? Von sich aus: Gravel Abenteuer und Stahl, Rennrad klassisch, Mountainbike Stahl */
+  flanke(T,L){ return L.r?L.r===2:T==='gravel'?L.f<2:T==='mtb'?L.f===2:L.f===1; },
+  /* Maße je Form (ergänzt BIKE_GEO): stL Sitzrohrlänge, ttJ Oberrohr unter dem Sitzrohrende */
+  G:{ gravel:[null,{stL:0.545,ttJ:0.022},{stL:0.5,ttJ:0.036}], mtb:[null,{stL:0.42,ttJ:0.1},{stL:0.43,ttJ:0.03}] },
+  geo(T,f){ const G=BIKE_GEO[T], z=this.G[T]&&this.G[T][f]; return z?Object.assign({},G,z):G; },
+  /* Rennrad: Oberkante Sitzrohr, Oberrohr (hinten, vorn), Radien, Felgeninnenmaß */
+  RR:[ {ST:[0.80,-0.24], ta:[0.8012,-0.216], tb:[0.8291,0.342], rTT:0.018, rDT:0.027, ri:0.265}, {ST:[0.80,-0.24], ta:[0.784,-0.2352], tb:[0.812,0.3651], rTT:0.0143, rDT:0.016, ri:0.291}, {ST:[0.7258,-0.2176], ta:[0.713,-0.2137], tb:[0.812,0.3651], rTT:0.0165, rDT:0.0255, ri:0.28}, {ST:[0.80,-0.24], ta:[0.8012,-0.216], tb:[0.8291,0.342], rTT:0.018, rDT:0.027, ri:0.238} ],
+  /* Muffe: kurze, etwas dickere Hülse auf dem Rohr a->b ab a */
+  muffe(ft,r,a,b,l){ const d=b.clone().sub(a).normalize(); ft(r+0.0024,a,a.clone().addScaledVector(d,l||0.036),r+0.0012); },
+  /* Rennrad klassisch (dünne Stahlrohre mit Muffen, gebogene Gabel, Felgenbremsen) und Bergrad (abfallendes Oberrohr, tief angesetzte Sitzstreben) */
+  renn(f,bike,M,P,st){ const {BB,RA,FA,HT,HB,DT0}=P, R=this.RR[f], ST=V(0,...R.ST), ta=V(0,...R.ta), tb=V(0,...R.tb), up=HT.clone().sub(HB).normalize(), ft=(r,a,b,rb,sx,sz,mat,zu)=>{ const m=new THREE.Mesh(cylG(r,rb===undefined?r:rb,20),mat||M.frame); stretch(m,a,b); m.scale.x=sx||1; m.scale.z=sz||1; (zu||bike).add(m); return m; }, ku=(p,r,sx,zu,mat)=>{ const j=new THREE.Mesh(sphG(r,18,12),mat||M.frame); j.position.copy(p); j.scale.set(sx||1,1,1); (zu||bike).add(j); return j; };
+    const h0=HB.clone().addScaledVector(up,-0.03), h1=HT.clone().addScaledVector(up,0.012), st0=f===1, rh=st0?0.0185:0.0275;
+    ft(R.rTT,ta,tb,st0?R.rTT:0.0185,st0?1:1.15,st0?1:0.9); ft(R.rDT,DT0,BB,st0?0.0165:0.029,st0?1:1.12,1); ft(st0?0.0145:0.0165,BB,ST,st0?0.0145:0.0195); ft(st0?rh:0.033,h0,h1,rh);
+    for (const [p,r] of [[h0,st0?rh:0.033],[h1,rh]]){ const c=new THREE.Mesh(new THREE.CylinderGeometry(r+0.002,r+0.002,0.008,20),st0?M.alu:M.black); c.position.copy(p); c.quaternion.setFromUnitVectors(UPV,up); bike.add(c); }
+    { const b=new THREE.Mesh(new THREE.CylinderGeometry(st0?0.0215:0.029,st0?0.0215:0.029,0.074,16),M.frame); b.rotation.z=Math.PI/2; b.position.copy(BB); bike.add(b); }
+    if (st0){ this.muffe(ft,R.rTT,ta,tb); this.muffe(ft,R.rTT,tb,ta); this.muffe(ft,R.rDT,DT0,BB,0.05); this.muffe(ft,R.rDT,BB,DT0,0.05); this.muffe(ft,0.0145,BB,ST,0.045); this.muffe(ft,0.0145,ST,BB,0.045); ft(rh+0.0022,HB.clone().addScaledVector(up,-0.012),HB.clone().addScaledVector(up,0.03)); ft(rh+0.0022,HT.clone().addScaledVector(up,-0.036),HT.clone().addScaledVector(up,0.004)); }
+    else { ku(ta,0.0205,1.1); ku(tb,0.028); ku(DT0,0.031); ku(BB,0.034,1.15); }
+    { const c=new THREE.Mesh(cylG(st0?0.0195:0.0225,st0?0.0195:0.0225,14),M.black), d=ST.clone().sub(BB).normalize(); stretch(c,ST.clone().addScaledVector(d,-0.008),ST.clone().addScaledVector(d,0.005)); bike.add(c); }
+    const ss=st0?ST.clone().lerp(BB,0.035):BB.clone().lerp(ST,0.78);
+    for (const s of [-1,1]){ const x=s*0.055, c0=V(s*0.026,BB.y+0.005,BB.z-0.028), c1=V(x,RA.y+0.01,RA.z+0.02), cm=c0.clone().lerp(c1,0.5).add(V(s*0.008,0.01,0)); ft(st0?0.0092:0.0125,c0,cm,st0?0.0086:0.0112,0.9,1.1); ft(st0?0.0086:0.0112,cm,c1,st0?0.0066:0.009,0.9,1.1,st0?M.alu:null);
+      const s0=V(s*(st0?0.0165:0.02),ss.y,ss.z-0.004), s1=V(x,RA.y+0.02,RA.z+0.01), sm=s0.clone().lerp(s1,0.35).add(V(s*0.012,0,0)); ft(st0?0.0076:0.0092,s0,sm,st0?0.0074:0.0086,1,1.05); ft(st0?0.0074:0.0086,sm,s1,st0?0.0056:0.0066,1,1.05); if (st0) ku(s0,0.0095);
+      const dp=new THREE.Mesh(new THREE.BoxGeometry(0.006,0.036,0.028),st0?M.alu:M.frame); dp.position.set(x,RA.y+0.006,RA.z+0.004); bike.add(dp);
+      const k0=V(s*0.034,h0.y,h0.z), k1=V(s*0.052,FA.y+0.01,FA.z-0.003), sl=(k0.z-HB.z)/(k0.y-HB.y);
+      if (st0){ const g=(y,q)=>V(s*(0.034+0.018*q),y,h0.z+(y-h0.y)*sl); st.add(taperLeg([k0,g(0.55,0.5),g(0.45,0.85),V(s*0.052,0.385,0.5195),k1],0.0128,0.0068,1,1,M.frame)); const e=V(s*0.052,0.385,0.5195); ft(0.0074,e.clone().lerp(k1,0.25),k1,0.0072,1,1,M.alu,st); }
+      else st.add(taperLeg([k0,k0.clone().lerp(k1,0.35).add(V(0,0,0.004)),k0.clone().lerp(k1,0.7).add(V(0,0,0.01)),k1],0.0185,0.0092,0.78,1.4,M.frame));
+      const fd=new THREE.Mesh(new THREE.BoxGeometry(0.006,0.03,0.024),st0?M.alu:M.frame); fd.position.set(s*0.052,FA.y+0.003,FA.z); st.add(fd); }
+    { const c=ku(h0,st0?0.034:0.045,1,st,st0?M.alu:null); c.scale.set(1.12,st0?0.34:0.42,st0?0.5:0.62); }
+    if (!st0) return; /* Felgenbremsen: vorn vor dem Gabelkopf, hinten an der Brücke der Sitzstreben */
+    for (const [C,a,zu,v] of [[FA,Math.atan2(0.329,-0.118),st,1],[RA,Math.atan2(0.322,0.156),bike,-1]]){ const p=(r,x,d)=>V(x,C.y+Math.sin(a)*r-Math.cos(a)*(d||0),C.z+Math.cos(a)*r+Math.sin(a)*(d||0)); const b=new THREE.Mesh(cylG(0.007,0.007,10),M.alu); stretch(b,p(0.36,0,-0.02*v),p(0.36,0,0.012*v)); zu.add(b);
+      for (const s of [-1,1]){ tube(zu,M.alu,0.0052,p(0.362,-s*0.006),p(0.349,s*0.03),0.005); tube(zu,M.alu,0.005,p(0.349,s*0.03),p(0.306,s*0.022),0.0036); const k=new THREE.Mesh(new THREE.BoxGeometry(0.007,0.01,0.044),M.black); k.position.copy(p(0.303,s*0.0165)); k.rotation.x=Math.PI/2-a; zu.add(k); }
+      if (v<0) tube(bike,M.frame,0.006,p(0.357,-0.03,0.012),p(0.357,0.03,0.012)); } },
+  /* Gravelbike Stahl/Carbon und Mountainbike vollgefedert/Stahl: Rahmen (die Gabel des Mountainbikes baut buildDirtBike) */
+  gelaende(T,f,bike,M,P,ft){ const {BB,RA,HT,HB,DT0,STt,TTa,TTb,sdir,aUp,SX}=P, st0=T==='gravel'?f===1:f===2, mtb=T==='mtb', H0=HB.clone().addScaledVector(aUp,-0.02), H1=HT.clone().addScaledVector(aUp,0.012), ku=(p,r,sx,mat)=>{ const j=new THREE.Mesh(sphG(r,16,12),mat||M.frame); j.position.copy(p); j.scale.set(sx||1,1,1); bike.add(j); return j; }, quer=(p,r,w,mat)=>{ const c=new THREE.Mesh(new THREE.CylinderGeometry(r,r,w,14),mat); c.rotation.z=Math.PI/2; c.position.copy(p); bike.add(c); };
+    const Z=st0?(mtb?{tt:[0.0152,0.0155],dt:[0.0178,0.019],s:[0.0155,0.0155],h:[0.0225,0.0245],b:0.024}:{tt:[0.0146,0.0148],dt:[0.0165,0.0175],s:[0.0148,0.0148],h:[0.0195,0.0205],b:0.0225}):mtb?{tt:[0.0225,0.03],dt:[0.034,0.038],s:[0.021,0.026],h:[0.031,0.037],b:0.034}:{tt:[0.0205,0.0255],dt:[0.031,0.036],s:[0.0185,0.025],h:[0.03,0.036],b:0.033};
+    ft(Z.tt[0],TTa,TTb,Z.tt[1],st0?1:1.3,st0?1:0.78); ft(Z.dt[0],DT0,BB,Z.dt[1],st0?1:1.12,1); ft(Z.s[0],BB,STt,Z.s[1]); ft(Z.h[1],H0,H1,Z.h[0]); quer(BB,Z.b,mtb?0.086:0.082,M.frame);
+    for (const [p,r] of [[H0,Z.h[1]],[H1,Z.h[0]]]){ const c=new THREE.Mesh(new THREE.CylinderGeometry(r+0.002,r+0.002,0.01,20),M.black); c.position.copy(p); c.quaternion.setFromUnitVectors(UPV,aUp); bike.add(c); }
+    if (st0){ if (!mtb){ this.muffe(ft,Z.tt[0],TTa,TTb); this.muffe(ft,Z.s[0],STt,BB,0.05); this.muffe(ft,Z.s[0],BB,STt,0.045); } this.muffe(ft,Z.tt[0],TTb,TTa,0.04); this.muffe(ft,Z.dt[0],DT0,BB,0.05); this.muffe(ft,Z.dt[1],BB,DT0,0.05); ft(Z.h[1]+0.002,HB.clone().addScaledVector(aUp,-0.012),HB.clone().addScaledVector(aUp,0.024)); ft(Z.h[0]+0.002,HT.clone().addScaledVector(aUp,-0.022),HT.clone().addScaledVector(aUp,0.006)); }
+    else { ku(TTa,Z.tt[0]+0.005,1.15); ku(TTb,0.031,1.05); ku(DT0,Z.dt[0]+0.003,1.08); ku(BB,Z.b+0.004,1.18); }
+    const dp=(x,mat)=>{ const d=new THREE.Mesh(new THREE.BoxGeometry(0.008,0.04,0.034),mat||M.frame); d.position.set(x,RA.y+0.006,RA.z+0.004); bike.add(d); };
+    if (mtb && !st0){ /* Hinterbau: Schwinge am Drehpunkt über dem Tretlager, Sitzstreben an der Umlenkwippe, Dämpfer unter dem Oberrohr */
+      const D=V(0,BB.y+0.056,BB.z-0.016), Q=BB.clone().addScaledVector(sdir,0.302), K=V(0,Q.y+0.03,Q.z-0.052), S=V(0,Q.y-0.006,Q.z+0.068), S1=V(0,0.735,0.095), sd=S1.clone().sub(S).normalize();
+      for (const s of [-1,1]){ const x=s*SX, a=V(s*0.036,D.y,D.z), b=V(x,RA.y+0.006,RA.z+0.02), m=a.clone().lerp(b,0.42).add(V(s*0.014,0.004,0)); ft(0.0165,a,m,0.0145,0.75,1.25); ft(0.0145,m,b,0.0105,0.75,1.25); const c=V(s*0.037,K.y,K.z), e=V(x,RA.y+0.02,RA.z+0.012), n=c.clone().lerp(e,0.3).add(V(s*0.012,0,0)); ft(0.0108,c,n,0.0108,0.85,1.2); ft(0.0108,n,e,0.0088,0.85,1.2); dp(x);
+        const sh=new THREE.Shape(), L=[K,S,Q].map(p=>[p.z-Q.z,p.y-Q.y]); { const [k,v,q]=L; sh.moveTo(k[0]-0.012,k[1]); sh.quadraticCurveTo(k[0]-0.004,k[1]+0.016,k[0]+0.012,k[1]+0.009); sh.quadraticCurveTo(q[0]+0.01,q[1]+0.02,v[0]-0.004,v[1]+0.012); sh.quadraticCurveTo(v[0]+0.014,v[1]+0.008,v[0]+0.01,v[1]-0.008); sh.quadraticCurveTo(q[0]+0.02,q[1]-0.024,q[0]-0.01,q[1]-0.016); sh.quadraticCurveTo(k[0],k[1]-0.016,k[0]-0.012,k[1]); }
+        const g=new THREE.ExtrudeGeometry(sh,{depth:0.006,bevelEnabled:true,bevelThickness:0.001,bevelSize:0.001,bevelSegments:1,curveSegments:6}); g.rotateY(-Math.PI/2); const w=new THREE.Mesh(g,M.accent); w.position.set(s*0.0295+(s>0?0.007:0),Q.y,Q.z); bike.add(w); }
+      for (const [p,w] of [[D,0.088],[Q,0.076],[K,0.092],[S,0.074]]){ quer(p,0.0105,w,M.black); quer(p,0.0062,w+0.004,M.alu); }
+      { const L=S1.distanceTo(S), at=t=>S.clone().addScaledVector(sd,t*L); ft(0.0095,S,at(0.5),0.0095,1,1,M.alu); ft(0.0205,at(0.36),at(0.9),0.0205,1,1,M.black); ft(0.0214,at(0.42),at(0.5),0.0214,1,1,M.accent); ft(0.013,at(0.9),S1,0.013,1,1,M.black); quer(S1,0.009,0.05,M.black); const u=(0.095-TTa.z)/(TTb.z-TTa.z), o=TTa.clone().lerp(TTb,u); for (const s of [-1,1]) ft(0.007,V(s*0.02,S1.y,S1.z),V(s*0.016,o.y-0.008,o.z),0.009,0.7,1.6); }
+      { const o=TTa.clone().lerp(TTb,0.2), a=STt.clone().addScaledVector(sdir,-0.012); ft(0.0115,a,o,0.0125,1,1.1); }   /* Strebe Sitzrohr/Oberrohr */ return; }
+    const ss=st0?(mtb?TTa.clone().lerp(TTb,0.1):TTa.clone().addScaledVector(sdir,0.004)):TTa.clone().addScaledVector(sdir,-0.085), q=st0?(mtb?1:0.84):1.1;
+    for (const s of [-1,1]){ const x=s*SX, c0=V(s*0.03,BB.y+0.004,BB.z-0.028), c1=V(x,RA.y+0.008,RA.z+0.02), cm=c0.clone().lerp(c1,0.5).add(V(s*0.011,0.012,0)); ft(st0?0.0106*q:0.0152,c0,cm,st0?0.01*q:0.0132,0.85,1.2); ft(st0?0.01*q:0.0132,cm,c1,st0?0.0078*q:0.0102,0.85,1.15);
+      const s0=V(s*(st0?0.0235:0.018),ss.y,ss.z-(st0&&mtb?0:0.006)), s1=V(x,RA.y+0.02,RA.z+0.012), sm=s0.clone().lerp(s1,st0&&mtb?0.42:0.3).add(V(s*0.014,0,0)); ft(st0?0.0085*q:0.0108,s0,sm,st0?0.0082*q:0.0098,0.95,1.1); ft(st0?0.0082*q:0.0098,sm,s1,st0?0.0064*q:0.008,0.95,1.1); if (st0) ku(s0,0.0098); dp(x,st0?M.alu:null); } },
+  /* Starrgabel des Gravelbikes: Stahl dünn und nach vorn gebogen, Carbon breit */
+  gabel(f,bike,M,HB,FA,FX,aUp){ const k=HB.clone().addScaledVector(aUp,-0.034); for (const s of [-1,1]){ const a=V(s*(f===1?0.041:0.047),k.y,k.z), b=V(s*FX,FA.y+0.012,FA.z-0.004); if (f===1){ const g=(d,x)=>k.clone().addScaledVector(aUp,-d).setX(s*x); bike.add(taperLeg([a,g(0.12,0.05),g(0.23,0.058),b],0.0142,0.0076,1,1,M.frame)); } else bike.add(taperLeg([a,a.clone().lerp(b,0.35).add(V(0,0,0.006)),a.clone().lerp(b,0.7).add(V(0,0,0.012)),b],0.0225,0.0112,0.82,1.5,M.frame));
+      const d=new THREE.Mesh(new THREE.BoxGeometry(0.008,0.034,0.028),f===1?M.alu:M.frame); d.position.set(s*FX,FA.y+0.004,FA.z); bike.add(d); if (f===1){ const e=new THREE.Mesh(cylG(0.0048,0.0048,8),M.black), p=k.clone().addScaledVector(aUp,-0.15).setX(s*0.054); stretch(e,p,p.clone().add(V(s*0.018,0,0))); bike.add(e); } }
+    const c=new THREE.Mesh(sphG(f===1?0.044:0.056,18,12),M.frame); c.scale.set(1.08,f===1?0.36:0.46,f===1?0.46:0.68); c.position.copy(k); bike.add(c); },
+  /* Körper aus Querschnitten entlang z: [z, Mitte y, halbe Breite, halbe Höhe], Superellipse; Enden geschlossen */
+  loft(S,n,ex){ n=n||20; const P=[], I=[], e=2/(ex||2.7), k=S.length; for (const [z,y,w,h] of S) for (let j=0;j<n;j++){ const a=j/n*Math.PI*2, c=Math.cos(a), s=Math.sin(a); P.push(Math.sign(c)*Math.pow(Math.abs(c),e)*w, y+Math.sign(s)*Math.pow(Math.abs(s),e)*h, z); }
+    const f=S[k-1][0]<S[0][0]; for (let i=0;i<k-1;i++) for (let j=0;j<n;j++){ const a=i*n+j, b=i*n+(j+1)%n, c=a+n, d=b+n; f?I.push(a,c,b,b,c,d):I.push(a,b,c,b,d,c); } for (const i of [0,k-1]){ const m=P.length/3; P.push(0,S[i][1],S[i][0]); for (let j=0;j<n;j++){ const a=i*n+j, b=i*n+(j+1)%n; (i===0)===f?I.push(m,a,b):I.push(m,b,a); } }
+    const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(P.length/3*2),2)); g.setIndex(I); g.computeVertexNormals(); return g; },
+  /* Schnitt an der Stelle z (für Riemen, etwas größer) */
+  schnitt(S,z,u){ let i=1; while (i<S.length-1 && z<S[i][0]) i++; const a=S[i-1], b=S[i], t=(z-a[0])/(b[0]-a[0]); return [z,...[1,2,3].map(q=>a[q]+(b[q]-a[q])*t+(q>1?u:0))]; },
+  ST:{ 1:[[-0.297,0.884,0.019,0.026],[-0.303,0.885,0.026,0.034],[-0.325,0.888,0.032,0.037],[-0.365,0.893,0.036,0.036],[-0.405,0.897,0.036,0.031],[-0.424,0.898,0.031,0.025],[-0.43,0.898,0.024,0.018]],
+    2:[[-0.297,0.866,0.026,0.036],[-0.304,0.867,0.036,0.046],[-0.34,0.871,0.048,0.053],[-0.42,0.884,0.06,0.056],[-0.52,0.907,0.068,0.063],[-0.62,0.931,0.069,0.066],[-0.665,0.942,0.064,0.06],[-0.688,0.948,0.056,0.044],[-0.7,0.951,0.05,0.022],[-0.722,0.954,0.047,0.012]] },
+  /* Satteltasche: eigene Netze, sie wandern wie der Sattel mit der Sitzhöhe */
+  sattel(bike,M,k,dy,seatUp){ const S=this.ST[k], key='stasche'+k, L=[], mk=(g,m)=>{ const o=new THREE.Mesh(g,m); o.position.y=dy+seatUp; bike.add(o); L.push(o); }; mk(_geoCache[key]||(_geoCache[key]=this.loft(S)),M.bag);
+    (k===1?[-0.335]:[-0.36,-0.5,-0.63]).forEach((z,i)=>mk(_geoCache[key+'r'+i]||(_geoCache[key+'r'+i]=this.loft([this.schnitt(S,z,0.0002),this.schnitt(S,z-0.0005,0.0018),this.schnitt(S,z-0.0125,0.0018),this.schnitt(S,z-0.013,0.0002)])),M.black)); bike.userData.lt=k===1?[0.898+dy,-0.4365]:[0.9+dy,-0.6925]; if (k===2) bike.userData.lt=[0.951+dy,-0.7285]; return L; },
+  /* Lenkerrolle quer vor dem Steuerrohr, dreht mit dem Lenker */
+  rolle(st,M,bar,b){ const S=[[0.198,0,0.036,0.036],[0.19,0,0.052,0.052],[0.172,0,0.063,0.063],[0,0,0.065,0.065],[-0.172,0,0.063,0.063],[-0.19,0,0.052,0.052],[-0.198,0,0.036,0.036]], q=(k,L,m)=>{ let g=_geoCache[k]; if (!g){ g=_geoCache[k]=this.loft(L,22,2.1); g.rotateY(Math.PI/2); } const o=new THREE.Mesh(g,m); o.position.set(0,bar.y-0.088,bar.z+(b||0.08)); st.add(o); };
+    q('lrolle',S,M.bag); [0.1,-0.088].forEach((z,i)=>q('lrolle'+i,[this.schnitt(S,z,0.0002),this.schnitt(S,z-0.0005,0.002),this.schnitt(S,z-0.0125,0.002),this.schnitt(S,z-0.013,0.0002)],M.black)); }
+};
+window.RADW=RADW;
 /* Gravel-Lenker = Rennrad-Lenker, ca. 5 % breiter, Unterlenker mit 15° Flare, Bremsgriffe (Hoods) oben 13° nach innen gedreht.
    Dieselbe Abbildung setzt Lenkerrohr, Griffe UND die Greif-Rahmen der Hände -> Hände sitzen immer exakt am Rohr. */
 /* 0.513.0 Vorbau kürzer in Metern (Heiko 30.12.2026 17:48: „Arme jetzt zu sehr durchgestreckt, wenn er normal fährt … bisschen entspannter drauf sitzen, also die Unterarme weiter nach unten … der Vorbau etwas kürzer“). Alle Griffdaten (GRIPS, GRIPF, GRIFFV, ich.bin) stehen weiter in der alten Lage, abgezogen wird erst beim Verwenden (roadMap, barMap, BRE.stell, BKL.geo, RCO.ort, ICH). Alt window.OLD_VORBAU vor dem Laden */
@@ -16715,9 +16818,9 @@ function bikeRig(T){ if (_RIGS[T]) return _RIGS[T]; const G=BIKE_GEO[T]||BIKE_GE
   else { K.grips=GRIPS.map(g=>({w:roadMap(g.w), f:g.f})); K.gripf=GRIPF.map(F=>Object.assign({},F,{c:roadMap(F.c)})); K.road=true; }
   return (_RIGS[T]=K); }
 function bikeMats(T, opt){ const std=(c,r,m)=>new THREE.MeshStandardMaterial({color:c, roughness:r===undefined?0.6:r, metalness:m||0});
-  const C=Object.assign({}, BIKE_COLS[T]||{frame:opt.frame, fr:0.32, fm:0.35, cc:1, accent:opt.frameAccent, logo:opt.frameAccent}, (opt.cols&&opt.cols[T])||{});
-  const M={ C, frame:new THREE.MeshPhysicalMaterial({color:C.frame, roughness:C.fr, metalness:C.fm, clearcoat:C.cc, clearcoatRoughness:0.06}), accent:std(C.accent,0.3,0.4), alu:std(0xc4c8cf,0.25,0.9), black:std(0x161616,0.6), carbon:std(0x202124,0.35,0.3),
-    tire:std(0x1a1a1a,0.95), tireSide:std(C.skin||0x8a6a45,0.9), rim:std(0x1d1f22,0.3,0.5), saddle:std(0x141414,0.45), logo:std(C.logo||C.accent,0.35,0.3) };
+  const LK=RADW.blick(opt,T), C=Object.assign({}, BIKE_COLS[T]||{frame:opt.frame, fr:0.32, fm:0.35, cc:1, accent:opt.frameAccent, logo:opt.frameAccent}, (opt.cols&&opt.cols[T])||{}); Object.assign(C, RADW.farben(T,C,LK));
+  const M={ C, LK, frame:new THREE.MeshPhysicalMaterial({color:C.frame, roughness:C.fr, metalness:C.fm, clearcoat:C.cc, clearcoatRoughness:0.06}), accent:std(C.accent,0.3,0.4), alu:std(0xc4c8cf,0.25,0.9), black:std(0x161616,0.6), carbon:std(0x202124,0.35,0.3),
+    tire:std(0x1a1a1a,0.95), tireSide:std(C.skin||0x8a6a45,0.9), rim:std(0x1d1f22,0.3,0.5), saddle:std(T!=='mtb'&&LK.f===1?0x5b3822:0x141414,0.45), logo:std(C.logo||C.accent,0.35,0.3) };
   if (C.fork) M.fork=new THREE.MeshPhysicalMaterial({color:C.fork, roughness:0.35, metalness:0.2, clearcoat:0.6, clearcoatRoughness:0.2});
   if (C.bag) M.bag=std(C.bag,0.88);
   return M; }
@@ -16778,30 +16881,31 @@ function bikeBottle(bike, M, a, b, t, nOff, side, black, rohr=0.022){ const dd=n
   if (!window.OLD_HALTER) bikeCage(bike, M, bot, top, nn, nOff-rohr); else [-1,1].forEach(sx=>{ const p0=bot.clone().addScaledVector(nn,-0.03).add(V(sx*0.022,0,0)), p1=bot.clone().lerp(top,0.75).addScaledVector(nn,-0.005).add(V(sx*0.03,0,0)); tube(bike,M.black,0.0035,p0,p1); });
   return {m:[body,ring,capB,noz], bot, top, black:!!black}; }
 /* Bikepacking-Taschen (Gravel): Rahmentasche unter dem Oberrohr, Oberrohrtasche hinter dem Vorbau. Dunkelgrau, Zickzack-Naht, roter Zipper, Schriftzug „Hicore“. */
-function bagTex(w, h, zip){ const c=document.createElement('canvas'); c.width=512; c.height=Math.max(64,Math.round(512*h/w)); const g=c.getContext('2d'), W=c.width, H=c.height;
-  g.fillStyle='#3c3f45'; g.fillRect(0,0,W,H); for (let i=0;i<1400;i++){ g.fillStyle=Math.random()<0.5?'rgba(255,255,255,.035)':'rgba(0,0,0,.05)'; g.fillRect(Math.random()*W,Math.random()*H,2,2); }
+function bagTex(w, h, zip, col){ const c=document.createElement('canvas'); c.width=512; c.height=Math.max(64,Math.round(512*h/w)); const g=c.getContext('2d'), W=c.width, H=c.height;
+  g.fillStyle=col==null?'#3c3f45':'#'+new THREE.Color(col).getHexString(); g.fillRect(0,0,W,H); for (let i=0;i<1400;i++){ g.fillStyle=Math.random()<0.5?'rgba(255,255,255,.035)':'rgba(0,0,0,.05)'; g.fillRect(Math.random()*W,Math.random()*H,2,2); }
   g.strokeStyle='rgba(150,154,160,.75)'; g.lineWidth=Math.max(3,H*0.035); g.lineJoin='round'; g.beginPath(); const y0=H*0.78, y1=H*0.36; [[0.1,y0],[0.3,y1],[0.47,y0],[0.65,y1],[0.85,y0]].forEach(([x,y],i)=>i?g.lineTo(x*W,y):g.moveTo(x*W,y)); g.stroke();
   g.setLineDash([6,5]); g.lineWidth=1.5; g.strokeStyle='rgba(20,20,22,.6)'; g.strokeRect(5,5,W-10,H-10); g.setLineDash([]);
   if (zip){ g.fillStyle='#1b1c1f'; g.fillRect(W*0.04,H*0.17,W*0.9,Math.max(4,H*0.045)); g.fillStyle='rgba(190,190,190,.5)'; for (let x=W*0.04;x<W*0.94;x+=6) g.fillRect(x,H*0.17+1,3,Math.max(2,H*0.02)); }
   const t=new THREE.CanvasTexture(c); t.anisotropy=4; return t; }
-function bikeBags(bike, M, TTa, TTb, rTT, DT0, BB, sp){ const dir=TTb.clone().sub(TTa), len=dir.length(); dir.normalize(); const up=V(0,-dir.z,dir.y).negate(); if (up.y<0) up.negate();
+function bikeBags(bike, M, TTa, TTb, rTT, DT0, BB, sp, TS){ TS=TS||{r:1,o:1}; const dir=TTb.clone().sub(TTa), len=dir.length(); dir.normalize(); const up=V(0,-dir.z,dir.y).negate(); if (up.y<0) up.negate();
   const P=(u,o)=>TTa.clone().addScaledVector(dir,u*len).addScaledVector(up,o);
-  const lab=(w,h)=>{ const c=document.createElement('canvas'); c.width=256; c.height=64; const g=c.getContext('2d'); g.fillStyle='rgba(240,241,243,.95)'; g.font='bold 58px system-ui,Arial,sans-serif'; g.textBaseline='middle'; g.textAlign='center'; g.fillText('Hicore',128,34);
+  const lab=(w,h)=>{ const c=document.createElement('canvas'); c.width=256; c.height=64; const g=c.getContext('2d'); g.fillStyle=RADW.hell(M.C.bag)>0.5?'rgba(28,29,32,.92)':'rgba(240,241,243,.95)'; g.font='bold 58px system-ui,Arial,sans-serif'; g.textBaseline='middle'; g.textAlign='center'; g.fillText('Hicore',128,34);
     const t=new THREE.CanvasTexture(c); t.anisotropy=4; return new THREE.MeshStandardMaterial({map:t, transparent:true, depthWrite:false, roughness:0.8}); };
   const labM=lab(); labM.userData.tsch=1; const red=new THREE.MeshStandardMaterial({color:0xd8261d, roughness:0.5});
   const mk=(pts, width, zip, labAt, labW)=>{ const sh=new THREE.Shape(); pts.forEach((p,i)=>i?sh.lineTo(p.z,p.y):sh.moveTo(p.z,p.y)); sh.closePath();
     const bv=0.008, geo=new THREE.ExtrudeGeometry(sh,{depth:width-2*bv, bevelEnabled:true, bevelThickness:bv, bevelSize:bv*0.8, bevelSegments:2, curveSegments:6});
     geo.applyMatrix4(new THREE.Matrix4().makeBasis(V(0,0,1),V(0,1,0),V(-1,0,0))); geo.translate((width-2*bv)/2,0,0);
     let z0=1e9,z1=-1e9,y0=1e9,y1=-1e9; pts.forEach(p=>{ z0=Math.min(z0,p.z); z1=Math.max(z1,p.z); y0=Math.min(y0,p.y); y1=Math.max(y1,p.y); });
-    const tx=bagTex(z1-z0,y1-y0,zip); tx.repeat.set(1/(z1-z0),1/(y1-y0)); tx.offset.set(-z0/(z1-z0),-y0/(y1-y0)); tx.wrapS=tx.wrapT=THREE.ClampToEdgeWrapping;
+    const tx=bagTex(z1-z0,y1-y0,zip,M.C.bag); tx.repeat.set(1/(z1-z0),1/(y1-y0)); tx.offset.set(-z0/(z1-z0),-y0/(y1-y0)); tx.wrapS=tx.wrapT=THREE.ClampToEdgeWrapping;
     const capM=new THREE.MeshStandardMaterial({map:tx, roughness:0.88}); const m=new THREE.Mesh(geo,[capM,M.bag]); bike.add(m);
     [-1,1].forEach(sx=>{ const pl=new THREE.Mesh(new THREE.PlaneGeometry(labW,labW/4),labM); pl.position.copy(labAt).setX(sx*(width/2+0.0012)); pl.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(sx>0?dir.clone().negate():dir.clone(), up, V(sx,0,0))); bike.add(pl); });
     return m; };
   /* Rahmentasche: oben am Oberrohr, unten gerade, vorn schräg (über dem Unterrohr Platz für die Flaschen) */
-  const fb=[P(0.10,-rTT-0.004), P(0.86,-rTT-0.004), sp.fbF, sp.fbR];
-  const fM=mk(fb, 0.056, true, P(0.55,-rTT-0.004).lerp(sp.fbF.clone().lerp(sp.fbR,0.4),0.5), 0.15);
+  let fM=null; if (TS.r){ const fb=[P(0.10,-rTT-0.004), P(0.86,-rTT-0.004), sp.fbF, sp.fbR];
+  fM=mk(fb, 0.056, true, P(0.55,-rTT-0.004).lerp(sp.fbF.clone().lerp(sp.fbR,0.4),0.5), 0.15);
   { const zp=P(0.84,-rTT-0.004).lerp(sp.fbF,0.2); const pull=new THREE.Mesh(new THREE.BoxGeometry(0.004,0.03,0.008),red); pull.position.set(0.0295,zp.y-0.018,zp.z+0.004); bike.add(pull); }
-  [0.2,0.47,0.74].forEach(u=>{ const c=P(u,0); tube(bike,M.black,rTT+0.0035,c.clone().addScaledVector(dir,-0.009),c.clone().addScaledVector(dir,0.009)); });
+  [0.2,0.47,0.74].forEach(u=>{ const c=P(u,0); tube(bike,M.black,rTT+0.0035,c.clone().addScaledVector(dir,-0.009),c.clone().addScaledVector(dir,0.009)); }); }
+  if (!TS.o) return fM;
   /* Oberrohrtasche: keilförmig, vorn höher, am Vorbau festgeschnallt */
   const tb=[P(0.6,rTT+0.002), P(0.94,rTT+0.002), P(0.97,rTT+0.072), P(0.64,rTT+0.058)];
   mk(tb, 0.05, true, P(0.79,rTT+0.036), 0.1);
@@ -16836,12 +16940,12 @@ const BKF={ m:null, einzeln:false, on(){ return !!window.GPU_MODE && GPU_READY &
   fuse(root, stop){ const L=[], walk=(o,M)=>{ for (const c of o.children.slice()){ if (stop.has(c) || !c.visible || c.userData.rohrErsatz) continue; c.updateMatrix(); const W=M?M.clone().multiply(c.matrix):c.matrix.clone(); if (this.ok(c)) L.push([c,W]); if (c.children.length) walk(c,W); } }; walk(root,null); return this.pack(root,L); },
   list(root, os){ return this.pack(root, os.filter(o=>o.parent===root && this.ok(o)).map(o=>{ o.updateMatrix(); return [o,o.matrix.clone()]; })); },
   bike(bike, R, btl){ if (bike.userData.netz) return; bike.userData.netz=true; bike.children.forEach(o=>{ if (o.isInstancedMesh) o.castShadow=false; });   /* Kette ohne Schatten: 6 mm breit, ein Schattenpunkt ist 8 cm */
-    const J=[R.wF,R.wR,R.crank,...R.pedals].concat(R.st?R.st.g:[]), seat=[R.seat.saddle,R.seat.nose,R.seat.post], stop=new Set([...J,...seat,bike.userData.bkl,bike.userData.bkl&&bike.userData.bkl.userData.t[1]]); if (R.fork){ J.push(R.fork.g); stop.add(R.fork.g); } if (btl) btl.m.forEach(o=>stop.add(o));
+    const J=[R.wF,R.wR,R.crank,...R.pedals].concat(R.st?R.st.g:[]), seat=[R.seat.saddle,R.seat.nose,R.seat.post,...(R.seat.bag||[])], stop=new Set([...J,...seat,bike.userData.bkl,bike.userData.bkl&&bike.userData.bkl.userData.t[1]]); if (R.fork){ J.push(R.fork.g); stop.add(R.fork.g); } if (btl) btl.m.forEach(o=>stop.add(o));
     this.fuse(bike,stop); J.forEach(o=>this.fuse(o,stop)); if (btl){ const n=this.list(bike,btl.m); if (n) btl.m=btl.m.filter(o=>o.parent).concat(n); } },
   /* Sattel, Klemmung und Stütze erst, wenn die Sitzhöhe feststeht (Fahrermodell geladen) */
   /* Mein Rad entsteht beim Laden der Seite, bevor die Grafik bereit ist: beim ersten Weltaufbau nachholen (dann auch das Spiegelbild, das bis dahin fehlte) */
   late(r){ const b=r&&r.bikeG; if (!b || b.userData.netz || !this.on()) return; bikeEnvSet(b); this.bike(b, r, r.g.userData.btl); if (r.glb) this.seat(r, b); r._lod=null; },
-  seat(R, bike){ if (bike.userData.netz && R.seat && R.seat.saddle.parent===bike) this.list(bike,[R.seat.saddle,R.seat.nose,R.seat.post]); } };
+  seat(R, bike){ if (bike.userData.netz && R.seat && R.seat.saddle.parent===bike) this.list(bike,[R.seat.saddle,R.seat.nose,R.seat.post,...(R.seat.bag||[])]); } };
 /* 0.365.0 Lenkgruppe (Heiko 27.12.2026: „bei engen Kurven, wo er nicht schnell ist, das Vorderrad und den Lenker sozusagen ganz leicht einlenken“). Bis dahin drehte nur das Laufrad, Gabel, Lenker und Hände standen still.
    Gabel, Vorderrad, vordere Bremse, Vorbau, Lenker mit Griffen und Frontlampe hängen jetzt in einer Gruppe, die um die Lenkachse (Steuerrohr) dreht. r.st = {g Gruppe, ax Achse, p Punkt darauf, a Winkel, + = links}.
    Der Winkel wird nur über LENK.setz geändert (Fahrt: curveLean, Wenden: placeTurn, Schieben: RASTA). Alt: window.OLD_KURVE */
@@ -16922,19 +17026,20 @@ const BKL={ k:0, on:false, M:null, G:null,
   /* gerundeter Quader (w, h in x/y, Tiefe d in Richtung +z ab 0), UV je Glasfläche 0..1 */
   box(w,h,r,d,b){ const s=new THREE.Shape(), x=w/2-b, y=h/2-b, q=Math.min(r-b,x-1e-4,y-1e-4); s.moveTo(-x+q,-y); s.lineTo(x-q,-y); s.absarc(x-q,-y+q,q,-Math.PI/2,0,false); s.lineTo(x,y-q); s.absarc(x-q,y-q,q,0,Math.PI/2,false); s.lineTo(-x+q,y); s.absarc(-x+q,y-q,q,Math.PI/2,Math.PI,false); s.lineTo(-x,-y+q); s.absarc(-x+q,-y+q,q,Math.PI,Math.PI*1.5,false);
     const g=new THREE.ExtrudeGeometry(s,{depth:Math.max(0.0005,d-2*b), bevelEnabled:true, bevelThickness:b, bevelSize:b, bevelSegments:3, curveSegments:5}); g.translate(0,0,b); const p=g.attributes.position, u=g.attributes.uv; for (let i=0;i<p.count;i++) u.setXY(i, p.getX(i)/w+0.5, p.getY(i)/h+0.5); g.computeVertexNormals(); return g; },
-  geo(T,up){ const k='bkl_'+T+(up?'':'_t'); if (_geoCache[k]) return _geoCache[k]; const P1=this.P[T], vb=v=>[v[0],v[1],v[2]-(VORBAU[T]||0)], P0={f:vb(P1.f), b:vb(P1.b), r:P1.r, p:P1.p}, dn=up?0:0.055, P=up?P0:{f:P0.f, b:P0.b, r:[0,P0.r[1]-dn,P0.r[2]+dn*0.342], p:[0,P0.p[1]-dn,P0.p[2]+dn*0.342]}, m4=(x,y,z,rx,ry)=>new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx||0,ry||0,0)).setPosition(x,y,z), cyl=(r,h)=>new THREE.CylinderGeometry(r,r,h,18), F=P.f, R=P.r, C=P.p, B=P.b, L=[];
+  geo(T,up,lt){ const k='bkl_'+T+(up?'':'_t')+(lt?'_'+lt.map(v=>Math.round(v*1e4)).join('_'):'');   /* 0.532.0: lt = Höhe und Länge an der Satteltasche, dort hängt das Rücklicht hinten an der Tasche statt an der Stütze */
+    if (_geoCache[k]) return _geoCache[k]; const P1=this.P[T], vb=v=>[v[0],v[1],v[2]-(VORBAU[T]||0)], P0={f:vb(P1.f), b:vb(P1.b), r:P1.r, p:P1.p}, dn=up?0:0.055, P=up?P0:{f:P0.f, b:P0.b, r:[0,P0.r[1]-dn,P0.r[2]+dn*0.342], p:[0,P0.p[1]-dn,P0.p[2]+dn*0.342]}; if (lt) P.r=[0,lt[0]+(up?RIG.SEAT_UP:0),lt[1]-0.018]; const m4=(x,y,z,rx,ry)=>new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx||0,ry||0,0)).setPosition(x,y,z), cyl=(r,h)=>new THREE.CylinderGeometry(r,r,h,18), F=P.f, R=P.r, C=P.p, B=P.b, L=[];
     L.push([this.box(0.040,0.032,0.012,0.062,0.004), m4(F[0],F[1],F[2]-0.064)], [this.box(0.030,0.020,0.008,0.022,0.004), m4(F[0],F[1]-0.004,F[2]-0.078)]);   // Gehäuse, Fuß nach hinten
     { const c=cyl(0.0185,0.02); c.rotateZ(Math.PI/2); L.push([c, m4(B[0],B[1],B[2])]); }                                                                      // Schelle am Lenker
     L.push([this.box(0.028,0.056,0.012,0.016,0.004), m4(R[0],R[1],R[2]+0.018,0,Math.PI).multiply(new THREE.Matrix4().makeTranslation(0,0,0.0015))]);          // Gehäuse hinten
-    { const c=cyl(0.0195,0.018); L.push([c, m4(C[0],C[1],C[2],-0.33)]); }                                                                                       // Gummiband um die Stütze
+    if (!lt){ const c=cyl(0.0195,0.018); L.push([c, m4(C[0],C[1],C[2],-0.33)]); }                                                                                       // Gummiband um die Stütze
     const hv=mergeGeo(L.slice(0,3)), h=mergeGeo(L.slice(3)), lf=this.box(0.034,0.026,0.010,0.007,0.003), lr=this.box(0.023,0.050,0.010,0.008,0.0035); lf.translate(F[0],F[1],F[2]-0.005); lr.rotateY(Math.PI); lr.translate(R[0],R[1],R[2]+0.006);
     return (_geoCache[k]={h, hv, lf, lr, P}); },
   /* in buildBike: Lampen ans Rad (nach dem Zusammenfassen der Teile) */
-  add(bike,T,up,st,hv){ if (window.OLD_RADLICHT) return; const M=this.mats(), G=this.geo(T,up), L=new THREE.Group(); L.name='radlicht'; const mk=(g,m,p)=>{ const o=new THREE.Mesh(g,m); (p||L).add(o); return o; };
+  add(bike,T,up,st,hv){ if (window.OLD_RADLICHT) return; const M=this.mats(), G=this.geo(T,up,bike.userData.lt), L=new THREE.Group(); L.name='radlicht'; const mk=(g,m,p)=>{ const o=new THREE.Mesh(g,m); (p||L).add(o); return o; };
     L.userData.t=[mk(G.h,M.h), mk(G.lf,M.lf,st), mk(G.lr,M.lr), hv?mk(G.hv,M.h,st):null];   /* 0.365.0: die Frontlampe sitzt am Lenker und dreht mit (st = Lenkgruppe; ihr Gehäuse steckt bei Mitfahrern schon im Netz des Rads) */
     L.userData.P=G.P; L.userData.st=st||null; bike.add(L); bike.userData.bkl=L; },
   /* einfache Figur sitzt 4 cm tiefer (RIG.SEAT_UP) und verdeckte das Rücklicht: dort hängt es tiefer an der Stütze; kommt die echte Figur nach, rutscht es mit dem Sattel hoch */
-  up(r){ const b=r&&r.bikeG, L=b&&b.userData.bkl; if (!L) return; const G=this.geo(b.userData.bikeType,true); L.userData.t[0].geometry=G.h; L.userData.t[2].geometry=G.lr; L.userData.P=G.P; },
+  up(r){ const b=r&&r.bikeG, L=b&&b.userData.bkl; if (!L) return; const G=this.geo(b.userData.bikeType,true,b.userData.lt); L.userData.t[0].geometry=G.h; L.userData.t[2].geometry=G.lr; L.userData.P=G.P; },
   /* Spiegelungen auf Lack und Metall kommen aus einem festen hellen Himmelsbild: ohne Abdunkeln leuchteten helle Räder nachts */
   env(r,f){ const b=r&&r.bikeG; if (!b || b.userData.envF===f) return; b.userData.envF=f; b.traverse(o=>{ const l=o.material?(Array.isArray(o.material)?o.material:[o.material]):[]; for (const m of l) if (m.envMap && m.envMapIntensity!=null){ if (m.userData.env0==null) m.userData.env0=m.envMapIntensity; m.envMapIntensity=m.userData.env0*f; } }); },
   /* Leuchtteile (erst zur Laufzeit, gemeinsame Materialien) */
@@ -16984,7 +17089,7 @@ function buildBike(type, opt, g, seatUp){ const T=BIKE_GEO[type]?type:'road', M=
   bikeEnvSet(bike);
   noSnow(bike); return R; }
 /* Rad eines Fahrers austauschen (Menü Radwahl, Mitspieler). Figur, Trikot und Kurbelstellung bleiben. */
-function setRiderBike(r, type){ if (!r || !r.g) return; const T=BIKE_GEO[type]?type:'road'; if (r.type===T && r.bikeG) return;
+function setRiderBike(r, type, neu){ if (!r || !r.g) return; const T=BIKE_GEO[type]?type:'road'; if (r.type===T && r.bikeG && !neu) return; if (r===me && _RIGS[T]) _RIGS[T]._astO=null;   /* neu: gleiche Radart, andere Form oder Farbe (0.532.0) */
   const old=r.bikeG; if (old){ r.g.remove(old); if (old.userData.bkl){ const q=old.userData.bkl; if (q.userData.g) q.userData.g.userData.bm.geometry.dispose(); q.userData.t.forEach(o=>{ if (o && o.parent) o.parent.remove(o); }); old.remove(q); }   /* gemeinsame Geometrien der Lampen behalten */ const keep=new Set(Object.values(_geoCache)); old.traverse(o=>{ if (o.geometry && !keep.has(o.geometry)) o.geometry.dispose(); }); }
   const BK=buildBike(T, r.opt||{}, r.g, r.glb?RIG.SEAT_UP:0);
   Object.assign(r, {bikeG:BK.bike, st:BK.st||null, fork:BK.fork||null, wF:BK.wF, wR:BK.wR, crank:BK.crank, pedals:BK.pedals, chainUpd:BK.chainUpd, BB:BK.BB, seat:BK.seat, type:BK.type, rig:BK.rig, wheelR:BK.wheelR});
@@ -16992,12 +17097,13 @@ function setRiderBike(r, type){ if (!r || !r.g) return; const T=BIKE_GEO[type]?t
   if (r.glb) BKF.seat(r, BK.bike); if (r===me) try{ DRK.rad(r); }catch(e){ console.warn('dreck',e); }
   r._lod=null; if (r.glb && r.glb._btl){ r.g.remove(r.glb._btl); r.glb._btl=null; }
   r.crank.rotation.x=r.crankAng; if (r.chainUpd) r.chainUpd(r.crankAng); poseRider(r,0); }
-function buildDirtBike(T, bike, M, g, opt, seatUp){ const G=BIKE_GEO[T], C=M.C, mtb=T==='mtb';
+function buildDirtBike(T, bike, M, g, opt, seatUp){ const LK=M.LK, G=RADW.geo(T,LK.f), C=M.C, mtb=T==='mtb';
   const BB=G.BB.clone(), RA=G.RA.clone(), FA=G.FA.clone(), HT=G.HT.clone(), HB=G.HB.clone(), dy=BB.y-0.27;
   const sdir=V(0,0.66,-0.205).normalize(), STt=BB.clone().addScaledVector(sdir,G.stL), TTa=STt.clone().addScaledVector(sdir,-G.ttJ), TTb=HT.clone().lerp(HB,mtb?0.1:0.12), DT0=HB.clone().lerp(HT,0.22);
   const aUp=HT.clone().sub(HB).normalize();
   const ft=(r,a,b,rb,sx,sz,mat)=>{ const m=new THREE.Mesh(cylG(r,rb===undefined?r:rb,20),mat||M.frame); stretch(m,a,b); m.scale.x=sx||1; m.scale.z=sz||1; bike.add(m); return m; };
-  const rTT=mtb?0.023:0.0195;
+  const rTT=LK.f?[[0,0.0148,0.0215],[0,0.0225,0.0155]][mtb?1:0][LK.f]:mtb?0.023:0.0195, rDT=LK.f?[[0,0.0168,0.031],[0,0.0345,0.0182]][mtb?1:0][LK.f]:mtb?0.031:0.0275, SX=G.stay;
+  if (LK.f) RADW.gelaende(T,LK.f,bike,M,{BB,RA,HT,HB,DT0,STt,TTa,TTb,sdir,aUp,SX},ft); else {   /* 0.532.0 andere Rahmenformen */
   /* Rahmen: Rohre mit leichter Konizität, verrundete Knoten */
   ft(rTT,TTa,TTb,rTT+0.002,1.15,0.9);                                  // Oberrohr
   ft(mtb?0.031:0.027,DT0,BB,mtb?0.034:0.031,1.15,0.95);                 // Unterrohr
@@ -17007,14 +17113,15 @@ function buildDirtBike(T, bike, M, g, opt, seatUp){ const G=BIKE_GEO[T], C=M.C, 
   [[TTa,rTT+0.006,1.1],[TTb,0.03,1.1],[DT0,mtb?0.034:0.03,1.1],[BB,mtb?0.038:0.035,1.2]].forEach(([p,r,sx])=>{ const j=new THREE.Mesh(sphG(r,16,12),M.frame); j.position.copy(p); j.scale.set(sx,1,1); bike.add(j); });
   { const bb=new THREE.Mesh(new THREE.CylinderGeometry(0.031,0.031,0.086,16),M.frame); bb.rotation.z=Math.PI/2; bb.position.copy(BB); bike.add(bb); }
   if (mtb){ const gs0=TTb.clone().lerp(TTa,0.12).addScaledVector(V(0,-1,0),0.005), gs1=DT0.clone().lerp(BB,0.1); ft(0.014,gs0,gs1,0.016,0.5,1.4); }   // Knotenblech Ober-/Unterrohr
-  const SX=G.stay, SSa=TTa.clone().addScaledVector(sdir,mtb?-0.03:-0.02);
+  const SSa=TTa.clone().addScaledVector(sdir,mtb?-0.03:-0.02);
   [-1,1].forEach(s=>{ const x=s*SX, cs0=V(s*0.03,BB.y+0.004,BB.z-0.03), cs1=V(x,RA.y+0.008,RA.z+0.02), cm=cs0.clone().lerp(cs1,0.5).add(V(s*0.012,0.014,0));
     ft(mtb?0.0145:0.0128,cs0,cm,mtb?0.013:0.0118,0.85,1.2); ft(mtb?0.013:0.0118,cm,cs1,mtb?0.011:0.0098,0.85,1.15);       // Kettenstreben
     const ss0=V(s*0.016,SSa.y,SSa.z-0.006), ssm=ss0.clone().lerp(V(x,RA.y+0.02,RA.z+0.012),0.3).add(V(s*0.018,0,0)); ft(mtb?0.0125:0.011,ss0,ssm,mtb?0.012:0.0105,0.9,1.1); ft(mtb?0.012:0.0105,ssm,V(x,RA.y+0.02,RA.z+0.012),mtb?0.01:0.0088,0.9,1.1);   // Sitzstreben
-    const dp=new THREE.Mesh(new THREE.BoxGeometry(0.008,0.04,0.034),M.frame); dp.position.set(x,RA.y+0.006,RA.z+0.004); bike.add(dp); });
+    const dp=new THREE.Mesh(new THREE.BoxGeometry(0.008,0.04,0.034),M.frame); dp.position.set(x,RA.y+0.006,RA.z+0.004); bike.add(dp); }); }
   /* Gabel: Gravel starr (Rahmenfarbe), MTB Federgabel (orange Tauchrohre/Krone, dunkle Standrohre) */
   const FX=G.forkX, FLW=[], st=new THREE.Group(), n0=bike.children.length;   /* st = Lenkgruppe (LENK) */
-  if (!mtb){ [-1,1].forEach(s=>{ const x=s*FX, fk0=V(s*0.046,HB.y-0.035,HB.z+0.012), fk1=V(x,FA.y+0.012,FA.z-0.004), fkm=fk0.clone().lerp(fk1,0.6).add(V(0,0,0.01));
+  if (!mtb && LK.f) RADW.gabel(LK.f,bike,M,HB,FA,FX,aUp);
+  else if (!mtb){ [-1,1].forEach(s=>{ const x=s*FX, fk0=V(s*0.046,HB.y-0.035,HB.z+0.012), fk1=V(x,FA.y+0.012,FA.z-0.004), fkm=fk0.clone().lerp(fk1,0.6).add(V(0,0,0.01));
       if (window.OLD_GRAVELFORK){ ft(0.021,fk0,fkm,0.0175,0.78,1.4); ft(0.0175,fkm,fk1,0.012,0.78,1.3); }
       else bike.add(taperLeg([fk0, fk0.clone().lerp(fk1,0.35).add(V(0,0,0.004)), fk0.clone().lerp(fk1,0.7).add(V(0,0,0.009)), fk1], 0.02, 0.0105, 0.8, 1.35, M.frame));   /* 0.19.5 (Hicore: sah wie Federgabel aus): Carbon-Starrgabel, Bein aus einem Stück, gleichmäßig verjüngt, leicht nach vorn gebogen */
       const dp=new THREE.Mesh(new THREE.BoxGeometry(0.008,0.036,0.03),M.frame); dp.position.set(x,FA.y+0.004,FA.z); bike.add(dp); });
@@ -17034,7 +17141,8 @@ function buildDirtBike(T, bike, M, g, opt, seatUp){ const G=BIKE_GEO[T], C=M.C, 
     tube(bike,M.black,0.0175,crownC,HB.clone().addScaledVector(aUp,0.02)); }   // Gabelschaft unten
   const TV=bike.children.slice(n0);
   /* Laufräder */
-  const wR=dirtWheel(bike,RA,G.W,M,T), wF=dirtWheel(bike,FA,G.W,M,T);
+  const sk=RADW.flanke(T,LK), GW=sk===!!G.W.skin?G.W:Object.assign({},G.W,{skin:sk}), wk=GW===G.W?T:T+(sk?'_hell':'_dunkel');   /* 0.532.0 Reifenflanke */
+  const wR=dirtWheel(bike,RA,GW,M,wk), wF=dirtWheel(bike,FA,GW,M,wk);
   TV.push(wF); [RA,FA].forEach(P=>{ const n1=bike.children.length, ax=new THREE.Mesh(cylG(0.0075,0.0075,10),M.black); stretch(ax,V(-(SX+0.012),P.y,P.z),V(SX+0.012,P.y,P.z)); bike.add(ax);
     const lev=new THREE.Mesh(new THREE.BoxGeometry(0.006,0.012,0.045),M.black); lev.position.set(SX+0.016,P.y-0.006,P.z-0.018); lev.rotation.x=0.4; bike.add(lev); if (P===FA) TV.push(...bike.children.slice(n1)); });
   const n4=bike.children.length; bikeDiscs(bike, M, RA, FA, G.rot, mtb?0.05:0.045); TV.push(...bike.children.slice(n4).slice(-3));   /* hinten 3, vorn 3 Teile */
@@ -17077,12 +17185,14 @@ function buildDirtBike(T, bike, M, g, opt, seatUp){ const G=BIKE_GEO[T], C=M.C, 
   const D=bikeDrive(bike, M, RA, BB, mtb?{one:32, ringR:0.0646, cogR:0.0487, cogs:[50,42,36,32,28,24,21,18,16,14,12,10], up:0.075, lo:0.165}:{one:40, ringR:0.0808, cogR:0.0426, cogs:[42,36,32,28,24,21,18,16,14,12,11], up:0.07, lo:0.15});
   /* Flaschen, Taschen, Schriftzug */
   const dd=BB.clone().sub(DT0).normalize(), side=V(0,-dd.z,dd.y); if (side.y<0) side.negate();
-  const b1=bikeBottle(bike, M, BB, DT0, mtb?0.25:0.33, mtb?0.072:0.07, side, true, mtb?0.031:0.0275);
+  const b1=bikeBottle(bike, M, BB, DT0, mtb?0.25:0.33, mtb?0.072:0.07, side, true, rDT);
   const keep=new Set([...b1.m]);
   g.userData.btl={m:b1.m, bot:b1.bot, top:b1.top, bike, black:true, typ:mtb?'mtb':'gravel'};
-  if (!mtb){ const fw=V(0,-sdir.z,sdir.y); if (fw.z<0) fw.negate(); bikeBottle(bike, M, BB, STt, 0.2, window.OLD_HALTER?0.052:0.0625, fw, true, 0.0205);
-    const fb=bikeBags(bike, M, TTa, TTb, rTT, DT0, BB, {fbF:V(0,0.728,0.236), fbR:V(0,0.668,-0.132)}); }
-  bikeDecal(bike, C.logo, DT0, BB, mtb?0.0395:0.0345, mtb?0.17:0.14, 0.3, mtb?false:'rgba(242,228,200,.7)');
+  if (!mtb){ const fw=V(0,-sdir.z,sdir.y); if (fw.z<0) fw.negate(); bikeBottle(bike, M, BB, STt, 0.2, window.OLD_HALTER?0.052:0.0625, fw, true, LK.f===1?0.0148:0.0205); }
+  const TS=RADW.TA[T][LK.t][1]; if (TS.r || TS.o) bikeBags(bike, M, TTa, TTb, rTT, DT0, BB, {fbF:V(0,0.728,0.236), fbR:V(0,0.668,-0.132)}, TS);   /* 0.532.0 Taschen wählbar */
+  if (TS.l) RADW.rolle(st, M, G.bar);
+  const stt=TS.s?RADW.sattel(bike, M, TS.s, dy, seatUp):[];
+  bikeDecal(bike, C.logo, DT0, BB, LK.f?(rDT<0.02?rDT+0.0045:rDT*1.32):mtb?0.0395:0.0372, mtb?0.17:0.14, rDT<0.02?0.22:0.3, mtb||LK.c||LK.a?false:'rgba(242,228,200,.7)');
   /* Sattelstütze (MTB: Teleskopstütze) und Sattel */
   const SP=V(0,0.93+dy,-0.285), SPu=SP.clone().add(V(0,seatUp,0));
   let post;
@@ -17097,9 +17207,9 @@ function buildDirtBike(T, bike, M, g, opt, seatUp){ const G=BIKE_GEO[T], C=M.C, 
     { const cl=new THREE.Mesh(new THREE.BoxGeometry(0.05,0.016,0.03),M.black); cl.position.set(0,0.925+dy+seatUp,-0.275); bike.add(cl); } }
   else { saddle=new THREE.Mesh(bikeSaddleGeo(T),M.saddle); saddle.position.set(0,0.949+dy+seatUp,-0.27); bike.add(saddle);
     nose=new THREE.Mesh(new THREE.BoxGeometry(0.034,0.016,0.044),M.black); nose.position.set(0,0.932+dy+seatUp,-0.282); bike.add(nose); }   /* nose = Klemmung auf der Stütze (wandert mit dem Sattel) */
-  [saddle,nose,post].forEach(o=>keep.add(o));
+  [saddle,nose,post,...stt].forEach(o=>keep.add(o));
   mergeBikeStatic(bike, keep); mergeBikeStatic(st, new Set());
-  return {st:LENK.neu(st,HT,HB), wF, wR, crank:D.crank, pedals:D.pedals, chainUpd:D.updateChain, BB, fork, seat:{saddle, nose, post, ST:mtb?STt.clone().addScaledVector(sdir,0.11):STt, SP}}; }
+  return {st:LENK.neu(st,HT,HB), wF, wR, crank:D.crank, pedals:D.pedals, chainUpd:D.updateChain, BB, fork, seat:{saddle, nose, post, bag:stt, ST:mtb?STt.clone().addScaledVector(sdir,0.11):STt, SP}}; }
 /* 0.69.1 Rad-Details (Heiko 05.12.: Sattel sah aus wie ein ovales Etwas, darunter zwei komische Streben, Brems-/Schalthebel dreigeteilt und geknickt, Kette und Kettenblatt zu grob).
    Sattel: geformte Schale aus Querschnitten (hinten breit mit leicht hochgezogenem Heck, Flanken fallen ab, schmale Nase), je Rad eigene Maße; die frei sichtbaren Gestellstäbe entfallen,
    es bleibt die Klemmung auf der Stütze. Hebel und Griffkörper: ein durchgehend geschwungenes, sich verjüngendes Teil statt drei gerader Stücke. Alt: window.OLD_BIKEDET */
@@ -17273,9 +17383,11 @@ function bikeDrive(bike, M, RA, BB, D){ D=D||{}; const std=(c,r,m)=>new THREE.Me
 }
 /* Rennrad (bis 0.15.0 direkt in makeRider): unverändert, nur als eigener Baustein */
 function buildRoadBike(T, bike, M, g, opt, seatUp){ const std=(c,r,m)=>new THREE.MeshStandardMaterial({color:c, roughness:r===undefined?0.6:r, metalness:m||0});
-  const RA=V(0,0.335,-0.505), FA=V(0,0.335,0.555), BB=V(0,0.27,-0.08), ST=V(0,0.80,-0.24), HT=V(0,0.83,0.36), HB=V(0,0.69,0.40), DT0=HB.clone().lerp(HT,0.22);   // Renngeometrie: Lenkwinkel ~74°, Vorbiegung 45 mm
+  const RA=V(0,0.335,-0.505), FA=V(0,0.335,0.555), BB=V(0,0.27,-0.08), ST=V(0,0.80,-0.24), HT=V(0,0.83,0.36), HB=V(0,0.69,0.40), DT0=HB.clone().lerp(HT,0.22), LK=M.LK, RR=RADW.RR[LK.f], rohr=LK.f===1||LK.f===2;   // Renngeometrie: Lenkwinkel ~74°, Vorbiegung 45 mm
+  if (rohr) ST.set(0,...RR.ST);   /* 0.532.0 Klassisch und Bergrad: Rahmen aus Rohren (RADW.renn) statt des Aero-Modells */
   // Rahmen: ovale, konische Rohre mit Klarlack, verrundete Knotenpunkte
   const fc=new THREE.Group(); fc.userData.rohrErsatz=true; bike.add(fc);   // Rahmen aus Rohren (Ersatz, falls das Blender-Modell fehlt)
+  if (!rohr){
   const ft=(r,a,b,rb,sx,sz,mat)=>{ const m=new THREE.Mesh(cylG(r,rb===undefined?r:rb,24),mat||M.frame); stretch(m,a,b); m.scale.x=sx||1; m.scale.z=sz||1; fc.add(m); return m; };
   const TTs=ST.clone().lerp(HT,0.04), TTe=HT.clone().lerp(ST,0.03);
   ft(0.021,TTs,TTe,0.024,1.25,0.78);                        // Oberrohr: breit und flach
@@ -17292,11 +17404,11 @@ function buildRoadBike(T, bike, M, g, opt, seatUp){ const std=(c,r,m)=>new THREE
     const dp=new THREE.Mesh(new THREE.BoxGeometry(0.006,0.036,0.03),M.frame); dp.position.set(x,RA.y+0.006,RA.z+0.004); fc.add(dp); });
   { const cr=new THREE.Mesh(sphG(0.05,20,12),M.frame); cr.scale.set(1.0,0.42,0.62); cr.position.set(0,HB.y-0.03,HB.z+0.012); fc.add(cr); }  // Gabelkrone, verrundet
   tube(fc,M.accent,0.023,V(0,0.807,0.24),V(0,0.815,0.30),0.023);      // Dekor Oberrohr
-  const bbShell=new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.03,0.08,14),M.frame); bbShell.rotation.z=Math.PI/2; bbShell.position.copy(BB); fc.add(bbShell);
+  const bbShell=new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.03,0.08,14),M.frame); bbShell.rotation.z=Math.PI/2; bbShell.position.copy(BB); fc.add(bbShell); }
   const st=new THREE.Group(); bike.add(st);   /* 0.365.0 Lenkgruppe: alles, was sich mit dem Lenker dreht (LENK) */
-  bikeFrameAttach(bike, fc, M.frame, st);
+  if (rohr) RADW.renn(LK.f, bike, M, {BB,RA,FA,HT,HB,DT0}, st); else bikeFrameAttach(bike, fc, M.frame, st);
   // Sattelstütze + Sattel (geformt)
-  const SP=V(0,0.93,-0.285); const post=tube(bike,M.carbon,0.015,ST,SP);
+  const SP=V(0,0.93,-0.285); const post=tube(bike,LK.f===1?M.alu:M.carbon,0.015,ST,SP);
   let saddle, nose;
   if (window.OLD_BIKEDET){ const sGeo=new THREE.SphereGeometry(0.1,18,10); sGeo.scale(0.7,0.2,1.4); saddle=new THREE.Mesh(sGeo,M.saddle); saddle.position.set(0,0.945,-0.27); bike.add(saddle);
     nose=new THREE.Mesh(sphG(0.035,10,8),M.saddle); nose.scale.set(1,0.6,2.2); nose.position.set(0,0.94,-0.14); bike.add(nose); }
@@ -17321,19 +17433,21 @@ function buildRoadBike(T, bike, M, g, opt, seatUp){ const std=(c,r,m)=>new THREE
   // Scheibenbremsen (links): Rotor 160 mm mit Aussparungen, Flat-Mount-Sattel
   const {rotorG, spiderG}=bikeRotorGeos();
   const discM=std(0xb9bdc4,0.22,0.95), calM=std(0x1c1d20,0.4,0.5);
-  [[RA,-1],[FA,1]].forEach(([P,f])=>{ const n1=bike.children.length, rr=new THREE.Mesh(rotorG,discM); rr.position.set(-0.041,P.y,P.z); bike.add(rr); const sp=new THREE.Mesh(spiderG,calM); sp.position.set(-0.041,P.y,P.z); bike.add(sp);
+  if (LK.f!==1) [[RA,-1],[FA,1]].forEach(([P,f])=>{ const n1=bike.children.length, rr=new THREE.Mesh(rotorG,discM); rr.position.set(-0.041,P.y,P.z); bike.add(rr); const sp=new THREE.Mesh(spiderG,calM); sp.position.set(-0.041,P.y,P.z); bike.add(sp);
     const ang=f>0?-0.55:0.75, cz=P.z+Math.cos(ang)*0.074*(f>0?-1:-1), cy=P.y+Math.sin(ang)*0.074*(f>0?1:1);
     const cal=new THREE.Mesh(new THREE.BoxGeometry(0.03,0.026,0.05),calM); cal.position.set(-0.03,f>0?P.y+0.048:P.y+0.05,f>0?P.z-0.055:P.z+0.055); cal.rotation.x=f>0?0.75:-0.75; bike.add(cal);
     const cap=new THREE.Mesh(new THREE.BoxGeometry(0.006,0.018,0.034),M.alu); cap.position.copy(cal.position).add(V(-0.016,0,0)); cap.rotation.x=cal.rotation.x; bike.add(cap); if (f>0) LENK.nimm(bike,st,n1); });
-  // Laufräder
+  // Laufräder (0.532.0: Felgenhöhe je Form, klassisch poliert)
+  const ri=RR.ri, rimM=LK.f===1?M.alu:M.rim;
   function wheel(pos){
     const w=new THREE.Group(); w.position.copy(pos);
     const tire=new THREE.Mesh(new THREE.TorusGeometry(0.323,0.0135,10,48),M.tire); tire.rotation.y=Math.PI/2; w.add(tire);
-    const rimO=new THREE.Mesh(new THREE.CylinderGeometry(0.31,0.31,0.024,48,1,true),M.rim); rimO.rotation.z=Math.PI/2; w.add(rimO);
-    const rimI=new THREE.Mesh(new THREE.CylinderGeometry(0.265,0.265,0.018,48,1,true),M.rim); rimI.rotation.z=Math.PI/2; w.add(rimI);
-    [-1,1].forEach(sd=>{ const side=new THREE.Mesh(new THREE.RingGeometry(0.265,0.31,48),M.rim); side.rotation.y=sd*Math.PI/2; side.position.x=sd*0.012; w.add(side);
-      const logo=new THREE.Mesh(new THREE.RingGeometry(0.28,0.295,24,1,0,1.2),M.accent); logo.rotation.y=sd*Math.PI/2; logo.position.x=sd*0.0125; w.add(logo); });
-    const sp=[]; for(let i=0;i<24;i++){ const a=i/24*Math.PI*2, hx=(i%2?0.022:-0.022); sp.push(hx,0,0, 0,Math.sin(a)*0.265,Math.cos(a)*0.265); }
+    if (RADW.flanke('road',LK)){ const s=new THREE.Mesh(tireGeos('road_hell',{Rc:0.323,rt:0.0151,skin:true}).side,M.tireSide); w.add(s); }   /* 0.532.0 helle Reifenflanke */
+    const rimO=new THREE.Mesh(new THREE.CylinderGeometry(0.31,0.31,0.024,48,1,true),rimM); rimO.rotation.z=Math.PI/2; w.add(rimO);
+    const rimI=new THREE.Mesh(new THREE.CylinderGeometry(ri,ri,0.018,48,1,true),rimM); rimI.rotation.z=Math.PI/2; w.add(rimI);
+    [-1,1].forEach(sd=>{ const side=new THREE.Mesh(new THREE.RingGeometry(ri,0.31,48),rimM); side.rotation.y=sd*Math.PI/2; side.position.x=sd*0.012; w.add(side);
+      if (LK.f!==1){ const logo=new THREE.Mesh(new THREE.RingGeometry(LK.f===3?0.254:0.28,LK.f===3?0.288:0.295,24,1,0,LK.f===3?0.9:1.2),M.accent); logo.rotation.y=sd*Math.PI/2; logo.position.x=sd*0.0125; w.add(logo); } });
+    const sp=[]; for(let i=0;i<24;i++){ const a=i/24*Math.PI*2, hx=(i%2?0.022:-0.022); sp.push(hx,0,0, 0,Math.sin(a)*ri,Math.cos(a)*ri); }
     const sg=new THREE.BufferGeometry(); sg.setAttribute('position',new THREE.Float32BufferAttribute(sp,3));
     w.add(new THREE.LineSegments(sg,BKL.spoke()));
     const hub=new THREE.Mesh(new THREE.CylinderGeometry(0.022,0.022,0.1,12),M.alu); hub.rotation.z=Math.PI/2; w.add(hub);
@@ -17351,17 +17465,17 @@ function buildRoadBike(T, bike, M, g, opt, seatUp){ const std=(c,r,m)=>new THREE
     const capB=new THREE.Mesh(cylG(0.02,0.022,14),M.black); stretch(capB,top.clone().addScaledVector(dd,0.012),top.clone().addScaledVector(dd,-0.018)); bike.add(capB);
     const nozzle=new THREE.Mesh(cylG(0.008,0.011,10),M.black); stretch(nozzle,top.clone().addScaledVector(dd,-0.016),top.clone().addScaledVector(dd,-0.034)); bike.add(nozzle); g.userData.btl={m:[bottleM,label,capB,nozzle], bot:bot.clone(), top:top.clone(), bike, typ:'road'};
     // Halter: zwei Drahtbügel + Klammer
-    if (!window.OLD_HALTER) bikeCage(bike, M, bot, top, nn, 0.041); else [-1,1].forEach(sx=>{ const p0=bot.clone().addScaledVector(nn,-0.03).add(V(sx*0.022,0,0)), p1=bot.clone().lerp(top,0.75).addScaledVector(nn,-0.005).add(V(sx*0.03,0,0)); tube(bike,M.black,0.0035,p0,p1); });
+    if (!window.OLD_HALTER) bikeCage(bike, M, bot, top, nn, 0.068-RR.rDT); else [-1,1].forEach(sx=>{ const p0=bot.clone().addScaledVector(nn,-0.03).add(V(sx*0.022,0,0)), p1=bot.clone().lerp(top,0.75).addScaledVector(nn,-0.005).add(V(sx*0.03,0,0)); tube(bike,M.black,0.0035,p0,p1); });
     if (window.OLD_HALTER){ const clip=new THREE.Mesh(new THREE.TorusGeometry(0.037,0.0035,6,20,Math.PI*1.2),M.black); clip.position.copy(bot.clone().lerp(top,0.72)); clip.quaternion.setFromUnitVectors(V(0,0,1),dd.clone().negate()); clip.rotateZ(-Math.PI*0.1-Math.PI/2); bike.add(clip); }
   }
   // Schriftzug auf dem Unterrohr (beide Seiten)
   { const cv=document.createElement('canvas'); cv.width=512; cv.height=64; const cx=cv.getContext('2d');
-    cx.font='bold italic 50px system-ui,Arial,sans-serif'; cx.textBaseline='middle'; cx.fillStyle='#'+new THREE.Color(opt.frameAccent).getHexString(); cx.fillText('HICORE',12,34);
-    cx.fillStyle='#ffffff'; cx.fillRect(250,26,250,4); cx.fillRect(270,36,230,3);
+    cx.font='bold italic 50px system-ui,Arial,sans-serif'; cx.textBaseline='middle'; cx.fillStyle='#'+new THREE.Color(M.C.logo).getHexString(); cx.fillText('HICORE',12,34);
+    if (!rohr && !(LK.c && RADW.hell(M.C.frame)>0.6)){ cx.fillStyle='#ffffff'; cx.fillRect(250,26,250,4); cx.fillRect(270,36,230,3); }
     const tex=new THREE.CanvasTexture(cv); tex.anisotropy=4; const dm=new THREE.MeshStandardMaterial({map:tex, transparent:true, roughness:0.3, metalness:0.2, depthWrite:false});
     const dd=new THREE.Vector3().subVectors(BB,DT0).normalize(), up=V(0,-dd.z,dd.y);
-    [-1,1].forEach(sx=>{ const pl=new THREE.Mesh(new THREE.PlaneGeometry(0.3,0.0375),dm); const xa=sx>0?dd.clone():dd.clone().negate(), za=V(sx,0,0);
-      pl.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(xa, up, za)); pl.position.copy(DT0.clone().addScaledVector(dd,0.2)).add(V(sx*0.0335,0,0)); bike.add(pl); }); }
+    [-1,1].forEach(sx=>{ const pl=new THREE.Mesh(LK.f===1?new THREE.PlaneGeometry(0.22,0.0275):new THREE.PlaneGeometry(0.3,0.0375),dm); const xa=sx>0?dd.clone():dd.clone().negate(), za=V(sx,0,0);
+      pl.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(xa, up, za)); pl.position.copy(DT0.clone().addScaledVector(dd,0.2)).add(V(sx*(rohr?(RR.rDT<0.02?RR.rDT+0.0045:RR.rDT*1.32):0.0335),0,0)); bike.add(pl); }); }
   // Züge laufen innen (integriertes Cockpit): nur kurze Ausgänge am Steuerrohr und Schaltwerk
   const n2=bike.children.length; [-1,1].forEach(sx=>tube(bike,M.black,0.0028,V(sx*0.012,0.845,0.385),V(sx*0.014,0.85,0.40)));
   // Steuersatz-Spacer, Vorbaukappe
@@ -17375,8 +17489,9 @@ function buildRoadBike(T, bike, M, g, opt, seatUp){ const std=(c,r,m)=>new THREE
   [RA,FA].forEach(P=>{ const n3=bike.children.length, qr=new THREE.Mesh(cylG(0.006,0.006,8),M.alu); stretch(qr,V(-0.07,P.y,P.z),V(0.07,P.y,P.z)); bike.add(qr);
     const lev=new THREE.Mesh(new THREE.BoxGeometry(0.006,0.012,0.05),M.alu); lev.position.set(-0.072,P.y,P.z-0.02); bike.add(lev); if (P===FA) LENK.nimm(bike,st,n3); });
   if (seatUp){ saddle.position.y+=seatUp; nose.position.y+=seatUp; stretch(post, ST, SP.clone().add(V(0,seatUp,0))); }
-  const keep=new Set([saddle, nose, post, ...g.userData.btl.m]); mergeBikeStatic(bike, keep); mergeBikeStatic(st, new Set());
-  return {st:LENK.neu(st,HT,HB), wF, wR, crank, pedals, chainUpd:D.updateChain, BB, seat:{saddle, nose, post, ST, SP}}; }
+  const TS=RADW.TA.road[LK.t][1], stt=TS.s?RADW.sattel(bike, M, TS.s, 0, seatUp):[]; if (TS.o) bikeBags(bike, M, V(0,...RR.ta), V(0,...RR.tb), RR.rTT, DT0, BB, null, TS);   /* 0.532.0 Taschen */
+  const keep=new Set([saddle, nose, post, ...stt, ...g.userData.btl.m]); mergeBikeStatic(bike, keep); mergeBikeStatic(st, new Set());
+  return {st:LENK.neu(st,HT,HB), wF, wR, crank, pedals, chainUpd:D.updateChain, BB, seat:{saddle, nose, post, bag:stt, ST, SP}}; }
 function makeRider(o){
   const opt = Object.assign({jersey:0xff7a1a, accent:0x111111, frame:0x1d1f24, frameAccent:0xff7a1a, helmet:0xffffff, skin:0xd9a07a, hair:0x3b2a1e, num:'', type:'road'}, o||{});
   const std = (c, r, m)=>new THREE.MeshStandardMaterial({color:c, roughness:r===undefined?0.6:r, metalness:m||0});
@@ -18075,7 +18190,7 @@ function postureFromPower(w){ const pts=[[0,0],[130,0],[200,0.33],[300,0.66],[50
   for(let i=1;i<pts.length;i++) if(w<=pts[i][0]){ const [a,va]=pts[i-1],[b,vb]=pts[i]; return va+(vb-va)*(w-a)/(b-a); } return 1; }
 const _lerp=(a,b,t)=>a+(b-a)*t;
 /* 0.18.0 Treppen: Becken/Schultern beim Gehen neben dem Rad, Rad-Lage (anheben bzw. auf der rechten Schulter) und Handgriffe */
-function bikeTT(T){ const G=(BIKE_GEO[T]&&BIKE_GEO[T].HT)?BIKE_GEO[T]:BIKE_GEO.gravel, sd=new THREE.Vector3(0,0.66,-0.205).normalize(), STt=G.BB.clone().addScaledVector(sd,G.stL); return {a:STt.clone().addScaledVector(sd,-G.ttJ), b:G.HT.clone().lerp(G.HB,T==='mtb'?0.1:0.12)}; }
+function bikeTT(T){ const G=(BIKE_GEO[T]&&BIKE_GEO[T].HT)?RADW.geo(T,me&&me.opt?RADW.blick(me.opt,T).f:0):BIKE_GEO.gravel, sd=new THREE.Vector3(0,0.66,-0.205).normalize(), STt=G.BB.clone().addScaledVector(sd,G.stL); return {a:STt.clone().addScaledVector(sd,-G.ttJ), b:G.HT.clone().lerp(G.HB,T==='mtb'?0.1:0.12)}; }
 function carryBody(CY,L,hipL,sh){ const w=_sst(0,1,CY.k), hipH=CY.hh||0.085+0.95*(L.thigh+L.shin)+(L.hipDrop||0)*0.5, bob=0.014*Math.abs(Math.cos(Math.PI*CY.u)), sw=0.018*Math.sin(Math.PI*CY.u);
   const hp=new THREE.Vector3(CY.xr+sw, CY.yb+hipH-bob, CY.hz), lean=CY.lean!=null?CY.lean:(CY.mode==='shoulder'?0.05:0.11)+(CY.up>0?0.07:-0.02);
   const s2=new THREE.Vector3(CY.xr+sw*0.5+(CY.mode==='shoulder'?0.015:-0.035), hp.y+(L.spine||0.5)*0.96, CY.hz+lean);
@@ -18239,11 +18354,11 @@ function applyJersey(id, r){ r=r||me;
   if (KZ.want && window.KTX_Z && KTX_Z['f_jer_'+id]) kzGet('f_jer_'+id).then(x=>{ if (!x) return viaImg(); if (JERSEY_TEX[id]) return; const o=m.userData.map0, t=kzMake(x); t.colorSpace=o.colorSpace; t.wrapS=o.wrapS; t.wrapT=o.wrapT;   /* 0.39.0: Trikot komprimiert */
     t.anisotropy=Math.min(4, renderer.capabilities.getMaxAnisotropy()); JERSEY_TEX[id]=t; if (r.jer===id){ m.map=t; m.needsUpdate=true; } }); else viaImg();
 }
-const me = makeRider({jersey:0xff7a1a, accent:0x15171c, frame:0x15171c, frameAccent:0xff7a1a, helmet:0xffffff, num:'1', type:BIKE}); scene.add(me.g);
+const me = makeRider({jersey:0xff7a1a, accent:0x15171c, frame:0x15171c, frameAccent:0xff7a1a, helmet:0xffffff, num:'1', type:BIKE, look:RADW.mein()}); scene.add(me.g);
 // Realistische Figur nachladen; ohne Internet bleibt die gebaute Figur
 if (THREE.GLTFLoader && !window.NO_GLB_RIDER) try { const onRider=gltf=>{ pbrMarkLin(gltf.scene); const R=makeGLBRider(gltf); if(!R) return; try{ KLEID.setup(R, me); }catch(e){ console.warn('Kleid',e); }
   me.g.add(R.holder); me.glb=R; me.body.visible=false;
-  { const st=me.seat, up=RIG.SEAT_UP; st.saddle.position.y+=up; st.nose.position.y+=up; const sp2=st.SP.clone(); sp2.y+=up; stretch(st.post, st.ST, sp2); BKF.seat(me, me.bikeG); BKL.up(me); }
+  { const st=me.seat, up=RIG.SEAT_UP; st.saddle.position.y+=up; st.nose.position.y+=up; (st.bag||[]).forEach(o=>{ o.position.y+=up; }); const sp2=st.SP.clone(); sp2.y+=up; stretch(st.post, st.ST, sp2); BKF.seat(me, me.bikeG); BKL.up(me); }
   poseRider(me,0); window.glbRiderReady=true; try{ applyJersey(JSON.parse(localStorage.getItem('hicoreRide.jersey')||'"std"')); }catch(_){ } };
   if (window.RIDER_GLB_B64) new THREE.GLTFLoader().parse(b64ToBuf(window.RIDER_GLB_B64), '', onRider, e=>console.warn('Fahrerfigur', e));
   else if (window.RIDER_GLB_FILE) glbBuf('RIDER_GLB').then(b=>{ window._glbBuf=b; new THREE.GLTFLoader().parse(b, '', onRider, e=>console.warn('Fahrerfigur', e)); }).catch(e=>console.warn('Fahrerfigur laden', e));
@@ -18253,7 +18368,7 @@ if (THREE.GLTFLoader && !window.NO_GLB_RIDER) try { const onRider=gltf=>{ pbrMar
 function attachGLB(r, done){ if (!THREE.GLTFLoader || !(window.RIDER_GLB_B64 || window._glbBuf) || window.NO_GLB_RIDER) return false;
   try{ if (!window._glbBuf) window._glbBuf=b64ToBuf(window.RIDER_GLB_B64);
     new THREE.GLTFLoader().parse(window._glbBuf, '', gltf=>{ if (r.dead) return; pbrMarkLin(gltf.scene); const R=makeGLBRider(gltf); if (!R) return; try{ KLEID.setup(R, r); }catch(e){}
-      r.g.add(R.holder); r.glb=R; r.body.visible=false; const st=r.seat, up=RIG.SEAT_UP; st.saddle.position.y+=up; st.nose.position.y+=up; const sp2=st.SP.clone(); sp2.y+=up; stretch(st.post, st.ST, sp2); BKF.seat(r, r.bikeG); BKL.up(r);
+      r.g.add(R.holder); r.glb=R; r.body.visible=false; const st=r.seat, up=RIG.SEAT_UP; st.saddle.position.y+=up; st.nose.position.y+=up; (st.bag||[]).forEach(o=>{ o.position.y+=up; }); const sp2=st.SP.clone(); sp2.y+=up; stretch(st.post, st.ST, sp2); BKF.seat(r, r.bikeG); BKL.up(r);
       poseRider(r,0); if (done) done(); }, e=>console.warn('Mitspieler-Figur', e)); return true; }catch(e){ console.warn(e); return false; } }
 /* 0.169.0 Fahrerkleidung je Jahreszeit und Wetter (Heiko 09.12.2026): Herbst schwarze Arm- und Beinlinge zum Trikot, Winter dazu eine dunkle Jacke (lange Ärmel, Kragen).
    Gilt in allen Welten: Jahreszeit (Sonneninsel), sonst echtes Wetter nach Temperatur (unter 12 °C Linge, unter 4 °C Jacke) oder Schnee/Schneewetter = Winter.
