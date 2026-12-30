@@ -1,4 +1,4 @@
-# Baut die Wassergeräusche auf der Straße (Modul PFZ/RTON, 0.499.0): quelle/sfx/r_wasser.mp3 (Reifen rollt durch flaches Wasser oder Schneematsch, Schleife) und platsch.mp3 (8 einzelne Spritzer, 0,1 s Vorlauf, Fächer je 0,7 s: Reifen taucht in eine Pfütze)
+# Baut die Wassergeräusche auf der Straße (Modul PFZ/RTON, 0.500.0): quelle/sfx/r_wasser.mp3 (Reifen rollt durch flaches Wasser oder Schneematsch, Schleife) und platsch.mp3 (8 einzelne Spritzer, 0,1 s Vorlauf, Fächer je 0,7 s: Reifen taucht in eine Pfütze)
 # Aufruf: python3 quelle/werkzeuge/pfuetzton.py ORDNER quelle/sfx   [NAME …]   (braucht numpy, ffmpeg; ORDNER/bsb0690.mp3 und ORDNER/fs207139.mp3)
 # Quellen, beide CC0, echtes Wasser: BigSoundBank 0690 „Shoes in the water“ (Joseph Sardin), Freesound 207139 „PuddleSplash“
 # Weg der Schleife: viele kurze Stücke aus Schritten ins Wasser unregelmäßig übereinander, Schritt-Takt nur halb eingeebnet, damit es lebendig spritzt. Die Naht macht das Spiel (AMB.seam)
