@@ -1,4 +1,4 @@
-# Welche Neuerung in welcher Welt (Stand 0.513.0, 30.12.2026)
+# Welche Neuerung in welcher Welt (Stand 0.514.0, 30.12.2026)
 
 Prüfen: `tests/tstand_welten_snip.js` (Aufruf in `docs/TESTS.md`) löst in jeder Welt einen echten Schneesturm aus und meldet, was dort wirklich läuft. Bei neuen Neuerungen Zeile ergänzen.
 
@@ -13,6 +13,7 @@ Kurz: Insel = Sonneninsel, DLE = Dreiländereck, Sax = Sächsische Schweiz, ERZ 
 | Linien verschneit, Matsch- und Pfützenklang (0.498, 0.500) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Winterfelder (0.492) | ✓ | ✓ | ✓ | ✓ | – B | ✓ | ✓ |
 | Hände, Griffe, Bremsen, Radcomputer, Umschauen, entspannte Haltung (0.484 bis 0.513) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Trinken mit gegriffener Flasche, Flaschenhalter (0.514) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Bäume am Hang auf dem Boden (0.508) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Ferne Bäume als Baumbilder (0.509) | – C | ✓ | ✓ | ✓ | ✓ | ✓ | – C |
 | Plastische Wege mit Fahrrinnen (0.507, 0.511) | ✓ | ✓ | ✓ | nur sichtbar D | nur sichtbar D | ✓ | – D |
