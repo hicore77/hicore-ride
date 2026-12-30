@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.490.0 (aus UEBERGABE.md verschoben am 30.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.490.0** | **Gravelbike auf losem Boden bei gleicher Leistung rund 5 % schneller, vor allem bergauf, alle Welten, fest für alle** (Heiko 29.12. 18:52 nach der Runde „Felsenwald“: „10% schneller mit dem Gravelbike bei gleicher Anstrengung“, 18:58 „sagen wir machen mal 5% schneller“, 18:59 „Gerade bergauf, bergunter wird ja immer mal von allein bremsen“). **Ursache:** Erde im Wald rollte mit 0,034 bis 0,054, Feinschotter mit 0,015; im Freien gemessen sind für Gravelreifen im Mittel 0,013 bis 0,016, auf der rauesten Stufe rund 0,020. **Jetzt** `ROLL_LOS`, `ROLL_WALD`, `ROLL_PFAD` (nach `BIKE_CRR`): neue Werte je Belag, dazu `rollK(v)`: bis 9 km/h gelten sie ganz, ab 22 km/h zur Hälfte (Rütteln frisst mit dem Tempo mehr Kraft), so liegt der Gewinn am Berg. Mountainbike im selben Maß, sonst wäre es auf Waldpfaden langsamer als das Gravelbike. Bots rollen gleich. Rennrad, Asphalt, Pflaster, Platten, Holz, Sand und Wurzelstellen unverändert. **Gerechnet bei 140 W:** Felsenwald 17,0 → 17,9 km/h (+5,3 %); Gravelparadies steil bergauf +4,4 %, bergauf +5,4 %, flach +4,2 %, bergab +2,7 %, alle zehn Runden +4,0 %; Sächsische Schweiz +5,2 %, Dreiländereck +4,5 %; Rennrad 0. **Nebenwirkung:** alte Bestzeiten auf Gravel sind etwas leichter zu schlagen. Alt `window.OLD_ROLLT`. Test `tradtempo_snip.js`. |
+
 ## Versionsnotiz 0.485.0 (aus UEBERGABE.md verschoben am 29.12.2026)
 
 | Version | Inhalt |

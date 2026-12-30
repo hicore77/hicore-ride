@@ -7,8 +7,8 @@ Baut `quelle/ich/` (ich.bin und Bilder). `build_gpu.py` kopiert das nach `gpu/da
 | Schritt | Skript | Ergebnis |
 |---|---|---|
 | Lenker je Rad (Band, Griffkörper, Hebel, Züge) | `cockpit.py` | `cockpit.pkl` |
-| Griffe gegen das Lenkernetz lösen (je rund 2 min) | `loes_alle.py road hoods`, `road tops`, `road drops`, `mtb griff` | `fg_*.pkl` (liegt in `ergebnis/`) |
-| Haltung, in der die Netze gebunden sind | `haltung.py` | `binde.pkl` |
+| Griffe gegen das Lenkernetz lösen (je rund 15 s) | `loes_alle.py road hoods`, `road tops`, `road drops`, `road bogen`, `mtb griff`; zum Ansehen `hg.sh NAME` (löst und zeigt 4 Ansichten der Hand, `z_hand.py`) | `fg_*.pkl` (liegt in `ergebnis/`) |
+| Haltung, in der die Netze gebunden sind | `haltung.py` (nutzt den festen Griff `binde`, das ist der alte Bremsgriff von 0.484.0; nicht ändern, sonst passt die Stoffsimulation nicht mehr) | `binde.pkl` (liegt in `ergebnis/`) |
 | Schnittteile, dann Stoffsimulation | `stoff_ein.py`; `blender -b -P stoff_sim.py -- trikot` und `-- jacke` | `stoff_*.pkl` (liegt in `ergebnis/`), `rumpf_T.pkl` |
 | Netze und UV, Verdeckung, Bilder, Ausgabe | `alles.sh` (davor einmal `bilder.py` für Haut und Handschuhe) | `aus/*`, wird nach `quelle/ich/` kopiert, danach Build |
 
@@ -16,4 +16,4 @@ Baut `quelle/ich/` (ich.bin und Bilder). `build_gpu.py` kopiert das nach `gpu/da
 - Neuer Lenker oder andere Griffmaße am Rad: `cockpit.py` anpassen, Griffe neu lösen, `export.py`.
 - Ansehen ohne Weltstart: `pic.sh NAME road|gravel|mtb '[{y:-.7,p:-.4},…]'` (nutzt `tests/tradlicht.js` und `tests/tich_snip.js`, rund 10 s).
 
-**Fallen:** Stoffsimulation in der Bindehaltung starten (Ruheform als Shape Key), sonst rutscht der Arm durch den Ärmel. Rumpf-UV über die Weglänge, nicht über die Höhe, sonst verschmiert das Muster auf der Schulter. Griffe nur gegen das echte Lenkernetz lösen, nicht gegen Zylinder.
+**Fallen:** Stoffsimulation in der Bindehaltung starten (Ruheform als Shape Key), sonst rutscht der Arm durch den Ärmel. Rumpf-UV über die Weglänge, nicht über die Höhe, sonst verschmiert das Muster auf der Schulter. Griffe nur gegen das echte Lenkernetz lösen, nicht gegen Zylinder. Finger beim Lösen immer von außen heranführen (`stufen` in `opt.py`, offene Startfinger), sonst bleiben sie auf der falschen Seite des Griffkörpers hängen.

@@ -29,17 +29,27 @@ def loesung(t,G,fs,it=60,laut=True,dick=.0010):
     lo=np.full(27,-np.inf);hi=np.full(27,np.inf)
     for i,f in enumerate((2,3,4,5)):
         for j in range(4): lo[6+4*i+j]=LIM[f][j][0]/30; hi[6+4*i+j]=LIM[f][j][1]/30
-    lo[22:27]=np.array([-45,-45,-50,-20,-10])/30; hi[22:27]=np.array([75,50,50,60,80])/30; x0=np.clip(x0,lo+1e-3,hi-1e-3); pp=G.get('frei',.02)
+    lo[22:27]=np.array([-45,-45,-50,-20,-10])/30; hi[22:27]=np.array([75,50,50,60,80])/30; x0=np.clip(x0,lo+1e-3,hi-1e-3); pp=G.get('frei',.02); xs=np.clip(G['start'],lo+1e-3,hi-1e-3) if G.get('start') is not None else x0
     def f(x):
         Hm,F=auspack(x,G); X=haut(VV,WW,knochen_nur(hand(Hm,F))); sd,_,_=fs(X); r=[np.maximum(0,-sd[S1]-dick)*400]
         s=np.sort(sd[PL]); r.append(np.array([(s[:max(3,len(s)//5)].mean()+dick*.5)*400*G.get('ballen',1)]))
         for ff,js in KT.items():
             for j in js: s=np.sort(sd[PD[(ff,j)]]); r.append(np.array([(s[:max(2,len(s)//3)].mean()+dick*.4)*300]))
         for ff,(z,w) in Z.items(): r.append((X[PD[(ff,3)]].mean(0)-np.array(z))*w)
-        d=x-x0; r.append(d[:3]/pp*.5); r.append(d[3:6]*G.get('dreh',6)); r.append(d[6:]*.28)
+        d=x-x0; r.append(d[:3]/pp*.5); r.append(d[3:6]*G.get('dreh',6)); r.append(d[6:]*G.get('natur',.28))
         for i in range(4): q=x[6+4*i:10+4*i]; r.append(np.array([(q[2]-.62*q[1])*.45]))
         for i in range(3): r.append(np.array([(x[6+4*i]-x[10+4*i])*.10,(x[7+4*i]-x[11+4*i])*.12]))
         return np.concatenate(r)
-    q=least_squares(f,x0,bounds=(lo,hi),max_nfev=it,x_scale=np.r_[[.01]*3,[.1]*3,[.5]*21],diff_step=1e-4); Hm,F=auspack(q.x,G); M=hand(Hm,F); X=punkte(M,VH); sd,_,_=fs(X)
+    q=least_squares(f,xs,bounds=(lo,hi),max_nfev=it,x_scale=np.r_[[.01]*3,[.1]*3,[.5]*21],diff_step=1e-4); Hm,F=auspack(q.x,G); M=hand(Hm,F); X=punkte(M,VH); sd,_,_=fs(X)
     if laut: print(t,G.get('n'),'Kosten',round(q.cost,3),q.nfev,'p',q.x[:3].round(3),'rot',np.degrees(q.x[3:6]).round(),{f:tuple(np.round(F[f][:4]).astype(int)) for f in (2,3,4,5)},'D',tuple(np.round(F[1][0]).astype(int)),round(F[1][1]),round(F[1][2]),'tiefster',(sd.min()*1000).round(1),'mm, >1.5mm:',int((sd<-.0015).sum())); w_=W[VH].argmax(1); print('   ',{AB[b][:-2]:float((sd[w_==b].min()*1000).round(1)) for b in np.unique(w_) if sd[w_==b].min()<-.0015})
-    return dict(H=Hm,F=F,M=M,p=Hm[0]@H0+Hm[1])
+    return dict(H=Hm,F=F,M=M,p=Hm[0]@H0+Hm[1],x=q.x,kosten=q.cost)
+
+def stufen(t,G,fs,laut=True):
+    """Hand von außen heranführen: erst mit Abstand und offenen Fingern, dann schrittweise bis zum Griff (jede Stufe startet aus der vorigen, so bleibt jeder Finger auf seiner Seite)"""
+    p0=np.array(G['p'],float); x=None; w0=G.get('weg',(.025,.020,0))
+    for k,(o,w,it) in enumerate(G.get('st',((1,.15,5),(.6,.4,6),(.3,.7,7),(0,1,22)))):
+        g={**G,'p':tuple(p0+np.array(w0)*o),'ziel':{f:(z,q*w) for f,(z,q) in G['ziel'].items()},'ballen':G.get('ballen',1)*w,'start':x,'vor':None}
+        if x is None: g['start']=einpack({**g,'F':G.get('auf',G['F']),'D':G.get('Dauf',G['D'])})
+        else: x=x.copy(); x[:3]+=np.array(g['p'])-pv; g['start']=x
+        pv=np.array(g['p']); r=loesung(t,g,fs,it=it,laut=laut and w==1); x=r['x']
+    return r
