@@ -7,7 +7,8 @@ const {chromium}=require('playwright');
  await p.evaluate(()=>{ selWorld='zittau'; buildWorld(WORLDS.find(w=>w.id==='zittau')); builtWorld='zittau'; $('bSim').click(); });
  await p.waitForFunction(()=>S.running,null,{timeout:300000}).catch(()=>{});
  await p.waitForFunction(()=>{ try{ TRAFFIC.nvReset(); TRAFFIC.reset(); TRAFFIC.prebuild(true); return TRAFFIC.pool.length>=21 && TRAFFIC.pool.every(q=>q._mk); }catch(e){ return false; } },null,{timeout:300000,polling:2000}).catch(()=>console.log('modelle fehlen'));
- const res=await p.evaluate(async([SIM,ORT])=>{ window.requestAnimationFrame=()=>0; const out={}; const D=gnRG(), A=gAdj(D);
+ const res=await p.evaluate(async([SIM,ORT])=>{ window.requestAnimationFrame=()=>0; S.running=true; TRAFFIC.on=true;   /* 0.514.0: Start läuft inzwischen später an, ohne das standen null Autos im Test */ 
+   const out={}; const D=gnRG(), A=gAdj(D);
    out.owS=D.stat.owS; out.nOwR=D.edges.filter(E=>E.kind==='r'&&E.ow).length;
    const src=TRAFFIC.nvSpawn.toString(); window.__rs={}; const s2=src.replace(/continue;/g,(m,off)=>"{ window.__rs['c"+off+"']=(window.__rs['c"+off+"']||0)+1; continue; }").replace(/return false;/g,(m,off)=>"{ window.__rs['r"+off+"']=(window.__rs['r"+off+"']||0)+1; return false; }"); if (window.__DBG) TRAFFIC.nvSpawn=eval("({"+s2+"})").nvSpawn;
    const runAt=(name)=>{ const o={name}; window.__rs={}; o.pre={busy:TRAFFIC.pool.filter(p=>p.busy).length, nv:TRAFFIC.nv.cars.length, act:TRAFFIC.act.length, err:TRAFFIC._nveMsg, keep:(TRAFFIC._keep||[]).length}; TRAFFIC.reset(); TRAFFIC.prebuild(true); o.pre2={busy:TRAFFIC.pool.filter(p=>p.busy).length, pool:TRAFFIC.pool.length, nv:TRAFFIC.nv.cars.length}; const NV=TRAFFIC.nv; const dt=0.05; const T0=performance.now(); let steps=0, tStep=0;
