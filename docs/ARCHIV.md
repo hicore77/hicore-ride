@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.512.0 (aus UEBERGABE.md verschoben am 30.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.512.0** | **Dolomiten auf dem Stand der anderen Welten, fest für alle** (Heiko 30.12. 15:10: „Wenn alles gebaut ist … bitte alles in alle Welten bringen, was hier erstellt wurde und geändert wurde“). Abgleich 0.492.0 bis 0.511.0: alles in jeder passenden Welt, Tabelle mit Gründen in `docs/WELTENSTAND.md`, Prüfung mit echtem Schneesturm je Welt `tests/tstand_welten_snip.js`. **Gefundene ältere Lücke:** `zgIns` ließ in den Dolomiten seit 0.130.0 nur das Gras zu. Neu dort (`DOLO_INS`, alt `OLD_DOLOINS`, einzeln `OLD_DLI_<k>`): 50 Automodelle mit Lack (AUTO), Bäume im Wind (WIND), knorriger Wuchs und Rinde (RINDE), Leute und Hunde an Wohnhäusern (LEBEN, nur Haustypen 20, 22, 23), dazu das Tiermodul `wwOn` (nur flache Stellen, `wwSpot`). **Zwei alte Winterfehler:** Kiefernnadeln der Zirben und Latschen zählten als Laub und fielen ab, übrig blieben dunkle Kugeln (`leafMC`, `latsche`, alt `OLD_ZIRBEKAHL`); Latschen haben jetzt Kiefernzweige statt Buchenlaub. Büsche an den Felswänden hatten gelben Schnee, weil three die Buschfarbe auch auf den Schnee multipliziert (`dlwTon`, alt `OLD_WANDGELB`). **Geprüft:** Dolomiten alt gegen neu an vier Stellen: Aufrufe −1 bis +13 %, Dreiecke im Hauptbild −10 bis +0 %, Speicher und Rechenzeit je Bild gleich; WebGPU-Shader Sommer und Winter ohne Fehler; Hülle „vorberechnet eingesetzt“. iPad-Bildrate ungemessen. |
+
 ## Versionsnotiz 0.511.0 (aus UEBERGABE.md verschoben am 30.12.2026)
 
 | Version | Inhalt |

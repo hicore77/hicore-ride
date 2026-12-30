@@ -8,7 +8,7 @@ Kurz: Insel = Sonneninsel, DLE = Dreiländereck, Sax = Sächsische Schweiz, ERZ 
 |---|---|---|---|---|---|---|---|
 | Schneesturm, Verwehungen, Einschneien, Abschütteln (0.478, 0.495, 0.501) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Spuren im Schnee, Autospuren bis zum Abbiegen (0.479, 0.503) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Räumfahrzeug, ganze Runde, Schneekante (0.497, 0.504, 0.510.1) | ✓ | ✓ | ✓ | ✓ | ✓ | – A | ✓ |
+| Räumfahrzeug, ganze Runde, Schneekante, breites Schwenkschild (0.497, 0.504, 0.510.1, 0.515) | ✓ | ✓ | ✓ | ✓ | ✓ | – A | ✓ |
 | Winterverkehr mit Wintertempo (0.499, 0.505) | ✓ | ✓ | ✓ | ✓ | ✓ | – A | ✓ |
 | Linien verschneit, Matsch- und Pfützenklang (0.498, 0.500) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Winterfelder (0.492) | ✓ | ✓ | ✓ | ✓ | – B | ✓ | ✓ |
