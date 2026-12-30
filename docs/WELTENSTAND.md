@@ -1,4 +1,4 @@
-# Welche Neuerung in welcher Welt (Stand 0.518.0, 30.12.2026)
+# Welche Neuerung in welcher Welt (Stand 0.519.0, 30.12.2026)
 
 Prüfen: `tests/tstand_welten_snip.js` (Aufruf in `docs/TESTS.md`) löst in jeder Welt einen echten Schneesturm aus und meldet, was dort wirklich läuft. Bei neuen Neuerungen Zeile ergänzen.
 
@@ -10,6 +10,7 @@ Kurz: Insel = Sonneninsel, DLE = Dreiländereck, Sax = Sächsische Schweiz, ERZ 
 | Spuren im Schnee, Autospuren bis zum Abbiegen (0.479, 0.503) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Räumfahrzeug, ganze Runde, Schneekante, breites Schwenkschild (0.497, 0.504, 0.510.1, 0.515) | ✓ | ✓ | ✓ | ✓ | ✓ | – A | ✓ |
 | Winterverkehr mit Wintertempo (0.499, 0.505) | ✓ | ✓ | ✓ | ✓ | ✓ | – A | ✓ |
+| Autos überholen Kutsche, Traktor, Gespann (0.518) | ✓ | ✓ | ✓ | ✓ | ✓ | – A | ✓ |
 | Linien verschneit, Matsch- und Pfützenklang (0.498, 0.500) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Winterfelder (0.492) | ✓ | ✓ | ✓ | ✓ | – B | ✓ | ✓ |
 | Hände, Griffe, Bremsen, Radcomputer, Umschauen, entspannte Haltung (0.484 bis 0.513) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
@@ -24,7 +25,7 @@ Kurz: Insel = Sonneninsel, DLE = Dreiländereck, Sax = Sächsische Schweiz, ERZ 
 | Bäume im Wind, knorriger Wuchs, neue Rinde (Dolo 0.512) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Feldtraktor bearbeitet das ganze Feld (0.517) | ✓ | ✓ | ✓ | ✓ | – B | – B | ✓ |
 | Mähdrescher bearbeitet das ganze Feld (0.517) | – L | ✓ | ✓ | ✓ | – B | – B | – L |
-| Schlaglöcher und Randausbrüche mit Ausweichen (0.518) | ✓ M | ✓ | ✓ | ✓ | ✓ | – N | ✓ |
+| Schlaglöcher und Randausbrüche mit Ausweichen (0.519) | ✓ M | ✓ | ✓ | ✓ | ✓ | – N | ✓ |
 | Leute und Hunde an Wohnhäusern (0.135, Dolo 0.512) | ✓ | ✓ | ✓ | ✓ | ✓ | – H | – I |
 | Echte Seespiegelung (0.477) | – J | – J | – J | – E | – E | ✓ | – F |
 | Bestenliste, Sprint- und Bergwertung (0.491) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |

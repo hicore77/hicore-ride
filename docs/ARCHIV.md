@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.516.0 (aus UEBERGABE.md verschoben am 30.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.516.0** | **Feedback aus dem Spiel und Postfach für den Admin, ohne Maildienst** (Heiko 30.12. 18:01/18:02 UTC: „Feedback … und für mich dann als Admin, dass ich wie ein Postfach habe, wo ich dran reinschauen kann“). Einstellungen › „Feedback“: Fehler, Idee oder Lob, Textfeld bis 2.000 Zeichen, darunter lesbar alles, was mitgeht (Version, Gerät, Browser, Grafik, Welt, Runde, Kilometer, Stelle, Rad, Wetter, Bilder pro Sekunde), abwählbar. Nur freigegebene Konten, höchstens 20 Meldungen je 24 Stunden. Admin: 👤 › „Admin: Feedback“ mit Reitern Offen/Erledigt, Kopieren (ohne E-Mail-Adresse), Löschen mit Nachfrage, Zahl 📬 am Konto-Knopf; geprüft wird beim Laden und beim Öffnen des Menüs. Modul **`FBK`**, SQL **`supabase/feedback.sql`** (Tabelle `feedback` ohne direkte Rechte, nur Funktionen; Konto löschen entfernt die Meldungen). **Solange Heiko das SQL nicht ausgeführt hat, ist die Kachel für alle unsichtbar**, der Admin sieht im Konto-Fenster den Hinweis. Entwurf und letzte Fahrt nur in `sessionStorage` je Konto. Notausgang `NO_FBK`. Dabei behoben: Leertaste, c, h und Ziffern steuern in Textfeldern (`TEXTAREA`) nicht mehr das Spiel. **Geprüft:** SQL in echter Postgres mit Rechten als Mitglied, Wartender, Abgemeldeter und Admin (`tfbk_sql.sh`), Oberfläche mit nachgebautem Supabase (`tfbk.js`); mit dem echten Supabase erst nach dem SQL prüfbar. |
+
 ## Versionsnotiz 0.515.0 (aus UEBERGABE.md verschoben am 30.12.2026)
 
 | Version | Inhalt |
