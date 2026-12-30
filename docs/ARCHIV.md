@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.514.0 (aus UEBERGABE.md verschoben am 30.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.514.0** | **Trinken mit richtig gegriffener Flasche und neue Flaschenhalter, alle Räder, alle Welten, fest für alle** (Heiko 30.12. 18:01: Flasche „wirklich richtig mit seinen Fingern umschließen“, Öffnung zum Mund, „wieder schön zurück in den Flaschenhalter“; 18:03: aus dem Halter herausdrehen, Kopf und Hals nicht überstrecken, beim Zurückstecken leicht eindrehen; 18:06 zwei Bilder von Haltern, „bitte die Flaschen schwarz lassen, die wir haben“). Modul **`TRI`**: Finger im Handnetz (`FING`) legen sich um die Flasche, Daumen gegenüber; erst gerade aus dem Halter, dann nach rechts herausdrehen, die Flasche rollt mit, damit das Handgelenk gerade bleibt; Öffnung an den Lippen, Kopf rund 11° nach hinten; rechtes Knie weicht beim Griff nach unten etwas nach außen; zurück denselben Weg. Weicher Abbruch bei Hindernis (`TRI.zR`). Auch in der Ich-Perspektive (`POV.arme`, `ICH.arm`). Der Weg der Hand steht je Rad in `TRI.W` und ist ausgerechnet (`ttrink_such_snip.js`): **bei geändertem Rahmen, Vorbau, Halter oder Taschen neu rechnen.** Halter: `cageGeo`/`bikeCage` (Schiene, schräger Bügel, zwei Arme, Fußnase), rund 420 Dreiecke, kein zusätzlicher Zeichenaufruf; die Flasche am Sitzrohr des Gravelbikes steckte 1 cm im Rohr, behoben. Die Rennradflasche ist weiter weiß mit orangem Etikett. Gemessen: Hand höchstens 2,2 m/s, erstes Bild der Geste 1,5 ms, Haltung je Bild mit und ohne Geste gleich (rund 0,4 ms, Cloud), iPad-Bildrate ungemessen. Alt `OLD_TRINK`, `OLD_HALTER` (vor dem Laden). Tests `ttrink_*_snip.js`. |
+
 ## Versionsnotiz 0.513.0 (aus UEBERGABE.md verschoben am 30.12.2026)
 
 | Version | Inhalt |

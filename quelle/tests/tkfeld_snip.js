@@ -1,6 +1,6 @@
 // 0.374.0 Feldbestand in den Kachelwelten (KBD) und im alten Elbsandstein: sucht je Pflanzenart eine Straßenstelle mit Feld daneben, fährt hin und macht Bilder.
 // Vorher in der Welt setzen (alles freiwillig): window.__OR = Suchumkreis in m um die Kamera (Standard 1300, 99999 = ganze Welt), window.__ZIEL=[x,z] = erst dorthin und Kacheln bauen, window.__ARTEN=['mais',…], window.__JZ='herbst'
-// Ergebnis: Dreiecke, Zeichenaufrufe und ms je Blick, Kennzahlen KBD.st; st.angehoben = Geländeknoten im Mähdrescher- oder Traktorschlag, muss 0 sein
+// Ergebnis: Dreiecke, Zeichenaufrufe und ms je Blick, Kennzahlen KBD.st; st.angehoben = Geländeknoten im Mähdrescher- oder Traktorschlag, muss 0 sein (0.517.0 bei ganzen Schlägen nur der gedroschene Teil)
 (async()=>{ const o={ort:{},st:{},imgs:{}}, warte=ms=>new Promise(r=>setTimeout(r,ms)); if (!KBD.on) return {fehler:'KBD aus', welt:WORLD&&WORLD.id};
   if (window.__JZ){ $('jz').value=window.__JZ; $('jz').onchange(); __STEP(4); while (KBD.tq) __STEP(4); }
   if (window.__ZIEL && !KBD.lu){ const [X,Z]=window.__ZIEL, y=terrainH(X,Z)+3; window._camFix=[X,y,Z,X+20,y,Z]; __STEP(2); gtStream(camera.position,999); __STEP(4); }
@@ -12,5 +12,5 @@
   for (const [art,b] of Object.entries(best)){ o.ort[art]=[Math.round(b.p.x),Math.round(b.p.z),+b.n.toFixed(1)]; if (window.__ARTEN && !window.__ARTEN.includes(art)) continue; const {p,tx,tz,s}=b, x=p.x-tz*s*1.2, z=p.z+tx*s*1.2, X=p.x-tz*s*12+tx*34, Z=p.z+tx*s*12+tz*34;
     __view([x,H(x,z)+2,z,X,H(X,Z)+0.9,Z],4); if (!KBD.lu && Math.hypot(x-cx,z-cz)>600){ gtStream(camera.position,999); __STEP(2); } for (let w=0;w<60;w++){ if (w>8 && !FBS.ms.some(m=>m.geometry.instanceCount>0&&!m.visible)) break; await warte(60); if (w%3===2) __STEP(1); }
     o.imgs['kf_'+art]=__pic(0.92); o.st[art]={dreiecke:FBS.st.dreiecke, rufe:FBS.st.rufe, ms:FBS.st.ms, sicht:Object.assign({},FBS.st.sicht)}; }
-  let hub=0; if (!KBD.lu) GT.tiles.forEach(t=>{ const p=t.m.geometry.attributes.position, A=t.m.geometry.attributes.luk.array; for (let k=0;k<p.count;k++) if (A[k]>0 && (mdrIn(p.getX(k),p.getZ(k),5) || (FTR.on && ftrIn(p.getX(k),p.getZ(k),5)))) hub++; });
+  let hub=0; if (!KBD.lu) GT.tiles.forEach(t=>{ const p=t.m.geometry.attributes.position, A=t.m.geometry.attributes.luk.array; for (let k=0;k<p.count;k++) if (A[k]>0 && (mdrInR(p.getX(k),p.getZ(k),5) || (FTR.on && ftrInR(p.getX(k),p.getZ(k),5)) || (MDR.F && MDR.F.slg && slgFertig(MDR.F,p.getX(k),p.getZ(k))))) hub++; });
   o.kbd=Object.assign({},KBD.st); o.netzKB=FBS.st.kb; o.zfr=SXF.win?{pakete:ZFR.n, ms:Math.round(ZFR.ms)}:null; o.angehoben=hub; return o; })()
