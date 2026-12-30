@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.530.0 (aus UEBERGABE.md verschoben am 30.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.530.0** | **Hänger laufen der Zugmaschine sauber nach, alle Gespanne, alle Welten, fest für alle** (Heiko 30.12. 21:32: „er geht nicht richtig mit in die Kurve, sondern ruckelt sozusagen stückweise hinterher“). **Ursachen, seit 0.165.0/0.205.0:** in Netz-Welten kam die Hängerrichtung aus dem einen geraden Streckenstück unter seiner Achse und sprang an jedem Stützpunkt; dazu kannte der Hänger den Spurwechsel beim Überholen nicht, schwenkte starr mit und rutschte hinten quer. **Jetzt** `zugLauf`: die Achse wird an der Zugöse hinterhergezogen wie auf dem Feld (`ABF.stell`), Lage in der Welt in `an.zx/zz`; der Übergang Feld ↔ Straße übernimmt sie. `zugNick`: Neigung in Kuppen jetzt auch für Güllefass und Strohhänger. `landNvHd` nimmt die Sehne über 6 m, damit läuft auch die Vorderachse der Kutsche ruhig. **Gemessen** (`tests/thaenger_snip.js`, 60 Bilder/s, mit Überholen): Sprung der Drehrate je Bild Sächsische Schweiz 1.048 → 8,7 Grad/s, Dreiländereck 703 → 7,7 (Zugmaschine selbst bis 6,5), Räder rutschen höchstens 0,06 m/s quer (vorher auch auf der Sonneninsel bis 2,0); Übergänge Feld/Hof unter 0,7 Grad. In engen Kurven läuft der Hänger echt etwas weiter innen, höchstens 0,3 m über den Asphaltrand. Alt `window.OLD_HAENGER` (wirkt sofort). |
+
 ## Versionsnotiz 0.529.0 (aus UEBERGABE.md verschoben am 30.12.2026)
 
 | Version | Inhalt |
