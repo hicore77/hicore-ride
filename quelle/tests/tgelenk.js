@@ -1,4 +1,4 @@
-// 0.530.0 Gelenke der Menschen (Modul GEL) ohne Weltstart, ca. 10 s Vorlauf: leere Szene mit Boden und Sonne, darin läuft ein Schnipsel (F=datei.js), der Figuren lädt, stellt und misst.
+// 0.532.0 Gelenke der Menschen (Modul GELENK) ohne Weltstart, ca. 10 s Vorlauf: leere Szene mit Boden und Sonne, darin läuft ein Schnipsel (F=datei.js), der Figuren lädt, stellt und misst.
 // Aufruf: F=tgelenk_haende_snip.js OUT=/tmp/gel/ [PRE='window.OLD_GEL=1'] [ARG='{…}' → window.ARG] node tgelenk.js
 // Im Schnipsel: await FIG('alltag_05') → W; SHOT([x,y,z,zx,zy,zz,Bildwinkel],B,H) → Canvas; GRID([[canvas,'Text'],…],Spalten) → Canvas; IMG('name',canvas) legt ein Bild ab; LOG(…) schreibt; Rückgabe wird gedruckt.
 const {chromium}=require('playwright'); const serve=require('./serve'); const E=process.env, fs=require('fs');

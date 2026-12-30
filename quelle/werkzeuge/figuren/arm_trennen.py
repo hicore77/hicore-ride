@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Arme einer Figur vom Körper lösen (Version 0.531.0, alltag_33 bis alltag_35).
+"""Arme einer Figur vom Körper lösen (Version 0.532.0, alltag_33 bis alltag_35).
 
 Bei diesen drei Figuren sind Hände, Ärmel, Jacke und Hose im Netz zusammengewachsen: hebt die Figur den Arm, zieht sie Hose und Jacke mit hoch.
 Weg: Dreiecke in Arm (A), Körper (B) und Schulter (S, bleibt mit beiden verbunden) teilen (Farbe, Blickrichtung der Haut, Abstand zum Arm; Grenze per Min-Cut entlang der Rinnen),
