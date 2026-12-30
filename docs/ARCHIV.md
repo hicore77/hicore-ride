@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.513.0 (aus UEBERGABE.md verschoben am 30.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.513.0** | **Entspannter am Lenker, Handgelenke in einer Linie, alle Welten, fest für alle** (Heiko 30.12. 17:48: am Bremsgriff „die Arme jetzt zu sehr durchgestreckt“, Unterarme weiter nach unten, Vorbau etwas kürzer, Schultern nicht so nach vorn; 17:57 zur Ich-Perspektive: „die Handgelenke können mehr nach innen gedreht sein, dass … mehr die Unterarme und Richtung Lenker mehr eine Linie ergeben“). **`VORBAU`**: Rennrad 6 cm, Gravelbike 5,5 cm kürzer, Mountainbike unverändert; Lenker, Griffe, Hebel, Lampe, Radcomputer wandern mit. Alle Griffdaten bleiben in der alten Lage, abgezogen wird erst beim Verwenden (`roadMap`, `barMap`, `BRE.stell`, `BKL.geo`, `RCO.ort`, `ICH`). **`SITZ`**: je Griff Rumpf etwas aufrechter (`A`), Schulter weniger nach vorn (`Z`), Ellbogen nach unten statt außen (`P`, `E`), auch Mitfahrer. Beugung im Ellbogen am Bremsgriff: Rennrad 10 → 45°, Gravelbike 3 → 41°; andere Griffe 41 bis 70° wie vorher oder etwas mehr. Ich-Perspektive: Griff `hoods` neu, Handgelenk 26 mm weiter innen hinter dem Griff, Handrücken weiter oben, Ellbogen enger (`ICH.ELLB`); `bereit` und `bremse` neu, dafür rutscht die Hand 14 mm vor. Neues Werkzeug `fein.py` verschiebt oder dreht einen fertigen Griff. Die einfachen Hände der Figur von außen sind unverändert. Alt `OLD_VORBAU` (vor dem Laden setzen; Handhaltung der Ich-Perspektive alt: `ergebnis/fg_hoods_510.pkl`). Nebenbei behoben: Beim Tragen über Ast und Treppe fehlte der Klang der ersten Schritte (`SCHUH.gang`). Test `tsitz_snip.js`. |
+
 ## Versionsnotiz 0.512.0 (aus UEBERGABE.md verschoben am 30.12.2026)
 
 | Version | Inhalt |
