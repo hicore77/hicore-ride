@@ -1,5 +1,5 @@
 /* Trinkgeste ansehen und messen (ohne Weltstart): Aufruf über tradlicht.js mit JS="window.TL=[{t:1.2},…];$(cat ttrink_snip.js)" und je Eintrag eine Kamera in CAM.
-   {t Zeit in der Geste, k Kamera: seite|nah|vorn|innen|mund|kaefig, ik=1 Ich-Perspektive (y,p Blick), low, stand, gw, g andere Geste (g:'loch' Handzeichen Schlagloch, sd 1 links/-1 rechts, 0.523.0)} – Bildnummer = Reihenfolge */
+   {t Zeit in der Geste, k Kamera: seite|nah|vorn|innen|mund|kaefig, ik=1 Ich-Perspektive (y,p Blick), low, stand, gw, g andere Geste (g:'loch' Handzeichen Schlagloch, sd 1 links/-1 rechts, 0.527.0)} – Bildnummer = Reihenfolge */
 try{ BKF.late(me); if (BKF.on()) me.bikeG.userData.netz=true; }catch(e){} S.running=true; S.paused=false; S.power=195; S.speed=5; S.cadence=85;
 window.__tk=0; (async()=>{ for (let i=0;i<60;i++) await new Promise(r=>setTimeout(r,20)); try{ (BOTG&&0); }catch(e){}
   const lk=camera.lookAt.bind(camera), KA={ seite:[[2.3,1.25,0.35],[0,1.02,0.25],34], links:[[2.3,1.25,0.35],[0,1.02,0.25],34], rechts:[[-2.3,1.25,0.35],[0,1.02,0.25],34], vorn:[[-0.9,1.35,2.2],[0,1.15,0.2],30] };
