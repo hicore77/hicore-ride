@@ -1,0 +1,4 @@
+/* 0.535.0 Spuren der anderen Fahrer (FSG.mit): Zustand nach einer Fahrt mit Gruppe oder Bots auf einem Wald- oder Feldweg. Aufruf im Browser (Seite wie in tgruppe.js), nachdem die Gruppe rund 20 s gefahren ist.
+   Soll: fehler leer, auf losem Boden bei mindestens der Hälfte der Fahrer „an“, zahl (gelegte Spurstücke) über 0, k (ms je Bild) unter 1. rutZ = blockierte Hinterräder der Bots, br = Bremsungen vor Kurven */
+(()=>JSON.stringify({netz:!!FSP.ms, nass:+WET.w.value.toFixed(2), schnee:+SNOW.a.value.toFixed(2), fahrer:bots.length, zahl:FSG.mit.zahl, meine:FSG.zahl, k:+FSG.mit.ms.toFixed(3), rutZ:RUT.mit.zahl, br:RUT.mit.brems, fehler:[RUT._e3,FSG._e,FSP._e,RUT._e2].filter(Boolean),
+  art:bots.map(b=>{ const K=FSG.mit.kante(b,false), m=FSG.mit.m.get(b.r)||{}; return b.name+' '+(K?K.kind+'/'+K.sf+'/'+K.c:'-')+' Deckung '+(m.al||0).toFixed(2)+(m.an?' an':''); })},null,1))()

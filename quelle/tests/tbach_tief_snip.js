@@ -1,4 +1,4 @@
-/* 0.535.0 Wie tief liegen Bäche neben den Straßen? H = Punkte je Abstand zum Fahrbahnrand (0 bis 20, 20 bis 40, 40 bis 80 m) nach Tiefe unter dem Gelände (bis 2, 3, 4, 6, 9 m, mehr); auf muss 0 sein; st = tiefste Stellen
+/* 0.536.0 Wie tief liegen Bäche neben den Straßen? H = Punkte je Abstand zum Fahrbahnrand (0 bis 20, 20 bis 40, 40 bis 80 m) nach Tiefe unter dem Gelände (bis 2, 3, 4, 6, 9 m, mehr); auf muss 0 sein; st = tiefste Stellen
    [Tiefe, Talboden verschoben um, Abstand Straße, Linie, Punkt, Fluss, x, z, Straße über Wasser]. Soll: nichts über 8 m. */
 (async()=>{ const B=[[0,20],[20,40],[40,80]], H=B.map(()=>[0,0,0,0,0,0]), G=[2,3,4,6,9], st=[]; let auf=0; const seen=[]; let k=0;
  for (const L of EZB.L){ if (!L.f) ezbProf(L); } 

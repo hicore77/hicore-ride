@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.533.0 (aus UEBERGABE.md verschoben am 30.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.533.0** | **Mountainbike realistischer, vor allem in der Ich-Perspektive, alle Welten, fest für alle, auch Bots und Mitfahrer** (Heiko 30.12. 22:30 mit Bild: „mit der Gabel und so weiter, also die Federgabel, die könnte noch ein bisschen realistischer sein und auch das restliche Rad“; 22:31: „normal die Finger nur am Lenker … erst mit 2 Fingern an die Bremse fassen und die Bremse ziehen“, „den Daumen unter den Lenker lang führen und die anderen Finger über dem Lenkerohr“; 22:35 auch von außen richtig; 22:50 vorn nur ein Kettenblatt, linker Schalthebel fällt weg). Modul **`MTR`** (vor `MCK`): Gabel mit Krone, Standrohren, Tauchrohren und Bügel, Vorbau, Steuersatz, Rahmen aus geformten Rohren, Bremssattel, Naben mit 32 gekreuzten Speichen (Naben und Sattel auch am Gravelbike), `RAD_BS` = Seite der Bremsscheiben (−1 rechts; wer den Antrieb nach rechts legt, setzt +1). **`MCK`**: Lenker von außen als grobe Fassung desselben Lenkers wie in der Ich-Perspektive (`werkzeuge/ich_arme/cockpit.py`, `mck.py`). **`SCHA`**: Schalthebel rechts, `SCHA.dau` (Daumenhebel, leichter) und `SCHA.zug` (Zughebel, schwerer) je 0 bis 1 bewegen Hebel und Finger außen und innen, noch von niemandem angesteuert. `BRE`: am Mountainbike zieht der Hebel erst, wenn die zwei Finger darauf liegen. Griffe neu gerechnet (`mtb_griffe.py`, `ich_mtb.py`), `ich.bin` +100 KB. **`RADW`** (noch ohne Menü): Rahmenformen, Farben, Taschen, Reifen je Radtyp, Speicher `hicoreRide.radw`. Dreiecke am Bot nah 75.000 → 93.000, fern gleich viele Aufrufe. Alt: `window.OLD_MTR`, `window.OLD_RADW` (vor dem Laden) |
+
 ## Versionsnotiz 0.532.0 (aus UEBERGABE.md verschoben am 30.12.2026)
 
 | Version | Inhalt |
