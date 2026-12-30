@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.506.0 (aus UEBERGABE.md verschoben am 30.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.506.0** | **Bremsschaltgriffe an Rennrad und Gravelbike neu geformt, alle Welten, fest für alle** (Heiko 30.12. 14:26 mit drei Bildern: „Kannst du bitte die Bremsschalthebel anpassen? … damit es wirklich realistisch aussieht am Lenker“). Griffkörper aus Gummi mit Horn und schrägem Auslauf aufs Lenkerband, glänzende Frontblende mit Fuge, gewölbtes dunkles Hebelblatt in einer Aussparung, zwei Schaltwippen dahinter (die Wippen drehen beim Bremsen mit), heller Achsstift; keine Marke, kein Schriftzug. Eine Form für beide Ansichten: `werkzeuge/ich_arme/sti.py` (Abstandsfeld, Marching Cubes) baut das feine Netz für die Ich-Perspektive (`cockpit.py`, je Seite 10.400 Dreiecke) und das grobe für alle Räder von außen, auch Mitfahrer (Modul **`STI`** in `src.html`, je Seite 1.366, wird mit dem Rad verschmolzen). Hände neu gelöst (`hoods`, `bremse` über neu `bremse.py`, `bogen`, `drops`), Handlage der Figur `GRIPS`/`GRIPF`, Finger `BRE.ziele`. `ich.bin` 2,0 statt 1,8 MB, Zeichenaufrufe gleich. Mountainbike unverändert. Alt `OLD_STI` (nur von außen). |
+
 ## Versionsnotiz 0.505.0 (aus UEBERGABE.md verschoben am 30.12.2026)
 
 | Version | Inhalt |
