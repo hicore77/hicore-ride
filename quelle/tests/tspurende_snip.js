@@ -1,0 +1,23 @@
+// 0.503.0 Enden von Autospuren im Schnee zählen. In thalt.js nach thalt_lib_snip.js, tueb_snip.js, tschneespur_snip.js laden (Aufruf in docs/TESTS.md), dann:
+//   await __verkehr(120,{v:8,lage:{a:1,rs:0.6}})   n Sekunden Fahrt mit Verkehr ohne Zeichnen, liefert Zeiten und Gedächtnis; schnee:0.0011 = dabei fällt Schnee (Wert wie RSD.fall)
+//   __enden()   offene Spurenden: strasse = mitten auf einer befahrbaren Straße (soll 0), sonst abgebogen / Sackgasse / beim Auto / fast verweht
+(()=>{
+ window.__verkehr=async(sec,o)=>{ o=o||{}; __winter(Object.assign({rs:0.6,wr:0.2,ed:0.7},o.lage||{})); S.running=true; S.paused=false; S.dir=meP.dir=1; TRAFFIC.nextT=0; const v=o.v==null?8:o.v, g=POST.gpuRender; POST.gpuRender=()=>{}; const os=TRK.step, of=RSD.step; let ms=0,n=0,mx=0, gz=[];
+  TRK.step=function(a,b){ if (o.schnee!=null) RSD.fall=o.schnee; const t=performance.now(); os.call(this,a,b); const d=performance.now()-t; ms+=d; n++; gz.push(d); if (d>mx) mx=d; };
+  const t0=performance.now(), d0=S.dist; let k=0, autos=new Set(); try{ while (k*0.0333<sec && performance.now()-t0<(o.max||50000)){ meP.v=S.speed=v; $('simW').value=v?200:0; __STEP(1,33.3); for (const c of TRAFFIC.act.concat(TRAFFIC.nv.cars||[])) autos.add(c); k++; if (k%200===0) await new Promise(r=>setTimeout(r,0)); } } finally{ POST.gpuRender=g; TRK.step=os; meP.v=S.speed=0; $('simW').value=0; }
+  let t=0,f=0; for (const c of TRK.log.values()){ t+=c.t.length; f+=c.f.length; } gz.sort((a,b)=>a-b); return {sek:Math.round(k*0.0333), real:Math.round((performance.now()-t0)/1000), m:Math.round(S.dist-d0), autos:autos.size, jetzt:TRAFFIC.act.length+TRAFFIC.nv.cars.length, msTRK:+(ms/n).toFixed(3), p99:+gz[Math.floor(n*0.99)].toFixed(2), max:+mx.toFixed(2), zellen:TRK.log.size, stk:t, tap:f, geister:TRK.GQ?TRK.GQ.length:null}; };
+ window.__enden=(all)=>{ if (TRK.GQ) while (TRK.GQ.length) if (TRK.lauf(TRK.GQ[0],1e18)) TRK.GQ.shift();   /* Geister zu Ende fahren lassen */
+ const set=new Set(); for (const c of TRK.log.values()) for (const e of c.t) if (!(e.m>0.8) && !e.ei && (e.w>=0.06 || e.w<=0.021 && e.sk>0.16)) set.add(e); const CS=16, G=new Map(), key=(x,z)=>Math.floor(x/CS)+','+Math.floor(z/CS);
+  for (const e of set){ const ks=new Set(); for (let t=0;t<=1;t+=0.25) for (const a of [-1,1]) for (const b of [-1,1]) ks.add(key(e.x0+(e.x1-e.x0)*t+a,e.z0+(e.z1-e.z0)*t+b)); for (const k of ks){ let l=G.get(k); if (!l) G.set(k,l=[]); l.push(e); } }
+  const bei=(x,z,self,r)=>{ for (const e of G.get(key(x,z))||[]){ if (e===self) continue; const ax=e.x1-e.x0, az=e.z1-e.z0, l2=ax*ax+az*az||1e-9; let t=((x-e.x0)*ax+(z-e.z0)*az)/l2; t=t<0?0:t>1?1:t; if (Math.hypot(x-e.x0-ax*t,z-e.z0-az*t)<r) return true; } return false; };
+  const cars=TRAFFIC.act.concat(TRAFFIC.nv.cars||[]).filter(c=>c.o).map(c=>c.o.position), R={stuecke:set.size, strasse:0, abgebogen:0, sackgasse:0, auto:0, verweht:0}, L0=[];
+  for (const e of set){ const l=Math.hypot(e.x1-e.x0,e.z1-e.z0)||1, dx=(e.x1-e.x0)/l, dz=(e.z1-e.z0)/l, ks=(1-(TRK.C-e.C))*((e.m||0.76)/0.76);
+   for (const s of [-1,1]){ const x=s<0?e.x0:e.x1, z=s<0?e.z0:e.z1; if (bei(x+dx*s*0.8,z+dz*s*0.8,e,0.4) || bei(x+dx*s*0.1,z+dz*s*0.1,e,0.3)) continue;
+    if (ks<0.2){ R.verweht++; continue; } if (cars.some(p=>Math.hypot(p.x-x,p.z-z)<(TRK.GQ?16:14))){ R.auto++; continue; }
+    let art='strasse', W=0, dd=0; const D=NET&&NET.graph&&GN.rg&&TRAFFIC.nvOn(); if (D){ const n=gnNear(x,z,25), E=n.k>=0?gnData().edges[n.k]:null, RE=E&&GN.rg.edges.find?null:null; W=E?E.w||6:0; dd=n.d; const kn=GN.rg.edges; let best=null, bd=1e9; for (const k of __kn(x,z)){ const q=kn[k]; const P=q.xz&&!q._P?rgXZ(q):q.P; for (let i=1;i<P.length;i++){ const a=P[i-1], b=P[i], ex=b.x-a.x, ez=b.z-a.z, l2=ex*ex+ez*ez||1e-9; let t=((x-a.x)*ex+(z-a.z)*ez)/l2; t=t<0?0:t>1?1:t; const d=Math.hypot(x-a.x-ex*t,z-a.z-ez*t); if (d<bd){ bd=d; best=q; } } }
+      if (!best || bd>(best.w||6)/2+0.6) art='abgebogen'; else { const na=GN.rg.nodes&&GN.rg.nodes[best.a], nb=GN.rg.nodes&&GN.rg.nodes[best.b]; for (const [n,id] of [[na,best.a],[nb,best.b]]) if (n && Math.hypot(n.x-x,n.z-z)<14 && TRAFFIC.nvDeg(id)<2) art='sackgasse'; } }
+    else { let bd=1e9; const P=(NET&&NET.main&&NET.main.pts)||pts; for (let i=0;i<P.length;i++) bd=Math.min(bd,Math.hypot(P[i].x-x,P[i].z-z)); if (bd>5) art='abgebogen'; }
+    R[art]++; if (art==='strasse' || all) L0.push([art,Math.round(x),Math.round(z),+ks.toFixed(2),+e.w.toFixed(2)]); } }
+  R.orte=L0.slice(0,40); return R; };
+ window.__kn=(x,z)=>{ const G=TRAFFIC.nvGrid(), o=new Set(), a=Math.floor(x/200), b=Math.floor(z/200); for (let i=-1;i<=1;i++) for (let j=-1;j<=1;j++) for (const k of G.m.get((a+i)+','+(b+j))||[]) o.add(k); return o; };
+ return 'ok'; })()

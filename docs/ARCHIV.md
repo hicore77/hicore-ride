@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.500.0 (aus UEBERGABE.md verschoben am 30.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.500.0** | **Schneematsch und Regenpfützen auf der Straße klingen spritzig nach Wasser, alle Welten, fest für alle** (Heiko 30.12. 13:34: „wenn der Schnee angetaut ist auf der Straße und man durch diesen Matsch durchfährt. Das soll eher ein bisschen mehr wie durch Wasserpfützen fahren klingen.“ und „wenn beim Regen Pfützen auf der Straße sind, wenn ich durch diese durchfahre, soll es natürlich so spritzig nach Pfützen klingen“). Modul **`PFZ`** (nach `SUR`): `nass(x,z)` rechnet je Rad und Bild das gemalte Wasser nach (Fahrbahn: `pn` und Rinne `gut` im Shader `isRoad`, Ortsstraßen und Wege: runde Flecken in `fx.ways`); möglich, weil beide Stellen im Shader jetzt `H.vnzE` nutzen. **REGEL:** Pfützenformel im Shader und `PFZ.nass` nur gemeinsam ändern, danach `tpfuetze_vgl_snip.js`. Beim Eintauchen ein Spritzer (`platsch.mp3`, 8 Fächer, Lautstärke nach Tempo und Länge der Pfütze, Hinterrad leiser und nur bei Pfützen ab rund 0,7 m), darin die Schleife `r_wasser` (9. Platz in `RTON`), dazu Tropfen und dünne Wasserfächer am selben Rad (Teilchennetz `MPF.p`; die alte Fontäne `WF.inP` gilt nur noch mit Altschalter). Schneematsch: `r_wasser` statt `r_tau` (Rest 14 %), nur wo es sichtbar taut (`PFZ.taut` aus `SNOW.m`, `SNOW.rm`), alle 2,5 bis 7,5 m ein leiser Spritzer mit hellen Tropfen; lose Wege und Wiese weiter `r_tau`, fester Schnee unverändert. Waldpfützen weiter `MPF`. Gemessen 0,01 ms je Bild (Cloud). Töne echte Aufnahmen (CC0), Bau `werkzeuge/pfuetzton.py`. Alt `window.OLD_STRPFUETZE`. Tests `tpfuetze_snip.js`, `tpfuetze_vgl_snip.js`. Heikos Urteil offen. |
+
 ## Versionsnotiz 0.499.0 (aus UEBERGABE.md verschoben am 30.12.2026)
 
 | Version | Inhalt |

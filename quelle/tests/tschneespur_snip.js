@@ -12,7 +12,7 @@
  window.__spur=async(KL,LG,AN)=>{ const im={}, st={}; for (const [K,s0,T] of KL){ setRoute(gRoute([{e:K,dir:0}],'b'+K)); S.dist=s0; await new Promise(r=>setTimeout(r,800)); __winter({}); __go(s0,6000); await new Promise(r=>setTimeout(r,1500)); __STEP(10); TRK.clear(); __winter({}); __bahn(s0,50,7); for (const [n,q] of LG){ __winter(q); TRK.upT=1; __STEP(1); Object.assign(im,__bilder(T+'_'+n,AN||['f'])); } } st.r=[RSD.on,rsdSh()]; return {imgs:im,st}; };
  window.__gemerkt=async(K,s0,T)=>{ const im={}, st={}; setRoute(gRoute([{e:K,dir:0}],'b'+K)); S.dist=s0; await new Promise(r=>setTimeout(r,200)); __winter({}); st.go=__go(s0,5000); TRK.clear(); __winter({});
   const run=n=>{ TRK.op.length=0; TRK.oS=null; return __bahn(s0-30,n,7); }; const A=posAt(s0+26), B=posAt(s0+12), y=(p)=>terrainH(p.x,p.z);
-  const weg=()=>{ for (const u of TRK.own) u.value.set(1e6,1e6,0); TRK.oC.value.set(1e6,1e6,0); TRK.op.length=0; TRK.oS=null; }, neu=()=>{ weg(); TRK.buf.fill(0); TRK.ccx=null; };
+  const weg=()=>{ for (const u of TRK.own) u.value.set(1e6,1e6,0); TRK.oC.value.set(1e6,1e6,0); TRK.op.length=0; TRK.oS=null; }, neu=()=>{ weg(); TRK.V.forEach(V=>{ V.buf.fill(0); V.voll.fill(0); V.Q.length=0; V.cx=null; }); };
   const bild=n=>{ window._camFix=[A.x,y(A)+2.4,A.z,B.x,y(B),B.z]; TRK.upT=1; __STEP(1); TRK.upT=1; TRK.dirty=true; S.paused=true; __STEP(3); im[T+n]=__pic(0.9); S.paused=false; };
   st.b=[run(65)]; bild('_frisch'); neu(); const os=TRK.ownStep; TRK.ownStep=()=>{}; bild('_gemerkt'); __winter({a:0.75,d:0.75,m:0.8}); bild('_gemerkt_tau'); TRK.ownStep=os; __winter({}); window._camFix=null;
   for (let k=0;k<3;k++) st.b.push(run(65)); neu(); TRK.ownStep=()=>{}; bild('_vierfach'); TRK.ownStep=os; window._camFix=null; return {imgs:im,st}; };
