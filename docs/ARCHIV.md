@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.529.0 (aus UEBERGABE.md verschoben am 30.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.529.0** | **Trainingsgruppe mit Windschatten (nur Admin, Schalter) und Handzeichen vor Schlaglöchern (alle Welten, fest für alle)** (Heiko 30.12.: „nur für mich als Admin, wo circa … 10 Bots um mich drumherum sind und die mich überholen und sich immer wieder zurückfallen lassen … wo sich keiner in die Quere kommt“; „20% Ersparnis“, zwei nebeneinander 30; Anzeige „nur eine ganz kleine“; 20:53/20:54: Handzeichen vor dem Schlagloch, wenn jemand hinter ihm fährt, „automatisch“). Schalter Einstellungen › Training › „Trainingsgruppe“, wirkt auch während der Fahrt. Zwei Module in `src.html`: **`PEL`** = Kern ohne Spielwelt (zwischen `PEL-START` und `PEL-END`: wer wohin fährt, vorbeifahren und einordnen nur bei Platz, `schatten` = 20 % hinter einem, 30 % hinter zweien nebeneinander, bis 35 % in der Gruppe), **`PGR`** = Anbindung (Straße, Verkehr, Abbiegen, Wenden, Schlaglöcher, Anzeige `#wsch` unter dem Watt-Feld). Die Gruppe richtet sich nach seinem Tempo, hält an Ampeln und in Pausen mit an; beim Wenden fahren die Nebenmänner erst vorbei. Mit Gruppe zählen keine Wertungen. **Handzeichen** `SLO.zeig` (Bild `gestTarget` 'loch', Ich-Perspektive `ICH.arm`, Finger `FING.zeig`): rund 2,5 s vor dem Loch, Arm zur Seite, Zeigefinger auf den Boden, auf der Seite, auf der das Loch liegt; jeder, der jemanden höchstens 18 m hinter sich hat (er, Bots, Gruppe, Mitfahrer), nicht im Wiegetritt oder beim starken Bremsen. Alt `window.OLD_HANDZ`. Nebenbei behoben: im Straßennetz galt nach `withCourse` die falsche Straßenbreite. Rechenzeit in der Cloud mit Gruppe 2 bis 4 ms mehr je Bild (zehn Fahrer ganz nah), **am iPad ungemessen**. Tests `tpeloton.js` (Kern, 19 Lagen, 0 Berührungen) und `tgruppe.js` (im Spiel), `docs/TESTS.md`. |
+
 ## Versionsnotiz 0.527.0 (aus UEBERGABE.md verschoben am 30.12.2026)
 
 | Version | Inhalt |
