@@ -29460,7 +29460,7 @@ const TRAFFIC={ rRight(W0,d){ return gwRille(W0,d) ? -0.7 : W0<3.4 ? -Math.max(0
   /* 0.151.0 (Heiko 08.12.: alle Schnelleren überholen Langsamere, auch Autos untereinander und ganze Kolonnen samt Fahrer, niemand wartet unnötig): Überholen nur bei freier Gegenspur
      (Sicht nach Zeitbedarf mit 25 m/s Gegenverkehr + 70 m Reserve), nicht in Kurven, nicht vor Ampeln/Einbahn/Nebenstraßen, innerorts nur an sehr Langsamen (< 29 km/h) vorbei.
      Kolonne = Fahrzeuge auf der rechten Spur mit Lücken unter 25 m; eingeschert wird erst mit Abstand vor dem Letzten. Abbruch, solange noch dahinter, wenn Gegenverkehr zu nah kommt. Alt: window.OLD_OVCAR */
-  ovConv(q, i0){ let end=q[i0].d+q[i0].l*0.5, vm=q[i0].v, rid=!!q[i0].rider, ok=!!q[i0].ok, sl=!!q[i0].sl; for (let k=i0+1;k<q.length;k++){ if (q[k].d-q[k].l*0.5-end<25){ end=Math.max(end,q[k].d+q[k].l*0.5); vm=Math.max(vm,q[k].v); rid=rid||!!q[k].rider; ok=ok&&!!q[k].ok; sl=sl||!!q[k].sl; } else break; } return {end, vm, rid, ok, sl}; },
+  ovConv(q, i0){ if (!window.OLD_OVLANG) return this.ovReihe(q,i0); let end=q[i0].d+q[i0].l*0.5, vm=q[i0].v, rid=!!q[i0].rider, ok=!!q[i0].ok, sl=!!q[i0].sl; for (let k=i0+1;k<q.length;k++){ if (q[k].d-q[k].l*0.5-end<25){ end=Math.max(end,q[k].d+q[k].l*0.5); vm=Math.max(vm,q[k].v); rid=rid||!!q[k].rider; ok=ok&&!!q[k].ok; sl=sl||!!q[k].sl; } else break; } return {end, vm, rid, ok, sl}; },
   /* nur an Fahrzeugen vorbei, die von sich aus langsam fahren (Traktor) oder frei fahren; nicht an Wartenden (Ampel, Vorfahrt, Kreuzung, Stau, Parken) */
   ovOk(o){ const T=this.types[o.ti]; if (o.mode==='stop' || o.police && o.mode!=='drive') return false; if (T.slow) return true; return o.v>=6 && o.ampW==null && o.yW==null && !(o.wN>0) && !o.dead; },
   ovAct(c, T, vt, W, half, same, ahead, rv, tw, dt){ if (window.OLD_OVCAR || T.slow || c.lane || (c.police && c.mode!=='drive' && c.mode!=='pass')) return vt; c.ovCd=(c.ovCd||0)-dt;
@@ -29503,6 +29503,66 @@ const TRAFFIC={ rRight(W0,d){ return gwRille(W0,d) ? -0.7 : W0<3.4 ? -Math.max(0
     for (const st of B.st){ if (st.s>c.s-1 && st.s<c.s+C.end+60) return vt; }
     const q0=this.nvAt(B,c.s), h0=Math.atan2(q0.tx,q0.tz); for (const x of [(C.end+40)*0.5, C.end+40]){ const q1=this.nvAt(B,c.s+Math.min(x,390)); let dh=Math.atan2(q1.tx,q1.tz)-h0; if (Math.abs(Math.atan2(Math.sin(dh),Math.cos(dh)))>0.45) return vt; }
     c.passing=true; c.ov=1; c.latT=pL; c.wait=0; return vt; },
+  /* 0.513.0 (Heiko 30.12.2026: „Pferdekutsche … das Auto dahinter fuhr nicht vorbei, die ganze Zeit dahinter“): Ursache nachgemessen (tests/tkutsche_snip.js). Das Netzauto verglich beim Überholen das schon auf den
+     Vordermann gebremste Tempo mit dessen Tempo. Klappte es nicht gleich beim Heranfahren (Gegenverkehr, Kurve, Kreuzung), war es danach „selbst zu langsam“ und blieb für immer dahinter.
+     Jetzt zählt c.vF (Tempo bei freier Bahn), und Zeit und Weg werden aus Ausscheren, Beschleunigen, Vorbeifahren und Einscheren gerechnet (ovPlan), auch aus dem Schleichen heraus. Gilt für alle langsamen Fahrzeuge
+     (Kutsche, Traktor, Gespann, Mähdrescher; Merkmal slow:1, dazu len und w) und für Kolonnen mit Fahrer davor oder dahinter. nvUeb = Netzverkehr, actUeb = Streckenverkehr. c.ovG = Grund, warum gerade nicht. Alt: window.OLD_OVLANG */
+  ovReihe(q, i0){ const a=q[i0], C={end:a.d+a.l*0.5, vm:a.v, rid:!!a.rider, ok:!!a.ok, sl:!!a.sl, fz:!a.rider, li:a.la+a.w*0.5+(a.l>7?0.12:0), m:[a]}; for (let k=i0+1;k<q.length;k++){ const e=q[k]; if (e.d-e.l*0.5-C.end>=32) break; C.end=Math.max(C.end,e.d+e.l*0.5); C.vm=Math.max(C.vm,e.v); C.rid=C.rid||!!e.rider; C.ok=C.ok&&!!e.ok; C.sl=C.sl||!!e.sl; C.fz=C.fz||!e.rider; C.li=Math.max(C.li,e.la+e.w*0.5+(e.l>7?0.12:0)); C.m.push(e); } return C; },
+  /* Zeit für den Relativweg D: Überschuss dv0 wächst mit a bis dv1 */
+  ovZeit(D, dv0, dv1, a){ const tA=(dv1-dv0)/a, dA=(dv0+dv1)*0.5*tA; return D<=dA?(Math.sqrt(dv0*dv0+2*a*D)-dv0)/a:tA+(D-dA)/dv1; },
+  /* t = Sekunden, bis das Auto an der Reihe vorbei und wieder rechts ist, weg = eigene Meter bis dahin; gap = Lücke zum Ersten, warte = Blinken vor dem Ausscheren */
+  ovPlan(c, T, C, vF, gas, gap, warte){ const a=gas*0.85, v1=Math.max(vF,C.vm+2), dvm=v1-C.vm, dv0=clamp(c.v-C.vm,0,dvm), q=C.li+(T.w||1.9)*0.5+0.15-c.lat, ts=(q>0?q/1.25+0.35:0)+(warte||0), vor=Math.min(Math.max(0,gap-4),dv0*ts*0.7),
+      rel=Math.max(1,C.end+T.len*0.5+Math.max(6,Math.min(v1,16)*0.5)-vor), tz=this.ovZeit(rel,dv0,dvm,a), ve=C.vm+Math.min(dvm,Math.sqrt(dv0*dv0+2*a*rel)), tb=2.4; return {t:ts+tz+tb, weg:C.vm*(ts+tz)+rel+vor+ve*tb}; },
+  /* Seitenlage beim Überholen: links genug Luft zum Breitesten der Reihe, höchstens knapp über den Rand; null = zu eng. Wer lange wartet, fährt an Langsamen auch mit 30 cm Luft vorbei */
+  ovSpur(T, C, W, lang){ const b=(T.w||1.9)*0.5, half=W*0.5, eng=lang && C.vm<8.5, mi=C.li+(eng?0.3:0.55)+b, ma=half-b+(eng?0.35:0.15), p=Math.min(ma,Math.max(mi,0.9,Math.min(W/4+0.3,half-0.9))); return p<mi-0.12?null:p; },
+  /* Gemeinsamer Teil. K = {q Reihe rechts, O nächster Gegenverkehr, li Meter bis zum nächsten auf der linken Spur, hi = von hinten überholt gerade einer}. Rückgabe: {tu:'start'|'ende'|'ab'|''} und Grund g */
+  ovKern(c, T, K, vF, gas, W, an, warte, rv){ const q=K.q, O=K.O, L_=e=>e.d-(e.l+T.len)*0.5, vC=C=>C.rid && rv<6?Math.min(vF,Math.max(rv+5,8)):vF;
+    if (an){ const i0=q.findIndex(e=>e.d>-((e.l+T.len)*0.5+Math.max(6,c.v*0.5))); if (i0<0 || L_(q[i0])>Math.max(34,(c.v-q[i0].v)*4)) return {tu:'ende'};
+      const C=this.ovReihe(q,i0), f=q[i0], P=this.ovPlan(c,T,C,vC(C),gas,L_(f),warte), dv=Math.max(0,c.v-f.v); if (!K.ow && O.g<P.weg+Math.max(O.v+1,12)*P.t+12 && L_(f)>2.5+dv*dv/12) return {tu:'ab', g:'Gegenverkehr'};
+      return {tu:'', C, l:this.ovSpur(T,C,W,true)}; }
+    const i0=q.findIndex(e=>e.d>0 && L_(e)>-1), f=q[i0]; if (!f || L_(f)>Math.max(30,(c.v-f.v)*3.5)) return {tu:'', frei:1}; const C=this.ovReihe(q,i0); if (!C.fz) return {tu:'', frei:1};   /* nur Fahrer oder Radler: eigener Zweig */
+    const n=g=>({tu:'', g, C}); if (c.ovCd>0) return n('Pause'); if (W<4.4) return n('schmal'); if (c.ampW!=null) return n('Ampel'); if (!C.ok) return n('wartet'); if ((T.slow || c.police) && !C.sl) return n('eilt nicht'); const v=vC(C);
+    if (v<C.vm+(C.sl?2.5:3)) return n('kaum schneller'); if (K.tw && !(C.sl && C.vm<8)) return n('Ort'); const l=this.ovSpur(T,C,W,c.ovH>10); if (l==null) return n('zu eng'); const P=this.ovPlan(c,T,C,v,gas,L_(f),warte); if (P.t>25) return n('dauert zu lang');
+    if (K.li<C.end+50 || K.hi) return n('Überholer'); P.sicht=P.weg+Math.max(22,O.v+3)*P.t+50; if (!K.ow && O.g<P.sicht) return n('Gegenverkehr'); return {tu:'start', C, P, l}; },
+  /* Kurve bis hinter die Reihe: an Schleichenden reicht weniger Sicht (der Gegenverkehr ist ja schon geprüft) */
+  ovKurve(c, C){ return C.vm<6?(c.ovH>12?0.95:0.75):0.45; },
+  nvKol(c, B, T, W, half, others, rv){ if (c._kk===this.clk && c._kl) return c._kl; const p0=c.o.position, q=[], K={q, O:{g:1e9,v:0}, li:1e9, hi:false}, opp=(d,v)=>{ if (d<K.O.g) K.O={g:d,v}; };
+    const dazu=(x,z,hx,hz,v,l,w,e,rand)=>{ if (Math.abs(x-p0.x)>460 || Math.abs(z-p0.z)>460) return; const pr=this.nvProjB(B,x,z,c.s-60,c.s+460); if (!pr || Math.abs(pr.la)>rand) return; const dot=hx*pr.tx+hz*pr.tz, d=pr.s-c.s;
+      if (dot<-0.3 || e.fs && pr.la>0){ if (d>-l*0.5) opp(Math.max(0,d-l*0.5),v); } else if (dot>0.3){ if (pr.la<0.3){ if (d>-(l+T.len)*0.5-14 && d<320 && pr.d<rand) q.push({d,l,v,la:pr.la,w,...e}); } else if (d>-4) K.li=Math.min(K.li,Math.max(0,d)); else if (d>-70 && v>c.v+1) K.hi=true; } };
+    for (const o of others){ if (o===c || !o.o) continue; const To=this.types[o.ti], x=o.o.position; dazu(x.x,x.z,Math.sin(o.hd||0),Math.cos(o.hd||0),o.v,To.len,To.w||1.9,{ok:this.ovOk(o), sl:!!To.slow, o},W); }
+    if (!RAST.weg){ const s=(S.dir||1)<0?Math.PI:0, h=headingAt(S.dist)+s, m=(typeof me!=='undefined'&&me.g)?me.g.position:posAt(S.dist); dazu(m.x,m.z,Math.sin(h),Math.cos(h),rv,2,0.8,{rider:1,ok:1},half+0.8); }
+    for (const o of altObst()) dazu(o.x,o.z,o.hx,o.hz,o.v||0,o.pf?2.6:2,o.w*2+0.1,{rider:1,ok:1,fs:o.fs||0},o.w<0.34?half-0.2:half+0.6);
+    q.sort((a,b)=>a.d-b.d); c._kk=this.clk; return c._kl=K; },
+  /* Vor oder neben dem Auto rechts noch ein Fahrzeug, während es gerade am Fahrer vorbeizieht? Dann nicht hineinscheren, sondern gleich mit überholen */
+  ovNah(c, T, K){ return K.q.some(e=>!e.rider && e.d>-((e.l+T.len)*0.5+5) && e.d-(e.l+T.len)*0.5<Math.max(12,(c.v-e.v)*2)); },
+  nvUeb(c, B, T, vt, W, half, E, others, rA, rv, dt, lead, leadV, sg){ c.ovG=null; c.ovCd=(c.ovCd||0)-dt; if (T.proc || c.mode!=='drive') return vt; if (c.ov && !c.passing){ c.ov=0; c.ovCd=Math.max(c.ovCd,4); } if (c.passing && !c.ov) return vt;
+    if (!c.passing && !(lead<Math.max(30,(c.v-leadV)*3.5)) && !(rA && rA.dot>0.5 && rA.al>0 && rA.al<70)){ c.ovS=0; c.ovH=0; return vt; }
+    const K=this.nvKol(c,B,T,W,half,others,rv), ow=!!this.nvOw(E), gas=(c.ras?3.8:c.bus?1.1:WVK.gas*1.2); K.ow=ow; K.tw=c.tw; const R=this.ovKern(c,T,K,c.vF==null?vt:c.vF,gas,W,c.passing,0,rv);
+    if (c.passing){ if (R.tu){ c.passing=false; c.ov=0; c.wait=0; c.ovCd=R.tu==='ab'?4:2; c.latT=this.nvLane(c,sg); } else { c.ovR=R.C.rid; if (R.l!=null) c.latT=R.l; } return vt; }
+    if (R.frei){ c.ovS=0; c.ovH=0; return vt; } c.ovS=1; c.ovH=(c.ovH||0)+dt; c.ovG=R.g; if (R.tu!=='start') return vt; const n=g=>{ c.ovG=g; return vt; }, C=R.C, P=R.P;
+    if (E.c===25) return n('Weg'); if (ow && W<5.5) return n('Einbahn'); if (c.yW!=null) return n('Vorfahrt'); const eS=B.cl[B.cl.length-1]-c.s; if (c.dead && eS<P.weg+30) return n('Ende');
+    if (!ow && P.sicht>Math.min(400,eS)){ /* weiter als die Bahn reicht: Gegenverkehr im Umkreis grob prüfen */ const p0=c.o.position, hx=Math.sin(c.hd||0), hz=Math.cos(c.hd||0), ab=Math.min(400,eS)*0.9; for (const o of others){ if (o===c || !o.o) continue; const x=o.o.position, dx=x.x-p0.x, dz=x.z-p0.z, dd=Math.hypot(dx,dz); if (dd<P.sicht && dd>ab && (dx*hx+dz*hz)/dd>0.8 && Math.sin(o.hd||0)*hx+Math.cos(o.hd||0)*hz<-0.5) return n('Gegenverkehr'); } }
+    for (const g of B.seg){ if (!(g.s0>c.s && g.s0<c.s+P.weg+12)) continue; if ((g.E.w||6)<4.4 || g.E.c===25 || !!this.nvOw(g.E)!==ow) return n('schmal voraus'); if (this.nvDeg(g.from)>=3 && !(c.ovH>12 && this.nvKrFrei(c,g,C,others))) return n('Kreuzung'); }   /* keine Einmündung im Überholweg (Gegenverkehr kann einbiegen), nach 12 s Warten nur noch, wenn dort jemand ist */
+    for (const st of B.st) if (st.s>c.s-1 && st.s<c.s+P.weg+15) return n('Ampel');
+    const q0=this.nvAt(B,c.s), h0=Math.atan2(q0.tx,q0.tz), km=this.ovKurve(c,C); for (const x of [(C.end+35)*0.5, C.end+35]){ const q1=this.nvAt(B,c.s+x), dh=Math.atan2(q1.tx,q1.tz)-h0; if (Math.abs(Math.atan2(Math.sin(dh),Math.cos(dh)))>km) return n('Kurve'); }
+    c.passing=true; c.ov=1; c.ovR=C.rid; c.latT=R.l; c.wait=0; c.ovG=null; this.ovAnz=(this.ovAnz||0)+1; return vt; },
+  /* Einmündung g frei: im Umkreis von 80 m niemand außer der Reihe selbst, und alle Fahrzeuge der Reihe fahren dort denselben Weg weiter wie das Auto (keiner biegt links ab, in den Überholer hinein) */
+  nvKrFrei(c, g, C, others){ const nd=GN.rg.nodes[g.from]; if (!nd) return false; const drin=new Set(C.m.map(e=>e.o)); for (const e of C.m){ if (!e.o || !e.o.B) continue; const i=e.o.B.seg.findIndex(x=>x.from===g.from); if (i<0 || e.o.B.seg[i].E!==g.E) return false; }
+    for (const o of others){ if (o===c || drin.has(o) || !o.o) continue; const x=o.o.position; if (Math.hypot(x.x-nd.x,x.z-nd.z)<80) return false; } for (const o of altObst()) if (o.w>=0.34 && Math.hypot(o.x-nd.x,o.z-nd.z)<30 && !C.m.some(e=>!e.o)) return false; return true; },
+  actKol(c, T, W, half, same, ahead, rv){ const q=[], K={q, O:{g:1e9,v:0}, li:1e9, hi:false}, opp=(d,v)=>{ if (d<K.O.g) K.O={g:d,v}; }, sd=x=>{ const d=((x-c.d)*c.cd%L+L)%L; return d>L/2?d-L:d; };
+    const mit=(d,la,l,w,v,e)=>{ if (la<0.3){ if (d>-(l+T.len)*0.5-14 && d<320) q.push({d,l,v,la,w,...e}); } else if (d>-4 && d<320) K.li=Math.min(K.li,Math.max(0,d)); else if (d<=-4 && d>-70 && v>c.v+1) K.hi=true; };
+    for (const o of this.act){ if (o===c) continue; const To=this.types[o.ti], d=sd(o.d), v=o.mode==='stop'?0:o.v; if (o.cd!==c.cd){ const e=((o.d-c.d)*c.cd%L+L)%L; if (o.mode!=='stop') opp(Math.max(0,e-To.len*0.5),v); continue; } if (o.mode==='stop' && o.lat<-half) continue; mit(d,o.lat,To.len,To.w||1.9,v,{ok:this.ovOk(o),sl:!!To.slow,o}); }
+    if (!RAST.weg){ if (same) mit(ahead,this.rLane,2,0.8,rv,{rider:1,ok:1}); else if (ahead>-1) opp(ahead,rv); }
+    const p=posAt(c.d), hc=headingAt(c.d)+(c.cd<0?Math.PI:0); for (const o of altObst()){ let r=altRelOf(o,p,hc); if (Math.abs(r.rel)>330) continue; if (r.rel>12){ const d2=c.d+c.cd*r.rel; r={...r, lat:altRelOf(o,posAt(d2),headingAt(d2)+(c.cd<0?Math.PI:0)).lat}; } if (Math.abs(r.lat)>(o.w<0.34?half-0.2:half+0.6)) continue; if (r.dot<-0.3 || o.fs && r.lat>0){ if (r.rel>-1) opp(Math.max(0,r.rel-1),o.v||0); } else if (r.dot>0.3) mit(r.rel,r.lat,o.pf?2.6:2,o.w*2+0.1,o.v||0,{rider:1,ok:1}); }
+    q.sort((a,b)=>a.d-b.d); return K; },
+  actUeb(c, T, vt, W, half, same, ahead, rv, tw, dt){ c.ovG=null; c.ovCd=(c.ovCd||0)-dt; if (T.proc || c.lane || (c.police && c.mode!=='drive' && c.mode!=='pass')) return vt; if (c.ov && c.mode!=='pass'){ c.ov=0; c.ovCd=Math.max(c.ovCd,4); } const an=c.ov && c.mode==='pass'; if (c.mode!=='drive' && !an) return vt;
+    if (!an){ let nah=same && ahead>0 && ahead<70; if (!nah) for (const o of this.act){ if (o===c || o.cd!==c.cd) continue; const d=((o.d-c.d)*c.cd%L+L)%L; if (d<Math.max(45,(c.v-o.v)*3.5+15)){ nah=true; break; } } if (!nah){ c.ovH=0; return vt; } }
+    const K=this.actKol(c,T,W,half,same,ahead,rv); K.tw=tw; const warte=c.mode!=='pass'?(c.lat<0?1:0):Math.max(0,c.pbT||0), R=this.ovKern(c,T,K,c.vF==null?vt:c.vF,(c.ras?3.8:WVK.gas*1.2),W,an,warte,rv);
+    if (an){ if (R.tu){ c.mode='drive'; c.ov=0; c.wait=0; c.ovCd=R.tu==='ab'?4:2; c.latT=this.bLat(c,W); } else { c.ovR=R.C.rid; if (R.l!=null) c.latT=R.l; } return vt; }
+    if (R.frei){ c.ovH=0; return vt; } c.ovH=(c.ovH||0)+dt; c.ovG=R.g; if (R.tu!=='start') return vt; const n=g=>{ c.ovG=g; return vt; }, C=R.C, P=R.P;
+    for (const x of [P.weg*0.5,P.weg]) if (roadWAt(c.d+c.cd*x)<4.4) return n('schmal voraus'); if (AMP.n && ampNext(c.d, c.cd, P.weg+15)) return n('Ampel'); if (!window.OLD_OWCARS && NET && NET.graph && (this.owAt(c.d) || this.owAt(c.d+c.cd*P.weg))) return n('Einbahn');
+    const h0=headingAt(c.d), km=this.ovKurve(c,C); for (const x of [(C.end+35)*0.5, C.end+35]){ const h1=headingAt(c.d+c.cd*x); if (Math.abs(Math.atan2(Math.sin(h1-h0),Math.cos(h1-h0)))>km) return n('Kurve'); }
+    c.mode='pass'; c.ov=1; c.ovR=C.rid; c.latT=R.l; c.wait=0; c.ovG=null; this.ovAnz=(this.ovAnz||0)+1; return vt; },
   /* Raser nach dem Fahrer: fährt vorn ein langsameres Fahrzeug, bleibt er draußen und überholt es mit, wenn Gegenspur, Sicht und Kurve passen; sonst einscheren und dahinter bremsen */
   rasStay(c){ let bd=1e9, bv=0; for (const o of this.act){ if (o===c || o.cd!==c.cd || o.lat>0.3) continue; const dd=((o.d-c.d)*c.cd%L+L)%L; if (dd>0 && dd<bd){ bd=dd; bv=o.v; } }
     if (bd>Math.max(40,(c.v-bv)*(c.v-bv)/10+25) || c.v<bv+2 || roadWAt(c.d)<5.4) return false; const tP=(bd+20)/Math.max(2,c.v-bv), look=bd+20+tP*(c.v+16)+70;
@@ -29982,13 +30042,13 @@ const TRAFFIC={ rRight(W0,d){ return gwRille(W0,d) ? -0.7 : W0<3.4 ? -Math.max(0
       c.ampW=null; if (!window.OLD_AMPCAR && AMP.n && c.mode!=='stop' && !PM){ const n=ampNext(c.d, c.cd, c.ras?Math.max(110,c.v*c.v/6+30):110); if (n && ampMustStop(n, c.v, c)){ c.ampW=n.dd; const rem=n.dd-(T.len*0.5+1.3); vt=Math.min(vt, rem<=0.3?0:Math.sqrt(2*3.0*rem)); if (c.mode==='pass' && c.lat<0.6){ c.mode='drive'; c.latT=this.bLat(c,W); } } }
       if (!window.OLD_ALTPASS && (CYR.list.length || BOTF.any() || (altObst(), altObst.fs)) && c.mode!=='stop' && !PM) try{ vt=altCarCy(this, c, T, vt, W, half, p); }catch(e){ if (!this._acE){ this._acE=1; console.warn('radler auto',e); } }   /* 0.174.0 */
       /* Fahrer als Hindernis: gleiche Richtung, Fahrer vor dem Auto */
-      const ahead=RAST.weg?-1e6:same? -r : r;     /* >0: Fahrer liegt vor dem Auto (0.318.0: abseits der Straße kein Hindernis) */
+      c.vF=vt; const oN=!window.OLD_OVLANG, oL=oN && c.ov && c.mode==='pass';   /* 0.513.0 */ const ahead=RAST.weg?-1e6:same? -r : r;     /* >0: Fahrer liegt vor dem Auto (0.318.0: abseits der Straße kein Hindernis) */
       /* 0.10.16 (Hicore: Autos rollten langsam auf und über den Fahrer): Abstand wird jetzt immer geregelt, nicht nur solange das Auto schneller ist;
          an engen/kurvigen Anstiegen überholen sie, sobald es geht (wartet ein Auto schon länger, reicht weniger Platz) */
       if (same && c.mode!=='stop' && !PM){
         /* 0.45.2 (Heiko 01.12.: auf dem zweispurigen Ring sollen ihn die Autos überholen, auch wenn er steht): Einbahn mit 2 Spuren -> auf die linke Spur wechseln, wenn sie dort frei ist. Alt: window.OLD_OWPASS */
         if (!window.OLD_OWPASS && !c.lane && ahead>0 && ahead<70 && W>=6){ const oE=this.owAt(c.d), oE2=this.owAt(c.d+c.cd*(ahead+12)); if (oE && oE2 && (oE.lanes||1)>=2 && (oE2.lanes||1)>=2 && !this.act.some(o=>o!==c && o.cd===c.cd && o.lat>0.3 && Math.abs(((o.d-c.d)*c.cd%L+L+L/2)%L-L/2)<(T.len+this.types[o.ti].len)*0.5+5)){ c.lane=1; c.mode='drive'; c.latT=this.bLat(c,W); c.wait=0; } }
-        const RS=c.ras&&!this.town(p.x,p.z); if (ahead>0 && ahead<(RS?260:90) && !(c.lane && c.lat>0.6)){ c.wait=(c.wait||0)+(c.v<rv+1.5&&ahead<40?dt:0); const slow=rv<6, pat=c.wait>12;
+        const RS=c.ras&&!this.town(p.x,p.z); if (ahead>0 && ahead<(RS?260:90) && !(c.lane && c.lat>0.6) && !(oL && !c.ovR && ahead>T.len*0.5+20)){ c.wait=(c.wait||0)+(c.v<rv+1.5&&ahead<40?dt:0); const slow=rv<6, pat=c.wait>12;
           /* 0.11.8 (Hicore: Überholer und Gegenverkehr fuhren ineinander): Sichtweite nach Zeitbedarf. Überholzeit = (Abstand + Wiedereinscheren) / Geschwindigkeitsüberschuss,
              in der Zeit kommt der Gegenverkehr mit seiner Geschwindigkeit näher; dazu 70 m Reserve */
           const vP=RS?Math.max(rv+5,vt):Math.max(rv+(WVK.on?2.2:5), Math.min(vt, slow?Math.max(rv+5,8):vt)), tP=(ahead+16)/Math.max(2, vP-rv);
@@ -29996,7 +30056,8 @@ const TRAFFIC={ rRight(W0,d){ return gwRille(W0,d) ? -0.7 : W0<3.4 ? -Math.max(0
           for (const o of this.act){ if (o===c || o.cd===c.cd) continue; const dd=(o.d-c.d)*c.cd; const dw=((dd%L)+L)%L; if (dw<look) { free=false; break; } }
           const GB=BOTF.any() && BOTF.onMain()?bots.filter(b=>BOTF.onRoad(b) && (b.dir||1)!==c.cd).map(b=>[((((b.d-c.d)*c.cd)%L)+L)%L, b.vw||0]):[]; if (altObst.fs){ const hc=h0+(c.cd<0?Math.PI:0); for (const o of altObst()) if (o.fs){ const q=altRelOf(o,p,hc); if (q.rel>-2 && q.rel<220 && q.lat>-0.5 && q.lat<half+1.5) GB.push([Math.max(0,q.rel), 0]); } }   /* 0.442.0: Fußgänger, die links auf der Straße gehen, sperren die Überholspur */ if (GB.some(q=>q[0]<look)) free=false;   /* 0.330.0: auch ein entgegenkommender Mitfahrer ist Gegenverkehr */
           /* schon beim Überholen, aber Gegenverkehr kommt zu nah: noch hinter dem Fahrer -> abbrechen und wieder einscheren; schon daneben -> zügig vorbei */
-          if (c.mode==='pass'){ let gO=1e9, vO=0; for (const o of this.act){ if (o===c || o.cd===c.cd) continue; const dw=((((o.d-c.d)*c.cd)%L)+L)%L; if (dw<gO){ gO=dw; vO=o.v; } } for (const q of GB) if (q[0]<gO) [gO,vO]=q;
+          if (free && oN && c.mode==='drive'){ const q=this.actKol(c,T,W,half,same,ahead,rv).q, i=q.findIndex(e=>e.d>0); if (i>=0 && this.ovReihe(q,i).fz) free=false; }   /* 0.513.0: Fahrzeug dicht vor dem Fahrer, beide zusammen überholen (actUeb) */
+          if (c.mode==='pass' && !oL){ let gO=1e9, vO=0; for (const o of this.act){ if (o===c || o.cd===c.cd) continue; const dw=((((o.d-c.d)*c.cd)%L)+L)%L; if (dw<gO){ gO=dw; vO=o.v; } } for (const q of GB) if (q[0]<gO) [gO,vO]=q;
             if (gO<1e8){ const tRest=(ahead+14)/Math.max(2, c.v-rv), tMeet=gO/Math.max(3, c.v+vO);
               if (tMeet<tRest+(c.ras?4:2.5)){ if (ahead>4){ c.mode='drive'; c.latT=this.bLat(c,W); c.wait=Math.max(c.wait||0, 6); c.abort=4; } else { c.boost=1; } } } }
           if (c.abort>0){ c.abort-=dt; free=false; }
@@ -30004,13 +30065,15 @@ const TRAFFIC={ rRight(W0,d){ return gwRille(W0,d) ? -0.7 : W0<3.4 ? -Math.max(0
           if (W<(slow?3.3:4.4)) free=false;
           if (c.ampW!=null && c.ampW<ahead+80) free=false;   /* 0.45.0: vor roter Ampel nicht überholen */
           if (WVK.on && c.mode==='pass' && !c.ov && vt<rv+0.5 && ahead>T.len*0.5+7){ c.mode='drive'; c.latT=this.bLat(c,W); c.abort=4; free=false; }   /* 0.499.0 Fahrer ist schneller geworden: wieder einscheren */
-          if (c.mode==='pass' || (free && ahead<(RS?200:45) && c.v>=rv-0.5 && (!WVK.on || vt>=rv+2.2))){ if (RS && c.mode!=='pass') c.pbT=0.45; c.mode='pass'; c.latT=Math.max(0.9, Math.min(W/4+0.3, half-0.9)); if (!RS) vt=Math.min(vt, slow?Math.max(rv+5,8):vt); if (c.boost) vt=Math.max(vt, rv+9); }
+          if (oN && T.slow && !oL){ if (c.vF<rv+2) free=false; if (c.mode==='pass' && c.vF<rv+0.8){ if (ahead>T.len*0.5+3){ c.mode='drive'; c.latT=this.bLat(c,W); c.abort=4; } else { c.boost=0; vt=Math.min(vt, Math.max(0,rv-1.5)); } } }   /* 0.513.0 wie im Netzverkehr */
+          if (c.mode==='pass' || (free && ahead<(RS?200:45) && c.v>=rv-0.5 && (!WVK.on || vt>=rv+2.2))){ if (RS && c.mode!=='pass') c.pbT=0.45; c.mode='pass'; if (!oL) c.latT=Math.max(0.9, Math.min(W/4+0.3, half-0.9)); if (!RS) vt=Math.min(vt, slow?Math.max(rv+5,8):vt); if (c.boost) vt=Math.max(vt, rv+9); }
           if (!(c.mode==='pass' && c.lat>0.6)){ const g0=T.len*0.5+7, gMin=T.len*0.5+1.8;
             vt=Math.min(vt, Math.max(0, RS?rv+Math.sqrt(2*5*Math.max(0,ahead-g0)):rv+(ahead-g0)*0.35)); if (ahead<gMin) vt=0; }
         }
+        if (oN && c.mode==='pass' && !c.ov && !c.ras && !T.proc && this.ovNah(c,T,this.actKol(c,T,W,half,same,ahead,rv))){ c.ov=1; c.ovR=1; }
         if (c.mode==='pass' && !c.ov && ahead<-(c.ras?Math.max(12,c.v*0.6):12) && !(c.ras && this.rasStay(c))){ c.mode='drive'; c.latT=this.bLat(c,W); c.wait=0; c.boost=0; }
       }
-      if (c.mode!=='stop' && !PM) try{ vt=this.ovAct(c, T, vt, W, half, same, ahead, rv, tw, dt); }catch(e){ if (!this._ovE){ this._ovE=1; console.warn('überholen',e); } }   /* 0.151.0 */
+      if (c.mode!=='stop' && !PM) try{ vt=oN?this.actUeb(c, T, vt, W, half, same, ahead, rv, tw, dt):this.ovAct(c, T, vt, W, half, same, ahead, rv, tw, dt); }catch(e){ if (!this._ovE){ this._ovE=1; console.warn('überholen',e); } }   /* 0.151.0 */
       /* Gegenverkehr: steht der Fahrer auf seiner Spur (beim Überholen), bremst er */
       if (!same && ahead>0 && ahead<70 && (this.rLane>0.4 || GEG.quer()>0.1)) vt=Math.min(vt, ahead<35?0:3);   /* 0.416.0: auch, wenn er in einer engen Kurve gerade ausholt */
       if (c.mode!=='stop' && BOTF.any() && BOTF.onMain()) for (const b of bots){ const bd=b.dir||1; if (bd===c.cd || !(b.lane>0.4) || !BOTF.onRoad(b)) continue; const d=(((c.d-b.d)*bd)%L+L)%L; if (d<70) vt=Math.min(vt, d<35?0:3); }   /* 0.323.0 */
@@ -30019,8 +30082,8 @@ const TRAFFIC={ rRight(W0,d){ return gwRille(W0,d) ? -0.7 : W0<3.4 ? -Math.max(0
       for (const o of this.act){ if (o===c || o.cd===c.cd || (o.lat<0.3 && !(o.mode==='pass' && o.latT>0.3))) continue; const dd=((o.d-c.d)*c.cd%L+L)%L; if (dd<200){ vt=Math.min(vt, dd<55?0:Math.max(0,(dd-55)*0.22)); c.latT=-Math.max(W/4, half-1.1); c.yield=2; } }
       if (c.yield>0 && !same){ c.yield-=dt; if (c.yield<=0) c.latT=this.bLat(c,W); }
       /* Abstand zu anderen Fahrzeugen derselben Richtung */
-      for (const o of this.act){ if (o===c || o.cd!==c.cd) continue; const dd=((o.d-c.d)*c.cd%L+L)%L; if (dd>0 && dd<(window.OLD_CARGAP?35:c.ras?Math.max(70,c.v*c.v/10+40):70) && (c.ras?Math.min(Math.abs(o.lat-c.lat),Math.abs(o.lat-c.latT)):Math.abs(o.lat-c.lat))<1.6){ if (window.OLD_CARGAP) vt=Math.min(vt, dd<12?0:o.v); else { const gp=dd-(this.types[o.ti].len+T.len)*0.5; vt=Math.min(vt, gp<2.3?0:Math.max(0, c.ras?o.v+Math.sqrt(2*5*Math.max(0,gp-2.3-o.v*0.8)):o.v+(gp-2.3-c.v*0.8)*0.5)); } }   /* 0.45.0: Stau mit ca. 2,5 m Lücke statt 12 m (Alt: OLD_CARGAP) */ }
-      const a=vt>c.v?(c.ras?(T.moto?4.5:3.8):WVK.gas):6; c.v+=Math.sign(vt-c.v)*Math.min(Math.abs(vt-c.v),a*dt);
+      for (const o of this.act){ if (o===c || o.cd!==c.cd) continue; const dd=((o.d-c.d)*c.cd%L+L)%L; if (dd>0 && dd<(window.OLD_CARGAP?35:c.ras?Math.max(70,c.v*c.v/10+40):70) && (c.ras?Math.min(Math.abs(o.lat-c.lat),Math.abs(o.lat-c.latT)):Math.abs(o.lat-c.lat))<(oN&&c.ov?Math.max(1.6,((T.w||1.9)+(this.types[o.ti].w||1.9))/2+0.17):1.6)){ if (window.OLD_CARGAP) vt=Math.min(vt, dd<12?0:o.v); else { const gp=dd-(this.types[o.ti].len+T.len)*0.5; vt=Math.min(vt, oN&&c.ov&&c.mode==='pass'?o.v+Math.sqrt(2*4*Math.max(0,gp-3)):gp<2.3?0:Math.max(0, c.ras?o.v+Math.sqrt(2*5*Math.max(0,gp-2.3-o.v*0.8)):o.v+(gp-2.3-c.v*0.8)*0.5)); } }   /* 0.45.0: Stau mit ca. 2,5 m Lücke statt 12 m (Alt: OLD_CARGAP) */ }
+      const a=vt>c.v?(c.ras?(T.moto?4.5:3.8):oN&&c.ov?WVK.gas*1.2:WVK.gas):6; c.v+=Math.sign(vt-c.v)*Math.min(Math.abs(vt-c.v),a*dt);
       c.d+=c.cd*c.v*dt;
       if (window.OLD_CARDYN) c.lat+=Math.sign(c.latT-c.lat)*Math.min(Math.abs(c.latT-c.lat),(c.mode==='pass'?1.4:1.0)*dt);
       else { /* 0.22.0: Spurwechsel weich (Seitentempo mit begrenzter Beschleunigung, statt gleichförmig); vor dem Ausscheren ca. 1 s blinken */
@@ -30167,7 +30230,7 @@ const TRAFFIC={ rRight(W0,d){ return gwRille(W0,d) ? -0.7 : W0<3.4 ? -Math.max(0
     if (c.rf && cand.length>1 && !window.OLD_RASER) try{ const F=c.rf, dN=F.d0+F.s*(B.cl[n-1]-F.s0+7), Er=gEdgeAt(L>0?((dN%L)+L)%L:dN); if (Er){ const hit=cand.find(q=>R.edges[q[0]]===Er); if (hit) return hit[0]; } }catch(e){}   /* 0.147.0: Raser bleibt auf der Strecke des Fahrers */
     if (!cand.length) return -1;   /* Sackgasse/Kartenrand: am Ende stehen bleiben (parkt), außer Sicht wird es entfernt */
     let r=Math.random()*sum; for (const [k,w] of cand){ r-=w; if (r<=0) return k; } return cand[cand.length-1][0]; },
-  nvExtend(c){ const B=c.B, ah=c.ras?400:170; let g=0; while (B.cl[B.cl.length-1]-c.s<ah && g++<(c.ras?14:8)){ const sg=B.seg[B.seg.length-1], k=this.nvPick(c, sg.to, sg.k); if (k<0){ c.dead=true; break; } this.nvAppend(c, k, sg.to); }
+  nvExtend(c){ const B=c.B, ah=c.ras||c.ovS?400:170; let g=0; while (B.cl[B.cl.length-1]-c.s<ah && g++<(c.ras||c.ovS?14:8)){ const sg=B.seg[B.seg.length-1], k=this.nvPick(c, sg.to, sg.k); if (k<0){ c.dead=true; break; } this.nvAppend(c, k, sg.to); }
     /* hinten kürzen */
     if (B.P.length>260){ let j=0; while (j<B.P.length-2 && B.cl[j]<c.s-70) j++; if (j>20){ B.P.splice(0,j); B.cl.splice(0,j); } }
     while (B.seg.length>2 && B.seg[1].s1<c.s-70) B.seg.shift(); while (B.st.length && B.st[0].s<c.s-5) B.st.shift(); },
@@ -30340,9 +30403,9 @@ const TRAFFIC={ rRight(W0,d){ return gwRille(W0,d) ? -0.7 : W0<3.4 ? -Math.max(0
       if (nxt && c.ampW==null && this.nvDeg(nxt.from)>=3){ const dn=nxt.s0-c.s, own=NV.occ.get(nxt.from); if (dn<9 && c.yW==null && (!own || own===c || !own.o || own.occG==null)){ NV.occ.set(nxt.from,c); c.occN=nxt.from; c.occG=nxt; c.wN=0; }
         else if (own && own!==c && dn<(c.ras?Math.max(24,c.v*c.v/6+9):24)){ c.wN=(c.wN||0)+dt; if (c.wN<6){ const rem=dn-9; vt=Math.min(vt, rem<=0.2?0:Math.sqrt(2*3.0*rem)); } } }
       /* Hindernisse auf der eigenen Spur: andere Autos und der Fahrer (auch quer kreuzend, 1,5 s vorausgeschätzt) */
-      let lead=1e9, leadV=0, opp=1e9, rA=null;
+      let lead=1e9, leadV=0, opp=1e9, rA=null; const oN=!window.OLD_OVLANG, oL=oN && c.passing && c.ov; c.vF=vt;   /* 0.513.0: Tempo bei freier Bahn, bevor Vordermann und Fahrer es begrenzen */
       for (const o of others){ if (o===c || !o.o) continue; const q=o.o.position; if (Math.abs(q.x-p0.x)>(c.ras?300:140) || Math.abs(q.z-p0.z)>(c.ras?300:140)) continue; const pr=this.nvProjB(B,q.x,q.z,c.s-2,c.s+(c.ras?Math.max(120,c.v*c.v/10+40):120)); if (!pr || pr.s<c.s) continue;
-        const ol=o.lat!=null&&o.nv?o.lat:0, dot=Math.sin(o.hd||0)*pr.tx+Math.cos(o.hd||0)*pr.tz; if ((c.ras&&dot>-0.3?Math.min(Math.abs(pr.la-c.lat),Math.abs(pr.la-c.latT)):Math.abs(pr.la-c.lat))>(c.bus&&!window.OLD_BUSLEAD?(T.w+(this.types[o.ti].w||1.9))/2+0.15:1.7)+(dot<0?0.2:0)) continue; const gap=pr.s-c.s-(this.types[o.ti].len+T.len)*0.5;   /* 0.164.0 Bus ist breiter: seitliche Reichweite nach Breite */
+        const ol=o.lat!=null&&o.nv?o.lat:0, dot=Math.sin(o.hd||0)*pr.tx+Math.cos(o.hd||0)*pr.tz; if ((c.ras&&dot>-0.3?Math.min(Math.abs(pr.la-c.lat),Math.abs(pr.la-c.latT)):Math.abs(pr.la-c.lat))>(oL&&dot>0?Math.max(1.7,((T.w||1.9)+(this.types[o.ti].w||1.9))/2+0.17):c.bus&&!window.OLD_BUSLEAD?(T.w+(this.types[o.ti].w||1.9))/2+0.15:1.7)+(dot<0?0.2:0)) continue; const gap=pr.s-c.s-(this.types[o.ti].len+T.len)*0.5;   /* 0.164.0 Bus ist breiter: seitliche Reichweite nach Breite */
         if (dot>-0.3){ if (gap<lead){ lead=gap; leadV=Math.max(0,o.v*Math.max(0,dot)); } } else if (gap<opp) opp=gap; }
       if (!window.OLD_ALTPASS && (CYR.list.length || BOTF.any() || (altObst(), altObst.fs))){ if (window.OLD_NVCYP) c.cyP=0; let cb=null, cla=-1e9; const BL=BOTF.on(), CQ=[];
         for (const o of altObst()){ if (o.w<0.34) continue; if (Math.abs(o.x-p0.x)>60 || Math.abs(o.z-p0.z)>60) continue; const pr=this.nvProjB(B,o.x,o.z,c.s-T.len-8,c.s+50); if (!pr) continue; const dt2=o.hx*pr.tx+o.hz*pr.tz; if (o.fs?pr.la>0:dt2<=-0.3){ if (BL && pr.s>c.s && Math.abs(pr.la-c.lat)<T.w/2+0.6) opp=Math.min(opp, pr.s-c.s-T.len*0.5-1); continue; }
@@ -30362,32 +30425,35 @@ const TRAFFIC={ rRight(W0,d){ return gwRille(W0,d) ? -0.7 : W0<3.4 ? -Math.max(0
               if (free){ const q0=this.nvAt(B,c.s), q1=this.nvAt(B,cb.s+30); let dh=Math.atan2(q1.tx,q1.tz)-Math.atan2(q0.tx,q0.tz); if (Math.abs(Math.atan2(Math.sin(dh),Math.cos(dh)))>0.6) free=false; }
               if (!free && BL && cb.s-c.s<T.len*0.5+1 && c.lat-cb.la>T.w/2+0.6 && c.mode==='drive') free=true; if (free){ c.cyP=1; c.cyQ=0; c.latT=pl; }
               if (gap<lead){ lead=gap; leadV=c.cyP?cb.v+Math.max(0,gap-3)*0.6:cb.v; } } } } }
-      if (lead<1e8) vt=Math.min(vt, lead<2.3?0:Math.max(0, c.ras?leadV+Math.sqrt(2*5*Math.max(0,lead-2.3-leadV*0.8)):leadV+(lead-2.3-c.v*0.8)*0.5));
+      if (lead<1e8) vt=Math.min(vt, oL?leadV+Math.sqrt(2*4*Math.max(0,lead-3)):lead<2.3?0:Math.max(0, c.ras?leadV+Math.sqrt(2*5*Math.max(0,lead-2.3-leadV*0.8)):leadV+(lead-2.3-c.v*0.8)*0.5));
       if (opp<200) vt=Math.min(vt, opp<20?0:Math.max(0,(opp-20)*0.25));   /* kommt einer auf der eigenen Spur entgegen (Überholer): bremsen */
       { const pr=this.nvProjB(B,mp.x,mp.z,c.s-60,c.s+(c.ras?280:110)); if (pr && pr.d<half+25){ const dot=rhx*pr.tx+rhz*pr.tz; rA={al:pr.s-c.s, la:pr.la, dot, d:pr.d}; } }
       /* Fahrer vor dem Auto in gleicher Richtung: dahinter bleiben oder überholen (links, wenn frei; zweispurige Einbahn: linke Spur) */
       if (rA && rA.dot>0.5 && rA.al>0 && rA.al<(RS?260:90) && c.mode==='drive'){ const ahead=rA.al, rG=window.OLD_OVCAR?1.9:2.6, blk=Math.abs(rA.la-c.lat)<rG;   /* 0.151.0: Seitenabstand zum Fahrer ca. 1,4 m statt 0,7 m, sonst ausscheren */
-        if (blk || c.passing){ c.wait=(c.wait||0)+(c.v<rv+1.5&&ahead<40?dt:0); const slow=rv<6, ow=this.nvOw(E);
+        if ((blk || c.passing) && !(oL && !c.ovR && ahead>T.len*0.5+20)){ c.wait=(c.wait||0)+(c.v<rv+1.5&&ahead<40?dt:0); const slow=rv<6, ow=this.nvOw(E);
           const vP=RS?Math.max(rv+5,vt):Math.max(rv+(WVK.on?2.2:5), Math.min(vt, slow?Math.max(rv+5,8):vt)), tP=(ahead+16)/Math.max(2,vP-rv), look=Math.max((this.waveBy>0?150:slow?(c.wait>12?140:180):260)+ahead, (ahead+16)+tP*(vP+16)+70);
           let free=W>=(slow?3.3:4.4) && c.ampW==null && !c.dead; const pL=ow?(W>=5.5?Math.min(W/4+0.3, half-0.9):null):Math.max(0.9, Math.min(W/4+0.3, half-0.9)); if (pL==null) free=false;
           if (free && !ow){ for (const o of others){ if (o===c || !o.o) continue; const q=o.o.position; if (Math.hypot(q.x-p0.x,q.z-p0.z)>look+20) continue; const pr=this.nvProjB(B,q.x,q.z,c.s,c.s+look); if (!pr || pr.s<=c.s || Math.abs(pr.la)>W) continue; const dot=Math.sin(o.hd||0)*pr.tx+Math.cos(o.hd||0)*pr.tz; if (dot<0){ free=false; break; } } }
           if (free){ const q0=this.nvAt(B,c.s), q1=this.nvAt(B,c.s+ahead+(slow?35:60)); let dh=Math.atan2(q1.tx,q1.tz)-Math.atan2(q0.tx,q0.tz); if (Math.abs(Math.atan2(Math.sin(dh),Math.cos(dh)))>(slow?(c.wait>12?0.9:0.7):0.45)) free=false; }
           if (free){ for (const g of B.seg){ if (g.s0>c.s && g.s0<c.s+ahead+25 && g.E!==E && g.E.kind!=='r'){ free=false; break; } } }   /* nicht über eine Kreuzung in eine Nebenstraße hinein */
           if (free && !ow && BOTF.any() && altRiderAhead(p0, c.hd||0, look)) free=false;   /* 0.330.0: auch ein entgegenkommender Mitfahrer ist Gegenverkehr */
-          if (c.passing && !free && ahead>(window.OLD_OVCAR?4:T.len*0.5+7+Math.max(0,c.v-rv)**2/8) && !ow){ c.passing=false; c.latT=this.nvLane(c,sg); c.abort=4; }   /* 0.151.0: nur abbrechen, solange es hinter dem Fahrer noch sicher anhalten kann (sonst schert es neben ihm wieder ein), sonst zügig vorbei */
+          if (free && oN && !c.passing){ const K=this.nvKol(c,B,T,W,half,others,rv), i=K.q.findIndex(e=>e.d>0); if (i>=0 && this.ovReihe(K.q,i).fz) free=false; }   /* 0.513.0: dicht vor dem Fahrer fährt noch ein Fahrzeug, dann beide zusammen überholen (nvUeb) */
+          if (c.passing && !oL && !free && ahead>(window.OLD_OVCAR?4:T.len*0.5+7+Math.max(0,c.v-rv)**2/8) && !ow){ c.passing=false; c.latT=this.nvLane(c,sg); c.abort=4; }   /* 0.151.0: nur abbrechen, solange es hinter dem Fahrer noch sicher anhalten kann (sonst schert es neben ihm wieder ein), sonst zügig vorbei */
           if (c.abort>0){ c.abort-=dt; free=false; }
           if (WVK.on && c.passing && !c.ov && vt<rv+0.5 && ahead>T.len*0.5+7){ c.passing=false; c.latT=this.nvLane(c,sg); c.abort=4; free=false; }
-          if (c.passing || (free && ahead<(RS?200:45) && c.v>=rv-0.5 && (!WVK.on || vt>=rv+2.2))){ c.passing=true; if (pL!=null) c.latT=pL; if (!RS) vt=Math.min(vt, slow?Math.max(rv+5,8):vt); }
+          if (oN && T.slow && !oL){ if (c.vF<rv+2) free=false; if (c.passing && c.vF<rv+0.8){ if (ahead>T.len*0.5+3){ c.passing=false; c.latT=this.nvLane(c,sg); c.abort=4; } else vt=Math.min(vt, Math.max(0,rv-1.5)); } }   /* 0.513.0: Kutsche/Traktor kaum schneller als der Fahrer: nicht neben ihm herfahren und die linke Spur sperren, sondern dahinter bleiben */
+          if (c.passing || (free && ahead<(RS?200:45) && c.v>=rv-0.5 && (!WVK.on || vt>=rv+2.2))){ c.passing=true; if (pL!=null && !oL) c.latT=pL; if (!RS) vt=Math.min(vt, slow?Math.max(rv+5,8):vt); }
           if (!(c.passing && Math.abs(rA.la-c.lat)>(window.OLD_OVCAR?1.6:rG))){ const g0=T.len*0.5+7, gMin=T.len*0.5+1.8; vt=Math.min(vt, Math.max(0, RS?rv+Math.sqrt(2*5*Math.max(0,ahead-g0)):rv+(ahead-g0)*0.35)); if (ahead<gMin) vt=0; } } }
+      if (oN && c.passing && !c.ov && !c.ras && !T.proc && this.ovNah(c,T,this.nvKol(c,B,T,W,half,others,rv))){ c.ov=1; c.ovR=1; }
       if (c.passing && !c.ov && (!rA || rA.al<-(c.ras?Math.max(12,c.v*0.6):12) || rA.dot<0.5) && !(c.ras && this.nvRasStay(c,B,others,W))){ c.passing=false; c.wait=0; c.latT=this.nvLane(c,sg); }
-      try{ vt=this.nvOv(c, B, T, vt, W, half, E, others, rA, rv, dt); if (c.ov===0 && !c.passing && c.mode==='drive' && c._ovW!==0){ c.latT=this.nvLane(c,sg); } c._ovW=c.ov; }catch(e){ if (!this._ovE){ this._ovE=1; console.warn('überholen netz',e); } }   /* 0.151.0 */
+      try{ vt=oN?this.nvUeb(c, B, T, vt, W, half, E, others, rA, rv, dt, lead, leadV, sg):this.nvOv(c, B, T, vt, W, half, E, others, rA, rv, dt); if (c.ov===0 && !c.passing && c.mode==='drive' && c._ovW!==0){ c.latT=this.nvLane(c,sg); } c._ovW=c.ov; }catch(e){ if (!this._ovE){ this._ovE=1; console.warn('überholen netz',e); } }   /* 0.151.0 */
       /* Fahrer kreuzt oder steht auf der Spur (auch Gegenrichtung): davor halten, bei Gefahr hupen */
       if (rA && rA.al>-1 && !(rA.dot>0.5)){ const inL=Math.abs(rA.la-c.lat)<2.4; let hit=inL && rA.al<T.len*0.5+40;
         if (!hit && rv>0.5){ for (let t=0.5;t<=2.01;t+=0.5){ const fx=mp.x+rhx*rv*t, fz=mp.z+rhz*rv*t, pr=this.nvProjB(B,fx,fz,c.s,c.s+60); if (pr && Math.abs(pr.la-c.lat)<2.6 && pr.s-c.s<T.len*0.5+c.v*t+6){ hit=true; break; } } }
         if (hit){ const al=rA.al-(T.len*0.5+4); vt=Math.min(vt, al<=0?0:Math.sqrt(2*6*al)); if (c.v>6 && al<c.v*c.v/8 && !c.hornd && !(this.xHornCd>0)){ c.hornd=1; this.xHornCd=5; const kk=T.van?0.8:1; setTimeout(()=>{ try{ this.horn(kk, Math.random()<0.6); }catch(e){} }, 150+Math.random()*300); } } }
       else if (c.hornd && (!rA || rA.al<-5)) c.hornd=0;
       /* Fahren */
-      const acc=vt>c.v?(c.ras?(T.moto?4.5:3.8):c.bus?Math.min(1.1,WVK.gas):WVK.gas):(c.bus?(vt<c.v-4?4.5:2.6):(vt<c.v-4?7.5:5));   /* 0.164.0 Bus: sanfter anfahren/bremsen */ c.v+=Math.sign(vt-c.v)*Math.min(Math.abs(vt-c.v),acc*dt); c.s+=c.v*dt;
+      const acc=vt>c.v?(c.ras?(T.moto?4.5:3.8):c.bus?Math.min(1.1,WVK.gas):oL?WVK.gas*1.2:WVK.gas):(c.bus?(vt<c.v-4?4.5:2.6):(vt<c.v-4?7.5:5));   /* 0.164.0 Bus: sanfter anfahren/bremsen */ c.v+=Math.sign(vt-c.v)*Math.min(Math.abs(vt-c.v),acc*dt); c.s+=c.v*dt;
       { const fq=c.lnF>0; if (fq) c.lnF-=dt; const lm=fq?2.4:c.ras?2.6:c.passing?1.5:1.1, want=clamp((c.latT-c.lat)*1.3,-lm,lm), la=fq?5:c.ras?3.5:1.8; c.lv=(c.lv||0)+clamp(want-(c.lv||0),-la*dt,la*dt); c.lat+=c.lv*dt; }
       this.nvExtend(c); if (c.s>B.cl[B.cl.length-1]-0.5) c.s=B.cl[B.cl.length-1]-0.5;
       this.nvPlace(c, dt); if (!window.OLD_LANDZG){ const Tl=this.types[c.ti]; if (Tl && (Tl.anh||Tl.proc)) try{ landNvStep(this, c, dt, Tl); }catch(e){ if (!this._lnE){ this._lnE=1; console.warn('land netz',e); } } } if (c.wh) c.wh.forEach(w=>{ w.a+=w.s*c.v*dt/w.r; w.pv.rotation.x=w.a; if (w.m){ const bl=c.v/w.r>26; if (bl!==!!w.bl){ w.bl=bl; w.m.material=this.wheelMat(w.slow, bl, w.sty); } } });
