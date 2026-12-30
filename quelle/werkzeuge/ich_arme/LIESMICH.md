@@ -7,7 +7,8 @@ Baut `quelle/ich/` (ich.bin und Bilder). `build_gpu.py` kopiert das nach `gpu/da
 | Schritt | Skript | Ergebnis |
 |---|---|---|
 | Lenker je Rad (Band, Griffkörper, Hebel, Züge) | `cockpit.py` | `cockpit.pkl` |
-| Griffe gegen das Lenkernetz lösen (je rund 15 s) | `loes_alle.py road hoods`, `road tops`, `road drops`, `road bogen`, `mtb griff`; zum Ansehen `hg.sh NAME` (löst und zeigt 4 Ansichten der Hand, `z_hand.py`) | `fg_*.pkl` (liegt in `ergebnis/`) |
+| Griffe gegen das Lenkernetz lösen (je rund 15 s) | `loes_alle.py road hoods`, `road tops`, `road bogen`; zum Ansehen `hg.sh NAME` (löst und zeigt 4 Ansichten der Hand, `z_hand.py`) | `fg_*.pkl` (liegt in `ergebnis/`) |
+| Bremse (0.496.0): Hebel in Ruhe 13° vor dem Lenker (`HOUT`, Mountainbike `MRUH` 8°), gezogen 10° zurück (`HZUG`, `MZUG` 12°); gleiche Zahlen im Modul `BRE` in `src.html` | `loes_alle.py road_b bremse` (gezogen), `road_o drops` (Unterlenker gegen Lenker ohne Hebel, sonst landen Finger davor); Mountainbike nur Zeigefinger: `zeige.py mtb griff`, `zeige.py mtb_b griffb` (Hand aus `fg_griff_alt.pkl`), Ansicht `hz.sh` | `fg_bremse`, `fg_drops`, `fg_griff`, `fg_griffb` |
 | Haltung, in der die Netze gebunden sind | `haltung.py` (nutzt den festen Griff `binde`, das ist der alte Bremsgriff von 0.484.0; nicht ändern, sonst passt die Stoffsimulation nicht mehr) | `binde.pkl` (liegt in `ergebnis/`) |
 | Schnittteile, dann Stoffsimulation | `stoff_ein.py`; `blender -b -P stoff_sim.py -- trikot` und `-- jacke` | `stoff_*.pkl` (liegt in `ergebnis/`), `rumpf_T.pkl` |
 | Netze und UV, Verdeckung, Bilder, Ausgabe | `alles.sh` (davor einmal `bilder.py` für Haut und Handschuhe) | `aus/*`, wird nach `quelle/ich/` kopiert, danach Build |
