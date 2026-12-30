@@ -1,5 +1,17 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.526.0 (aus UEBERGABE.md verschoben am 30.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.526.0** | **Echte Spiegelung, dunkles natürliches Wasser, Uferpflanzen und spiegelndes Eis auf allen Seen und Teichen aller Welten, fest für alle** (Heiko 30.12. 20:04: „Die Seen und Teiche bitte realistischer machen, wie schon auf der Sonneninsel und beim Gravelbike-Paradies, also wirklich mit Spiegelung und so weiter“, „Bitte auf alle Welten bringen“). Technik des Gravelparadieses weltunabhängig gemacht: Modul `SPW` (jeder See meldet seinen Umriss an, Ufertabelle `GWP` jetzt 512 Zeilen, der See mit dem größten Anteil im Bild bekommt das echte Spiegelbild `SPG`, die übrigen die Baumreihe aus der Tabelle), Modul `SUF` (Schilf, Rohrkolben, Seggen aus dem Umriss; nicht an Stränden, Stegen, Wegen; Dolomiten nur niedrige Seggen), Eis `eisFeld`/`eisM` (blanke Stellen spiegeln, offene Stellen je nach Seegröße, Eisbahn schneefrei). Sparliste `spwOhne` lässt weg, was im Spiegelbild nicht zu sehen ist. **Nicht dabei:** Flüsse und Bäche (eigenes fließendes Wasser). **Geprüft:** alle fünf ERZTALER-Runden, Dolomiten, Dreiländereck, Sächsische Schweiz, Sonneninsel, Elbe und Gravelparadies als Bild, Winter in ERZTALER, Sonneninsel und Dreiländereck, WebGPU-Shader ohne Fehler am Wasser, Eis und Ufer (Test `tests/tspiegel_snip.js`). **Kosten (Cloud, Software-Zeichnen):** nur mit See im Blick, ein Spiegelbild hat 15 bis 27 % der Dreiecke des Hauptbilds und kommt jedes zweite Bild, die Bildzeit am Teich km 20,3 stieg im Schnitt um rund 30 % (770 auf 1.030 ms bei 1000 x 580); ohne See im Blick gleich, 2 s nach dem Wegschauen ist das Spiegelbild aus. Speicher +9 MB. **iPad-Bildrate ungemessen.** Alt: `OLD_SPIEGELALL`, `OLD_SEEUFERGRUEN`, `OLD_EISSPIEGEL` (vor dem Weltbau). |
+
+## Versionsnotiz 0.525.0 (aus UEBERGABE.md verschoben am 30.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.525.0** | **Hände der Figur von außen neu: das Hörnchen liegt zwischen Daumen und Zeigefinger, alle Räder, alle Welten, auch Mitfahrer, fest für alle** (Heiko 30.12. 20:29 mit Bild vom Rennrad: „den Daumen nicht oberhalb des Griffhebels lang führt … das Hörnchen … muss zwischen Daumen und den Zeigefinger liegen … sonst würde er wegrutschen“). Ursache: Die Figur hatte einfache Hände aus Grundformen, der Daumen lag vorn unter dem Horn. Jetzt trägt sie eine leichte Fassung der ausgeformten Ich-Hände (Modul `HND`, rund 2.900 Dreiecke je Hand, 68 KB in der Seite) und nutzt dieselben Griffe (`HND.griff` für beide Ansichten, auch Bremsen und Umgreifen). Der Arm richtet sich jetzt nach der Hand (`HND.ziel`), nicht umgekehrt. An Rahmen und Sattel (Tragen, Schieben, Jacke) greift `HND.anRohr`. Im Wiegetritt geht der Oberkörper nur so weit vom Lenker weg, wie die Arme reichen (sonst löst sich die Hand vom Arm, am deutlichsten am Mountainbike). Die Ich-Perspektive war schon richtig und ist unverändert. Rechenzeit der Haltung 0,11 ms wie vorher, beim Umgreifen 0,5 ms; Mitfahrer teilen sich fertige Netze. Alt: `window.OLD_HND=1` (**vor dem Laden** setzen). Tests `thaende_snip.js`, `tbots.js` mit `GW`, `tsitz_snip.js` (`docs/TESTS.md`), alle 11 Welten ohne Fehler, WebGPU ohne Fehler. |
+
 ## Versionsnotiz 0.524.0 (aus UEBERGABE.md verschoben am 30.12.2026)
 
 | Version | Inhalt |
