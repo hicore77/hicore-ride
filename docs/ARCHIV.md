@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.538.0 (aus UEBERGABE.md verschoben am 30.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.538.0** | **Schalten sichtbar, Rennrad 2×11, Gravelbike 1×12, Mountainbike 1×12, in der Ich-Perspektive und von außen, auch bei Bots und Mitfahrern, alle Welten, fest für alle** (Heiko 30.12. 22:32 bis 22:57, Video vom Schaltwerk; 22:50: „beim Mountainbike … 12 Gänge … Rennrad 2 mal 11 … Gravelbike erstmal auch nur vorne ohne Schalten“, später Räder mit anderen Gängen). **`GANG`** (Kopfkommentar lesen): Tabelle je Rad `K` (Zähne, Maße, Schaltwerk), daraus Kassette, Kettenblätter, Schaltwerk, Umwerfer und eine Kette fester Länge; der Käfig ergibt sich aus der übrigen Kette. Neues Rad mit anderen Gängen = neue Zeile in `K` und `START`. Gangwahl aus Tempo, Trittfrequenz und Steigung (`fahr`), bei Mitfahrern genauso auf dem eigenen Gerät, **keine zusätzlichen Netznachrichten**. Gemessen rund 2,5 bis 4 Griffe je Minute hinten, 0,4 vorn. Beim Bremsen, Trinken und bei Gesten wird nicht geschaltet. **Hände:** Rennrad und Gravelbike drücken die Schaltwippen nach innen (`SCHA`, Hebel im Shader), Mountainbike Daumen = leichter, Zeigefinger = schwerer; Wege auf Durchgreifen gerechnet (höchstens 6 mm ins weiche Gewebe). Mitfahrer bekommen den Antrieb erst in der Nähe (`GANG.nah`), 10 bis 11 Tsd. Dreiecke, Kette 0,02 ms je Fahrer und Bild. Kein Schaltgeräusch (Heikos Regel: kein Ketten- und Freilaufgeräusch). Alt: `window.OLD_SCH=1` = fester Gang, der neue Antrieb bleibt. |
+
 ## Versionsnotiz 0.537.0 (aus UEBERGABE.md verschoben am 30.12.2026)
 
 | Version | Inhalt |
