@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.497.0 (aus UEBERGABE.md verschoben am 30.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.497.0** | **Räumfahrzeug realistisch neu gebaut, alle Winterwelten, fest für alle** (Heiko 30.12. 11:37: „sieht ein bisschen, ja, zu 3D künstlich aus. Also mach mal richtiges Räumfahrzeug draus. Richtig mit schön Schneeschiebeschild und so weiter. Hinten mit Streuer“). Modul **`RFZ`** nach `landPflug`: frei gebauter 18-t-Winterdienst-Lkw ohne Marke, nach den Maßen echter Pflüge und Streuer (Schild 3,40 m, links 1,06 m, rechts 1,20 m hoch, 30° nach rechts, vier gefederte Scharen; Aufsatzstreuer mit Plane, Soletanks, Rutsche, drehendem Streuteller, Leiter, Warntafeln). Fahrerhaus gewölbt mit Scheiben, Innenraum und Fahrer. Baukasten `RFZ.netz()` (Kasten mit runden Kanten, Zylinder, Rohr, freie Fläche, Umriss) schreibt alles in wenige Netze mit einem Bild (`RFZ.bild`, Felder `A`) und Merkmal `rq` (Rauheit, Metall, Salzschleier); Farbe je Teil in `RFZ.F`, Schleier `RFZ.SD`. Schnee setzt sich wie auf Autos ab (`snowCar`). **Bewegt:** Schneewalze vor der Schar (`walzeStep`), Wurf vom rechten Schildende, Salzkörner, Doppelblitz mit gelbem Schein auf dem Schnee, Zusatzscheinwerfer, Blinker; hebt das Schild und streut nur bei wenig Schnee. **Spur:** der vordere Rand folgt der schrägen Schar; der **Wall daneben war bläulich**, weil seine Flanke im Spurbild durch die Werte der Reifenspuren lief, jetzt `TRK.wall` (vier Abfragen, erst wenn in der Fahrt ein Pflug geräumt hat). Motor: vorhandene Aufnahme `e_van` tiefer abgespielt, vorher zufällig ein Kleinwagen. 24 statt 43 Zeichenaufrufe, 33.600 statt 1.000 Dreiecke, 0,08 ms je Bild (Cloud), 41 ms Bau beim Laden, WebGPU-Shader geprüft. Alt `window.OLD_RFZ`. Test `trfz_snip.js`. Heikos Urteil, Klang und iPad-FPS offen. |
+
 ## Versionsnotiz 0.496.0 (aus UEBERGABE.md verschoben am 30.12.2026)
 
 | Version | Inhalt |

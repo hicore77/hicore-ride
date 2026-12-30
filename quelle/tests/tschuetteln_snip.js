@@ -1,4 +1,4 @@
-// 0.499.0 Schnee abschütteln, kalte Hände, Tauen: nach thalt_lib_snip.js, tsturm_snip.js und teinschnei_snip.js laden (thalt.js W=insel JZ=winter)
+// 0.500.0 Schnee abschütteln, kalte Hände, Tauen: nach thalt_lib_snip.js, tsturm_snip.js und teinschnei_snip.js laden (thalt.js W=insel JZ=winter)
 //   await __film({m:900, art:'lang'|'kurz'|'hand', seite:'l', b:1 Sturm, T:[Sekunden], cam:'l'|'r'|'f'|'h'|'i', nah:1, name:'f'})   Bilder während der Bewegung mit fallendem Schnee (i = Ich-Perspektive)
 //   __schuettel(sek,seite,kmh)   nur rechnen, ohne kmh fährt er mit 160 W: jedes Schütteln im Sturm mit Zeit, Art, Last und Rest je Körperteil   ·   __tauen(sek,sonne 0..1|null,liegt 0..1)   Verlauf nach dem Schneefall   ·   __hand(sek)   Zeiten der kalten Hände
 (()=>{ const f2=v=>+(+v).toFixed(2), E=()=>KLEID.rs.find(e=>e.r===me);
