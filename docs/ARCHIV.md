@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.503.0 (aus UEBERGABE.md verschoben am 30.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.503.0** | **Autospuren im Schnee enden nur noch an Einfahrt, Abzweig oder zugeweht, alle Winterwelten, fest für alle** (Heiko 30.12. 13:38: „hören auch die Spuren irgendwann plötzlich auf … dass sie mitten auf der Straße aufhören. Also wenn dann höchstens irgendwo eine Einfahrt oder wenn sie irgendwo abgebogen sind … wenn es weiter schneit, sollen sie langsam sozusagen wieder zuwehen“). Ursachen: Spurbild nur bis rund 65 m voraus; Autospuren nur 240 m um den Fahrer gemerkt; Autos erscheinen und verschwinden mitten auf der Straße; Lücken beim Zusammenlegen gleicher Bahnen; altes Gedächtnis fiel stückweise heraus. Jetzt im Modul **`TRK`**: zweite, grobe Ebene `V[1]` (25 cm, 256 m, bis rund 195 m voraus) als zweite Lage desselben Bildes (`DataArrayTexture`, kein weiterer Bildplatz; +1 MB). **Geisterspuren** (`geist`, `pfadNetz`, `pfadRing`, `abzweig`, `lauf`; nur Spur, kein Auto): jede Autospur wird rückwärts vom Erscheinen und vorwärts vom Verschwinden 1,2 bis 3,8 km weitergeführt, wählt an Kreuzungen wie ein Netzauto und biegt dann in Zufahrt, Nebenstraße oder Feldweg ab; Alter zählt mit (weit weg stärker zugeschneit); nie fertig hingelegt im Umkreis von 190 m um den Fahrer; auf Ringstraßen (Insel, elbe) läuft sie herum. Gedächtnis 12.000 Zellen, `platz()` vergisst ganze Autospuren (Nummer `tr`, geteilte Stücke `T`), eigene Spur und geräumte Bahn zuletzt. Geister und ferne Autos verstärken nichts (`n` 0), weitergeführte Spuren werden auf 300 m blasser (`wk`). Zuwehen langsamer: `FU` 0,22, `FM` 0,011 (dichter Schneefall gut 1 min, vorher 45 s; Sturm rund 20 s, vorher 8 s). Radlerspuren beginnen und enden weich. Gemessen nach 4 min Verkehr: 0 Enden mitten auf der Straße in Dreiländereck, Insel, sax, dolo (bis 18 km Spuren); 0,05 bis 0,11 ms je Bild statt 0,03 (Cloud). **FALLE:** Räumfahrzeug hat keine Geister (`c.pf`, Art 4/5); `s.E` nur für Art unter 4. Alt `OLD_TRKFERN` (vor Weltbau), `OLD_TRKGEIST`, `OLD_VERWEHT`. Test `tspurende_snip.js`. |
+
 ## Versionsnotiz 0.502.0 (aus UEBERGABE.md verschoben am 30.12.2026)
 
 | Version | Inhalt |
