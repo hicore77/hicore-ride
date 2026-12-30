@@ -12,5 +12,8 @@
  window.OLD_BREMSE=1; v=12; lauf(1,3,0,0,0); e.alt=BRE.k.map(z); F(Math.max(...BRE.k)===0,'alt bewegt Hebel'); window.OLD_BREMSE=0;
  v=8; me.gripM=me.gripM; { const a=RUT.st; RUT.st=2; lauf(0.9,0,0,0,0); e.blockiert=BRE.k.map(z); RUT.st=a; F(Math.min(...BRE.k)>0.6,'blockiertes Rad ohne Hebel'); lauf(3,0,0,0,200); }
  v=11; GEST.id='drink'; GEST.dur=4.6; for (let i=0;i<60;i++){ GEST.t=2.2; lauf(D,2,0,0,0); poseRider(me,D); me.g.updateMatrixWorld(true); } e.trinkt=BRE.k.map(z); GEST.id=null; GEST.t=0; F(BRE.k[0]>0.5&&BRE.k[1]<0.05,'einhändig zieht beide Hebel'); for (let i=0;i<60;i++){ lauf(D,0,0,0,200); poseRider(me,D); }
+ /* 0.510.0 Finger (BRE.f): normal unter dem Hebel durch (0), steil bergab bremsbereit vorn drauf (1) ohne zu ziehen, beim Bremsen erst Finger vor, dann Zug, kurz danach wieder darunter */
+ if (!m){ v=8; me._bv=0; lauf(6,0,0,0,200); F(BRE.f===0,'eben Finger am Hebel'); v=8; lauf(5,0,0,-0.03,60); F(BRE.f===0,'leicht bergab Finger am Hebel'); v=8; lauf(4,0,0,-0.09,0); e.bereit=[z(BRE.f),...BRE.k.map(z)]; F(BRE.f===1&&Math.max(...BRE.k)===0,'steil bergab nicht bremsbereit'); v=8; e.weg=lauf(6,0,0,0,150,()=>BRE.f===0); F(e.weg!=null&&e.weg<4,'Finger bleiben am Hebel');
+  v=11; let zf=null, vz=0; e.eben=lauf(2,2.5,0,0,0,()=>{ if (Math.max(...BRE.k)>0.25&&zf==null){ zf=BRE.f; } return zu(); }); e.fing=z(zf); F(zf>0.6,'Hebel vor den Fingern'); F(e.eben!=null&&e.eben<0.9,'eben Hebel zu spät '+e.eben); v=9; e.danach=lauf(5,0,0,0,200,()=>BRE.f===0); F(e.danach!=null&&e.danach<2.6,'nach dem Bremsen Finger am Hebel'); }
  v=14; lauf(6,0,0,0,200); v=14; lauf(1.6,2.8,0,0,0); e.bild=[me.gripM,...BRE.k.map(z),z(BRE.nk)];
  console.log((o.length?'error '+o.join(' | '):'radlicht bremse OK')+' '+JSON.stringify(e)); })()

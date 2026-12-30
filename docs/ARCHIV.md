@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.507.0 (aus UEBERGABE.md verschoben am 30.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.507.0** | **Feld- und Waldwege plastisch, mit Fahrrinnen, nur Sonneninsel, fest für alle** (Heiko 30.12. 13:58 bis 14:35 mit zwei Bildern: „die Spuren sind ein bisschen tiefer und in der Mitte, das ist ein bisschen höher gewölbt … richtige Wiese … durch die man vielleicht durchfährt“, reiner Schotter „insgesamt glatt“, „kein gleiches Muster“, „soll er natürlich in den Fahrrinnen fahren“, Pfützen „fast nur in diesen Spuren“, auf die Kante mit schrägem Lupfer). Modul `WWO`: eigenes Netz je Weg, Mitte im Schnitt 12 cm (Erde, Wiese) bzw. 3 cm (Schotter) über den Rinnen, Abschnitte glatt/zweispurig, Grasbüschel, Steine und Herbstlaub je 6-m-Stück aus Rauschen, nichts wiederholt sich. Fahrer, Mitfahrer und Bots fahren in der rechten Rinne, überholen in der linken, bleiben bei Gegenverkehr in ihrer. Modul `WKA`: Vorderrad 8 cm hoch, Hinterrad 0,2 s später 5 cm nach, bei Nässe rutscht es manchmal ab. Regenpfützen (`RPF`) und Matsch (`MPF`) liegen in den Rinnen. Gemessen: auf diesen Wegen 7 bis 16 % mehr Dreiecke, Zeichenaufrufe gleich, rund 4 MB mehr Speicher, Aufbau +70 ms. Alt `window.OLD_WWO`. Test `twegwoelb_snip.js`. |
+
 ## Versionsnotiz 0.506.0 (aus UEBERGABE.md verschoben am 30.12.2026)
 
 | Version | Inhalt |
