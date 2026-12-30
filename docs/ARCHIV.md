@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.521.0 (aus UEBERGABE.md verschoben am 30.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.521.0** | **Straßenrand unregelmäßig gegen Gras, Schotter und Erde, Asphaltkante abgerundet und abgebröckelt, alle Welten, fest für alle** (Heiko 30.12. 18:10 zur Sächsischen Schweiz: „trotzdem ist die Kante von dem Grünstreifen zur Straße zu gerade“; 18:11: auch Schotter, „der Asphalt … abgerundet und teilweise abgebröckelt“; 18:12: „in alle Welten“). Ursache: `rrEdge` malte nur auf der Fahrbahn, deren Außenkante blieb eine Linie. Jetzt blendet `grkCut` die Fahrbahn vom Rand her bis 42 cm unregelmäßig aus (maskNode), darunter liegt der Randstreifen (Gras 60 cm, Schotter 50 cm unter der Fahrbahn); gemalter Erdsaum schmaler. `rrEdge` dazu: Ausbrüche bis 9 cm, Brocken, Licht/Schatten auf der gerundeten Kante (14 cm, nur Farbe, Höhe unverändert). Schotterstreifen (`buildCorridor`, Attribut bw) franst bis 55 cm ins Gras. Nicht an Pflaster (pv), Brückendecks und Kreuzungen (Attribut cw/rw = Breite und Maske 0/1). Sonneninsel/Elbsandstein: Randlinie bleibt heil (`ck`, höchstens 17 cm). Randausbrüche (SLO) nutzen dieselbe Linie (pm.z, pm.w). Alt: `window.OLD_GRASKANTE`. Test `tests/tgraskante_snip.js`. FPS am iPad ungemessen |
+
 ## Versionsnotiz 0.519.0 (aus UEBERGABE.md verschoben am 30.12.2026)
 
 | Version | Inhalt |
