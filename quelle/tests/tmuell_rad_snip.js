@@ -1,4 +1,4 @@
-/* 0.539.0 Alltagsradler am stehenden Müllauto, ohne Zeichnen: Abstände zu Wagen, Männern, Autos, Soll über 0,5 m. window.__MR={n,sek,gegen,spur,off}; Insel: von:0 */
+/* 0.540.0 Alltagsradler am stehenden Müllauto, ohne Zeichnen: Abstände zu Wagen, Männern, Autos, Soll über 0,5 m. window.__MR={n,sek,gegen,spur,off}; Insel: von:0 */
 (async()=>{ const r={z:[]}, o={n:8,sek:50,gegen:1,...(window.__MR||{})}, TR=TRAFFIC, NV=TR.nv, dt=0.05, ts=performance.now(), d0=S.dist, M=MUA; try{ cyrClear(); CYR.t=1e9; SPZ.t=1e9; if (window.WAND) WAND.t=1e9; M.t=1e9; window.OLD_ORT=1;
  for (let i=0;i<100 && !(TR.pool.length>12 && TR.pool.filter(p=>p._mk).length>8);i++){ try{ TR.prebuild(true); }catch(e){} await new Promise(q=>setTimeout(q,100)); } MUK.fuell(2); for (let i=0;i<80 && MUK.POOL.length<2;i++){ await new Promise(q=>setTimeout(q,120)); MUK.fuell(2); }
  const alt={}; for (const k of ['nvSpawn','nvSpawnRas','busSpawn','busSpawnFP','spawnRas','spawnPolice','spawn','pfStep']){ alt[k]=TR[k]; TR[k]=()=>false; } const nv=TR.nvOn(), listen=()=>nv?NV.cars:TR.act;

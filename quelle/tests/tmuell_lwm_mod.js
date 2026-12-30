@@ -1,4 +1,4 @@
-/* 0.539.0 Vorschau der Müllabfuhr ohne Weltstart für tlwm.js: Bildnamen x@Sekunden, Env XY Himmelsrichtung des Wagens (rad), XZ=1 mit Restmüll */
+/* 0.540.0 Vorschau der Müllabfuhr ohne Weltstart für tlwm.js: Bildnamen x@Sekunden, Env XY Himmelsrichtung des Wagens (rad), XZ=1 mit Restmüll */
 /* Vorschau des Ablaufs ohne Weltstart */
 altGY=()=>0; if (!window.NEUTON){ tonBau=function(b){ const g=new THREE.Group(), k=new THREE.Group(), [a,d,r]=TNG.geo(b.l,b.art,b.vk), m=new THREE.Mesh(a,tonMat()), D=new THREE.Mesh(d,tonMat()), w=new THREE.Mesh(r,tonMat()); g.name='alltag_tonne'; [m,D,w].forEach(o=>{ o.castShadow=true; o.receiveShadow=true; }); k.position.y=TON.R; D.position.set(0,b.S.h-0.075-TON.R,TON.hz); k.add(m,D,w); g.add(k); g.userData.b=k; g.userData.w=w; g.userData.d=D; return g; }; }
 if (typeof TNI==='undefined') window.TNI={neu:0};
