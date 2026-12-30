@@ -1,4 +1,4 @@
-# Welche Neuerung in welcher Welt (Stand 0.530.0, 30.12.2026)
+# Welche Neuerung in welcher Welt (Stand 0.533.0, 30.12.2026)
 
 Prüfen: `tests/tstand_welten_snip.js` (Aufruf in `docs/TESTS.md`) löst in jeder Welt einen echten Schneesturm aus und meldet, was dort wirklich läuft. Bei neuen Neuerungen Zeile ergänzen.
 
@@ -37,6 +37,8 @@ Kurz: Insel = Sonneninsel, DLE = Dreiländereck, Sax = Sächsische Schweiz, ERZ 
 | Eis, das an blanken Stellen spiegelt, je Größe mit offenen Stellen (0.483, alle Welten 0.526) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – F |
 | Bestenliste, Sprint- und Bergwertung (0.491) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Bergregel: Bergwertung beginnt unten und endet oben (0.297) | ✓ | – K | – K | – K | – K | – K | ✓ |
+| Menschen mit allen Gelenken, richtig zugreifen (0.532) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Mountainbike mit neuer Federgabel, neuem Lenker und Rahmen, Griff mit Daumen unten, Bremsen mit zwei Fingern (0.533) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 
 **Gründe:** A: dort fahren keine Autos. B: keine Äcker, nur Wiesen und Almen. L: Mähdrescher drischt dort ein Rechteck im Feld (seit 0.165.0), Traktor schon das ganze. M: nur auf den Querungen, die Küstenstraße ist in gutem Zustand. N: Runden dort laufen auf Feldwegen ohne Asphalt, nur fünf Stellen auf der Dorfstraße. C: hatte nie Kugelbäume, die Bildbäume reichen bis 1000 m, dahinter steht kein Wald. D: man fährt dort nur auf Straßen (Runden-Welten) bzw. die Welt hat keine solchen Wege. E: seit 0.520 alle Seen, weggelassen nur schmale Gräben am Hang und Becken unter Häusern (ERZTALER 6 bis 9 je Runde, Dolomiten keiner). Bäche zeichnet der ERZTALER noch nicht. F: dort gibt es nur einen kleinen Badeteich (im Winter ganz zugefroren, mit eigenem Schilf), die Elbe bleibt offen. G: nur Tannen und warmweiße Ketten, keine Schwibbögen und keine deutschen Schaufenster. H: keine Orte, nur einzelne Hütten. I: das Modul braucht die Häuser aus den Kartendaten (`GT.bi`), die alte Rundwelt hat keine. J: Dolomiten nur niedrige Seggen (Bergseen), Elbe nur die Badeteiche; Flüsse (Elbe, Neiße, Mandau) und Bäche haben überall ihr eigenes fließendes Wasser und spiegeln nur den Himmel. O: Sonneninsel mit eigener Getreidehalle neben der Runde, in den echten Welten nur an Scheunen und Ställen aus den Gebäudedaten, die von der Straße erreichbar sind (im ERZTALER stehen wenige davon in den Daten). P: an der Strecke kein Platz, der eben genug ist (kleinster Höhenunterschied 6,5 m). K: in den echten Welten nicht gewünscht (Heiko 26.12.2026); Welten mit Straßennetz bestimmen die Anstiege auf der gewählten Runde. R: dort fahren keine Fahrzeuge mit Anhänger.
 

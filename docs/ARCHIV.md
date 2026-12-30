@@ -1,5 +1,17 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.530.0 (aus UEBERGABE.md verschoben am 30.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.530.0** | **Hänger laufen der Zugmaschine sauber nach, alle Gespanne, alle Welten, fest für alle** (Heiko 30.12. 21:32: „er geht nicht richtig mit in die Kurve, sondern ruckelt sozusagen stückweise hinterher“). **Ursachen, seit 0.165.0/0.205.0:** in Netz-Welten kam die Hängerrichtung aus dem einen geraden Streckenstück unter seiner Achse und sprang an jedem Stützpunkt; dazu kannte der Hänger den Spurwechsel beim Überholen nicht, schwenkte starr mit und rutschte hinten quer. **Jetzt** `zugLauf`: die Achse wird an der Zugöse hinterhergezogen wie auf dem Feld (`ABF.stell`), Lage in der Welt in `an.zx/zz`; der Übergang Feld ↔ Straße übernimmt sie. `zugNick`: Neigung in Kuppen jetzt auch für Güllefass und Strohhänger. `landNvHd` nimmt die Sehne über 6 m, damit läuft auch die Vorderachse der Kutsche ruhig. **Gemessen** (`tests/thaenger_snip.js`, 60 Bilder/s, mit Überholen): Sprung der Drehrate je Bild Sächsische Schweiz 1.048 → 8,7 Grad/s, Dreiländereck 703 → 7,7 (Zugmaschine selbst bis 6,5), Räder rutschen höchstens 0,06 m/s quer (vorher auch auf der Sonneninsel bis 2,0); Übergänge Feld/Hof unter 0,7 Grad. In engen Kurven läuft der Hänger echt etwas weiter innen, höchstens 0,3 m über den Asphaltrand. Alt `window.OLD_HAENGER` (wirkt sofort). |
+
+## Versionsnotiz 0.529.0 (aus UEBERGABE.md verschoben am 30.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.529.0** | **Trainingsgruppe mit Windschatten (nur Admin, Schalter) und Handzeichen vor Schlaglöchern (alle Welten, fest für alle)** (Heiko 30.12.: „nur für mich als Admin, wo circa … 10 Bots um mich drumherum sind und die mich überholen und sich immer wieder zurückfallen lassen … wo sich keiner in die Quere kommt“; „20% Ersparnis“, zwei nebeneinander 30; Anzeige „nur eine ganz kleine“; 20:53/20:54: Handzeichen vor dem Schlagloch, wenn jemand hinter ihm fährt, „automatisch“). Schalter Einstellungen › Training › „Trainingsgruppe“, wirkt auch während der Fahrt. Zwei Module in `src.html`: **`PEL`** = Kern ohne Spielwelt (zwischen `PEL-START` und `PEL-END`: wer wohin fährt, vorbeifahren und einordnen nur bei Platz, `schatten` = 20 % hinter einem, 30 % hinter zweien nebeneinander, bis 35 % in der Gruppe), **`PGR`** = Anbindung (Straße, Verkehr, Abbiegen, Wenden, Schlaglöcher, Anzeige `#wsch` unter dem Watt-Feld). Die Gruppe richtet sich nach seinem Tempo, hält an Ampeln und in Pausen mit an; beim Wenden fahren die Nebenmänner erst vorbei. Mit Gruppe zählen keine Wertungen. **Handzeichen** `SLO.zeig` (Bild `gestTarget` 'loch', Ich-Perspektive `ICH.arm`, Finger `FING.zeig`): rund 2,5 s vor dem Loch, Arm zur Seite, Zeigefinger auf den Boden, auf der Seite, auf der das Loch liegt; jeder, der jemanden höchstens 18 m hinter sich hat (er, Bots, Gruppe, Mitfahrer), nicht im Wiegetritt oder beim starken Bremsen. Alt `window.OLD_HANDZ`. Nebenbei behoben: im Straßennetz galt nach `withCourse` die falsche Straßenbreite. Rechenzeit in der Cloud mit Gruppe 2 bis 4 ms mehr je Bild (zehn Fahrer ganz nah), **am iPad ungemessen**. Tests `tpeloton.js` (Kern, 19 Lagen, 0 Berührungen) und `tgruppe.js` (im Spiel), `docs/TESTS.md`. |
+
 ## Versionsnotiz 0.527.0 (aus UEBERGABE.md verschoben am 30.12.2026)
 
 | Version | Inhalt |
