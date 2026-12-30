@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.524.0 (aus UEBERGABE.md verschoben am 30.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.524.0** | **Ernte mit Abfuhr, alle Welten mit Äckern, fest für alle** (Heiko 30.12. 17:19: Korn wird „aus den, Mähdrescher rausgeblasen und dann in einen Hänger von einem Traktor, der daneben fährt“, dazu „leere Hänger … zum Mähdrescher“ und volle zurück, Höfe, „ganz selten mal ein Mähdrescher … auf der Straße“; 17:20: „so realistisch wie möglich … mit Schildern und mit Licht und allem drum und dran“, „auch mal abends, bis in die Nacht“). Vier Module in `src.html`: **`LWM`** baut Hänger (Kipper, Silierwagen), Mähdrescher, Häcksler und Schneidwerkswagen im Code (kein Fremdmodell, keine Marken; Traktor bleibt `veh_n_traktor`, dazu rot und blau). **`ABF`** = Feld: Gespann fährt neben dem Mähdrescher, Rohr schwenkt aus, Korn läuft (Weizen, Gerste, Raps; im Herbst Mais mit Häcksler), Korntank und Hänger füllen sich wirklich, voller Hänger fährt über die Einfahrt auf die Straße, ein leerer kommt. Abends Arbeitslicht, Rundumlicht. **`ERN`** = Straße: zur Erntezeit (`ernteZeit()`: `ko` Sommer, `ma` Herbst, sonst nichts; `feldRuhe()` gilt) Gespanne im Verkehr, selten ein Mähdrescher mit Schneidwerk auf dem Wagen. **`HFE`** = Höfe (erbt von `ABF`): Gespann biegt ein, kippt an Schüttbox oder Wand, fährt leer zurück; Sonneninsel eigener Betrieb mit Halle, echte Welten nur an vorhandenen Scheunen und Ställen. Kosten rund 0,04 ms je Bild, je Gespann gut 10 Zeichenaufrufe und 50.000 Dreiecke. Alt `window.OLD_ERNTE=1` vor dem Weltbau. Tests `ternte_snip.js`, `tlwm.js` (ohne Weltstart). Falle: gleichnamige Funktionen in `HFE` und `LWM` überschreiben sich still. |
+
 ## Versionsnotiz 0.523.0 (aus UEBERGABE.md verschoben am 30.12.2026)
 
 | Version | Inhalt |

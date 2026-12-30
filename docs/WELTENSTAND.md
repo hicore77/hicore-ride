@@ -1,4 +1,4 @@
-# Welche Neuerung in welcher Welt (Stand 0.526.0, 30.12.2026)
+# Welche Neuerung in welcher Welt (Stand 0.527.0, 30.12.2026)
 
 Prüfen: `tests/tstand_welten_snip.js` (Aufruf in `docs/TESTS.md`) löst in jeder Welt einen echten Schneesturm aus und meldet, was dort wirklich läuft. Bei neuen Neuerungen Zeile ergänzen.
 
@@ -27,7 +27,7 @@ Kurz: Insel = Sonneninsel, DLE = Dreiländereck, Sax = Sächsische Schweiz, ERZ 
 | Mähdrescher bearbeitet das ganze Feld (0.517) | – L | ✓ | ✓ | ✓ | – B | – B | – L |
 | Ernte mit Abfuhr: Traktor mit Hänger neben dem Mähdrescher, leer hin und voll zurück auf Feldweg und Straße, selten ein Mähdrescher auf der Straße (0.524) | ✓ | ✓ | ✓ | ✓ | – B | – B | ✓ |
 | Höfe, an denen die Hänger abkippen (0.524) | ✓ O | ✓ O | ✓ O | ✓ O | – B | – B | – P |
-| Schlaglöcher und Randausbrüche mit Ausweichen (0.519) | ✓ M | ✓ | ✓ | ✓ | ✓ | – N | ✓ |
+| Schlaglöcher und Randausbrüche: ohne Auto herum, bei Verkehr langsam hindurch (0.519, 0.527) | ✓ M | ✓ | ✓ | ✓ | ✓ | – N | ✓ |
 | Unregelmäßiger Straßenrand, abgebröckelte Asphaltkante (0.521) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Leute und Hunde an Wohnhäusern (0.135, Dolo 0.512) | ✓ | ✓ | ✓ | ✓ | ✓ | – H | – I |
 | Echte Seespiegelung, dunkles natürliches Wasser (0.477, alle Welten 0.526) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ J |
