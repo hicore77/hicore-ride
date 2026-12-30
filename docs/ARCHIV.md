@@ -1,5 +1,17 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.506.0 (aus UEBERGABE.md verschoben am 30.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.506.0** | **Bremsschaltgriffe an Rennrad und Gravelbike neu geformt, alle Welten, fest für alle** (Heiko 30.12. 14:26 mit drei Bildern: „Kannst du bitte die Bremsschalthebel anpassen? … damit es wirklich realistisch aussieht am Lenker“). Griffkörper aus Gummi mit Horn und schrägem Auslauf aufs Lenkerband, glänzende Frontblende mit Fuge, gewölbtes dunkles Hebelblatt in einer Aussparung, zwei Schaltwippen dahinter (die Wippen drehen beim Bremsen mit), heller Achsstift; keine Marke, kein Schriftzug. Eine Form für beide Ansichten: `werkzeuge/ich_arme/sti.py` (Abstandsfeld, Marching Cubes) baut das feine Netz für die Ich-Perspektive (`cockpit.py`, je Seite 10.400 Dreiecke) und das grobe für alle Räder von außen, auch Mitfahrer (Modul **`STI`** in `src.html`, je Seite 1.366, wird mit dem Rad verschmolzen). Hände neu gelöst (`hoods`, `bremse` über neu `bremse.py`, `bogen`, `drops`), Handlage der Figur `GRIPS`/`GRIPF`, Finger `BRE.ziele`. `ich.bin` 2,0 statt 1,8 MB, Zeichenaufrufe gleich. Mountainbike unverändert. Alt `OLD_STI` (nur von außen). |
+
+## Versionsnotiz 0.505.0 (aus UEBERGABE.md verschoben am 30.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.505.0** | **Winterverkehr mit Heikos Tempi, alle Welten, fest für alle** (Heiko 30.12. 14:51: „wenn geräumt ist, können Sie von 60 bis 80 km/h fahren. Wenn Schneedecke liegt, würde ich sagen von 45 bis 60. Und wenn Schneesturm ist … 30 bis 45 … Innerorts, wenn geräumt ist, bis 45 km/h, wenn Schneedecke ist, bis 35 km/h und wenn Schneesturm ist, bis 25 km/h.“). **`WVK.LAND`/`ORT`** sind jetzt Spannen in km/h [langsamstes, schnellstes Auto] statt Anteile vom Sommertempo; innerorts ist das Untere wie im Sommer 80 % vom Oberen (36–45, 28–35, 20–25). Das Obere gilt auch nahe am Fahrer (`MIT` aus 0.499.0 ist weg). Nebenstraßen und Querverkehr folgen im selben Verhältnis, Traktor, Kutsche, Räumfahrzeug unverändert. Alt `window.OLD_WVERKEHR` (Sommertempo), Test `twverkehr_snip.js`. |
+
 ## Versionsnotiz 0.504.0 (aus UEBERGABE.md verschoben am 30.12.2026)
 
 | Version | Inhalt |
