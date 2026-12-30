@@ -787,7 +787,7 @@ function gqInstall(r){ if (!r || r._gq) return; const go=()=>{ try{ if (r._gq ||
   }catch(e){ console.warn('gq',e); } };
   const i0=r.init; r.init=function(){ const p=i0.apply(r,arguments); try{ Promise.resolve(p).then(go,()=>{}); }catch(_){} return p; }; }
 function gqInfo(){ if (window.OLD_GQ) return 'aus (alt)'; const S=gqS(); return S.n+' Puffer kompakt, '+Math.round(S.saved/1048576)+' MB gespart'+(S.fail?' · Float-Rückfall nach Fehler: '+S.fail:'')+(S.clamp?' · nachträglich abgeschnitten: '+Object.entries(S.clamp).map(([k,v])=>v+' '+k).join(', '):'')+(Object.keys(S.skip).length?' (nicht umgestellt: '+Object.entries(S.skip).map(([k,v])=>v+' '+k).join(', ')+')':''); }
-const HR_VER='0.493.0';   /* 0.137.0: stand seit 0.67.0 still (Ladeprotokoll und Schlüssel der Geländehülle). Bei jeder Version mit „Version 0.x.y Beta“ zusammen ändern */ try{ if (!(Error.stackTraceLimit>=60)) Error.stackTraceLimit=60; }catch(e){}   /* Chrome merkt sonst nur 10 Zeilen */
+const HR_VER='0.494.0';   /* 0.137.0: stand seit 0.67.0 still (Ladeprotokoll und Schlüssel der Geländehülle). Bei jeder Version mit „Version 0.x.y Beta“ zusammen ändern */ try{ if (!(Error.stackTraceLimit>=60)) Error.stackTraceLimit=60; }catch(e){}   /* Chrome merkt sonst nur 10 Zeilen */
 function gfxStackTxt(e){ const L=String(e&&e.stack||'').split('\n').map(l=>l.trim()).filter(l=>l && /:\d+:\d+\)?$|\[native code\]/.test(l)).map(l=>{ const m=l.match(/([^\/\s()@]*):(\d+):(\d+)\)?$/);
     const nm=(/^at /.test(l)?((l.match(/^at (?:async )?(?:new )?(.*?) \(/)||[])[1]||''):(l.indexOf('@')>=0?l.split('@')[0]:'')).slice(0,22); if (!m) return (nm||'?')+'@nativ';
     const f=m[1].split('?')[0]; return (nm||'?')+'@'+(/^index\.html$|^$/.test(f)?'':f.slice(0,10)+':')+m[2]+':'+m[3]; });
@@ -16823,13 +16823,22 @@ const hw=jkF?JK2.hw(r._kg):0, hu=1-hw; poseGLB(r.glb, r.g, r.crankAng, effort, {
     A.hand.position.copy(_t); A.hand.quaternion.copy(A.fore.quaternion);
   });
 }
-/* Umgreifen im ruhigen Fahren: b = Griff nach Steigung und Tempo (0 Oberlenker, 1 Bremsgriffe, 2 Unterlenker, 3 tiefe Bremsgriffe). Eine Weile b, dann eine Weile ein anderer Griff, je Fahrer eigene Folge.
-   In der Ebene meist Bremsgriffe, dazwischen Lenkerbogen, seltener Oberlenker oder Unterlenker; am Berg Oberlenker, dazwischen Lenkerbogen oder Bremsgriffe. Vor Kurven, beim Bremsen, im Wiegetritt, beim Antritt und bergab zurück an die Bremse */
-function griffWahl(r, b, v, dt){ const G=r._gwl||(r._gwl={n:0, t:12, an:false, z:4, v}), h=k=>{ const q=Math.sin((G.n+1)*12.9898*k+(r.crankAng||0)*0.731+(r.lane||0)*3.7+k)*43758.5453; return q-Math.floor(q); };
-  const br=dt>0?(G.v-v)/dt:0; G.v=v; G.b=Math.max(0,Math.max(G.b||0,br>1.2?1.5:0)-dt); if (r===me && GEST.id) return G.an && G.z!==b?G.z:b;   /* einhändig (Geste) nicht umgreifen */
-  if ((b!==0 && b!==1) || G.b>0 || (r.stand||0)>0.2 || v<2 || (r.stopK||0)>0.05 || Math.abs(r.turnAhead||0)>0.22 || Math.abs(r.cl||0)>0.12){ if (G.an){ G.an=false; G.t=8+14*h(3); } return b; }
-  G.t-=dt; if (G.t<=0){ G.n++; G.an=!G.an; const q=h(1), d=h(2); if (!G.an) G.t=(b?38:30)+45*d; else { G.z=b?(q<0.56?4:q<0.80||v<8?0:2):(q<0.55?4:1); G.t=(G.z===4?26:18)+24*d; } }
-  return G.an && G.z!==b?G.z:b; }
+/* Grundgriff nach Fahrsituation, 0.494.0 (Heiko 30.12.2026 10:15: „wenn man eher geradeaus fährt, normal, dann fasst man oben die Bremsgriffe an … berghoch …, locker, dann oftmals im Oberlenkerposition … bergab schnell … auch gern mal im Unterlenker oder bei
+   Sprints halt auch Unterlenker … wo er dann aus dem Sattel geht … da soll er bitte … runtergreifen“): 0 Oberlenker, 1 Bremsgriffe, 2 Unterlenker, 3 tiefe Bremsgriffe. Jede Grenze hat zwei Werte (hinein, heraus), damit nichts zappelt.
+   r._spr = Sprint aus dem Sattel und noch 3 s danach. Locker = 20-s-Schnitt unter 90 % der Schwellenleistung (ohne Angabe 240 W) */
+function griffLage(r, g, v){ const a=r._gl; if ((r._spr||0)>0) return r._gl=2; if ((r.stand||0)>0.3) return r._gl=1;
+  if (v>(a===2?12.5:14) || (g<(a===2?-0.008:-0.025) && v>(a===2?9:11))) return r._gl=2;
+  if (g<(a===3?-0.012:-0.03) && v>(a===3?6.5:8)) return r._gl=3;
+  if (g>(a===0?0.018:0.035) && v<(a===0?8.5:7.8)){ let f=240; if (r===me){ const t=performance.now(); if (!(t-(r._gfT||-1e9)<5000)){ r._gfT=t; const q=+store.get('ftp',0)||0; r._gf=q?q*0.9:240; } f=r._gf; } if ((r.avgW||0)<f*(a===0?1.12:1)) return r._gl=0; }
+  return r._gl=1; }
+/* Umgreifen im ruhigen Fahren: b = Grundgriff (griffLage). Eine Weile b, dann kurz ein anderer Griff, je Fahrer eigene Folge: Bremsgriffe und Oberlenker wechseln mit dem Lenkerbogen, bergab der Unterlenker mit den tiefen Bremsgriffen.
+   Vor Kurven, beim Bremsen, im Wiegetritt und im Sprint bleibt es beim Grundgriff */
+function griffWahl(r, b, v, dt){ const G=r._gwl||(r._gwl={n:0, t:20, an:false, z:4, v, b}), h=k=>{ const q=Math.sin((G.n+1)*12.9898*k+(r.crankAng||0)*0.731+(r.lane||0)*3.7+k)*43758.5453; return q-Math.floor(q); };
+  const br=dt>0?(G.v-v)/dt:0; G.v=v; G.b=Math.max(0,Math.max(G.b||0,br>1.2?1.5:0)-dt); if (r===me && GEST.id && r.gripM!=null) return r.gripM;   /* einhändig (Geste) nicht umgreifen */
+  if (G.g!==b){ G.g=b; G.an=false; G.t=(b===2?22:40)+40*h(3); }
+  if (b===3 || (r._spr||0)>0 || G.b>0 || (r.stand||0)>0.2 || v<2 || (r.stopK||0)>0.05 || Math.abs(r.turnAhead||0)>0.22 || Math.abs(r.cl||0)>0.12){ if (G.an){ G.an=false; G.t=15+20*h(3); } return b; }
+  G.t-=dt; if (G.t<=0){ G.n++; G.an=!G.an; const d=h(2); if (!G.an) G.t=(b===2?30:55)+50*d; else { G.z=b===2?3:b===0&&h(1)>0.6?1:4; G.t=14+14*d; } }
+  return G.an?G.z:b; }
 function animRider(r, cad, spd, dt, watt){ if (BIEG.on && r!==me) biegWer(r.g,BIEG.HR,0.85,0,BIEG.KR); const stK=r.stairK||0; r._v=spd||0; r._dt=dt; if (stK>0.02) cad=0;
   const cad0=cad; if (r.tp) cad=KUR.tritt(r,cad,dt); if (r.blk>0.3) cad=0;   /* 0.409.0 blockiertes Hinterrad (RUT): die Kurbel steht mit */   /* 0.365.0 Tretpause in der Kurve (KUR): ab hier gilt die Trittfrequenz im Bild */
   const dCr = cad/60*Math.PI*2*dt*(1+(r.dr||0)); r.crankAng += dCr;   /* r.dr: durchdrehendes Hinterrad (DUR), Kurbel und Rad laufen gemeinsam schneller */
@@ -16843,7 +16852,9 @@ function animRider(r, cad, spd, dt, watt){ if (BIEG.on && r!==me) biegWer(r.g,BI
     /* 0.16.1 (Hicore): ab ca. 12 % Steigung (oder bergauf mit Kadenz unter 58) zeitweise Wiegetritt: kurze Phasen (4-9 s) aus dem Sattel, dann wieder 8-20 s sitzen. Aus: window.NO_CLIMBSTAND */
     const g0=r.gr||0, steep=!window.NO_CLIMBSTAND && cad0>30 && (spd||0)<6 && (g0>(r.cst2?0.105:0.12) || (g0>0.05 && cad0<(r.cst2?64:58)));
     r._cst=(r._cst||0)-dt; if (!steep){ r.cst2=0; r._cst=Math.min(r._cst,3); } else if (r._cst<=0){ r.cst2=r.cst2?0:1; const h=Math.abs(Math.sin((r.crankAng||0)*12.9898+(r._cn=(r._cn||0)+1)*78.233))%1; r._cst=r.cst2?4+5*h:8+12*h; }
-    const tl=postureFromPower(watt), ts=Math.max(surge*(cad0>40?1:0), r.cst2?0.85:0, r.stairM==='ride'?stK*0.95:0);
+    const tl=postureFromPower(watt), sp0=surge*(cad0>40?1:0); r._spr=sp0>0.3 && (spd||0)>5 && !window.OLD_GRIFFE?3:Math.max(0,(r._spr||0)-dt);
+    /* 0.494.0 im Sprint erst runtergreifen, dann aus dem Sattel */
+    const su=r._spr>0 && window.GRIP_FORCE==null && !r._as && !r._ku && !(r.rig&&r.rig.flat) && r.gw && !((r.stand||0)>0.3) ? _sst(0.60,0.95,r.gw[2]||0) : 1, ts=Math.max(sp0*su, r.cst2?0.85:0, r.stairM==='ride'?stK*0.95:0);
     r.low = r.low==null?tl:r.low+(tl-r.low)*Math.min(1,dt*1.2);
     r.stand = r.stand==null?ts:r.stand+(ts-r.stand)*Math.min(1,dt*(ts>r.stand?3:1.5));
     const amp = 0.004 + 0.025*clamp((watt-350)/250,0,1) + 0.11*r.stand;   // Rad schaukelt mehr bei Druck
@@ -16852,12 +16863,12 @@ function animRider(r, cad, spd, dt, watt){ if (BIEG.on && r!==me) biegWer(r.g,BI
   /* Griffposition wie am echten Rennrad: bergauf Oberlenker, normal Bremsgriffe (Hoods), bergab/sehr schnell/Sprint Unterlenker
      0.493.0 (Heiko 30.12.2026, zwei Fotos: vier Griffe, „die … benutzt werden während der Fahrt“): im ruhigen Fahren greift man von Zeit zu Zeit um (griffWahl), neu der Lenkerbogen hinter den Bremsgriffen (4). Alt: window.OLD_GRIFFE */
   { const g=r.gr||0, stn=r.stand||0, lw=r.low==null?0.33:r.low, v=spd||0; let m=r.gripM==null?1:r.gripM;
-    let want = window.GRIP_FORCE!=null ? window.GRIP_FORCE : r._as || r._ku&&r._ku.g ? 1 : (stn>0.3 ? (g>0.04?1:2) : v>14 || lw>0.6 ? 2 : (g< -0.03 && v>9) ? 3 : (g>0.045 && v<7.5) ? 0 : 1);   /* 3 = tiefe Hoods bergab */
-    if (window.GRIP_FORCE==null && !window.OLD_GRIFFE) want=griffWahl(r,want,v,dt);
-    if (want!==m){ r.gripT=(r.gripT||0)+dt; if (r.gripT>(window.GRIP_FORCE!=null||r._as||r._ku&&r._ku.g?0:1.5)){ m=want; r.gripT=0; } } else r.gripT=0;   /* erst nach 1,5 s wechseln, kein Zappeln */
-    r.gripM=m; const gw=r.gw||(r.gw=[0,1,0,0,0]); const k=Math.min(1,dt*(window.GRIP_FORCE!=null?100:r._as||r._ku?5:1.6)); for (let i=0;i<5;i++) gw[i]=(gw[i]||0)+((i===m?1:0)-(gw[i]||0))*k;
+    const hd=!!(r._as || r._ku&&r._ku.g), fo=window.GRIP_FORCE!=null, sprt=!fo && !hd && (r._spr||0)>0;   /* hd: Hindernis, beide Hände an der Bremse */
+    let want = fo ? window.GRIP_FORCE : hd ? 1 : window.OLD_GRIFFE ? (stn>0.3 ? (g>0.04?1:2) : v>14 || lw>0.6 ? 2 : (g< -0.03 && v>9) ? 3 : (g>0.045 && v<7.5) ? 0 : 1) : griffWahl(r,griffLage(r,g,v),v,dt);
+    if (want!==m){ r.gripT=(r.gripT||0)+dt; if (r.gripT>(fo||hd||sprt?0:1.5)){ m=want; r.gripT=0; } } else r.gripT=0;   /* erst nach 1,5 s wechseln, kein Zappeln */
+    r.gripM=m; const gw=r.gw||(r.gw=[0,1,0,0,0]); const k=Math.min(1,dt*(fo?100:r._as||r._ku?5:sprt?4.2:1.6)); for (let i=0;i<5;i++) gw[i]=(gw[i]||0)+((i===m?1:0)-(gw[i]||0))*k;
     if (r===me){ /* Ich-Perspektive: eine Hand nach der anderen, wie in echt */
-      if (r._gzM!==m){ r._gzM=m; r._gz=0; r._gzS=r._gzS?0:1; } r._gz=(r._gz||0)+dt; const S=r.gwS||(r.gwS=[gw.slice(),gw.slice()]); for (let s=0;s<2;s++) if (window.GRIP_FORCE!=null || s===r._gzS || r._gz>0.9) for (let i=0;i<5;i++) S[s][i]+=((i===m?1:0)-S[s][i])*Math.min(1,k*1.5); } }
+      if (r._gzM!==m){ r._gzM=m; r._gz=0; r._gzS=r._gzS?0:1; } r._gz=(r._gz||0)+dt; const S=r.gwS||(r.gwS=[gw.slice(),gw.slice()]); for (let s=0;s<2;s++) if (fo || s===r._gzS || r._gz>(sprt?0.16:0.9)) for (let i=0;i<5;i++) S[s][i]+=((i===m?1:0)-S[s][i])*Math.min(1,k*1.5); } }
   /* 0.9.8 (Hicore): im Stand (Pause oder ausgerollt) linken Fuß auf den Boden, rechtes Pedal vorn oben, ab und zu gelangweilt umschauen */
   { const still=(spd||0)<0.25 && cad0<3 && !(stK>0.02); r.stillT=still?(r.stillT||0)+dt:0; const want=window.STOP_FORCE!=null?window.STOP_FORCE:(r.stillT>0.5?1:0), k0=r.stopK||0;
     r.stopK=k0+(want-k0)*Math.min(1,dt*(want>k0?1.7:5));
@@ -32992,7 +33003,7 @@ function rwCard(box){ if (window.OLD_RWMENU) return; const L=WORLDS.filter(w=>w.
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){} try{ if (!window.OLD_ZGKOPF) zgVorab(); }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
   try{ SZN.menu(); }catch(e){}   /* 0.163.0 */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.493.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.494.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();
@@ -33742,11 +33753,13 @@ const POV={ an:false, w:0, n:0, A:null, leibAus:false, rl:0, t:0,
     D.set(1+c*x*x,c*x*y,c*x*z,0, c*x*y,1+c*y*y,c*y*z,0, c*x*z,c*y*z,1+c*z*z,0, 0,0,0,1).multiply(M.makeRotationFromQuaternion(q)).multiply(M.makeTranslation(-a0.x,-a0.y,-a0.z)); D.premultiply(M.makeTranslation(a1.x,a1.y,a1.z));
     b.matrixWorld.copy(G.matrixWorld).multiply(D).multiply(M.copy(G.matrixWorld).invert()).multiply(b._q.matrixWorld); } };
 window.POV=POV;
-/* 0.471.0 Radcomputer am eigenen Rad: sitzt auf dem Vorbau in der Lenkgruppe (dreht mit). In der Ich-Perspektive größer und zum Auge gekippt, sonst wären die Zahlen nur wenige Pixel hoch.
+/* 0.471.0 Radcomputer am eigenen Rad: sitzt in der Lenkgruppe (dreht mit). In der Ich-Perspektive größer und zum Auge gekippt, sonst wären die Zahlen nur wenige Pixel hoch.
+   0.494.0 (Heiko 30.12.2026 10:14 „etwas kleiner“, 10:17 „ein Stück vor dem Lenker … Halterungen, die … den Computer ein Stück Richtung vor den Oberlenker bringen“): kleiner (K) und nicht mehr auf dem Vorbau, sondern auf einem Halter vor dem Lenker (B = Lenkermitte, V = Mitte des Geräts davor und darüber).
    0.484.0 (Heiko 29.12.2026 14:14: „der könnte noch ein bisschen mehr Realismus vertragen“): Gehäuse mit Glasfront, schwarzem Rand, Tasten und Halter mit Drehverschluss; Anzeige wie bei einem echten Gerät mit Kopfzeile (Uhrzeit, Satellit, Akku),
    Leistung mit Zonenfarbe, Tempo, Puls, Distanz, Trittfrequenz, Fahrzeit und dem Höhenprofil der nächsten Kilometer samt Steigung. Im Glas spiegelt sich der Himmel. Tagsüber heller Schirm, nachts dunkel. Alt: window.OLD_RCO */
-const RCO={ g:null, k:-1, t:0, txt:'', pt:0, W:0.058, H:0.096, CW:512, CH:848,
-  P:{ road:[0,0.885,0.445], gravel:[0,0.947,0.405], mtb:[0,1.020,0.385] },   /* Mitte der Unterseite auf dem Vorbau */
+const RCO={ g:null, k:-1, t:0, txt:'', pt:0, W:0.058, H:0.096, CW:512, CH:848, K:0.38, V:[0.020,0.092],   /* K: so viel größer als echt in der Ich-Perspektive (bis 0.493.0: 0,58) */
+  P:{ road:[0,0.885,0.445], gravel:[0,0.947,0.405], mtb:[0,1.020,0.385] },   /* Punkt auf dem Vorbau, nach dem sich Auge und Bildausschnitt richten (POV) */
+  B:{ road:[0,0.860,0.520], gravel:[0,0.922,0.465], mtb:[0,0.995,0.425] },
   ort(T){ return this.P[T]||this.P.road; },
   bau(){ const W=this.W, H=this.H, g=new THREE.Group(), c=document.createElement('canvas'); c.width=this.CW; c.height=this.CH; const tx=new THREE.CanvasTexture(c); tx.colorSpace=THREE.SRGBColorSpace; tx.generateMipmaps=true; tx.minFilter=THREE.LinearMipmapLinearFilter; tx.anisotropy=8; tx._gspPin=1;
     const std=(col,r)=>{ const m=window.GPU_MODE&&THREE.MeshStandardMaterial?new THREE.MeshStandardMaterial({color:col, roughness:r, metalness:0}):new THREE.MeshLambertMaterial({color:col}); m.userData={noStd:true,noSnow:true,keepPBR:true}; return m; };
@@ -33756,7 +33769,11 @@ const RCO={ g:null, k:-1, t:0, txt:'', pt:0, W:0.058, H:0.096, CW:512, CH:848,
       const q=new THREE.ShapeGeometry(s,8), p=q.attributes.position, u=q.attributes.uv; for (let i=0;i<p.count;i++) u.setXY(i,(p.getX(i)+w)/(2*w),(p.getY(i)+h)/(2*h)); return flach(q).translate(0,0.01545,0); })());
     const k=new THREE.Group(), T=(geo,m,x,y,z,p)=>{ const o=new THREE.Mesh(geo,m); o.position.set(x,y,z); (p||k).add(o); return o; }, a=T(kap,hm,0,0,0), b=T(sch,sm,0,0,0); T(rand,am,0,0,0);
     const ta=_geoCache.rcoTaste||(_geoCache.rcoTaste=BKL.box(0.0125,0.0042,0.0020,0.0024,0.0007).rotateY(Math.PI/2)); for (const x of [-1,1]) for (const z of x<0?[-0.020,0.004]:[-0.020,0.004,0.024]){ const q=T(ta,gm,x*(W/2-0.0012),0.0075,z); if (x>0) q.rotation.y=Math.PI; q.rotation.x=0; q.rotation.order='YXZ'; }
-    const zy=(r0,r1,h)=>new THREE.CylinderGeometry(r0,r1,h,28), fu=_geoCache.rcoFuss||(_geoCache.rcoFuss=zy(0.0125,0.0135,0.007)), pl=_geoCache.rcoPlatte||(_geoCache.rcoPlatte=zy(0.0165,0.0175,0.0035)), o1=T(fu,gm,0,-0.0035,0,g), o2=T(pl,hm,0,-0.0085,0,g); const gu=_geoCache.rcoGummi||(_geoCache.rcoGummi=new THREE.TorusGeometry(0.0195,0.0016,6,28).rotateY(Math.PI/2)); const g1=T(gu,gm,0,-0.021,0.010,g), g2=T(gu,gm,0,-0.021,-0.010,g);
+    /* Halter: Schelle neben dem Vorbau, flacher Arm nach vorn zur Mitte, runder Drehverschluss unter dem Gerät (Lenkermitte = Ursprung) */
+    const [vy,vz]=this.V, ha=_geoCache.rcoHalter||(_geoCache.rcoHalter=(()=>{ const s=new THREE.Shape(), x0=0.0235, x1=0.0345, r=0.0165, a=0.45; s.moveTo(x0,0.012); s.lineTo(x1,0.012); s.bezierCurveTo(x1,0.034,0.030,0.046,r*Math.cos(a),vz-r*Math.sin(a)); s.absarc(0,vz,r,-a,Math.PI*1.30,false); s.bezierCurveTo(-0.001,vz-0.024,x0,0.046,x0,0.012);
+      const g=new THREE.ExtrudeGeometry(s,{depth:0.0036, bevelEnabled:true, bevelThickness:0.0010, bevelSize:0.0009, bevelSegments:2, curveSegments:10}); g.rotateX(Math.PI/2); g.translate(0,vy-0.004,0); return g; })());
+    const sc=_geoCache.rcoSchelle||(_geoCache.rcoSchelle=(()=>{ const p=[[0.0160,-0.0056],[0.0186,-0.0056],[0.0192,-0.0046],[0.0192,0.0046],[0.0186,0.0056],[0.0160,0.0056]].map(q=>new THREE.Vector2(...q)); return new THREE.LatheGeometry(p,30).rotateZ(Math.PI/2).translate(0.029,0,0); })()), sr=_geoCache.rcoSchraube||(_geoCache.rcoSchraube=new THREE.CylinderGeometry(0.0030,0.0030,0.010,12).translate(0.029,-0.004,0.0205)), pu=_geoCache.rcoPuck||(_geoCache.rcoPuck=new THREE.CylinderGeometry(0.0140,0.0150,0.007,28));
+    T(ha,gm,0,0,0,g); T(sc,gm,0,0,0,g); T(sr,am,0,0,0,g); T(pu,gm,0,-0.0030,0);
     g.add(k); a.castShadow=true; g.name='radcomputer'; g.traverse(o=>{ o._gspPin=1; if (o!==a) o.castShadow=false; });
     this.g=g; this.kopf=k; this.sm=sm; this.c=c; this.x=c.getContext('2d'); this.tx=tx; return g; },
   /* Bildschirm leuchtet selbst, das Glas davor spiegelt den Himmel (streifend stärker) */
@@ -33764,9 +33781,9 @@ const RCO={ g:null, k:-1, t:0, txt:'', pt:0, W:0.058, H:0.096, CW:512, CH:848,
     const T=TSL, m=new THREE.MeshBasicNodeMaterial({fog:false}); m.name='radcomputer_glas'; m.userData={noStd:true,noSnow:true,keepPBR:true,lin:true,pbrPrep:true}; this.hell=GUR(new THREE.Vector2(0.95,1)); const V=T.positionViewDirection, N=T.normalView, fr=T.pow(T.clamp(T.dot(V,N),0.0,1.0).oneMinus(),5.0).mul(0.90).add(0.035), sp=T.pmremTexture(bikeEnv(),T.reflect(V.negate(),N).transformDirection(T.cameraWorldMatrix),T.float(0.12)).rgb;
     m.colorNode=T.vec4(T.texture(tx,T.uv()).rgb.mul(this.hell.x).add(sp.mul(fr).mul(this.hell.y)),1.0); return m; },
   /* e: 0 = echte Größe, liegt auf dem Vorbau; 1 = Ich-Perspektive */
-  gross(e){ if (!this.g || e===this.k) return; this.k=e; const s=1+0.58*e, w=-(0.10+0.36*e); this.kopf.scale.setScalar(s); this.kopf.rotation.x=w; this.kopf.position.set(0,0.002-Math.sin(w)*0.048*s*0.92,0); },
+  gross(e){ if (!this.g || e===this.k) return; this.k=e; const s=1+this.K*e, w=-(0.10+0.36*e); this.kopf.scale.setScalar(s); this.kopf.rotation.x=w; this.kopf.position.set(0,this.V[0]+0.004-Math.sin(w)*0.016*s,this.V[1]+0.013*e); },
   step(dt){ if (window.OLD_RCO || !me || !me.bikeG){ if (this.g && this.g.parent) this.g.parent.remove(this.g); return; }
-    const st=me.st&&me.st.g||me.bikeG; if (!this.g) this.bau(); if (this.g.parent!==st){ if (BKF.on() && !me.bikeG.userData.netz) return; const o=this.ort(me.type); this.g.position.set(o[0],o[1],o[2]); st.add(this.g); this.k=-1; this.gross(POV.an?POV.w:0); }
+    const st=me.st&&me.st.g||me.bikeG; if (!this.g) this.bau(); if (this.g.parent!==st){ if (BKF.on() && !me.bikeG.userData.netz) return; const o=this.B[me.type]||this.B.road; this.g.position.set(o[0],o[1],o[2]); st.add(this.g); this.k=-1; this.gross(POV.an?POV.w:0); }
     this.t-=dt; if (this.t>0) return; this.t=POV.leibAus?0.5:1.5; this.mal(); },
   /* Leistungszone nach Coggan, Puls nach Anteil am Höchstpuls */
   zone(w){ const f=+store.get('ftp',0)||0; if (!f || !(w>0)) return null; const q=w/f; return q<0.55?['Z1','#8d9499']:q<0.75?['Z2','#2f86e0']:q<0.90?['Z3','#22a85a']:q<1.05?['Z4','#e8a80c']:q<1.20?['Z5','#ee6a1c']:['Z6','#dc3030']; },
