@@ -1,4 +1,4 @@
-# Welche Neuerung in welcher Welt (Stand 0.523.0, 30.12.2026)
+# Welche Neuerung in welcher Welt (Stand 0.524.0, 30.12.2026)
 
 Prüfen: `tests/tstand_welten_snip.js` (Aufruf in `docs/TESTS.md`) löst in jeder Welt einen echten Schneesturm aus und meldet, was dort wirklich läuft. Bei neuen Neuerungen Zeile ergänzen.
 
@@ -25,8 +25,8 @@ Kurz: Insel = Sonneninsel, DLE = Dreiländereck, Sax = Sächsische Schweiz, ERZ 
 | Bäume im Wind, knorriger Wuchs, neue Rinde (Dolo 0.512) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Feldtraktor bearbeitet das ganze Feld (0.517) | ✓ | ✓ | ✓ | ✓ | – B | – B | ✓ |
 | Mähdrescher bearbeitet das ganze Feld (0.517) | – L | ✓ | ✓ | ✓ | – B | – B | – L |
-| Ernte mit Abfuhr: Traktor mit Hänger neben dem Mähdrescher, leer hin und voll zurück auf Feldweg und Straße, selten ein Mähdrescher auf der Straße (0.523) | ✓ | ✓ | ✓ | ✓ | – B | – B | ✓ |
-| Höfe, an denen die Hänger abkippen (0.523) | ✓ O | ✓ O | ✓ O | ✓ O | – B | – B | – P |
+| Ernte mit Abfuhr: Traktor mit Hänger neben dem Mähdrescher, leer hin und voll zurück auf Feldweg und Straße, selten ein Mähdrescher auf der Straße (0.524) | ✓ | ✓ | ✓ | ✓ | – B | – B | ✓ |
+| Höfe, an denen die Hänger abkippen (0.524) | ✓ O | ✓ O | ✓ O | ✓ O | – B | – B | – P |
 | Schlaglöcher und Randausbrüche mit Ausweichen (0.519) | ✓ M | ✓ | ✓ | ✓ | ✓ | – N | ✓ |
 | Unregelmäßiger Straßenrand, abgebröckelte Asphaltkante (0.521) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Leute und Hunde an Wohnhäusern (0.135, Dolo 0.512) | ✓ | ✓ | ✓ | ✓ | ✓ | – H | – I |
