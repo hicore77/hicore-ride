@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.553.0 (aus UEBERGABE.md verschoben am 31.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.553.0** | **Kein Auto fährt mehr durch den Gegenverkehr, alle Welten mit Autos, fest** (Heiko 31.12. 10:47: ein Auto überholte die Gruppe und fuhr durch den entgegenkommenden, wartenden Traktor, „Das darf nicht sein“). Ursache: Beim Überholen von Radlern zählten nur 240 m freie Gegenspur, egal wie lang die Gruppe ist, und auf der linken Spur hielt das Auto vor nichts an. Neues Modul `UGV`, gilt für Streckenverkehr (`TRAFFIC.step`) und Netz (`nvStep`): `platz` = ausscheren erst, wenn die Gegenspur für die ganze Reihe reicht und links niemand überholt; `step` = letztes Wort, solange ein Auto links ist (zurückfallen und hinter der Gruppe einscheren, in der Mitte an Wartenden vorbei, sonst anhalten); `querFrei`/`quer` = Erntegespann biegt erst links ab, wenn niemand kommt, andere halten davor an, und an einer belegten Feldzufahrt wartet es mit Abstand; `breit` = zwei Traktoren weichen auf schmaler Straße an den Rand aus. Gemessen (`tgegen_snip.js`, `tabbieg_snip.js`): Traktor kommt der Gruppe entgegen 13 von 40 Stellen durchgefahren → 0, Abbiegen 5 von 24 → 0, zwei Stunden dichter Verkehr auf der Insel 0 Berührungen zwischen Fahrzeugen. Alt: `window.OLD_UGV=1` |
+
 ## Versionsnotiz 0.552.0 (aus UEBERGABE.md verschoben am 31.12.2026)
 
 | Version | Inhalt |

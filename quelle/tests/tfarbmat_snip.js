@@ -1,0 +1,9 @@
+/* 0.556.0 Bestandsaufnahme aller Materialien und Lichter der Welt (jede Sache in der Szene, auch unsichtbare, dazu die Vorlagen der Fahrzeuge und Bäume): je Name Art, Farbe, Bild, Rauheit, Spiegelung, Umgebungslicht. Auf zwei Grafikstufen laden, dann tfarbmat.py vergleicht. */
+(()=>{ const M={}, seen=new Set(), hx=c=>c&&c.getHexString?c.getHexString():null, im=t=>t?((t.image&&(t.image.width||t.image.videoWidth))||0)+(t.colorSpace?'s':''):null;
+ const add=(o,m,wo)=>{ if (!m || seen.has(m)) return; seen.add(m); let q=o, n=m.name||''; if (!n){ while (q && !n){ n=q.name||(q.userData&&(q.userData.nm||q.userData.kind))||''; q=q.parent; } } const u=m.userData||{}, E=m.envMap;
+  const s=[m.type,hx(m.color),'map'+(m.map?1:0),'nrm'+(m.normalMap?1:0),'r'+(m.roughness??'-'),'m'+(m.metalness??'-'),'ei'+(m.envMapIntensity!=null?+m.envMapIntensity.toFixed(3):'-'),'em'+hx(m.emissive),m.transparent?'tr'+(+m.opacity).toFixed(2):'',m.alphaTest?'at'+m.alphaTest:'',m.vertexColors?'vc':'',u.lin?'lin':'',u.isStd?'STD':'',u.worldAO?'ao':'',u.szK?'sz'+u.szK:''].join(' ');
+  const k=wo+'|'+(n||'?'); (M[k]=M[k]||{}); M[k][s]=(M[k][s]||0)+1; };
+ const geh=(r,wo)=>r&&r.traverse&&r.traverse(o=>{ if (o.material) (Array.isArray(o.material)?o.material:[o.material]).forEach(m=>add(o,m,wo)); });
+ geh(scene,'szene'); try{ TRAFFIC.types.forEach((t,i)=>{ for (const v of Object.values(t)) if (v&&v.isObject3D) geh(v,'auto'); }); TRAFFIC.pool.forEach(c=>geh(c.o,'auto')); }catch(e){}
+ const li=[]; scene.traverse(o=>{ if (o.isLight) li.push([o.type,hx(o.color),+o.intensity.toFixed(4)]); });
+ const TT=renderer.toneMappingExposure; return {welt:WORLD.id, stufe:$('gfx').value, std:PBR.std, exp:TT, env:scene.environmentIntensity, fog:scene.fog?[hx(scene.fog.color),scene.fog.near,scene.fog.far,scene.fog.density]:null, licht:li, n:seen.size, mat:M}; })()

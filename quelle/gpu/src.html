@@ -814,7 +814,7 @@ function gqInstall(r){ if (!r || r._gq) return; const go=()=>{ try{ if (r._gq ||
   }catch(e){ console.warn('gq',e); } };
   const i0=r.init; r.init=function(){ const p=i0.apply(r,arguments); try{ Promise.resolve(p).then(go,()=>{}); }catch(_){} return p; }; }
 function gqInfo(){ if (window.OLD_GQ) return 'aus (alt)'; const S=gqS(); return S.n+' Puffer kompakt, '+Math.round(S.saved/1048576)+' MB gespart'+(S.fail?' · Float-Rückfall nach Fehler: '+S.fail:'')+(S.clamp?' · nachträglich abgeschnitten: '+Object.entries(S.clamp).map(([k,v])=>v+' '+k).join(', '):'')+(Object.keys(S.skip).length?' (nicht umgestellt: '+Object.entries(S.skip).map(([k,v])=>v+' '+k).join(', ')+')':''); }
-const HR_VER='0.555.0';   /* 0.137.0: stand seit 0.67.0 still (Ladeprotokoll und Schlüssel der Geländehülle). Bei jeder Version mit „Version 0.x.y Beta“ zusammen ändern */ try{ if (!(Error.stackTraceLimit>=60)) Error.stackTraceLimit=60; }catch(e){}   /* Chrome merkt sonst nur 10 Zeilen */
+const HR_VER='0.556.0';   /* 0.137.0: stand seit 0.67.0 still (Ladeprotokoll und Schlüssel der Geländehülle). Bei jeder Version mit „Version 0.x.y Beta“ zusammen ändern */ try{ if (!(Error.stackTraceLimit>=60)) Error.stackTraceLimit=60; }catch(e){}   /* Chrome merkt sonst nur 10 Zeilen */
 function gfxStackTxt(e){ const L=String(e&&e.stack||'').split('\n').map(l=>l.trim()).filter(l=>l && /:\d+:\d+\)?$|\[native code\]/.test(l)).map(l=>{ const m=l.match(/([^\/\s()@]*):(\d+):(\d+)\)?$/);
     const nm=(/^at /.test(l)?((l.match(/^at (?:async )?(?:new )?(.*?) \(/)||[])[1]||''):(l.indexOf('@')>=0?l.split('@')[0]:'')).slice(0,22); if (!m) return (nm||'?')+'@nativ';
     const f=m[1].split('?')[0]; return (nm||'?')+'@'+(/^index\.html$|^$/.test(f)?'':f.slice(0,10)+':')+m[2]+':'+m[3]; });
@@ -897,7 +897,12 @@ function freeCv(t){ t.onUpdate=()=>{ t.onUpdate=null; const im=t.image; if (!(im
     if (!FREECV.has(t)){ FREECV.add(t); t.addEventListener('dispose',()=>FREECV.delete(t)); }
     FREECV.q=(FREECV.q||Promise.resolve()).then(()=>new Promise(res=>{ try{ im.toBlob(b=>{ if (b) t.userData.cvb=b; shrink(); setTimeout(res,120); },'image/png'); }catch(e){ shrink(); res(); } })); }; return t; }
 async function gfxRestoreCv(){ let n=0; for (const t of FREECV){ const b=t.userData.cvb; if (!b) continue; try{ const bm=await createImageBitmap(b); const c=document.createElement('canvas'); c.width=bm.width; c.height=bm.height; c.getContext('2d').drawImage(bm,0,0); if (bm.close) bm.close(); t.image=c; t.needsUpdate=true; freeCv(t); n++; }catch(e){ console.warn('gfx leinwand',e); } } return n; }
-const PBR={std:!PBR_SAFE && !IS_MOBILE && PBR_Q0>=1, nm:{}, std2:new WeakMap(), aoU:GUT(), aoOn:GU(0), aoOE:GU(new THREE.Vector2(0,1)), env:null};
+/* 0.556.0 Hoch und Ultra haben dieselben Farben wie Mittel, alle Welten (Heiko 31.12.2026 13:43 und 13:44: auf Hoch „teilweise eher blass und ausgegraut und teilweise wieder die Wiesen zu grelles Grün“, „dass das wirklich dann dieselben Farben sind wie auf der Stufe Mittel“).
+   Ursache: Ab Hoch wurde jedes schlichte Material (Laub, Nadeln, Wiese, Felder, Fels, Straße, Häuser) durch ein zweites mit Himmelsspiegelung und Umgebungslicht ersetzt, dazu 40 % weniger Himmelslicht für alles andere (Autos, Leute, Rad).
+   Baumlicht, Wiese, Felder und Schnee sind aber auf das schlichte Material abgestimmt: Der Himmel spiegelte sich auf jeder Blattkarte (graubeige Flecken, blaugraue Fichten), Wiesen wurden 9 Stufen heller. Der Ersatz ließ auch alles weg, was am Material selbst hing.
+   Jetzt auf allen Stufen dieselben Materialien und dasselbe Licht. Hoch und Ultra unterscheiden sich nur noch in Schärfe, Schatten, Entfernung und Menge. Prüfung: tests/tfarbstufen_snip.js. Alt: window.OLD_HOCHSTD */
+const pbrStdAn=q=>!!window.OLD_HOCHSTD && !PBR_SAFE && q>=1;
+const PBR={std:!IS_MOBILE && pbrStdAn(PBR_Q0), nm:{}, std2:new WeakMap(), aoU:GUT(), aoOn:GU(0), aoOE:GU(new THREE.Vector2(0,1)), env:null};
 renderer.outputEncoding=THREE.sRGBEncoding; renderer.toneMapping=THREE.CustomToneMapping; renderer.toneMappingExposure=1.05;
 // Filmkurve auf der Helligkeit (Farbton und Sättigung bleiben, Lichter laufen weich aus statt hart abzuschneiden)
 if (!window.GPU_MODE) THREE.ShaderChunk.tonemapping_pars_fragment=THREE.ShaderChunk.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }',
@@ -5278,7 +5283,7 @@ function bvImp(IMPI,k,kit){ const b=BV.base[k]; if (!b || !IMPI[b] || !kit.TYPES
    1. zufFest: Vor Orten, vor Alleen und nach den Bäumen beginnt die Zufallsfolge auf der Insel immer an derselben Stelle (Werte = Stand 0.369.0, Stufe Mittel). Neues am Straßenrand verschiebt sie nicht mehr, alle Grafikstufen haben dieselben Orte und Alleen. Alt: window.OLD_ZUFFEST
    2. bfrRaeumen: Nach dem Pflanzen wird jeder Baum nah an einer Fahrbahn mit seiner echten Krone geprüft (tiefste Punkte je 1-m-Zelle, samt Drehung, Größe, Schiefstand). Alleebäume drehen sich oder rücken bis 3,2 m vom Rand weg,
       sonst fällt der Baum weg; Stämme im Wasser fallen immer weg. Die Baumteile nutzt sptType danach weiter, daher keine doppelte Arbeit. Alt: window.OLD_BFR. Test: tests/tbaumfrei_snip.js */
-const ZUF_FEST={insel:{ort:1149279586, allee:975069271, danach:570295720}}, ZUF={st:{}};
+const ZUF_FEST={insel:{ort:1149279586, allee:975069271, danach:570295720}, elbe:{fels:705147399, ort:174159623, allee:1041198464, danach:1971168783}}, ZUF={st:{}};   /* 0.556.0 elbe: Auf Hoch und Ultra lagen dort Felsen, Felder, Bäume und Häuser anders als auf Mittel (die größeren Blattbilder ziehen mehr Zufallszahlen); Werte = Mittel, dort ändert sich nichts */
 function zufFest(def,k){ ZUF.st[k]=rnd; const Z=ZUF_FEST[def.id]; if (Z && Z[k] && !window.OLD_ZUFFEST) rnd=Z[k]; }
 const BFR={P:{}, F:{}, st:null, H:{strasse:3.2, bruecke:4.5, weg:2.4}};   /* H: freie Höhe über Fahrbahn, Seebrücke samt Gehweg, Gravelweg (m) */
 function bfrForm(k,kit){ if (BFR.F[k]) return BFR.F[k]; const near=kit.TYPES[k](), C=new Map(); let R=0, Y=0; BFR.P[k]=near;
@@ -16555,7 +16560,7 @@ function buildWorld(def){ spwLeer(); XMG.H.clear(); XMG.CH.clear(); KUP.init(def
     posts.count=pi2; posts.castShadow=true; worldGroup.add(posts);
   }
   if (def.real) buildRealWorld(def, worldGroup);
-  try{ buildSandstone(def, worldGroup); }catch(e){ console.warn('Sandstein',e); }
+  zufFest(def,'fels'); try{ buildSandstone(def, worldGroup); }catch(e){ console.warn('Sandstein',e); }
   // Bäume (mehrteilig, instanziert), Felsen, Wolken, Himmel
   {
     const lam=(c,flat)=>new THREE.MeshLambertMaterial({color:c, flatShading:!!flat});
@@ -31824,7 +31829,7 @@ const TRAFFIC={ rRight(W0,d){ return gwRille(W0,d) ? -0.7 : W0<3.4 ? -Math.max(0
   /* 0.112.0: neue Modelle nur, wo auch der Lack gilt (Sonneninsel), Schalter: neu = 50 neue Modelle, lack = alte Modelle mit Klarlack (0.103), alt = wie bis 0.102 */
   carsNew(id){ if (window.OLD_CARS50 || window.OLD_LACK || !window.GPU_MODE || (id!=='insel' && !zgIns(id,'AUTO') && !window.LACK_ALL)) return false; return true; },   /* 0.122.0: Schalter weg (Heiko 08.12.) */
   lackOn(){ if (window.OLD_LACK || !window.GPU_MODE || !WORLD || (WORLD.id!=='insel' && !zgIns(WORLD,'AUTO') && !window.LACK_ALL)) return false; return true; },   /* Heiko 07.12.: zuerst nur Sonneninsel (Admin-Schalter „Autos Sonneninsel“) */
-  lackR(){ const q=window.GFXQ||0.7; return q<0.4?0:q>1.1?150:q>0.9?100:60; },
+  lackR(){ const q=window.GFXQ||0.7; if (!window.OLD_HOCHSTD) return q<0.4?0:60; return q<0.4?0:q>1.1?150:q>0.9?100:60; },   /* 0.556.0: auf Hoch und Ultra reichte der Klarlack bis 100 und 150 m, ferne Autos waren dort 3 bis 5 Stufen heller als auf Mittel */
   lackYB(T,lib){ if (T._yb) return T._yb; let y0=1e9,y1=-1e9,z0=1e9,z1=-1e9,x0=1e9,x1=-1e9; lib.forEach(({geo})=>{ const P=geo.attributes.position; for (let i=0;i<P.count;i++){ const y=P.getY(i), z=P.getZ(i), x=P.getX(i); if (y<y0) y0=y; if (y>y1) y1=y; if (z<z0) z0=z; if (z>z1) z1=z; if (x<x0) x0=x; if (x>x1) x1=x; } }); return T._yb=[y0,y1,z0,z1,(x0+x1)/2]; },
   lackPart(T, g, mat, yb, kO, own){ try{ const P=g.attributes.position, N=g.attributes.normal, n=P.count; if (!own) g=geoShare(g);
       if (!kO){ kO=new Float32Array(n); const uv=g.attributes.uv, px=mat.map&&texPx(mat.map)?trPx(mat):null; if (uv && px && !T.moto) trPaint({paint:1, pl:T.pl}, px, uv, 0xffffff, mat.map.flipY!==false, false, true, kO); }
@@ -37342,7 +37347,7 @@ function rwCard(box){ if (window.OLD_RWMENU) return; const L=WORLDS.filter(w=>w.
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){} try{ if (!window.OLD_ZGKOPF) zgVorab(); }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
   try{ SZN.menu(); }catch(e){}   /* 0.163.0 */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.555.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.556.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();
@@ -41115,7 +41120,7 @@ function applyGfx(q){ LITE=q<0.4; window.GFXQ=q; const dpr=Math.min(devicePixelR
   try{ if (window.GPU_MODE && !window.OLD_SHFILT){ const want=q<=0.9; if (want && !window._shF1) window._shF1=TSL.Fn(({depthTexture,shadowCoord})=>TSL.texture(depthTexture,shadowCoord.xy).compare(shadowCoord.z)); sun.shadow.filterNode=want?window._shF1:null; if (fshS().on){ const F=fshS(); sun.shadow.filterNode=want?(F.f1||(F.f1=fshFilter(null))):(F.f5||(F.f5=fshFilter(TSL.PCFShadowFilter))); } window.SHF1=want; } }catch(e){ console.warn('schattenfilter',e); }
   const sm=q>1.1?4096:q>0.9?2048:1024, smh=sm+(window.GPU_MODE && !window.OLD_SHFILT && fshS().on?(sm>1024?1024:512):0);   /* 0.486.0: darunter das Feld für den eigenen Fahrer (FSH) */ if (sun.shadow.mapSize.x!==sm || sun.shadow.mapSize.y!==smh){ sun.shadow.mapSize.set(sm,smh); if (sun.shadow.map){ sun.shadow.map.dispose(); sun.shadow.map=null; } }
   const ext=q>1.1?70:q>0.9?55:40; window.TREE_SHR=ext+40; sc.left=-ext; sc.right=ext; sc.top=ext; sc.bottom=-ext; sc.updateProjectionMatrix();
-  GFX_TREE_R=q>1.1?480:q>0.9?320:q>0.6?200:LITE?(MINI?35:50):120; GFX_BUILD_R=LITE?50:Math.max(200,GFX_TREE_R); if (TREE_LOD){ TREE_LOD.R=GFX_TREE_R; updateTreeLOD(camera.position,true); } PBR.std=!PBR_SAFE && q>=1; hemi.intensity=PBR.std?0.45:0.75; try{ ATMO.apply(); }catch(e){} pbrApply(scene); renderer.setSize(innerWidth, innerHeight); DRES.base=renderer.getPixelRatio(); DRES.set(DRES.k); }
+  GFX_TREE_R=q>1.1?480:q>0.9?320:q>0.6?200:LITE?(MINI?35:50):120; GFX_BUILD_R=LITE?50:Math.max(200,GFX_TREE_R); if (TREE_LOD){ TREE_LOD.R=GFX_TREE_R; updateTreeLOD(camera.position,true); } PBR.std=pbrStdAn(q); hemi.intensity=PBR.std?0.45:0.75; try{ ATMO.apply(); }catch(e){} pbrApply(scene); renderer.setSize(innerWidth, innerHeight); DRES.base=renderer.getPixelRatio(); DRES.set(DRES.k); }
 /* 0.13.0 Detailstufe für Mitfahrer (Bots, Mitspieler): jedes Rad mit Fahrer besteht aus ca. 130 Einzelteilen = 130 Zeichenaufrufe (plus Schatten).
    Ab 20 m werden Kleinteile unter 2 cm (Schrauben, Speichennippel, Kette), ab 45 m alles unter 10 cm ausgeblendet. Über Ebenen (layers), damit die
    Sichtbarkeitsschalter des Spiels unberührt bleiben. Eigener Fahrer immer voll. Abschalten: ?rlod=0 */
