@@ -28,16 +28,18 @@ function pfeile(s,D){ const j=offen(s), W=wege(j?s.j.o:[]), n={L:W.L.length,S:W.
 /* 0.562.0 „Danach in … m“: folgt gleich die nächste Kreuzung, stehen ihre Wege als kleine Pfeile in der Hinweiszeile und sind schon wählbar */
 const zwei=s=>offen(s)&&s.j.z&&s.j.z.o&&s.j.z.o.length?s.j.z:null;
 function danach(s){ const z=zwei(s); if (!z) return ''; const on=z.o.find(o=>o.on); return (on?`<span class="zn"><span>${esc(on.n||on.l)}</span></span>`:'')+z.o.map(o=>`<button class="c${o.on?' on':''}" data-a="J" data-x="${esc(o.x)}" data-t="${esc(z.t)}" aria-pressed="${o.on?'true':'false'}" aria-label="Danach ${esc(o.l)}: ${esc(o.n||'Straße')}">${ic(pf(o))}</button>`).join(''); }
-function hinweis(s){ if (!s||!s.run) return 'Fahr im Spiel los'; if (sperre(s)) return s.dir<0?'Umgedreht: kein Abzweig':'Hier gibt es keine Abzweige'; const z=zwei(s);
+/* Gruppenfahrt (s.gr vom Spiel): w = Warnung, die Gruppe zu verlassen, o = ohne Gruppe unterwegs */
+const raus=s=>!!(s&&s.run&&s.gr&&s.gr.w);
+function hinweis(s){ if (!s||!s.run) return 'Fahr im Spiel los'; if (raus(s)) return '<b>Du verlässt die Gruppe</b>'; if (sperre(s)) return s.dir<0?'Umgedreht: kein Abzweig':'Hier gibt es keine Abzweige'; const z=zwei(s);
   if (offen(s)) return z?`<span>In <b>${s.j.ah|0} m</b>,</span> <span>danach <b>${z.ah|0} m</b></span>`:s.j.ah!=null?`${s.j.ab?'Abzweig':'Kreuzung'} in <b>${s.j.ah|0} m</b>`:'<b>Kreuzung voraus</b>';
-  return s.wa?`Vorgewählt: <b>${({L:'links',R:'rechts',S:'geradeaus'})[s.wa]||''}</b>`:'Pfeil tippen wählt vor'; }
+  return s.wa?`Vorgewählt: <b>${({L:'links',R:'rechts',S:'geradeaus'})[s.wa]||''}</b>`:s.gr&&s.gr.o?'Ohne Gruppe unterwegs':'Pfeil tippen wählt vor'; }
 /* lange Zahlen schrumpfen statt überzulaufen (über 999 W, über eine Stunde, zweistelliges Gefälle) */
 const CAP={pw:2.9,hr:3,cd:2.55,sp:4,gr:3.6,ds:5,tm:5.1,el:4}, zz=(c,v)=>Math.min(1,CAP[c]/String(v).length).toFixed(3);
 const feld=(c,l,v,u,x)=>`<div class="v ${c}" style="--z:${zz(c,v)}"><span class="l">${l}</span><span class="n"><b data-v="${c}">${v}</b>${u?`<i>${u}</i>`:''}</span>${x||''}</div>`;
 const knopf=(l,cl,s)=>l.map(([a,x,i,t])=>{ const p=a==='P'&&s&&s.pa; return `<button class="b ${cl} ${a}${p?' on':''}" data-a="${a}"${x?` data-x="${x}"`:''}${a==='P'?' id="bP"':''}><span class="ci">${ic(p?'play':i)}</span><span class="bt">${p?'Weiter':t}</span></button>`; }).join('');
 const keil=g=>g<-1?'M30 46 71 73H30Z':'M70 46V73H29Z', gef=s=>s&&s.run?+s.g||0:0;
 function seite(D,s,H){ const w=werte(s), g=gef(s);
-  return `<div class="app v${D}${g<0?' ab':''}${zwei(s)?' zw':''}" lang="de" style="--g:${g};--sf:${stf(g)}"><div class="scr">
+  return `<div class="app v${D}${g<0?' ab':''}${zwei(s)?' zw':''}${raus(s)?' gw':''}" lang="de" style="--g:${g};--sf:${stf(g)}"><div class="scr">
 <header class="st"><span class="dot" id="dot"></span><b id="stT">Verbunden</b><span class="wn" id="stW">${esc(s&&s.wn||'')}</span><button class="code" id="codeBtn" aria-label="Design wählen und Code">${ic('palette')}Design</button></header>
 ${feld('pw','Leistung',w.pw,'W',D==='A'?`<svg class="sp1" viewBox="0 0 300 60" preserveAspectRatio="none" aria-hidden="true"><path data-kurve d="${kurve(H||[])}" fill="none" stroke="#ff7a1a" stroke-width="2.5" vector-effect="non-scaling-stroke"/></svg>`:'')}
 ${feld('hr','Puls',w.hr,'bpm')}${feld('cd','Kadenz',w.cd,'U/min')}
@@ -50,7 +52,7 @@ ${feld('ds','Strecke',w.ds,'km')}${feld('tm','Zeit',w.tm,'')}${feld('el','Höhen
 /* nur ändern, was sich geändert hat: Knöpfe dürfen unter dem Finger nicht neu entstehen */
 function fuelle(el,D,s,H){ const A=el.querySelector('.app'), q=x=>el.querySelector(x), g=gef(s), w=werte(s); if (!A) return;
   for (const c in w){ const b=q('[data-v='+c+']'), v=String(w[c]); if (b.textContent!==v){ b.textContent=v; b.closest('.v').style.setProperty('--z',zz(c,v)); } }
-  A.style.setProperty('--g',g.toFixed(1)); A.style.setProperty('--sf',stf(g)); A.classList.toggle('ab',g<0); const k=q('[data-kurve]'); if (k) k.setAttribute('d',kurve(H)); const t=q('.keil'); if (t) t.setAttribute('d',keil(g));
+  A.style.setProperty('--g',g.toFixed(1)); A.style.setProperty('--sf',stf(g)); A.classList.toggle('ab',g<0); A.classList.toggle('gw',raus(s)); const k=q('[data-kurve]'); if (k) k.setAttribute('d',kurve(H)); const t=q('.keil'); if (t) t.setAttribute('d',keil(g));
   const key=JSON.stringify([s&&s.run,sperre(s),s&&s.j&&[s.j.t,s.j.o],s&&s.wa]); if (el._k!==key){ el._k=key; q('#junO').innerHTML=pfeile(s,D); } const z=zwei(s), kz=JSON.stringify(z&&[z.t,z.o]); if (el._z!==kz){ el._z=kz; q('#junZ').innerHTML=danach(s); A.classList.toggle('zw',!!z); } const h=hinweis(s), hi=q('#junT'); if (hi._t!==h){ hi._t=h; hi.innerHTML=h; }
   const p=!!(s&&s.pa), P=q('#bP'); if (P.classList.contains('on')!==p){ P.classList.toggle('on',p); P.querySelector('.ci').innerHTML=ic(p?'play':'pause'); P.querySelector('.bt').textContent=p?'Weiter':'Pause'; } }
 /* erfundene Fahrt für die Miniaturen */
