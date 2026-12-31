@@ -22,6 +22,7 @@ Alles Ältere (Entscheidungsgeschichte, frühere Versionen, Hardware-Details, As
 - Vorschau-Bilder: https://hicore77.github.io/hicore-ride-vorschau/ (eigenes Repo `hicore77/hicore-ride-vorschau` seit 31.12.2026)
 - Repo: https://github.com/hicore77/hicore-ride (öffentlich, Branch `main`)
 - Supabase (Multiplayer): `https://snpmmskruuzqrvvsdztz.supabase.co`, nur der publishable Key steht im Code.
+- **Sicherung (seit 31.12.2026):** privates Repo `hicore77/hicore-ride-sicherung` (muss privat bleiben) sichert jede Nacht um 3:17 Uhr alle Tabellen, Konten und FIT-Dateien aus Supabase, verschlüsselt und mit Rückspielprobe; Fehler erscheinen dort als Issue. Ablauf und Notfall: README dort. Neue Tabellen in `public` kommen von selbst mit, ein neuer Speicherbereich neben `fit` braucht eine Ergänzung in `einrichten.sql` und `sicherung.py`. Den zugehörigen Lesezugang in Supabase nicht löschen (Einzelheiten nur im README dort).
 - Notion: „Hicore – KI-Wissensbackup & Kontextarchiv“, Seite 04 = Hicore Ride. Ergebnisse dort nachtragen.
 
 ## 3. Hicores Regeln (immer gültig)
