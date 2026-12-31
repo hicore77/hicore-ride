@@ -1,6 +1,6 @@
 # Hicore Ride: Übergabe (aktueller Stand)
 
-Stand: 31.12.2026. Online (main): **0.560.0** (Weidetiere an allen Runden im Gravelparadies, in der Sächsischen Schweiz und im Dreiländereck) auf **0.559.0** (Handy-Fernbedienung als App installierbar, Vollbild) auf **0.558.0** (Kühe, Schafe, Pferde und Hasen stehen und laufen nicht mehr auf Straßen und Wegen) auf **0.557.0** (normales Konto läuft so flüssig wie das Admin-Konto). Ältere Versionen: `docs/ARCHIV.md`. Welche Neuerung in welcher Welt: `docs/WELTENSTAND.md`.
+Stand: 31.12.2026. Online (main): **0.561.0** (Handy-Fernbedienung mit fünf Designs zum Umschalten, alles auf einem Bildschirm) auf **0.560.0** (Weidetiere an allen Runden im Gravelparadies, in der Sächsischen Schweiz und im Dreiländereck) auf **0.559.0** (Handy-Fernbedienung als App installierbar, Vollbild) auf **0.558.0** (Kühe, Schafe, Pferde und Hasen stehen und laufen nicht mehr auf Straßen und Wegen). Ältere Versionen: `docs/ARCHIV.md`. Welche Neuerung in welcher Welt: `docs/WELTENSTAND.md`.
 Diese Datei ist bewusst kurz und enthält nur, was ein neuer Thread zum Weiterarbeiten braucht.
 Alles Ältere (Entscheidungsgeschichte, frühere Versionen, Hardware-Details, Asset-Herkunft) steht in **`docs/ARCHIV.md`**. Nur bei Bedarf gezielt darin suchen (`grep`), nicht ganz lesen.
 
