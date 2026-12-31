@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.567.0 (aus UEBERGABE.md verschoben am 31.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.567.0** | **Gruppenfahrt: die Gruppe bleibt auf der Runde zusammen, alle Welten, fest** (Heiko 31.12. 17:35 bis 18:44: „sozusagen in einem Raum und einer abbiegt … dann sehe ich das ja nicht“; „dann biegen alle immer, wie die Runde ist, ab, aber wer möchte, kann die Runde verlassen, ist aber dann raus und kann erst zufällig wieder reinkommen, wenn er uns findet“; „ein großer Hinweis: Achtung, du verlässt die Gruppe“; Handzeichen „nur … wenn wirklich jemand hinter ihm ist“, unter 50 m; dass zwei Wege nach rechts gehen können). Modul `GRP` direkt vor der Trikot-Auswahl (Kopfkommentar lesen), alt `window.OLD_GRP` (alles), `OLD_GRPHZ` (nur Handzeichen). Abgebogen wird wie auf jeder Runde von selbst; GRP vergleicht nur: Basis `B` = Strecke und Richtung der Runde (`NET.main`, `iwRunde`, `rdRouteQs`). `wahl()` macht aus den drei Kreuzungsarten (Netzwelten, Insel Straße, Insel Gravel) eine Form, bei zwei Wegen auf derselben Seite „halb rechts“ und „scharf rechts“. Wählt jemand anders oder drückt Umdrehen (gilt erst beim zweiten Drücken), kommt `#grpW` mit „Bei der Gruppe bleiben“ und „Trotzdem …“, auch rot am Handy mit Vibration. Fährt er doch, setzt `pruef()` `RAUM.raus`; er behält den Platz im Raum. Wieder dabei: Er fährt auf der Linie der Runde in ihrer Richtung und ein Mitfahrer der Gruppe ist höchstens 60 m weg (ist keiner mehr in der Gruppe: nach 100 m), `zurueck()` legt ihn ohne Ruck auf die Runde. Die anderen sehen bis 160 m dahinter „Anna verlässt gleich die Gruppe, biegt in 130 m rechts ab (…)“ (`#grpI`, Handy), dann die Meldung, in der Fahrerliste „ohne Gruppe“ mit Luftlinie. Neue Felder je `p`-Nachricht: `gr` (0/1), `ab` (Abzweig, nur wenn einer ansteht), `hz` (Handzeichen, neue Geste `ab`: Arm zur Seite, Zeigefinger, auch in der Ich-Perspektive). Während der Starthilfe springt eine andere Wahl zurück. Allein im Raum gibt es keine Warnung. Geprüft mit zwei Spielseiten (`tgrp.js`) auf Runden in Insel (Straße und Gravel), Elbsandstein, Dreiländereck, Sächsischer Schweiz, Dolomiten und Gravelparadies, nie mit zwei echten Geräten |
+
 ## Versionsnotiz 0.566.0 (aus UEBERGABE.md verschoben am 31.12.2026)
 
 | Version | Inhalt |
