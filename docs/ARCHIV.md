@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.576.0 (aus UEBERGABE.md verschoben am 31.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.576.0** | **Gruppenfahrt: auch Züge, Feldarbeit, Höfe und Müllwerker sind für alle dieselben, alle Welten, fest** (Heiko 31.12. 17:11: „insgesamt wäre es schön, wenn alles die gleichen Szenen wäre“). Block `MITW` in `MIT` (zwischen `/*MITW-ANF*/` und `/*MITW-ENDE*/`, Kopfkommentar lesen), neue Arten in `MIT.K`: `z` Güterzug, `f` Feldtraktor, `m` Mähdrescher mit Tank und Rohr, `g` Gespann auf Feld oder Hof, `o` Hof mit Haufen, `u` Müllabfuhr mit Werkern und Tonnen. Ohne eigene Nachricht, alles steckt in Feld `ew.m`. **Regel wie bisher:** Jede Sache gehört dem Gerät, das sie gebaut hat; die anderen bekommen einmal den Steckbrief (Schlag, Bahnen, Hofweg, Halteplan) und dann nur den Stand; geht der Besitzer, macht ein anderer an derselben Stelle weiter. Fahrplanzüge, Straßenbahn und Raddampfer laufen nach der gemeinsamen Fahrplanuhr (`BUSFPS.off`, `o.Z`, `o.E`) und brauchen keinen Steckbrief. Feldplan wird im Raum mit gemeinsamer Saat gelost (`EWE.los`), Stand der Felder an festen Stellen geht mit (`o.Y`). Fallen: `MDR.F.gs` ist das Strohschwad, der Gaststand eines Felds hängt an `F.mw.gs` (`mwG(F)`); Gast-Gespanne liegen in `MIT.GL`; `ERN.gastPick` baut höchstens 4 weitere Traktoren, damit die Farbe stimmt. Neue Stellen, die ein Feld, einen Hof oder eine Tour anlegen, fragen `MIT.feldZu()` bzw. `MIT.darf()`, Löschen über `MIT.dR`. Alt: `OLD_MITZUG`, `OLD_MITFELD`, `OLD_MITMUELL`. **Gemessen mit zwei Spielseiten (`tmitwelt2.js`):** 95 % der Zeit Feld, Gespanne und Hof auf 0,05 bis 0,4 m gleich, Müllwerker bis 0,5 m mit gleichem Handgriff, Züge bis 1,7 m, Dampfer 0,1 m; mit Überladen, Ausfahrt, Abkippen, Mais, 10 s Funkloch und Verlassen des Raums. Nachricht im Mittel 450 bis 650 Zeichen, größte 3.950 (Steckbrief eines großen Schlags). Nicht geprüft: zwei echte Geräte, iPad-FPS. Weiter verschieden: einzelne Schritte der Weidetiere, Hofhunde am Zaun, Takt rodelnder Kinder. |
+
 ## Versionsnotiz 0.575.0 (aus UEBERGABE.md verschoben am 31.12.2026)
 
 | Version | Inhalt |
