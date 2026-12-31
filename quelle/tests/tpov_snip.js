@@ -4,5 +4,5 @@
  for (let i=0;i<D.length;i++){ const d=D[i]; camMode=0; window._camFix=null; S.dist=d; S.dir=1; S.paused=false; meP.v=8; $('simW').value=230; snapCam=true; await warte(window.__LADE||12);
   if (!window.__NUR){ window.OLD_CAM0=1; out.imgs[nm+i+'a']=__pic(0.88); window.OLD_CAM0=0; } out.imgs[nm+i+'b']=__pic(0.88); const f0=ndc(0,1.1,0), char=()=>{ let m=null; me.glb.root.traverse(o=>{ if (o.name==='char1') m=o.layers.mask; }); return m; };
   camMode=4; snapCam=true; __STEP(3); out.imgs[nm+i+'c']=__pic(0.88); const C=RCO.ort(me.type), r={d:Math.round(S.dist), kmh:+(S.speed*3.6).toFixed(1), fahrer:f0, rco:ndc(C[0],C[1]+0.03,C[2]), fov:+camera.fov.toFixed(1), near:camera.near, w:POV.w, koerper:char(), arme:POV.A.m.layers.mask, auge:+(camera.position.y-me.g.position.y).toFixed(2), boden:+(camera.position.y-terrainH(camera.position.x,camera.position.z)).toFixed(2), txt:RCO.txt, netz:RCO.g.parent===me.st?.g};
-  camMode=1; __STEP(1); r.nach=[char(),POV.A.m.layers.mask,camera.fov,camera.near]; out.z.push(r); }
+  camMode=1; snapCam=true; __STEP(1); r.nach=[char(),POV.A.m.layers.mask,camera.fov,camera.near]; out.z.push(r); }
  out.tri=POV.A.tri; out.err=[POV._e||0]; return out; })()

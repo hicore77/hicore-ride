@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.579.0 (aus UEBERGABE.md verschoben am 31.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.579.0** | **Logo, Startbild, Startklang und Menümusik, fest** (Heiko 31.12. 21:59 bis 22:03: Entwurf 27, „als jeweiliges Icon“, beim Laden „Hicore Ride, Enjoy Your Ride“, im Menü Logo mit Schriftzug, „im Spiel direkt bitte nur das Logo“, beim Öffnen „kurz das Logo … vielleicht ein Jingle“, im Menü „ein bisschen Hintergrundmusik … sauber im Loop“, ohne Lizenz). **Symbole:** `werkzeuge/logo.js` zeichnet `handy/logo-*.png` und `logo.svg` (neue Namen statt `icon-*`, weil Chrome für installierte Apps sonst kein neues Symbol holt); dieselbe Zeichnung steckt in `src.html` als `#hrZ`, Schriftzug `#hrW`, Spruch `#hrS`. **Startbild:** `#loadbox` zeigt die Landschaft des Logos bildfüllend; beim Öffnen dasselbe Bild ohne Ladetexte (`AUF`, Klasse `body.auf`, in der App mindestens 2,4 s, im Browser 1,2 s, Antippen schließt), nicht beim Neustart nach dem Aufräumen. **Fahrt:** `#hudLg` oben links, verschwindet mit „nur Fahrer“. **Klang:** `werkzeuge/klang_logo.py` rechnet Jingle (D A D Fis mit Fahrradklingel) und Musik (24 Takte D-Dur, 68,6 s) vollständig selbst, Ergebnis in `quelle/klang/` (nicht in `sfx/`, sonst lädt es jede Fahrt mit). Modul `KLA`: Musik nur im Menü vor der Fahrt, blendet beim Losfahren aus, danach Puffer frei und Klangkontext angehalten; ♪ im Menükopf und Regler unter Einstellungen › Ton (`mus`, `musL`, gehen mit ins Konto). **Grenze:** Ohne Tippen dürfen nur installierte Apps am Computer Ton machen; sonst startet die Musik beim ersten Tippen, der Jingle kommt beim ersten Ladebild. Alt `OLD_AUF`, `OLD_KLANG`. Test `tlogo.js`. |
+
 ## Versionsnotiz 0.578.0 (aus UEBERGABE.md verschoben am 31.12.2026)
 
 | Version | Inhalt |
