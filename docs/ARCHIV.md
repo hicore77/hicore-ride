@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.565.0 (aus UEBERGABE.md verschoben am 31.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.565.0** | **Gruppenfahrt: eine gemeinsame Welt, alle Welten, fest** (Heiko 31.12. 17:11 bis 17:19: „momentan hat ja jeder seine eigene Welt … wenn ich jemand überhole, dann sieht der andere, dass ich plötzlich ausschere, aber er sieht ja nicht warum“; „derjenige, der zuerst in der Welt ist, diese Welt wird genommen“; wer 5 Minuten später kommt, übernimmt die laufende Zeit der Welt; „begrenzen wir den Raum erstmal auf 5“). Modul `EWE` direkt hinter `MP` (Kopfkommentar lesen), alt `window.OLD_EWE`. Jedes Auto gehört genau einem Gerät: das rechnet es und schickt es in der vorhandenen `p`-Nachricht mit (Feld `ew`, keine zusätzlichen Nachrichten, je Auto rund 25 Zeichen), die anderen zeigen es als Gast (`c.gs`) und führen es weich nach. Neue Autos erzeugt in einer Gruppe nur, wer am längsten in der Welt fährt (`EWE.fo` = wem ich folge, bis 500 m, ab 800 m wieder selbst). Bleiben seine Nachrichten 2,2 s aus, übernehmen die anderen seine Autos (`ep` zählt hoch), kommt er zurück, sind es Gäste. Tageszeit, Jahreszeit, Wetterlage samt laufender Uhr kommen vom Ältesten der Welt (`umw`/`uebernimm`), eigene Einstellungen bleiben gespeichert und gelten wieder, wenn man allein fährt; eigene Fahrzeit und Strecke unberührt. Fahrzeugvorrat im Raum auf jedem Gerät gleich ausgelost (`EWE.los`). Raum höchstens 5 Fahrer (`EWE.MAX`, Beitrittszeit `jt` und „sitzt“ `f` in der Anwesenheitsliste, alt `OLD_RAUM5`), der Sechste bekommt „Raum ist voll“; geprüft wird das nur im Browser, nicht am Server. Gemessen mit zwei Spielseiten (`teinewelt.js`) in sieben Welten: Abweichung meist 0,15 bis 0,35 m, 95 % unter 0,9 m, unter 0,3 % der Zeit fehlt ein Auto auf einem Gerät, nichts taucht in Sicht auf. Nachricht rund 350 bis 460 Zeichen, 3,1/s je Fahrer. **Noch je Gerät eigen:** Bots, Alltagsradler, Fußgänger, Tiere, Müllmänner, Feldarbeit neben der Straße, Züge |
+
 ## Versionsnotiz 0.564.0 (aus UEBERGABE.md verschoben am 31.12.2026)
 
 | Version | Inhalt |
