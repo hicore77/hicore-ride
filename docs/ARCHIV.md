@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.542.0 (aus UEBERGABE.md verschoben am 31.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.542.0** | **Füße treten richtig auf, am Café geht nichts mehr durch Gegenstände, alle Welten, fest für alle** (Heiko 30.12. 23:02: „beim Hinsetzen im Café setzt er sich hin und dabei gehen die Hände durch den Tisch … dass sich sein gesamter Körper … nichts durch irgendwelche Gegenstände bewegt“). **Füße:** Schuhmaße je Seite aus dem Netz (`GELENK.so(W,s)`), `GELENK.zeh`/`knick` biegen die Schuhspitze (kein Zehenknochen darunter, die alten `tk`-Zweige wirkten nie). Vorher beim Gehen 2 bis 11 cm im Boden, jetzt höchstens 1,3 cm bei allen 32 Figuren. Alltagsradler: Ballen auf der Pedalachse, Pedal kippt mit, Sattel etwas höher, Absteigen neu geführt; er steigt erst ab, wenn das linke Pedal vorn steht (`ARAD.kGut`, `kurb`). Fahrer mit `raSo`/`raZeh`. **Café:** Stuhl wird zurückgezogen und herangerückt (`STU`), Hände heben über die Tischkante und legen sich gemessen auf die Platte (`cafAufl`), Bedienung dreht sich mit dem Tablett vom Sitzenden weg, Weiterfahren in jedem Moment, kleine Gäste rutschen vor (`vz` in `WALK.sit`), Sockel in der offenen Tür und Schildmast versetzt. E-Bike 1 von 25 (0,04 in `cyrStep`, vorher 1 von 14). Alt: `OLD_ZEHEN`, `OLD_STUHL`. Messen: `tcafe.js` mit DURCH=1 HAUT=1, `tzehen_snip.js` |
+
 ## Versionsnotiz 0.541.0 (aus UEBERGABE.md verschoben am 31.12.2026)
 
 | Version | Inhalt |
