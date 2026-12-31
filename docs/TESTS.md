@@ -6,7 +6,8 @@ Ausgelagert aus `UEBERGABE.md` (0.313.0). Alle Skripte liegen in `quelle/tests/`
 cd quelle && python3 build_gpu.py
 cd tests
 OUT=/tmp node tinst.js   # 0.559.0 Handy-Seite installierbar? Chromes eigene Prüfung, Manifest, Icons, ohne Netz, iOS-Fall (10 s)
-node thdesign.js   # 0.561.0 Handy-App: 5 Designs × 26 Bildschirmgrößen × 8 Zustände, nichts scrollt, nichts abgeschnitten (20 s); D=AC, SZ=393x873, OUT=Ordner für Bilder, ROOT=/pfad/quelle prüft quelle/handy ohne Bau
+node thdesign.js   # 0.561.0 Handy-App: 5 Designs × 26 Bildschirmgrößen × 12 Zustände, nichts scrollt, nichts abgeschnitten, jeder Weg hat einen Knopf (30 s); D=AC, SZ=393x873, OUT=Ordner für Bilder, ROOT=/pfad/quelle prüft quelle/handy ohne Bau
+DIR=/tmp/h1 W=insel BIKE=gravel GFX=0 node tbau.js; cp thandyabzweig_snip.js /tmp/h1/in/a.js   # 0.562.0 zeigt das Handy jeden Abbiegehinweis des Spiels? 40 km je Radtyp mit zufälligem Abbiegen, Soll neu.fehlt/wahl/weit 0; nach jeder Änderung an Kreuzungen, Abbiegeleiste (#junc), CMP.jun oder handy/design.js; W=insel, zittau, sax, gwelt, dolo, erz40 (30 s Bau, 6 bis 90 s Fahrt)
 node terr2.js        # Seitenfehler, muss "none" ausgeben (liefert quelle/gpu über serve.js aus, kein eigener Server nötig)
 node tgischt.js; ALT=1 node tgischt.js; OUT=ordner BILD='150,-1,2.7,34' node tgischt.js   # 0.350.0 Gischt am Rad ohne Weltstart in 5 s: 8 Himmelsrichtungen × gerade/links/rechts/bergauf, Abstand jedes Tropfens und Wölkchens zur Spur des Hinterrads („neben“ muss 0 sein); BILD = Kurs°, Kurve (1 links), Sekunden, Bildwinkel
 W=sax node tgischtwelt.js   # 0.350.0 dasselbe in der echten Welt ohne Zeichnen (insel, elbe, sax, zittau, dolo, erz40; 0,5–2 min), dazu Gischt hinter Autos
