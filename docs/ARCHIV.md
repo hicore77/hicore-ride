@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.558.0 (aus UEBERGABE.md verschoben am 31.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.558.0** | **Keine Weidetiere mehr auf Straßen und Wegen, alle Welten, fest** (Heiko 31.12. 14:29, iPad-Bild von der Sonneninsel km 0,86: Kuh steht mit Kopf und Vorderbeinen auf dem Uferweg, er fuhr hindurch, so sein Diktat gelesen). Ursache: Weidetiere wurden nur mit Abstand zur Straße aufgestellt und liefen danach bis rund 10 m weit, ohne Wege zu prüfen. Neues Modul `WDE` (vor `critterAnim`): `platz` = beim Aufstellen Straße, Weg, Gleis, Inselweg prüfen, sonst nächste freie Stelle bis 12 m (verbraucht keine Zufallswerte, Bäume und Häuser bleiben stehen); `wahl` = beim Loslaufen eine freie Richtung; `geht` = alle 30 cm vorausschauen, sonst stehen bleiben und grasen; wer im Weg steht, geht zuerst hinaus. Gilt für Kuh, Pferd, Schaf, Ziege, Huhn, Hase und die Tiere der Dolomiten. Gemessen (`tweide_snip.js`, Summe über 4 bis 10 zufällige Bestückungen zu je 5 min, dazu 30 min mit der echten), Tiere auf Straße oder Weg alt → neu: Sächsische Schweiz 70 → 0, Dreiländereck 34 → 0, Sonneninsel 17 → 0, Elbsandstein 13 → 0, ERZTALER 3 → 0 (nur Hasen), Dolomiten schon vorher 0. Kein Tier entfernt, höchstens 0,05 ms je Bild. Nebenbei: Hasen wanderten bei niedriger Bildrate immer weiter weg, und beim Wenden neben dem Weg zählen Weidetiere jetzt als Hindernis (`UTP.nah`). Alt: `window.OLD_WEIDE=1` |
+
 ## Versionsnotiz 0.557.0 (aus UEBERGABE.md verschoben am 31.12.2026)
 
 | Version | Inhalt |
