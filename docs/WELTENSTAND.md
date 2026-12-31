@@ -1,4 +1,4 @@
-# Welche Neuerung in welcher Welt (Stand 0.564.0, 31.12.2026)
+# Welche Neuerung in welcher Welt (Stand 0.567.0, 31.12.2026)
 
 Prüfen: `tests/tstand_welten_snip.js` (Schneesturm, alles bis 0.537) und `tests/tstand_neu_snip.js` (Menschen, Geräte, Schalten, Müllabfuhr, Reiter, Kutsche, 0.532 bis 0.548) melden, was in einer Welt wirklich läuft, Aufrufe in `docs/TESTS.md`. Letzte ganze Runde über alle sieben Welten: 31.12.2026 mit 0.549.0. Bei neuen Neuerungen Zeile ergänzen.
 
@@ -53,6 +53,7 @@ Kurz: Insel = Sonneninsel, DLE = Dreiländereck, Sax = Sächsische Schweiz, ERZ 
 | Bots bremsen vor Kurven, manchmal blockiert das Hinterrad (0.535) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Echte Mitfahrer: ausweichen, Platz machen auf Pfaden, Windschatten, keine Namensschilder, gemessen in Insel und Sax (0.535) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Echte Mitfahrer fahren bei Verbindungsaussetzern weiter und werden sanft nachgeführt, gemessen in Insel, DLE, Sax und Gravel (0.564) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Gruppe bleibt auf der Runde zusammen: Warnung, raus, wieder dabei, Handzeichen, gefahren in allen außer ERZ (dort keine Abzweige) (0.567) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Finger gehen um den Bremshebel, Hand hebt beim Umgreifen ab (0.539) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Echte Mülltonnen in vier Farben, ordentlich aufgestellt und gezogen (0.540) | ✓ | ✓ | ✓ | ✓ | ✓ | – H | – I |
 | Müllabfuhr mit zwei Müllwerkern in Ortschaften (0.540), auch auf schmalen Ortsstraßen ab 4,7 m (0.549) | ✓ U | ✓ | ✓ | ✓ | ✓ | – A | – I |
