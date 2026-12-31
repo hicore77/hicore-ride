@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.566.0 (aus UEBERGABE.md verschoben am 31.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.566.0** | **Gruppenfahrt: jede fertige Runde hat ihren eigenen Raum, alle Welten, fest** (Heiko 31.12. 18:27 bis 18:48: „wir brauchen keinen Schlüssel oder Passwort“, „für jede Runde einen Raum“, „da steht auch immer dabei, wie viel gerade drin sind“, „kommt man automatisch in die Nähe von der Gruppe“, „die ersten 30 Sekunden … automatisch die Geschwindigkeit von der Gruppe“). Modul `RAUM` direkt hinter `EWE` (Kopfkommentar lesen), alt `window.OLD_RAUM` (Code eintippen). Raumname = Welt + Runde (`RAUM.name`), Größe `RAUM.MAX` und Hilfe `RAUM.HILFE` nur dort. Jede Rundenkarte trägt „👥 2 von 5“, belegte Runden stehen oben, unter der gewählten Karte ein Kasten mit Namen und „Beitreten“/„Raum verlassen“, darüber „Gerade unterwegs“ über alle freigeschalteten Welten (`hin` wählt Welt, Rad, Runde). Zahl und Namen kommen aus EINEM Anwesenheitskanal, der nur bei Änderungen sendet. ERZTALER-Welten: ein Raum je Strecke („welt“), Zufallsrunde: keiner, große Runde in Dreiländereck und Dolomiten: Kartenstart gilt im Raum nicht. Andere Runde/Welt gewählt oder Fahrt beendet = Raum verlassen, Neuladen innerhalb 10 min = wieder drin (`mpRaum`). Start: `vorStart` wartet kurz auf die anderen, `gruppe()` nimmt den größten Trupp (Lücke bis 80 m, bei Gleichstand den ältesten), 7 m hinter dem Letzten, nie in ein Auto. `kraft()` gibt nur in der Physik Leistung dazu, die letzten 8 s läuft sie aus; angezeigte und gespeicherte Watt bleiben die eigenen, Wertungen zählen so lange nicht, wer mehr tritt, fährt schneller. Schnittstelle für „Gruppe verlassen“: `RAUM.an`, `RAUM.runde`, `RAUM.hilfe`, `RAUM.raus`. **Server:** Bis `supabase/gruppenfahrt.sql` ausgeführt ist, prüft nur der Browser, wer hinein darf; danach nutzt das Spiel von allein geschützte Kanäle („hp:…“, `RAUM.frag`). Geprüft mit zwei Spielseiten (`traum.js`) in sieben Welten und zwölf Sonderfällen (`thilfe.js`), der Schutz nur gegen den nachgebauten Server |
+
 ## Versionsnotiz 0.565.0 (aus UEBERGABE.md verschoben am 31.12.2026)
 
 | Version | Inhalt |
