@@ -1,4 +1,4 @@
-// 0.575.0 Gleiche Züge, Feldarbeit, Höfe und Müllwerker für alle im Raum (Modul MIT, Block MITW): zwei echte Spielseiten wie in teinewelt.js (dessen Anfang wird mitbenutzt). Ohne Zeichnen.
+// 0.576.0 Gleiche Züge, Feldarbeit, Höfe und Müllwerker für alle im Raum (Modul MIT, Block MITW): zwei echte Spielseiten wie in teinewelt.js (dessen Anfang wird mitbenutzt). Ohne Zeichnen.
 // Aufruf: SZENE=zug|feld|hof|muell W=insel|elbe|sax|zittau|erz40 [RD=] [SEK=60] [LEER=6] [AB=40] [JZ=sommer|herbst] [RAUS=1: A verlässt nach 2/3 der Zeit den Raum, RAUS=25 nach 25 s] [WEG=A|B: Gerät still ab 1/3 der Zeit für 10 s] [ORT=m entlang der Runde, sonst wird gesucht] [ALT=1: OLD_MITFELD, OLD_MITZUG, OLD_MITMUELL]
 // Soll: „fehlt“ unter 3 % (erst nach dem Aufbau gezählt), Abweichung 95 % unter 1 m, bearbeitete Bahn gleich, Fehler none
 const fs=require('fs'), path=require('path'), E=process.env, Z=E.SZENE||'feld'; E.SEK=E.SEK||'60'; E.LEER=E.LEER||'6'; E.AB=E.AB||'40'; E.JZ=E.JZ||'sommer';
