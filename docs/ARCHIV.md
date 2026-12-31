@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.545.0 (aus UEBERGABE.md verschoben am 31.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.545.0** | **Reitpferde und Reiter, alle Welten, fest für alle** (Heiko 30.12. 22:47: „Gegenstände … richtig realistisch“; 23:02: Regel „nichts durch irgendwelche Gegenstände“). Modul `RZG` (vor `/*GER>*/` eingefügt): Sattel, gesteppte Schabracke (6 Farben), Gurt, Trense, Reithelm nach gemessenem Kopf. Alles wird per Schnitt durch das Pferdenetz auf die Haut gelegt (`RZG.auf(z,s,seite,abstand)`) und übernimmt deren Knochengewichte, geht also mit; nah rund 8.000 Dreiecke in 2 Netzen, ab 55 m 370. Zügel je Bild vom Gebissring in die Faust (`RZG.zuegel`), auch einhändig. **Beine:** `RZG.beine` sucht je Figur einmal die Haltung (Beinform in 24 Richtungen je Abschnitt gegen den Querschnitt von Pferd und Sattel), dann `GELENK.fuss` mit `roll` (neu `GELENK.roll`: Kniescheibe nach vorn, Sohle waagerecht); Steigbügel wird an den ausgemessenen Schuh gebaut. Reiter jetzt `alltag_07/15/08` (ohne Rucksack, lange Hosen). Netze entstehen im Vorrat über viele Bilder (`RZG.tick`). Alt: `OLD_RZG` |
+
 ## Versionsnotiz 0.544.0 (aus UEBERGABE.md verschoben am 31.12.2026)
 
 | Version | Inhalt |
