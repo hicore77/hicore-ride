@@ -1,4 +1,4 @@
-// 0.560.0 Handy-App: alle Designs in vielen Bildschirmgrößen und Zuständen ohne Scrollen, nichts abgeschnitten, nichts übereinander. Ohne Spiel (Werte werden eingesetzt), ca. 25 s, auch Größen mit sichtbaren Browserleisten.
+// 0.561.0 Handy-App: alle Designs in vielen Bildschirmgrößen und Zuständen ohne Scrollen, nichts abgeschnitten, nichts übereinander. Ohne Spiel (Werte werden eingesetzt), ca. 25 s, auch Größen mit sichtbaren Browserleisten.
 // D=AC nur diese Designs, SZ=393x873,… nur diese Größen, OUT=Ordner: Bilder, ROOT=Ordner über handy/ (Standard quelle/gpu)
 const {chromium}=require('playwright'); const serve=require('./serve'); const fs=require('fs'); const FAKE=fs.readFileSync(__dirname+'/fake_supabase.js','utf8'); const E=process.env;
 const o3=(a,b,c)=>[a&&{x:1,ic:'⬅',l:'Links',n:a},b&&{x:2,ic:'⬆',l:'Geradeaus',n:b,on:1},c&&{x:3,ic:'➡',l:'Rechts',n:c}].filter(Boolean);

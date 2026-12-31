@@ -18,6 +18,7 @@ Erfundene Welt nur für Gravelbike und Mountainbike (Heiko 28.12.2026 23:35 bis 
 | `GWO.S` | Holzstege, Rad fährt auf den Bohlen; seit 0.448.0 klingen sie mit `RTON` (`r_holz`), `GWH` klopfende Bohlen nur noch als Rückweg | `OLD_GWSTEG`, `OLD_BRETTERTON`, `OLD_GWKLOPF` |
 | `RTON.netz` | Rollgeräusch auf Schotter, Erde und Laub je Belag (seit 0.450.0), Regler `RTON.GR` | `OLD_REIFENNETZ` |
 | `GWS` | Schilf an Ufern und Stegen | `OLD_GWSCHILF` |
+| `HRD` | Weidetiere und Hasen an allen Wegen (0.560.0, auch Sächsische Schweiz und Dreiländereck): feste Weiden je Feld von 560 m, sichtbar ab 720 m, Tiere aus einem Vorrat | `OLD_HERDE` |
 | `GWR` | Moor- und Wiesenpflanzen (Heide, Wollgras, Seggen, Blumen), 60 m um den Fahrer | `OLD_GWKRAUT` |
 | `GWP` | Spiegelung der Ufer im Wasser: je See ein kleines Bild mit Entfernung, Höhe und Farbe der Baumreihe je Himmelsrichtung, im Wasser-Shader gerechnet; nichts wird doppelt gezeichnet. Seit 0.477.0 nur noch für Seen, die nicht der Hauptsee im Bild sind | `OLD_GWSPIEGEL` |
 | `DUR.weich` | Hinterrad rutscht kurz auf Matsch (`W1`) und bergauf auf nassem Boden (`W2`) statt ab 15 % | `OLD_DURW` |

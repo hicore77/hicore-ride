@@ -42,7 +42,7 @@ const {chromium}=require('playwright'); const serve=require('./serve'); const fs
    // direkt eine Option antippen
    const n1=await h.evaluate(()=>{ const b=document.querySelector('#junO button[data-a=J]:not(.on)'); b.click(); return b.dataset.x; }); await g.waitForTimeout(1500);
    ok('Option direkt angetippt', await g.evaluate(x=>NET.pick===+x, n1), n1); }
- // 0.560.0 Design wechseln während der Fahrt: Verbindung und Werte bleiben, Knöpfe wirken weiter
+ // 0.561.0 Design wechseln während der Fahrt: Verbindung und Werte bleiben, Knöpfe wirken weiter
  for (const d of ['D','E','C','F','A']){ await h.click('#codeBtn'); await h.click('#wahl [data-d='+d+']'); await h.waitForTimeout(700); if (d!=='A') await h.screenshot({path:OUT+'/handy_design_'+d+'.png'}); }
  await h.evaluate(()=>{ window.__dt=Date.now(); }); await h.waitForFunction(()=>H.last>window.__dt && /Verbunden/.test(document.getElementById('stT').textContent),null,{timeout:60000,polling:50}).catch(()=>{});   /* in der Cloud liegen oft über 3,5 s zwischen zwei Meldungen des Spiels, dann steht kurz „Warte auf Werte“ */
  ok('Design gewechselt, Werte laufen weiter', await h.evaluate(()=>H.last>window.__dt && /vA/.test(document.querySelector('#main .app').className) && document.querySelector('#main [data-v=sp]').textContent!=='–' && localStorage.getItem('hicoreHandy.design')==='A'));

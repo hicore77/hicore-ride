@@ -297,7 +297,7 @@ print('size', os.path.getsize(_ziel))
 # 0.23.0: Handy-Fernbedienung (Companion) unter gpu/handy/ (Seite, QR-Baustein fürs Spiel, Supabase-Baustein)
 shutil.rmtree(D+'gpu/handy',ignore_errors=True); os.makedirs(D+'gpu/handy',exist_ok=True)
 for f in ('index.html','qrcode.js','login.html','strava.html','manifest.webmanifest','sw.js','icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png','favicon-32.png','entwurf.html','design.css','design.js'): shutil.copy(D+'handy/'+f, D+'gpu/handy/'+f)
-shutil.copytree(D+'handy/schrift', D+'gpu/handy/schrift')   # 0.560.0 Schriften der fünf Designs
+shutil.copytree(D+'handy/schrift', D+'gpu/handy/schrift')   # 0.561.0 Schriften der fünf Designs
 _hp=open(D+'gpu/handy/index.html',encoding='utf8').read()
 for _f in ('design.css','design.js'):   # Prüfsumme an der Adresse: nach einem Update nie neue Seite mit altem Aussehen aus dem Zwischenspeicher
     assert _hp.count('="'+_f+'"')==1, _f; _hp=_hp.replace('="'+_f+'"','="'+_f+'?v='+hashlib.md5(open(D+'handy/'+_f,'rb').read()).hexdigest()[:8]+'"')
