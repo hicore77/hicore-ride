@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.559.0 (aus UEBERGABE.md verschoben am 31.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.559.0** | **Handy-Fernbedienung lässt sich als App installieren und startet im Vollbild** (Heiko 31.12. 15:18, Bild vom Redmi: „Diese App kann nicht installiert werden“). Es fehlten Manifest und Icons. Neu in `quelle/handy/`: `manifest.webmanifest` (`display: fullscreen`, Bereich nur `index.html`, damit `login.html` und `strava.html` normale Seiten bleiben), `sw.js` (Netz zuerst, Cache nur Rückfall; Cache-Name ohne `hr-`, den räumt der Service Worker des Spiels), fünf Icons (`werkzeuge/handy_icon.js`), Knopf „Als App installieren“. **iOS bekommt kein Manifest:** Dort teilen Safari und App keinen Speicher, ohne Manifest merkt sich das Symbol die Adresse samt Code. iPhone kann kein echtes Vollbild, die Statusleiste bleibt. Der QR-Code zeigt jetzt auf `handy/index.html?c=…`, so öffnet Android ihn in der installierten App. Test `tinst.js` (Chromes eigene Prüfung: installierbar). |
+
 ## Versionsnotiz 0.558.0 (aus UEBERGABE.md verschoben am 31.12.2026)
 
 | Version | Inhalt |
