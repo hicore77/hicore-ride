@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.551.0 (aus UEBERGABE.md verschoben am 31.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.551.0** | **Satteltasche, Speichen, Reifen, Laufräder, alle Welten, fest** (Heiko 31.12. 10:30, 10:36, 10:44). **Tasche** (Modul `TAS`): schwingt zur Seite, auf die er sich neigt, rund 1 Grad im Sitzen, rund 2 Grad im Wiegetritt und Sprint, in Ruhe beim Rollen; Rücklicht geht mit; Regler `TAS.SITZ`/`STEH`/`F`; Bots nur in der Nahstufe. **Auswahl** (`RADW`, Einstellungen › Fahrer & Rad): Speichen silbern oder schwarz (`SP`), Reifen Schwarz, Cremeweiß, Bronze (`RC` Farben), vier Laufradsätze je Rad (`LR`: Felgenhöhe, Stoff, Schriftzug, Speichenzahl; Felge baut `radFelge`). Ohne Wahl gilt der Satz der Rahmenform (`rs`, `ws`). Kennung bleibt sechs Zeichen: Zeichen 5 = Taschenfarbe + 7 · Laufräder, Zeichen 6 = Reifen + 4 · andere Speichen, alte Kennungen gelten weiter (altes „hell“ = Bronze). **Bots:** Reifenflanke und Speichen je Seitenaufruf neu gewürfelt, Farbe kommt aus dem Shader (Wert 200 in `bm.w`), Laufräder je Vorlage (`BOTG.WS`), also keine zusätzlichen Vorlagen, rund 3 % mehr Dreiecke. Tests `ttasche_snip.js`, `ttasche_bots_snip.js`, `ttasche_welt_snip.js`, `tradmenue.js`. Alt: `OLD_TASCHW`, sonst wie bisher `OLD_RADW`, `OLD_BOTRAD` |
+
 ## Versionsnotiz 0.550.0 (aus UEBERGABE.md verschoben am 31.12.2026)
 
 | Version | Inhalt |
