@@ -643,7 +643,7 @@ const ADMUI={ ready:false,
   force(a){ const g=(k,d)=>{ try{ const v=localStorage.getItem('hicoreRide.'+k); return v===null?d:JSON.parse(v); }catch(e){ return d; } }, el=id=>document.getElementById(id);
     const bl=el('bloom'), dr=el('dres'), ua=el('unlockAll'), fs=el('fpsShow');
     if (a){ if (bl) bl.value=String(g('bloom',1)); if (dr) dr.value=String(g('dres','1')); if (ua) ua.checked=!!g('unlockAll',false); if (fs) fs.value=String(g('fpsShow','1')); }
-    else { if (bl) bl.value='0'; if (dr) dr.value='0'; if (ua) ua.checked=false; if (fs) fs.value='0'; }   /* Mitglieder: Heikos flüssige iPad-Werte (0.61.2/0.63.4, 02.12.): Bloom aus und Auflösung automatisch aus, mit beidem ruckelte es gefühlt im Wald; keine FPS-Anzeige */
+    else { if (bl) bl.value='0'; if (dr) dr.value=window.OLD_KONTORUHE?'0':'1'; if (ua) ua.checked=false; if (fs) fs.value='0'; }   /* Mitglieder: Bloom aus (Heikos iPad-Werte vom 02.12., spart Grafikzeit), keine FPS-Anzeige. 0.557.0: „Auflösung automatisch“ an wie beim Admin. Sie war seit 0.63.4 aus, weil der damalige Regler in groben Schritten bis 70 % ging. Der Ruhige Regler (RUHE) braucht sie aber: Ohne sie blieb ihm bei zu wenig Bildern nur, auf 30 Bilder/s zu begrenzen, und darunter gar nichts mehr. Alt: window.OLD_KONTORUHE */
     try{ POST.on=!bl || bl.value==='1'; }catch(e){} }
 };
 ADMUI.apply();
@@ -814,7 +814,7 @@ function gqInstall(r){ if (!r || r._gq) return; const go=()=>{ try{ if (r._gq ||
   }catch(e){ console.warn('gq',e); } };
   const i0=r.init; r.init=function(){ const p=i0.apply(r,arguments); try{ Promise.resolve(p).then(go,()=>{}); }catch(_){} return p; }; }
 function gqInfo(){ if (window.OLD_GQ) return 'aus (alt)'; const S=gqS(); return S.n+' Puffer kompakt, '+Math.round(S.saved/1048576)+' MB gespart'+(S.fail?' · Float-Rückfall nach Fehler: '+S.fail:'')+(S.clamp?' · nachträglich abgeschnitten: '+Object.entries(S.clamp).map(([k,v])=>v+' '+k).join(', '):'')+(Object.keys(S.skip).length?' (nicht umgestellt: '+Object.entries(S.skip).map(([k,v])=>v+' '+k).join(', ')+')':''); }
-const HR_VER='0.556.0';   /* 0.137.0: stand seit 0.67.0 still (Ladeprotokoll und Schlüssel der Geländehülle). Bei jeder Version mit „Version 0.x.y Beta“ zusammen ändern */ try{ if (!(Error.stackTraceLimit>=60)) Error.stackTraceLimit=60; }catch(e){}   /* Chrome merkt sonst nur 10 Zeilen */
+const HR_VER='0.557.0';   /* 0.137.0: stand seit 0.67.0 still (Ladeprotokoll und Schlüssel der Geländehülle). Bei jeder Version mit „Version 0.x.y Beta“ zusammen ändern */ try{ if (!(Error.stackTraceLimit>=60)) Error.stackTraceLimit=60; }catch(e){}   /* Chrome merkt sonst nur 10 Zeilen */
 function gfxStackTxt(e){ const L=String(e&&e.stack||'').split('\n').map(l=>l.trim()).filter(l=>l && /:\d+:\d+\)?$|\[native code\]/.test(l)).map(l=>{ const m=l.match(/([^\/\s()@]*):(\d+):(\d+)\)?$/);
     const nm=(/^at /.test(l)?((l.match(/^at (?:async )?(?:new )?(.*?) \(/)||[])[1]||''):(l.indexOf('@')>=0?l.split('@')[0]:'')).slice(0,22); if (!m) return (nm||'?')+'@nativ';
     const f=m[1].split('?')[0]; return (nm||'?')+'@'+(/^index\.html$|^$/.test(f)?'':f.slice(0,10)+':')+m[2]+':'+m[3]; });
@@ -11370,8 +11370,14 @@ function gwpFarbe(P0,R,sky,camD){ const T=TSL, {vec2,vec3,float,texture,max,sqrt
    blickt waagerecht mit schiefem Ausschnitt, der genau die gespiegelten Sehstrahlen des Bildes umfasst; alles unter Wasser schneidet die vordere Ebene ab. Gras, Kraut, Teilchen und Schilder fehlen darin (SPG.OHNE). Im Wasser-Shader sucht der gespiegelte Strahl
    (mit Wellen) seinen Punkt am Ufer (Entfernung aus GWP) und liest dort dieses Bild. Übrige Seen und alles außerhalb: weiter GWP. Alt: window.OLD_GWSPIEGELBILD ===== */
 const SPG={W:640, rt:null, cam:null, U:null, z:null, k:0, soll:null, t:0, n:0, f:0, L:null, tl:0, st:{}, OHNE:/^(see|grasBand|grasBandFern|kurzgras.?|laub.?|wegrand|waldwege|verteilt|smb_.*|cafe_teller|cafe_tasse|gwo_schild|gwo_kraut|gwo_kraut_fern|gwo_schilf_fein|gwo_rauch|gwo_funken|falter|cafe_glut|btd_.*|schneeflocken|steinchen|staub|reifenspur|regenpfuetzen|matschpfuetze|wwo_.*)$/, X:new WeakMap(), D:[], TAKT:2, SCHILF:170, bild:0, P:new THREE.Vector3(1e9,0,0), Q:new THREE.Quaternion()};
+/* 0.557.0 (Heiko 31.12.2026: „wenn ich … mit einem anderen Account eingeloggt bin, dass dann die Welten eher anfangen irgendwie zu ruckeln … teilweise fast unfahrbar“).
+   three merkt sich die fertige Shader-Einstellung eines Objekts je Zeichenziel und hält Ziele mit gleichem Format für dasselbe. Zur Einstellung gehört aber auch der Farbraum des Ziels. Ohne Nachbearbeitung (normales Konto: Bloom aus)
+   zeichnet three das Hauptbild in ein eigenes Zwischenbild mit Farbraum „srgb-linear“, das Spiegelbild im Wasser hatte gar keinen: Sobald ein See im Bild war, wurden in jedem zweiten Bild rund 60 Einstellungen weggeworfen und neu gebaut,
+   einmal für den Spiegel, einmal für das Hauptbild. Mit Bloom (Admin) hatte das Hauptbild ebenfalls keinen, darum fiel es dort nie auf. Jetzt tragen alle Ziele, in die die Welt gezeichnet wird, denselben Farbraum (linear, am Bild ändert sich nichts).
+   Damit baut auch das Abschalten von Bloom mitten in der Fahrt (Speichergrenze am iPad) nichts mehr neu. Alt: window.OLD_ZIELFARBE. Test: tests/tkonto_snip.js */
+function zielFarbe(rt){ if (!window.OLD_ZIELFARBE && rt && rt.texture) rt.texture.colorSpace=THREE.LinearSRGBColorSpace||'srgb-linear'; return rt; }
 function spgAn(){ return !window.OLD_GWSPIEGELBILD && !MINI && gwpAn(); }
-function spgU(){ const G=SPG; if (G.U) return G.U; const T=TSL; G.rt=new THREE.RenderTarget(G.W,G.W>>1,{type:THREE.HalfFloatType, samples:renderer.samples||0, stencilBuffer:renderer.stencil===true}); G.rt.texture.name='spiegelbild'; Object.assign(G.rt.texture,{generateMipmaps:true, minFilter:THREE.LinearMipmapLinearFilter, magFilter:THREE.LinearFilter, anisotropy:4}); G.cam=new THREE.PerspectiveCamera(); return G.U={M:T.uniform(new THREE.Matrix4()), z:T.uniform(-1), k:T.uniform(0)}; }
+function spgU(){ const G=SPG; if (G.U) return G.U; const T=TSL; G.rt=new THREE.RenderTarget(G.W,G.W>>1,{type:THREE.HalfFloatType, samples:renderer.samples||0, stencilBuffer:renderer.stencil===true}); G.rt.texture.name='spiegelbild'; zielFarbe(G.rt); Object.assign(G.rt.texture,{generateMipmaps:true, minFilter:THREE.LinearMipmapLinearFilter, magFilter:THREE.LinearFilter, anisotropy:4}); G.cam=new THREE.PerspectiveCamera(); return G.U={M:T.uniform(new THREE.Matrix4()), z:T.uniform(-1), k:T.uniform(0)}; }
 /* im Wasser-Shader: Farbe aus dem Spiegelbild. X = Wasserpunkt, R = gespiegelter Strahl mit Wellen, p = X von der Seemitte aus, such = Uferentfernung aus GWP, alt = Farbe aus GWP, zl = Zeile des Sees.
    Ohne Wellen läge die Spiegelung genau dort, wo X selbst im Spiegelbild steht. Wellen verschieben sie um so mehr, je weiter das Ufer hinter dem Wasserpunkt liegt; diese Weite wird über drei Richtungen gemittelt, sonst entstehen harte Kanten im Wasser, wo eine Landzunge endet */
 function spgFarbe(X,R,p,such,camD,alt,zl){ const T=TSL, {vec2,vec3,vec4,max,abs,step,sqrt,dot,clamp,float}=T, U=spgU(), v=T.normalize(T.cameraPosition.sub(X)), vl=max(T.length(v.xz),0.02), F=v.xz.div(vl).negate(), rl=max(T.length(R.xz),0.02), D=R.xz.div(rl); let f=float(0);
@@ -37347,7 +37353,7 @@ function rwCard(box){ if (window.OLD_RWMENU) return; const L=WORLDS.filter(w=>w.
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){} try{ if (!window.OLD_ZGKOPF) zgVorab(); }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
   try{ SZN.menu(); }catch(e){}   /* 0.163.0 */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.556.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.557.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();
@@ -41127,6 +41133,8 @@ function applyGfx(q){ LITE=q<0.4; window.GFXQ=q; const dpr=Math.min(devicePixelR
 const RLOD={t:0, off:/[?&]rlod=0\b/.test(location.search), v:new THREE.Vector3(), s:new THREE.Vector3(),
   scan(r){ const sm=[], md=[]; r.g.updateMatrixWorld(true); r.g.traverse(o=>{ if (!o.isMesh || o.isSkinnedMesh || !o.geometry) return; const gg=o.geometry; if (!gg.boundingSphere) gg.computeBoundingSphere();
       o.matrixWorld.decompose(this.v, new THREE.Quaternion(), this.s); const rad=gg.boundingSphere.radius*Math.max(this.s.x,this.s.y,this.s.z); if (rad<0.02) sm.push(o); else if (rad<0.1) md.push(o); });
+    /* 0.557.0 Kleinteile unter 10 cm (Griffe, Schrauben, Hebel, Ritzel) werfen beim Mitfahrer keinen eigenen Schatten: in der Schattenkarte sind sie kleiner als ein Bildpunkt, kosteten aber je Mitfahrer und Bild 10 Zeichenaufrufe und 29.000 Dreiecke. Alt: window.OLD_MPSCHATTEN */
+    if (!window.OLD_MPSCHATTEN) for (const o of sm.concat(md)) o.castShadow=false;
     let n=0; r.g.traverse(o=>{ if (o.isMesh) n++; }); r._lod={n, sm, md, lv:0}; },
   set(r, lv){ const L=r._lod; if (L.lv===lv) return; L.sm.forEach(o=>o.layers.set(lv>=1?1:0)); L.md.forEach(o=>o.layers.set(lv>=2?1:0)); L.lv=lv; },
   step(dt){ if (this.off || (this.t-=dt)>0) return; this.t=0.4; if (typeof bots==='undefined' || typeof camera==='undefined') return; const cp=camera.position;
@@ -41194,7 +41202,7 @@ const LAST={st:0, low:0, ok:0, lock:0, downAt:0, settle:0, sf:0,
    - Schattenkarte wird nie seltener gezeichnet (Lastbremse Stufe 2 „8×/s“ ließ den Fahrerschatten hinterherspringen).
    - Hoch nur nach 30 s ohne Fehlfenster, in umgekehrter Reihenfolge; fällt es gleich wieder, 5 min Sperre. Ungebremst probieren alle 3 min.
    Anzeige in der FPS-Zeile „Ruhe: 30 · 100 % · Bäume 60 m“ (Admin). */
-const RUHE={run:0, low:0, ok:0, settle:0, probe:0, upAt:0, upLock:0, fk:{}, st:0, memT:0, MIN:0.85,
+const RUHE={run:0, low:0, ok:0, settle:0, probe:0, upAt:0, upLock:0, fk:{}, st:0, memT:0, MIN:0.85, V:2,   /* V: Stand des Gedächtnisses. 0.557.0: Es gilt je Gerät, nicht je Konto, und wurde auch von Konten beschrieben, bei denen die Auflösung fest war (dann steht dort oft „30 Bilder/s“, obwohl 90 % Auflösung gereicht hätte). Alte Einträge und solche mit anderer Einstellung (d) zählen nicht, es wird hinter dem Ladebild neu gemessen */
   on(){ return !window.OLD_RUHE; },
   key(){ let w='?'; try{ w=selWorld; }catch(e){} return 'hicoreRide.ruheMem.'+w+'.'+(IS_PHONE?'p':'t')+Math.round(devicePixelRatio*10); },
   setSt(st){ st=st?1:0; this.st=st; if (LAST.st!==st) LAST.set(st); },
@@ -41202,9 +41210,9 @@ const RUHE={run:0, low:0, ok:0, settle:0, probe:0, upAt:0, upLock:0, fk:{}, st:0
   cap(on, now){ const F=FCAP; F.cap=!!on; if (on){ F.next=now+180000; } this.settle=1; },
   /* beste Stufe unter fester 30er-Begrenzung: volle Auflösung und volle Bäume, wenn ungebremst ≥ 36 FPS gemessen (oder nie gemessen = probieren) */
   capBest(now){ const f=this.fk['100_0']; this.cap(true, now); this.setK(f==null||f>=36 ? 1 : (this.fk['90_1']||0)>=36 ? 0.9 : this.MIN); this.setSt(f==null||f>=36 ? 0 : 1); },
-  start(now){ this.run=now; this.low=0; this.ok=0; this.probe=0; this.upLock=0; this.fk={}; this.vk=0; let m=null; try{ m=JSON.parse(localStorage.getItem(this.key())||'null'); }catch(e){} this.mem=!!(m && m.v===1);
-    if (m && m.v===1){ this.fk=m.fk||{}; this.setK(m.k||1); this.setSt(m.st||0); this.cap(!!m.cap, now); if (m.cap && m.vk) FCAP.next=now+60000; } else { this.setK(1); this.setSt(0); FCAP.cap=false; } this.settle=0; },
-  save(){ try{ localStorage.setItem(this.key(), JSON.stringify({v:1, k:DRES.k, st:this.st, cap:FCAP.cap, fk:this.fk, vk:this.vk||0})); }catch(e){} },
+  start(now){ this.run=now; this.low=0; this.ok=0; this.probe=0; this.upLock=0; this.fk={}; this.vk=0; let m=null; try{ m=JSON.parse(localStorage.getItem(this.key())||'null'); }catch(e){} if (m && (m.v!==this.V || m.d!==(DRES.on()?1:0))) m=null; this.mem=!!m;
+    if (m){ this.fk=m.fk||{}; this.setK(m.k||1); this.setSt(m.st||0); this.cap(!!m.cap, now); if (m.cap && m.vk) FCAP.next=now+60000; } else { this.setK(1); this.setSt(0); FCAP.cap=false; } this.settle=0; },
+  save(){ try{ localStorage.setItem(this.key(), JSON.stringify({v:this.V, d:DRES.on()?1:0, k:DRES.k, st:this.st, cap:FCAP.cap, fk:this.fk, vk:this.vk||0})); }catch(e){} },
   /* 0.342.0: erste Fahrt auf einem Gerät in einer Welt (noch nichts gemerkt): Bisher lief sie 20 s ungebremst und tastete sich dann in Schritten von 4 s vor, bis es ruhig war, also genau am Anfang ungleichmäßig.
      Jetzt misst der Regler schon hinter dem Ladebild aus Fahrersicht (je 0,9 s, gleiche Schritte und Grenzen wie in der Fahrt) und startet gleich im passenden Stand. Eine so gefundene 30er-Grenze
      wird schon nach 60 s wieder geprüft, falls das Gerät direkt nach dem Laden nur kurz beschäftigt war. Aussetzer über 250 ms: keine Entscheidung. Alt: window.OLD_RUHEVOR */
@@ -41427,10 +41435,10 @@ const POST={ on:true, ok:null, w:0, h:0,
   gpuBild(){ if (window.OLD_GZR || !GPU_READY) return this.gpuRender(); const z=gzrFrame(); try{ return this.gpuRender(); }catch(e){ gzrBack(renderer,scene,z); throw e; } },
   /* 0.36.1: Ziel der Szene (Zwischenbild der Nachbearbeitung) für das Vorab-Kompilieren; Pipelines hängen am Bildformat */
   passTarget(){ if (!window.GPU_MODE || LITE) return null; if (!this.on){ if (!window.POST0) return null; this.mkPipe0(); return this.sp0||null; } if (window.NOBLOOM) return null; this.mkPipe(); return this.sp||null; },
-  mkPipe0(){ if (this.pipe0!==undefined) return; try{ const T=TSL; const P=new THREE.RenderPipeline(renderer); const sp=T.pass(scene,camera); this.sp0=sp; P.outputNode=sp.getTextureNode('output'); P.outputColorTransform=true; this.pipe0=P; }
+  mkPipe0(){ if (this.pipe0!==undefined) return; try{ const T=TSL; const P=new THREE.RenderPipeline(renderer); const sp=T.pass(scene,camera); this.sp0=sp; zielFarbe(sp.renderTarget); P.outputNode=sp.getTextureNode('output'); P.outputColorTransform=true; this.pipe0=P; }
     catch(e){ console.warn('Ausgabe (WebGPU) direkt',e); this.pipe0=null; this.sp0=null; } },
   mkPipe(){
-    if (this.pipe===undefined){ try{ const T=TSL; const P=new THREE.RenderPipeline(renderer); const sp=T.pass(scene,camera); this.sp=sp; txmRT(sp.renderTarget); const col=sp.getTextureNode('output');
+    if (this.pipe===undefined){ try{ const T=TSL; const P=new THREE.RenderPipeline(renderer); const sp=T.pass(scene,camera); this.sp=sp; txmRT(sp.renderTarget); zielFarbe(sp.renderTarget); const col=sp.getTextureNode('output');
         const bl=T.bloom(T.min(col,T.vec4(1.2)), 0.2, 0.25, 0.92); bl.smoothWidth.value=0.35; if (GSP_BLOOM()<1 && bl.setResolutionScale) bl.setResolutionScale(GSP_BLOOM());   /* 0.243.0: Bloom-Kette auf iPad/Handy in halber Auflösung (¼ Speicher). Alt: window.OLD_GSPBLOOM */ const q=T.screenUV.sub(0.5); const vig=T.float(1.0).sub(T.dot(q,q).mul(0.35));
         P.outputNode=T.vec4(col.rgb.add(bl.rgb.mul(T.vec3(1.0,0.97,0.9))).mul(vig),1.0); P.outputColorTransform=true; this.pipe=P; }
       catch(e){ console.warn('Nachbearbeitung (WebGPU) aus',e); this.pipe=null; this.sp=null; } } },
