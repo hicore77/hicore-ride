@@ -1,4 +1,4 @@
-# Welche Neuerung in welcher Welt (Stand 0.553.0, 31.12.2026)
+# Welche Neuerung in welcher Welt (Stand 0.555.0, 31.12.2026)
 
 Prüfen: `tests/tstand_welten_snip.js` (Schneesturm, alles bis 0.537) und `tests/tstand_neu_snip.js` (Menschen, Geräte, Schalten, Müllabfuhr, Reiter, Kutsche, 0.532 bis 0.548) melden, was in einer Welt wirklich läuft, Aufrufe in `docs/TESTS.md`. Letzte ganze Runde über alle sieben Welten: 31.12.2026 mit 0.549.0. Bei neuen Neuerungen Zeile ergänzen.
 
@@ -15,6 +15,7 @@ Kurz: Insel = Sonneninsel, DLE = Dreiländereck, Sax = Sächsische Schweiz, ERZ 
 | Linien verschneit, Matsch- und Pfützenklang (0.498, 0.500) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Winterfelder (0.492) | ✓ | ✓ | ✓ | ✓ | – B | ✓ | ✓ |
 | Hände, Griffe, Bremsen, Radcomputer mit Höhenprofil der ganzen Runde, Umschauen, entspannte Haltung, ausgeformte Hände außen (0.484 bis 0.554) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Satteltasche als Spritzschutz: Tasche unten dreckig, Rücken sauberer, auch Bots (0.555) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Trinken mit gegriffener Flasche, Flaschenhalter (0.514) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Bäume am Hang auf dem Boden (0.508) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Ferne Bäume als Baumbilder (0.509) | – C | ✓ | ✓ | ✓ | ✓ | ✓ | – C |
