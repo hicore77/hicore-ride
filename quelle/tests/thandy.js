@@ -12,24 +12,24 @@ const {chromium}=require('playwright'); const serve=require('./serve'); const fs
  const qr=await g.evaluate(()=>{ const c=$('cmpQr'), d=c.getContext('2d').getImageData(0,0,c.width,c.height).data; let k=0; for (let i=0;i<d.length;i+=4) if (d[i]<50) k++; return {w:c.width, dunkel:k, link:$('cmpLink').textContent}; }); ok('QR-Code gezeichnet', qr.dunkel>2000, qr);
  await g.screenshot({path:OUT+'/handy_spiel_qr.jpg', quality:85, timeout:240000});
  const h=await ctx.newPage(); await h.setViewportSize({width:390,height:844}); h.on('pageerror',e=>errs.push('Handy PE '+e.message));
- await h.goto('http://127.0.0.1:8765/handy/?c='+code);
+ await h.goto('http://127.0.0.1:8765/handy/index.html?c='+code);
  await h.waitForFunction(()=>/Verbunden/.test(document.getElementById('stT').textContent),null,{timeout:120000}).catch(()=>{});
- const st=await h.evaluate(()=>({t:document.getElementById('stT').textContent, w:document.getElementById('vW').textContent, v:document.getElementById('vV').textContent})); ok('Handy verbunden, Werte da', /Verbunden/.test(st.t) && st.w!=='–', st);
+ const st=await h.evaluate(()=>({t:document.getElementById('stT').textContent, w:document.querySelector('#main [data-v=pw]').textContent, v:document.querySelector('#main [data-v=sp]').textContent})); ok('Handy verbunden, Werte da', /Verbunden/.test(st.t) && st.w!=='–', st);
  ok('Spiel sieht Handy', await g.evaluate(()=>CMP.phone===1 && /Handy verbunden/.test($('cmpStat2').textContent)));
  await g.evaluate(()=>{ $('cmpModal').style.display='none'; });
  // Leistung im Sim, Werte am Handy prüfen
- await g.evaluate(()=>{ $('simW').value=220; }); await h.waitForFunction(()=>+document.getElementById('vW').textContent>150,null,{timeout:120000}).catch(()=>{});
- const w2=await h.evaluate(()=>+document.getElementById('vW').textContent); if (!(w2>150)) console.log('Diag Watt', JSON.stringify(await g.evaluate(()=>({p:S.power, run:S.running, pa:S.paused, sim:S.sim, simW:$('simW').value, ph:CMP.phone, st:CMP.sendT})))); ok('Watt kommen an (Sim 220)', w2>150, w2);
+ await g.evaluate(()=>{ $('simW').value=220; }); await h.waitForFunction(()=>+document.querySelector('#main [data-v=pw]').textContent>150,null,{timeout:120000}).catch(()=>{});
+ const w2=await h.evaluate(()=>+document.querySelector('#main [data-v=pw]').textContent); if (!(w2>150)) console.log('Diag Watt', JSON.stringify(await g.evaluate(()=>({p:S.power, run:S.running, pa:S.paused, sim:S.sim, simW:$('simW').value, ph:CMP.phone, st:CMP.sendT})))); ok('Watt kommen an (Sim 220)', w2>150, w2);
  // 0.24.1: Puls im Testmodus: ohne Gurt nur geschätzt → '–'; mit Gurt (hrDev) echter Wert am Handy
- const h0=await h.evaluate(()=>document.getElementById('vH').textContent); ok('Testmodus ohne Gurt: kein Schätzpuls am Handy', h0==='–', h0);
- await g.evaluate(()=>{ hrDev={fake:1}; S.hr=142; }); await h.waitForFunction(()=>document.getElementById('vH').textContent==='142',null,{timeout:120000}).catch(()=>{});
- const h1=await h.evaluate(()=>document.getElementById('vH').textContent); ok('Testmodus mit Pulsgurt: Puls am Handy', h1==='142', h1);
+ const h0=await h.evaluate(()=>document.querySelector('#main [data-v=hr]').textContent); ok('Testmodus ohne Gurt: kein Schätzpuls am Handy', h0==='–', h0);
+ await g.evaluate(()=>{ hrDev={fake:1}; S.hr=142; }); await h.waitForFunction(()=>document.querySelector('#main [data-v=hr]').textContent==='142',null,{timeout:120000}).catch(()=>{});
+ const h1=await h.evaluate(()=>document.querySelector('#main [data-v=hr]').textContent); ok('Testmodus mit Pulsgurt: Puls am Handy', h1==='142', h1);
  await g.evaluate(()=>{ hrDev=null; });
  // Kreuzung suchen: wie tride, Strecke vorspulen bis ein Hinweis mit mehreren Optionen 100–150 m voraus steht
  const jx=await g.evaluate(()=>{ $('simW').value=0; meP.v=0; const d0=S.dist; for (let d=d0+30; d<d0+L-200; d+=3){ S.dist=d; gNetStep(); const P=NET.pend; if (P && P.ah>110 && P.ah<150 && P.opts.some(o=>o.a<=-28) && P.opts.some(o=>o.a>=28)) return {ah:P.ah, opts:P.opts.map(o=>o.label+' '+(o.dest||o.name)+' '+Math.round(o.a)), pick:NET.pick}; } return null; });
  ok('Kreuzung mit links und rechts gefunden', !!jx, jx);
- if (jx){ await h.waitForFunction(()=>document.querySelectorAll('#junO button').length>=2,null,{timeout:20000}).catch(()=>{});
-   ok('Handy zeigt Kreuzung', await h.evaluate(()=>document.querySelectorAll('#junO button').length), await h.evaluate(()=>document.getElementById('junT').textContent));
+ if (jx){ await h.waitForFunction(()=>document.querySelectorAll('#junO button[data-a=J]').length>=2,null,{timeout:20000}).catch(()=>{});
+   ok('Handy zeigt Kreuzung', await h.evaluate(()=>document.querySelectorAll('#junO button[data-a=J]').length>=2), await h.evaluate(()=>document.getElementById('junT').textContent));
    await h.screenshot({path:OUT+'/handy_kreuzung.png'});
    await h.click('#aL'); await g.waitForTimeout(1500);
    const pl=await g.evaluate(()=>{ const o=NET.pend&&NET.pend.opts.find(x=>x.e===NET.pick); return o?{l:o.label,a:Math.round(o.a)}:null; }); ok('Links gewählt', pl&&pl.a<=-28, pl);
@@ -40,8 +40,12 @@ const {chromium}=require('playwright'); const serve=require('./serve'); const fs
    await h.click('#aS'); await g.waitForTimeout(1500);
    const ps=await g.evaluate(()=>{ const o=NET.pend&&NET.pend.opts.find(x=>x.e===NET.pick); return o?{l:o.label,a:Math.round(o.a)}:null; }); ok('Geradeaus gewählt (falls vorhanden)', true, ps);
    // direkt eine Option antippen
-   const n1=await h.evaluate(()=>{ const b=[...document.querySelectorAll('#junO button')][0]; b.click(); return b.dataset.x; }); await g.waitForTimeout(1500);
+   const n1=await h.evaluate(()=>{ const b=document.querySelector('#junO button[data-a=J]:not(.on)'); b.click(); return b.dataset.x; }); await g.waitForTimeout(1500);
    ok('Option direkt angetippt', await g.evaluate(x=>NET.pick===+x, n1), n1); }
+ // 0.560.0 Design wechseln während der Fahrt: Verbindung und Werte bleiben, Knöpfe wirken weiter
+ for (const d of ['D','E','C','F','A']){ await h.click('#codeBtn'); await h.click('#wahl [data-d='+d+']'); await h.waitForTimeout(700); if (d!=='A') await h.screenshot({path:OUT+'/handy_design_'+d+'.png'}); }
+ await h.evaluate(()=>{ window.__dt=Date.now(); }); await h.waitForFunction(()=>H.last>window.__dt && /Verbunden/.test(document.getElementById('stT').textContent),null,{timeout:60000,polling:50}).catch(()=>{});   /* in der Cloud liegen oft über 3,5 s zwischen zwei Meldungen des Spiels, dann steht kurz „Warte auf Werte“ */
+ ok('Design gewechselt, Werte laufen weiter', await h.evaluate(()=>H.last>window.__dt && /vA/.test(document.querySelector('#main .app').className) && document.querySelector('#main [data-v=sp]').textContent!=='–' && localStorage.getItem('hicoreHandy.design')==='A'));
  // Vorwahl ohne Kreuzung
  await g.evaluate(()=>{ NET.pend=null; NET.appl.clear(); junUI(null); const d0=S.dist; for (let d=d0+3; d<d0+L-200; d+=3){ S.dist=d; NET.pend=null; NET.appl.clear(); gNetStep(); if (!NET.pend){ junUI(null); return; } } });
  // Wenden, Geste, Pause, Kamera

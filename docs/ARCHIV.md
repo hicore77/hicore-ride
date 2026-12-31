@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.557.0 (aus UEBERGABE.md verschoben am 31.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.557.0** | **Normales Konto läuft so flüssig wie das Admin-Konto, alle Welten, fest** (Heiko 31.12. 14:36: mit einem anderen Konto ruckeln die Welten, iPad „teilweise fast unfahrbar“, mit Mitfahrer und sobald Fahrzeuge kommen, MacBook Air leicht; mit dem Admin-Konto auf denselben Geräten „alles super“). Zwei Ursachen: **1.** Sobald ein See im Bild war, warf three bei ausgeschaltetem Bloom (Standard normaler Konten) in jedem zweiten Bild rund 60 fertige Shader-Einstellungen weg und baute sie neu, je mehr Fahrzeuge und Fahrer im Bild, desto mehr: Hauptbild und Spiegelbild hatten verschiedene Farbraum-Angaben. Neu `zielFarbe()`: alle Ziele, in die die Welt gezeichnet wird, tragen denselben (Bild unverändert). Gemessen über 1.200 Bilder Sonneninsel mit WebGPU: 22.273 Neubauten → 7 (Admin 8), Gravelwelt am See 4.342 → 0. **2.** „Auflösung automatisch“ war bei normalen Konten fest aus. Der Regler konnte bei 46 bis 54 FPS nur auf feste 30 gehen, jetzt wie beim Admin erst 95 bis 85 % Auflösung und hält 56 bis 58 (`ADMUI.force`). Das Regler-Gedächtnis gilt je Gerät für alle Konten und merkt sich jetzt, womit es gelernt hat (`RUHE.V`, Feld `d`); alte Einträge werden einmal neu gemessen. **Echter Mitfahrer:** kostet rund 65 Zeichenaufrufe und 230.000 Dreiecke je Bild (Bot 12 und 30.000), etwa so viel wie der eigene Fahrer; Teile unter 10 cm werfen keinen Schatten mehr (−10 Aufrufe, −29.000 Dreiecke). Bloom, FPS-Anzeige und Prüfschalter bleiben Admin. Tests `tkonto_snip.js`, `tsee_shader_snip.js`, `tmitrechnen_snip.js`. Alt: `window.OLD_ZIELFARBE=1`, `OLD_KONTORUHE=1`, `OLD_MPSCHATTEN=1` |
+
 ## Versionsnotiz 0.555.0 (aus UEBERGABE.md verschoben am 31.12.2026)
 
 | Version | Inhalt |
