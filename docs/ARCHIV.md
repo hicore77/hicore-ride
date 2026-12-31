@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.560.0 (aus UEBERGABE.md verschoben am 31.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.560.0** | **Weidetiere an allen Runden: Gravelparadies, Sächsische Schweiz, Dreiländereck, fest** (Heiko 31.12. 12:15: ist „alles auf allen Welten … überall gleichgestellt“?). Fund: Kühe, Schafe, Pferde und Hasen wurden beim Weltbau nur an der einen Hauptrunde verteilt. Im Gravelparadies ist das ein 1 km langes Platzhalterstück im Wald (dort gab es also gar keine), in der Sächsischen Schweiz waren die Gravelrunden bis 30 km leer, im Dreiländereck gab es nur Hasen an der Hauptrunde. Neues Modul `HRD` (nach `WDE`): Das ganze Wegenetz hat feste Weiden (Welt in Felder von 420 bis 560 m geteilt, je Feld sucht `such` eine offene Wiese 12 bis 46 m neben einem Weg; nicht im Ort, Korn, Moor, Wasser, am Steilhang, an Häusern, Rastplätzen, in der Schlucht), jedes Mal an derselben Stelle. Aufgestellt ab 720 m, weggenommen ab 860 m Entfernung, nie näher als 570 m, Tiere kommen aus einem Vorrat und werden wiederverwendet. Gemessen (`therde_snip.js`, alle festen Runden abgefahren): Gravelparadies 8 bis 40 Herden je Runde (rund 7 je 10 km), Dreiländereck rund 4 je 10 km, Sächsische Schweiz 2 bis 5 (dort liegt an den Wegen fast nur Wald und Fels); kein Tier auf einem Weg, auch nach 5 min Laufen (`tweide_snip.js`), keine Herde taucht in der Nähe auf. Rechenzeit je Bild wie vorher (0,05 ms), höchstens 45 Tiere gleichzeitig, rund 5 % mehr Dreiecke im Bild. ERZTALER, Dolomiten, Sonneninsel und Elbsandstein haben ihre Tiere schon an der gefahrenen Strecke. Alt: `window.OLD_HERDE=1` |
+
 ## Versionsnotiz 0.559.0 (aus UEBERGABE.md verschoben am 31.12.2026)
 
 | Version | Inhalt |

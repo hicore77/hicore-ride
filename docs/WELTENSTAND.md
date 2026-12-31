@@ -14,7 +14,7 @@ Kurz: Insel = Sonneninsel, DLE = Dreiländereck, Sax = Sächsische Schweiz, ERZ 
 | Kein Überholen in den Gegenverkehr, breite Fahrzeuge weichen aus (0.553) | ✓ | ✓ | ✓ | ✓ | ✓ | – A | ✓ |
 | Linien verschneit, Matsch- und Pfützenklang (0.498, 0.500) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Winterfelder (0.492) | ✓ | ✓ | ✓ | ✓ | – B | ✓ | ✓ |
-| Hände, Griffe, Bremsen, Radcomputer mit Höhenprofil der ganzen Runde, Umschauen, entspannte Haltung, ausgeformte Hände außen (0.484 bis 0.554) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Hände, Griffe, Bremsen, Radcomputer mit Höhenprofil der ganzen Runde, Umschauen, weiter Startausschnitt, entspannte Haltung, ausgeformte Hände außen (0.484 bis 0.563) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Satteltasche als Spritzschutz: Tasche unten dreckig, Rücken sauberer, auch Bots (0.555) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Weidetiere und Hasen bleiben von Straßen und Wegen weg (0.558) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Kühe, Schafe, Pferde und Hasen an allen Runden (0.560: Dreiländereck, Sächsische Schweiz, Gravelparadies; die anderen hatten sie schon an ihrer Strecke) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
