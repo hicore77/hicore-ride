@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.572.0 (aus UEBERGABE.md verschoben am 31.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.572.0** | **Vollbild vom Handy aus und beim Losfahren, alle Welten, fest** (Heiko 31.12. 20:41: „das linke untere Zeichen Grafik neu verschwindet, und dafür könnte man Vollbildmodus“; 20:42: „Beim Losfahren gleich auf Vollbildmodus wäre natürlich klasse“; 20:46: „Brauchen wir überhaupt noch den Knopf Grafik neu?“). Modul `VB` in src.html, zurück `window.OLD_VB`. **Grenze der Browser (nicht umgehbar):** Vollbild AN geht nur im Moment eines Tippens oder Tastendrucks am selben Gerät, AUS geht jederzeit. Darum: `#bGo`/`#bSim` rufen `VB.los` im Klick; schickt das Handy `V` (oder startet eine Fahrt nach dem Neuladen von selbst), legt `VB.tip` den großen Hinweis `#vbTip` über alles, der erste Klick oder Tastendruck schaltet um, Esc schließt ihn. Wer Vollbild in der Fahrt selbst verlässt (`VB.raus`), bleibt bis zur nächsten Fahrt draußen; der Bluetooth-Dialog wirft auch hinaus und zählt nicht (`btT`). Neuladen beendet Vollbild immer, `VB.merk` merkt es über `sessionStorage hicoreRide.voll`. Einstellungen › Grafik & Anzeige: „Vollbild beim Losfahren“ (je Gerät, an), Menü oben rechts ⛶. Handy: Knopf `V` unten links zeigt „Vollbild aus“, solange es an ist (`vb` im Sendepaket: 1 an, 2 wartet auf Tippen, 0 aus, -1 kann der Browser nicht). „Grafik neu“ (`X`) steht als Notknopf im Fenster hinter „Design“, das Spiel startet die Grafik sonst selbst neu. Test `tests/tvoll.js`. Nur in der Cloud mit Chromium geprüft; ob Bluefy am iPad Webseiten Vollbild erlaubt, ist unbekannt (iPhone: nein). |
+
 ## Versionsnotiz 0.569.0 (aus UEBERGABE.md verschoben am 31.12.2026)
 
 | Version | Inhalt |
