@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.575.0 (aus UEBERGABE.md verschoben am 31.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.575.0** | **Wildtiere im Gravelparadies, fest** (Heiko 31.12. 20:52: „eher keine Nutztiere, sondern … noch ein paar Wildtiere“, Wildpferde, Schafe dürfen bleiben, Kühe „mal braune Kühe“, Hirsche, Rehe, „dass irgendwo mal ein Elch durchs Moor oder … durch den Wald stiefelt“; „was fällt dir noch was ein?“). Neues Modul `WLD` direkt vor den Erntemodulen (Kopfkommentar lesen), eigene Schichten im Raster von `HRD`, nur gwelt; alle anderen Welten unverändert. **Weiden:** statt Hauspferden und schwarzweißen Kühen jetzt Koniks (drei Farbtöne), braune Kühe, Schafe, selten Wisente. **Wild:** Hirschrudel mit Kälbern und Rehe auf Wiesen am Waldrand, Bache mit Frischlingen im Wald, Kraniche stehen im Moor (nicht im Winter), Elch und Fuchs laufen einen festen Pfad von 180 bis 300 m neben dem Weg. Wild steht jeden Tag woanders, für alle Fahrer gleich (Datum als Saat, Elch und Fuchs nach der Uhrzeit). Hirsche, Rehe, Wildschweine und Koniks heben den Kopf und laufen als Gruppe weg, wenn man zu nah kommt; das Ziel ist vorher geprüft (kreuzt keinen Weg, kein Wasser, kein Haus), um Bäume laufen sie herum. Sechs neue Modelle (Elch, Hirschkuh, Konik, braune Kuh, Wisent, Kranich; 3.600 bis 9.000 Dreiecke, zusammen 1,2 MB zum Laden, ETC1S) mit Skelett. **Gemessen:** alle zehn Runden abgefahren (`twild_snip.js`): kein Tier auf einem Weg, keine Fluchtbahn über einen Weg, kein Tier läuft in einen Baumstamm, nichts taucht in der Nähe auf; je 10 km rund 3 Gruppen Koniks, 2 bis 3 Rehe, 2 Hirschrudel, 1 Fuchs, 1 Rotte und alle 10 bis 20 km ein Elch; höchstens 54 Tiere zugleich (vorher 45); Rechenzeit der Tiere 0,06 statt 0,04 ms je Bild. Verhalten: `twild_lauf_snip.js`. Alt: `window.OLD_WLD=1` |
+
 ## Versionsnotiz 0.574.0 (aus UEBERGABE.md verschoben am 31.12.2026)
 
 | Version | Inhalt |
