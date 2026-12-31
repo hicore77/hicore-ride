@@ -1,4 +1,4 @@
-// Nach einem Hänger wieder zusammenfinden (NACH, 0.573.0): zwei echte Spielseiten (Anna, Bert) auf derselben Runde, Nachrichten über Node mit Verzögerung, geführte Zeit, ohne Zeichnen (Gerüst wie tpendel.js).
+// Nach einem Hänger wieder zusammenfinden (NACH, 0.574.0): zwei echte Spielseiten (Anna, Bert) auf derselben Runde, Nachrichten über Node mit Verzögerung, geführte Zeit, ohne Zeichnen (Gerüst wie tpendel.js).
 // Beide fahren mit eigener Leistung, Bert dicht hinter Anna. Je Fall wird mit einem ungestörten Lauf ab derselben Stelle verglichen: Bert hängt 5 s / 20 s, ruckelt ständig, ist 15 s ohne Netz, tritt schwächer (kein Geschenk), verliert den Trainer 12 s.
 // Aufruf: W=insel [NUR=haenger5] [ALT=1 = OLD_NACH] [LOG=1] node tnach.js (rund 4 min). Soll: Abstand auf beiden Geräten wie im ungestörten Lauf, Rest 0
 const {chromium}=require('playwright'); const serve=require('./serve');

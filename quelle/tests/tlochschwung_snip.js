@@ -1,4 +1,4 @@
-// 0.573.0 Schwung beim Umfahren eines Schlaglochs (eigener Fahrer), Schnipsel für tbau.js wie tschlagloch_snip.js: DIR=/tmp/sl W=sax BIKE=road GFX=0 node tbau.js; cp tlochschwung_snip.js /tmp/sl/in/
+// 0.574.0 Schwung beim Umfahren eines Schlaglochs (eigener Fahrer), Schnipsel für tbau.js wie tschlagloch_snip.js: DIR=/tmp/sl W=sax BIKE=road GFX=0 node tbau.js; cp tlochschwung_snip.js /tmp/sl/in/
 // Je Stelle: ab = Abstand Reifenspur zum Lochrand (Soll ≥ 0,1), hub = so weit fährt er zur Seite (m), zielW/spurW/radW = Richtungswechsel von Wunschspur, weicher Spur und Rad (Soll 1: raus und wieder rein), kursMax = größter Winkel zur Straße (Grad),
 // kursWeg = Summe aller Drehungen (Grad, das ist der „Schwung“), kursW = Drehwechsel (Soll 3: raus, gerade, rein, gerade), lenkMax, neigMax in Grad. Vorgaben: __SN Stellen, __SK=[km,…], __SF=1 Verlauf, __V Tempo m/s
 (()=>{ const pn=performance.now, sv=[S.dist,S.dir,S.running,S.paused,S.ut,TRAFFIC.nextT,window.TRAIN], T=TRAFFIC, o={welt:WORLD.id, fehler:[], z:[]}, t0=window.toast, dt=1/30; window.toast=()=>{}; let c=pn.call(performance)+1e6; performance.now=()=>c; window.TRAIN=0; bots=[]; T.nextT=1e9;
