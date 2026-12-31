@@ -1,4 +1,4 @@
-# Welche Neuerung in welcher Welt (Stand 0.551.0, 31.12.2026)
+# Welche Neuerung in welcher Welt (Stand 0.552.0, 31.12.2026)
 
 Prüfen: `tests/tstand_welten_snip.js` (Schneesturm, alles bis 0.537) und `tests/tstand_neu_snip.js` (Menschen, Geräte, Schalten, Müllabfuhr, Reiter, Kutsche, 0.532 bis 0.548) melden, was in einer Welt wirklich läuft, Aufrufe in `docs/TESTS.md`. Letzte ganze Runde über alle sieben Welten: 31.12.2026 mit 0.549.0. Bei neuen Neuerungen Zeile ergänzen.
 
@@ -44,6 +44,7 @@ Kurz: Insel = Sonneninsel, DLE = Dreiländereck, Sax = Sächsische Schweiz, ERZ 
 | Alltagsräder (Holland-, City-, Trekkingrad, E-Bike) und neuer Kinderwagen (0.536) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Mountainbike mit neuer Federgabel, neuem Lenker und Rahmen, Griff mit Daumen unten, Bremsen mit zwei Fingern (0.533) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Schalten sichtbar: Finger, Schaltwerk, Umwerfer, Kette, auch bei Mitfahrern (0.538) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Schaltet nach Steigung und Tempo, Kette und Käfig schwingen im Gelände (0.552) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Reifenspuren und Schneespuren auch von Bots, Gruppe und Mitfahrern (0.535) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Bots bremsen vor Kurven, manchmal blockiert das Hinterrad (0.535) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Echte Mitfahrer: ausweichen, Platz machen auf Pfaden, Windschatten, keine Namensschilder, gemessen in Insel und Sax (0.535) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |

@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.549.0 (aus UEBERGABE.md verschoben am 31.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.549.0** | **Letzte Runde über alle Welten** (Heiko 30.12. 22:59: „Mach bitte alles bis zu Ende und bring es dann im Anschluss in alle Welten“). Alle Neuerungen 0.532 bis 0.548 in allen sieben Welten am laufenden Spiel nachgeprüft, neuer gemeinsamer Test `tests/tstand_neu_snip.js`. Gefunden und behoben: **1.** Alltagsradler verschwanden, sobald ein Müllauto unterwegs war, und es kam für den Rest der Fahrt keiner mehr nach (seit 0.540.0, alle Welten): `MUA.rad` schrieb seinen Plan in `c.mk`, das ist aber das Gewicht des Radlers. Jetzt `c.mPl`, dazu gibt `cyrStep` Radler mit ungültiger Lage frei. **2.** Müllabfuhr auch auf Ortsstraßen ab 4,7 m (`MUA.WMIN`, vorher ab 5 m): Sie fehlte im Hauptort der Sächsischen Schweiz (km 3,7 bis 5,5) und auf rund einem Viertel der Ortsstrecke im ERZTALER (40 km). Auf schmalen Straßen steht das Müllauto mit den rechten Rädern auf dem Bankett (`MUA.rand`), Tonnen entsprechend weiter außen; gemessen Autos mindestens 0,6 m, Mitfahrer 0,8 m Abstand, keine Berührung. Alt `window.OLD_MUELLW`. **3.** Mittelinsel der Kreisel hat jetzt Gras statt einer grünen Fläche. **Falle:** Kurze Feldnamen an den gemeinsamen Objekten (Radler `c`, Mitfahrer `b`, Figuren `W`) vor dem Vergeben suchen, sie sind oft schon belegt. |
+
 ## Offene iPad-Prüffragen 0.421.0 bis 0.445.0 (aus UEBERGABE.md verschoben am 31.12.2026, nie beantwortet)
 
 - **0.445.0 am iPad (Sonneninsel, Sommer, an der Gerste und am Weizen vorbei; danach Dreiländereck oder Sächsische Schweiz):** Hat das Feld jetzt rundum denselben Ton, oder ist es ganz nah zu dunkel oder zu flach? Stellschrauben: `FBS.ga` (erster Wert: Aufhellung nah, Insel 0,9, andere Welten 1,35), `FBS_TON` je Art und Stufe, `FBS_BT` für die Ferne. Nach jeder neuen Pflanzenart oder geänderten Farbe `__ff.paare(art)` messen, sonst kommt der helle Kreis wieder. **Falle:** Feste Zahlen im Boden-Shader wirken erst nach neuem Weltstart.
