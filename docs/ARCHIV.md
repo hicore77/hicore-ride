@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.555.0 (aus UEBERGABE.md verschoben am 31.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.555.0** | **Satteltasche als Spritzschutz, alle Welten, alle Räder, auch Bots, fest** (Heiko 31.12. 13:37: „die Tasche hält sozusagen den Schmutz ein bisschen ab, also die Tasche wird von unten dreckig vor allen Dingen und ich am Rücken nicht ganz so dreckig“). Gemessen mit 240.000 geworfenen Tropfen je Rad (`tspritzschutz_snip.js`): Die große Tasche fängt am Gesäß innen fast alles ab, in einem Streifen, der nach oben breiter wird; 83 % treffen sie unten. Die kleine hilft fast nur am Gesäß. Im Modul `DRK`: `ts` = Schatten auf Hose, Trikot, Rückentaschen und Jacke (weniger Spritzer, etwas weniger Staub, auch keine fliegenden Tropfen dorthin), `sack`/`sackM` = eigenes Schmutzmaterial der Tasche (Unterseite dicke Schicht, Heck und Seiten Spritzer, oben nur Staub, im Regen bleibt der Dreck im Stoff), `halt` = Stände `t1`/`t2`: wer unterwegs die Tasche wechselt, bekommt nicht schlagartig einen anderen Rücken. Kein zusätzlicher Zeichenaufruf. Stellschraube `DRK.TS` (Stärke klein 0,55, groß 0,80). Alt: `window.OLD_SPSCHUTZ=1`. **Mitbehoben:** Seit 0.552.0 blieben die Hände nach jedem Schalten 5 bis 10 s an den Hebeln, auch im Sprint; er kam dadurch oft nicht in den Unterlenker und nicht aus dem Sattel (`GANG.griff`). Test `ttaschendreck_snip.js` |
+
 ## Versionsnotiz 0.554.0 (aus UEBERGABE.md verschoben am 31.12.2026)
 
 | Version | Inhalt |

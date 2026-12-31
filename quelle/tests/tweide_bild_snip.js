@@ -1,0 +1,9 @@
+/* 0.558.0 Bild zu tweide_snip.js: DIR=/tmp/h1 JZ=sommer node thalt.js, nach BEREIT erst thalt_lib_snip.js, dann dieses. Lässt die Kühe mit der alten Regel laufen, bis eine auf einem Weg der Insel steht (Bild alt), danach fünf Minuten mit der neuen (Bild neu, gleiche Kamera) */
+(async()=>{ const r={imgs:{}}, K=critters.filter(c=>c.kind==='kuh'), ab=c=>{ let b=99; const y=c.o.rotation.y; for (const t of [-1,-0.5,0,0.5,1]){ const n=iwNear(c.o.position.x+Math.sin(y)*t,c.o.position.z+Math.cos(y)*t); if (n) b=Math.min(b,n.d-IW.W[n.k].hw); } return b; };
+  const au=animUpdate, lauf=(s,ende)=>{ animUpdate=()=>{}; try{ for (let i=0;i<s*30;i++){ for (const c of K) if (c.o.userData.an) { c.t+=1/30; critterAnim(c,1/30); } if (ende&&i%15===0){ const q=K.find(ende); if (q) return [q,i/30]; } } }finally{ animUpdate=au; } return null; };
+  r.n=K.length; r.neuVorher=K.map(c=>+ab(c).toFixed(1)); window.OLD_WEIDE=1; let f=null; for (let i=0;i<40 && !f;i++){ f=lauf(120,c=>ab(c)<-0.9); await new Promise(q=>setTimeout(q,5)); } if (!f){ window.OLD_WEIDE=0; r.fehlt=1; return r; }
+  const c=f[0]; r.alt={t:f[1], ab:+ab(c).toFixed(2), ort:[c.o.position.x|0,c.o.position.z|0]}; c.m='graze'; c.st=1e4;
+  const n=iwNear(c.o.position.x,c.o.position.z), w=IW.W[n.k], i0=Math.max(6,Math.min(w.P.length-7,n.i)), p=w.P[i0], q=w.P[i0-6], l=Math.hypot(p.x-q.x,p.z-q.z), tx=(p.x-q.x)/l, tz=(p.z-q.z)/l; r.weg=w.n;
+  const cam=[q.x+tz*0.3, (q.y||terrainH(q.x,q.z))+1.75, q.z-tx*0.3, p.x+tx*3, (p.y||terrainH(p.x,p.z))+0.7, p.z+tz*3];
+  const bild=async nm=>{ window._camFix=cam; for (let k=0;k<14;k++){ __STEP(2,16); await new Promise(z=>setTimeout(z,450)); } r.imgs[nm]=__pic(0.88); };
+  await bild('alt'); window.OLD_WEIDE=0; c.st=0; r.raus=[]; for (let m=0;m<5;m++){ lauf(60); r.raus.push(+ab(c).toFixed(1)); } r.alle=K.map(k=>+ab(k).toFixed(1)); await bild('neu'); window._camFix=null; return r; })()
