@@ -6,6 +6,7 @@ Ausgelagert aus `UEBERGABE.md` (0.313.0). Alle Skripte liegen in `quelle/tests/`
 cd quelle && python3 build_gpu.py
 cd tests
 OUT=/tmp node tinst.js   # 0.559.0 Handy-Seite installierbar? Chromes eigene Prüfung, Manifest, Icons, ohne Netz, iOS-Fall (10 s)
+xvfb-run -a node tapp.js   # 0.573.0 Spiel als App: installiert Spiel und Handy-App wirklich in Chrome, öffnet das Spiel im eigenen Fenster, erster Klick = Vollbild, iPad ohne Manifest (1 min, Soll 16 von 16); nach jeder Änderung an Manifest, Seitenkopf oder VB
 node tvoll.js   # 0.572.0 Vollbild: Menü, Handy an/aus, Hinweis, Losfahren, selbst verlassen, Neuladen (2 min, Soll 18 von 18); START=1 dazu ein echter Start auf der Sonneninsel (6 bis 12 min); nach jeder Änderung an VB, bGo/bSim, gfsReload oder CMP.rx
 node thdesign.js   # 0.561.0 Handy-App: 5 Designs × 26 Bildschirmgrößen × 12 Zustände, nichts scrollt, nichts abgeschnitten, jeder Weg hat einen Knopf (30 s); D=AC, SZ=393x873, OUT=Ordner für Bilder, ROOT=/pfad/quelle prüft quelle/handy ohne Bau
 DIR=/tmp/h1 W=insel BIKE=gravel GFX=0 node tbau.js; cp thandyabzweig_snip.js /tmp/h1/in/a.js   # 0.562.0 zeigt das Handy jeden Abbiegehinweis des Spiels? 40 km je Radtyp mit zufälligem Abbiegen, Soll neu.fehlt/wahl/weit 0; nach jeder Änderung an Kreuzungen, Abbiegeleiste (#junc), CMP.jun oder handy/design.js; W=insel, zittau, sax, gwelt, dolo, erz40 (30 s Bau, 6 bis 90 s Fahrt)
