@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.580.1 (aus UEBERGABE.md verschoben am 01.01.2027)
+
+| Version | Inhalt |
+|---|---|
+| **0.580.1** | **Startklang ist jetzt eine echte Nabe, fest** (Heiko 31.12. 22:45: gerechnete Jingles „wirklich irgendwie technisch erzeugt“, er will „richtige Sounds“; 23:02 aus Klangprobe 2 gewählt: „die Nabe, die frei ausläuft, also die 8 … nur die Nabe“, nicht die 10). `quelle/klang/jingle.mp3` (2,6 s, minus 18 LUFS) macht `werkzeuge/klang_nabe.py` aus Freesound 156996 (CC0): einzelne Klicks der Aufnahme, neu gereiht von 62 auf 11 Klicks je Sekunde; `lang` rollt doppelt so lange aus. Menümusik seit 0.580.2 entschieden. |
+
 ## Versionsnotiz 0.580.0 (aus UEBERGABE.md verschoben am 31.12.2026)
 
 | Version | Inhalt |
