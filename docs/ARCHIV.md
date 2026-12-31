@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.561.0 (aus UEBERGABE.md verschoben am 31.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.561.0** | **Handy-Fernbedienung mit neuem Aussehen, fünf Designs zum Umschalten, alles auf einem Bildschirm** (Heiko 31.12. 15:18 „alles auf einen Bildschirm … Hochformat und Querformat … moderneren Look“, 15:35 „Entwurf A und C gefallen mir gut“, „Auswahl machen, dass man das Design wechseln kann“). Knopf „Design“ oben rechts: Radcomputer (Start), Nachtschilder, Klartext, Wegweiser, Radroute, gemerkt je Handy (`hicoreHandy.design`); Entwurf B (Abendfahrt) ist bewusst nicht drin. Alle Designs teilen sich ein Gerüst (`quelle/handy/design.js`: `seite()` baut, `fuelle()` setzt Werte ein), das Aussehen steckt nur in `design.css` (Container Queries, Maß `--u`), die Miniaturen der Auswahl sind die echte Seite verkleinert. Neues Design = Zeile in `DESIGNS` + CSS-Block. Code ändern, Vollbild, Installieren stehen jetzt in der Auswahl; „Beenden“ und „Grafik neu“ fragen auf der Seite nach statt im Browserfenster. Schriften `quelle/handy/schrift/` (OFL). `build_gpu.py` hängt an `design.css`/`design.js` eine Prüfsumme. `entwurf.html` ist nur noch eine Weiterleitung (Link steht in Heikos Thread), darf später weg. Geprüft: `thdesign.js` (5 Designs × 26 Größen × 8 Zustände, auch mit sichtbaren Browserleisten), `thandy.js` mit Spiel samt Designwechsel in der Fahrt, `tinst.js`; an keinem echten Handy |
+
 ## Versionsnotiz 0.560.0 (aus UEBERGABE.md verschoben am 31.12.2026)
 
 | Version | Inhalt |
