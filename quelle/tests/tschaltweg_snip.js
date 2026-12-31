@@ -1,0 +1,2 @@
+(()=>{ const k=HND.lesen(), G=k.g[me.type], p=new THREE.Vector3(), q=new THREE.Quaternion(), f=k.p.locker.map(x=>x.clone()), vb=VORBAU[me.type]||0, r=x=>Math.round(x*1e4)/1e4;
+ for (const [a,n] of (G.griff?[[1,'griff']]:[[1,'hoods'],[2,'drops']])) for (const j of [0,1]) for (let i=0;i<=20;i++){ const w=[0,0,0,0,0], sv=[0,0,0,0]; w[a]=1; sv[2+j]=i/20; HND.griff(G,k.p,w,p,q,f,-1,0,0,null,sv); console.log('MESS D '+JSON.stringify([me.type,n+(j?' klein ':' gross ')+(i/20).toFixed(2),0,[p.x,p.y,p.z+vb,q.x,q.y,q.z,q.w,...f.flatMap(a=>[a.x,a.y,a.z,a.w])].map(r)])); } })();

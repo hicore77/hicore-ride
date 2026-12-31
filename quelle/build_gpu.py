@@ -57,16 +57,18 @@ if os.path.isdir(td):
     for f in sorted(os.listdir(td)):
         if f.endswith('.jpg'): tj[f[:-4]]=imgf(td+f,'tex_'+f)
 jj={}
-for k in ('eyb','petz','navy','sand','patch','sprint','berg','lausche'):
+for k in ('eyb','petz','navy','sand','patch','sprint','berg','lausche','gelb','rosa','bogen','srg','magenta','koenig','waben','linie','verlauf','mond','molt','schach','celeste','streif'):   # werkzeuge/trikots.py
     if os.path.exists(D+'jer/tex_%s.jpg'%k): jj[k]={'tex':imgf(D+'jer/tex_%s.jpg'%k,'jer_tex_%s.jpg'%k),'thumb':imgf(D+'jer/thumb_%s.jpg'%k,'jer_thumb_%s.jpg'%k)}
 rj=rj+'window.RIDER_SKIN='+json.dumps({'base':base64.b64encode(open(D+'rtex/base2.jpg','rb').read()).decode(),'normal':base64.b64encode(open(D+'rtex/normal2.jpg','rb').read()).decode()})+';'
 rj=rj+'window.JERSEY_JPG='+json.dumps(jj)+';'
+if os.path.exists(D+'jer/thumb_std.jpg'): rj+='window.JERSEY_STD='+json.dumps(imgf(D+'jer/thumb_std.jpg','jer_thumb_std.jpg'))+';'   # Bild des Standardtrikots für die Kacheln (seine Farben stehen in der Grundtextur)
 if os.path.exists(D+'rtex/kleid.png'): rj=rj+'window.RIDER_KLEID='+json.dumps(imgf(D+'rtex/kleid.png','rider_kleid.png'))+';'   # 0.169.0 Fahrerkleidung
 if os.path.exists(D+'rtex/bot.png') and os.path.exists(D+'rtex/bot_lod.bin'): rj=rj+'window.RIDER_BOT='+json.dumps(imgf(D+'rtex/bot.png','rider_bot.png'))+';window.RIDER_BOTLOD='+json.dumps(glbf(D+'rtex/bot_lod.bin','bot_lod.bin'))+';'   # 0.317.0 Bots wie der eigene Fahrer (werkzeuge/bot_fahrer.py)
 if os.path.exists(D+'rtex/jacke.bin'): rj=rj+'window.JACKE_BIN='+json.dumps(glbf(D+'rtex/jacke.bin','jacke.bin'))+';'   # 0.188.0 Regenjacke Stoffsimulation (werkzeuge/jacke_sim.py)
 for _k,_n in (('JACKE_AN','jacke_an.bin'),('JACKE_AUS','jacke_aus.bin'),('JACKE_AN_F','jacke_an_f.bin'),('JACKE_AUS_F','jacke_aus_f.bin')):   # 0.353.0 Regenjacke an/aus (werkzeuge/jacke_alles.sh)
     if os.path.exists(D+'rtex/'+_n): rj=rj+'window.'+_k+'='+json.dumps(glbf(D+'rtex/'+_n,_n))+';'
 if os.path.exists(D+'rtex/taschen.json'): rj=rj+'window.TASCHEN='+open(D+'rtex/taschen.json').read()+';window.TASCHEN_BILD='+json.dumps(imgf(D+'rtex/taschen.jpg','rider_taschen.jpg'))+';'   # 0.359.0 Trikottaschen (werkzeuge/taschen_bau.py)
+if os.path.exists(D+'helm/helme.bin'): rj=rj+'window.HELM_BIN='+json.dumps(glbf(D+'helm/helme.bin','helme.bin'))+';'   # Helme zur Auswahl (werkzeuge/helme/)
 if os.path.exists(D+'ich/ich.bin'): rj=rj+'window.ICH_DATA='+json.dumps({'bin':glbf(D+'ich/ich.bin','ich.bin'),'img':{f[4:-4]:imgf(D+'ich/'+f,f) for f in sorted(os.listdir(D+'ich')) if f.endswith('.jpg')}})+';'   # 0.484.0 Arme der Ich-Perspektive (werkzeuge/ich_arme/)
 rj=rj+'window.TEX_JPG='+json.dumps(tj)+';'
 if os.path.exists(D+'texpfl/pflaster_h.jpg'): rj=rj+'window.PFL_H='+json.dumps(imgf(D+'texpfl/pflaster_h.jpg','pflaster_h.jpg'))+';'   # 0.345.0 Höhenbild Kopfsteinpflaster (werkzeuge/pflaster_hoehe.py), wird erst bei Bedarf geladen
