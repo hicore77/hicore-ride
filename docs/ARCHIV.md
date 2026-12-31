@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.573.0 (aus UEBERGABE.md verschoben am 31.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.573.0** | **Spiel als App mit eigenem Symbol** (Heiko 31.12. 21:31: „Da steht nur ein H“; „ob die gleich im Vollbildschirm starten könnte“). Dem Spiel fehlte ein Manifest: `quelle/gpu/manifest.webmanifest`, Symbole kommen aus `handy/`. **Bereich der App ist absichtlich nur `index.html`:** Mit dem ganzen Ordner als Bereich bietet Chrome die Handy-App auf demselben Gerät nicht mehr an (nachgestellt: `SCOPE=./ node tapp.js`). Darum macht der Seitenkopf aus `…/webgpu-spiel/` immer `…/index.html`; `ACC.redir()` schickt für die Google-Anmeldung weiter die alte Adresse. Kennung `/hicore-ride/webgpu-spiel/` nie ändern, sonst gilt es als neue App. iPhone und iPad bekommen kein Manifest (App dort ohne Bluetooth). Vollbild beim Öffnen: Chrome am Computer macht aus `display: fullscreen` immer ein Fenster, darum schaltet in der App der erste Klick im Menü um (`VB.erst`, nicht bei Geräte, Konto, Auswahlfeldern), abschaltbar mit „Vollbild beim Losfahren“. Die Ruderwelt liegt außerhalb des Bereichs, dort zeigt die App oben eine Adresszeile. |
+
 ## Versionsnotiz 0.572.1 (aus UEBERGABE.md verschoben am 31.12.2026)
 
 | Version | Inhalt |
