@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.541.0 (aus UEBERGABE.md verschoben am 31.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.541.0** | **Rad und Helm selbst gestalten, Bots und Mitfahrer sehen verschieden aus, alle Räder, alle Welten, fest für alle** (Heiko 30.12. 22:15: „die Rahmenform ein bisschen anders oder andere Taschen und andere Farben, Helme … dass jeder eine andere Rahmenfarbe auswählen kann“, kein neuer Radtyp). Einstellungen › Fahrer & Rad › „Rad und Helm gestalten“ (**`RADG`**): je Rad Rahmenform, Rahmenfarbe (16), Akzente, Taschen, Taschenfarbe, Reifenflanke, dazu Helm; drehbare Vorschau (eigene kleine Szene, 768×480), Knöpfe „Zufällig“ und „Original“. Während der Fahrt ohne Vorschau, die Änderung gilt sofort. Auswahl = ein Text im Feld `radw` (`RADW.text`, je Rad 6 Zeichen, Helm 2), liegt im Konto (`ACC.KEYS`/`PERS`). **`HELM`**: Aero, Gravel, Mountainbike aus Formeln gebaut (`werkzeuge/helme/LIESMICH.md`), `data/helme.bin` 240 KB, erst geladen, wenn jemand einen trägt; der eingebaute Helm lässt sich auch färben. **Bots:** Tabelle `BOTG.LK` (12 Plätze, Form, Farbe, Taschen, Reifen, Helm), Rahmen weiß gebaut und je Bot im Shader gefärbt, darum kaum mehr Zeichenaufrufe (+1 je Bot mit Helm); Bauen von 6 Bots 1,3 statt 0,7 s (Cloud). **Gruppenfahrt:** Feld `lk` (8 Zeichen) in jeder Nachricht, alte Versionen ohne Feld sehen das Werksrad. Dazu: Finger gehen am Rennlenker auch beim Schalten um den Bremshebel (`UMG.schalt`), Schwinge am vollgefederten Mountainbike geht rechts innen an der Kette vorbei, Trikotbildchen ohne rosa Rand. Alt `OLD_RADW` (alles), `OLD_HELM`, `OLD_BOTRAD`. |
+
 ## Versionsnotiz 0.540.0 (aus UEBERGABE.md verschoben am 31.12.2026)
 
 | Version | Inhalt |
