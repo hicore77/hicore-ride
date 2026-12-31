@@ -280,7 +280,7 @@ if os.path.exists(D+'strassenbelag.json'):
         for _k,_m,*_ in _l:
             if abs(_e[_k][4]-_m)>max(3,_m*0.02): sys.exit('strassenbelag.json passt nicht zu '+_n+' (Kante %d): werkzeuge/osm_wege.py strassen neu laufen lassen' % _k)
     dlj+='<script>window.STRBEL='+json.dumps(_sb,separators=(',',':'))+';</script>'
-for _m,_k in (('%%JINGLE%%','jingle'),('%%MUSIK%%','musik')):   # 0.579.0 Startklang und Menümusik (quelle/klang, erzeugt von werkzeuge/klang_logo.py); nicht in sfx/, sonst lädt sie jede Fahrt mit
+for _m,_k in (('%%JINGLE%%','jingle'),('%%MUSIK%%','musik')):   # 0.579.0 Startklang und Menümusik (quelle/klang, seit 0.580.2 aus werkzeuge/klang_nabe.py und klang_musik.py); nicht in sfx/, sonst lädt sie jede Fahrt mit
     assert t.count(_m)==1, _m; t=t.replace(_m,imgf(D+'klang/'+_k+'.mp3','klang_'+_k+'.mp3'))
 t=t.replace('<script>/*SPK*/</script>',dlj+'<script>/*SPK*/</script>',1)
 t=t.replace('<script>/*SPK*/</script>',NPJS+'<script>window.ZG_FILE="data/'+zs+'";if(window.OLD_ZGKOPF||window.ZG_SOFORT)document.write(\'<script src="\'+ZG_FILE+\'"><\\/script>\');</script>',1)

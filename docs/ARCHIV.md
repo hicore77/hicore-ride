@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.579.2 (aus UEBERGABE.md verschoben am 31.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.579.2** | **Fahrer streift das Müllauto nicht mehr, alle Welten, fest** (gefunden vom Thread „Gleiche Welt“). Seit 0.574.0 lenkte der eigene Fahrer nach dem Überholen eines wartenden Autos zu gemächlich zurück, wenn links schon das Müllauto oder Gegenverkehr stand. Jetzt merkt sich `TRAFFIC.engS`, wie viele Sekunden bis zu einem Fahrzeug bleiben, dem er auf seiner Spur zu nahe käme (`engR` links vor ihm, `engL` das gerade überholte), und `TRAFFIC.eile` gibt das an `SPU.zieh` weiter. Ohne Not bleibt alles so ruhig wie in 0.574.0. Alt `OLD_ENGS=1`. **Test berichtigt:** `tmuell_verkehr_snip.js` lief ohne Spieluhr (`SPU.fahr` rechnet mit `performance.now`), dadurch fuhr der Fahrer im Test bis 3 m neben seiner Spur; alle Zahlen davor (auch „Fahrer 7“ bei 0.576.0) gelten nicht. Jetzt gleiche Saat für alt und neu: Sächsische Schweiz 93 Vorbeifahrten 0 Berührungen (0.574.0: 2, davor 0), kleinster Abstand 0,9 m, mit 40 km/h 82, Dreiländereck 54, Sonneninsel 37, je 0. Nicht am iPad geprüft. |
+
 ## Versionsnotiz 0.579.1 (aus UEBERGABE.md verschoben am 31.12.2026)
 
 | Version | Inhalt |
