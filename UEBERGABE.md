@@ -19,7 +19,7 @@ Alles Ältere (Entscheidungsgeschichte, frühere Versionen, Hardware-Details, As
 ## 2. Links
 
 - Spiel: https://hicore77.github.io/hicore-ride/webgpu-spiel/
-- Vorschau-Bilder: https://hicore77.github.io/hicore-ride/vorschau/
+- Vorschau-Bilder: https://hicore77.github.io/hicore-ride-vorschau/ (eigenes Repo `hicore77/hicore-ride-vorschau` seit 31.12.2026)
 - Repo: https://github.com/hicore77/hicore-ride (öffentlich, Branch `main`)
 - Supabase (Multiplayer): `https://snpmmskruuzqrvvsdztz.supabase.co`, nur der publishable Key steht im Code.
 - Notion: „Hicore – KI-Wissensbackup & Kontextarchiv“, Seite 04 = Hicore Ride. Ergebnisse dort nachtragen.
@@ -28,7 +28,7 @@ Alles Ältere (Entscheidungsgeschichte, frühere Versionen, Hardware-Details, As
 
 **Kommunikation**
 - Anrede „Hicore“, Deutsch, du, kurz, direkt, Ergebnisse zuerst. Schwächen offen ansprechen.
-- Bilder nicht in den Thread, sondern auf die **Vorschau-Seite** (`vorschau/`, nummeriert, neuester Abschnitt oben).
+- Bilder nicht in den Thread, sondern auf die **Vorschau-Seite** (Repo `hicore77/hicore-ride-vorschau`, Dateien im Hauptordner, nummeriert, neuester Abschnitt oben in `index.html`, Push auf `main` veröffentlicht). **Nie mehr nach `vorschau/` in diesem Repo.** Bilder als JPG bis ca. 250 KB, Videos bis ca. 1,5 MB, die Seite darf höchstens 1 GB haben.
 - Links immer komplett klein (`hicore-ride`).
 - Er testet abends am iPad, schreibt oft per Sprache (Tippfehler wie „Polyheaven“, „Fixfield“ = Higgsfield).
 
@@ -66,7 +66,7 @@ Alles Ältere (Entscheidungsgeschichte, frühere Versionen, Hardware-Details, As
 - Seit 0.352.0 nimmt der Bau Kommentare und Einrückungen aus der Programmdatei (`quelle/js_klein.py`). `src.html` bleibt die Quelle, Zeilennummern in Fehlermeldungen gelten für die gebaute `index.html`. Die Schlüssel von `netpre.bin` und `huelle_dolo.bin` hängen am Funktionstext: nach Änderungen an Netz- oder Geländefunktionen beide neu erzeugen, Prüfung im Ladeprotokoll („eingesetzt“ statt „veraltet“).
 - `quelle/gpu/three187gpu.js`: three-Bundle (aus `entry_gpu.js`, esbuild).
 - Weltdaten Zittau unter `quelle/zg2/` (y in der Welt = Höhe über NN minus 300 m), Texturen `texjpg/` und `texjpg_ph/`, Modelle `props/`, Geräusche `sfx/`.
-- Veröffentlichtes Spiel: `webgpu-spiel/`. Vorschau: `vorschau/`. Root-`index.html` ist das alte r128-Spiel (eingefroren).
+- Veröffentlichtes Spiel: `webgpu-spiel/`. Vorschau: eigenes Repo, `vorschau/` hier ist nur noch eine Weiterleitung, `404.html` leitet alte Bild-Links um. Root-`index.html` leitet nur auf `webgpu-spiel/` weiter (das alte r128-Spiel 0.3.6 und `webgpu-test/` sind seit 31.12.2026 entfernt, letzter Stand im Git-Verlauf: Commit a070854).
 
 **Wichtige Stellen in `src.html`**
 - `gpuFx()`: baut aus Material-Markierungen TSL-Knoten (Gelände, Straße nass, Wind, Überblendung, Schnee).
@@ -103,10 +103,10 @@ rm -rf webgpu-spiel/data webgpu-spiel/props && cp -r quelle/gpu/data quelle/gpu/
 rm -rf webgpu-spiel/rudern && cp -r quelle/gpu/rudern webgpu-spiel/   # 0.176.0 Ruderwelt (Quelle quelle/rudern/)
 rm -rf webgpu-spiel/handy && cp -r quelle/gpu/handy webgpu-spiel/   # Handy-App (Quelle quelle/handy/)
 cp quelle/gpu/sw.js webgpu-spiel/   # 0.192.0 Service Worker (Dauer-Cache); nur nötig, wenn sw.js geändert wurde
-# Version in src.html an zwei Stellen: `HR_VER` und "Version 0.x.y Beta", Bilder nach vorschau/ + Eintrag oben in vorschau/index.html
+# Version in src.html an zwei Stellen: `HR_VER` und "Version 0.x.y Beta", Bilder und Eintrag oben in index.html ins Repo hicore-ride-vorschau (fehlt es im Container: add_repo mit access push), eigener Push auf main
 # commit + push auf main; Workflow „Seite veröffentlichen“ (.github/workflows/pages.yml) stellt die Seite in 2–4 Minuten online
 ```
-Pages veröffentlicht seit 12.12.2026 per GitHub Action (Settings › Pages › Source = „GitHub Actions“), nur `index.html`, `webgpu-spiel/`, `vorschau/`, `webgpu-test/` (~394 MB statt ~740 MB). `quelle/`, `docs/`, `supabase/`, `UEBERGABE.md` bleiben im Repo, sind aber nicht mehr unter github.io abrufbar. Neuer öffentlicher Ordner → in der Liste in `pages.yml` eintragen. Laufzeit greift nirgends auf `quelle/` zu (geprüft: Menü, Sonneninsel, Zittau, Dolomiten, Handy-, Login-, Strava-Seite ohne 404).
+Pages veröffentlicht seit 12.12.2026 per GitHub Action (Settings › Pages › Source = „GitHub Actions“), nur `index.html`, `404.html`, `webgpu-spiel/` und die Weiterleitung `vorschau/` (Grenze bei GitHub: 1 GB für die ganze Seite, Stand 31.12.2026 ca. 442 MB). `quelle/`, `docs/`, `supabase/`, `UEBERGABE.md` bleiben im Repo, sind aber nicht mehr unter github.io abrufbar. Neuer öffentlicher Ordner → in der Liste in `pages.yml` eintragen. Laufzeit greift nirgends auf `quelle/` zu (geprüft: Menü, Sonneninsel, Zittau, Dolomiten, Handy-, Login-, Strava-Seite ohne 404).
 
 ## 5. Aktueller Stand
 
