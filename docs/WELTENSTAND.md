@@ -14,7 +14,7 @@ Kurz: Insel = Sonneninsel, DLE = Dreiländereck, Sax = Sächsische Schweiz, ERZ 
 | Kein Überholen in den Gegenverkehr, breite Fahrzeuge weichen aus (0.553) | ✓ | ✓ | ✓ | ✓ | ✓ | – A | ✓ |
 | Linien verschneit, Matsch- und Pfützenklang (0.498, 0.500) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Winterfelder (0.492) | ✓ | ✓ | ✓ | ✓ | – B | ✓ | ✓ |
-| Hände, Griffe, Bremsen, Radcomputer, Umschauen, entspannte Haltung, ausgeformte Hände außen (0.484 bis 0.525) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Hände, Griffe, Bremsen, Radcomputer mit Höhenprofil der ganzen Runde, Umschauen, entspannte Haltung, ausgeformte Hände außen (0.484 bis 0.554) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Trinken mit gegriffener Flasche, Flaschenhalter (0.514) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Bäume am Hang auf dem Boden (0.508) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Ferne Bäume als Baumbilder (0.509) | – C | ✓ | ✓ | ✓ | ✓ | ✓ | – C |

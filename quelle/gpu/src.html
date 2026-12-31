@@ -814,7 +814,7 @@ function gqInstall(r){ if (!r || r._gq) return; const go=()=>{ try{ if (r._gq ||
   }catch(e){ console.warn('gq',e); } };
   const i0=r.init; r.init=function(){ const p=i0.apply(r,arguments); try{ Promise.resolve(p).then(go,()=>{}); }catch(_){} return p; }; }
 function gqInfo(){ if (window.OLD_GQ) return 'aus (alt)'; const S=gqS(); return S.n+' Puffer kompakt, '+Math.round(S.saved/1048576)+' MB gespart'+(S.fail?' · Float-Rückfall nach Fehler: '+S.fail:'')+(S.clamp?' · nachträglich abgeschnitten: '+Object.entries(S.clamp).map(([k,v])=>v+' '+k).join(', '):'')+(Object.keys(S.skip).length?' (nicht umgestellt: '+Object.entries(S.skip).map(([k,v])=>v+' '+k).join(', ')+')':''); }
-const HR_VER='0.553.0';   /* 0.137.0: stand seit 0.67.0 still (Ladeprotokoll und Schlüssel der Geländehülle). Bei jeder Version mit „Version 0.x.y Beta“ zusammen ändern */ try{ if (!(Error.stackTraceLimit>=60)) Error.stackTraceLimit=60; }catch(e){}   /* Chrome merkt sonst nur 10 Zeilen */
+const HR_VER='0.554.0';   /* 0.137.0: stand seit 0.67.0 still (Ladeprotokoll und Schlüssel der Geländehülle). Bei jeder Version mit „Version 0.x.y Beta“ zusammen ändern */ try{ if (!(Error.stackTraceLimit>=60)) Error.stackTraceLimit=60; }catch(e){}   /* Chrome merkt sonst nur 10 Zeilen */
 function gfxStackTxt(e){ const L=String(e&&e.stack||'').split('\n').map(l=>l.trim()).filter(l=>l && /:\d+:\d+\)?$|\[native code\]/.test(l)).map(l=>{ const m=l.match(/([^\/\s()@]*):(\d+):(\d+)\)?$/);
     const nm=(/^at /.test(l)?((l.match(/^at (?:async )?(?:new )?(.*?) \(/)||[])[1]||''):(l.indexOf('@')>=0?l.split('@')[0]:'')).slice(0,22); if (!m) return (nm||'?')+'@nativ';
     const f=m[1].split('?')[0]; return (nm||'?')+'@'+(/^index\.html$|^$/.test(f)?'':f.slice(0,10)+':')+m[2]+':'+m[3]; });
@@ -37342,7 +37342,7 @@ function rwCard(box){ if (window.OLD_RWMENU) return; const L=WORLDS.filter(w=>w.
 function renderWorlds(){
   try{ $('zgOpts').style.display=selWorld==='zittau'?'':'none'; }catch(e){} try{ if (!window.OLD_ZGKOPF) zgVorab(); }catch(e){}   /* 0.60.1: Badegäste-Schalter nur bei Zittau */
   try{ SZN.menu(); }catch(e){}   /* 0.163.0 */
-  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.553.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
+  $('prog').textContent = `Gesamt gefahren: ${totalKm.toFixed(1)} km · Version 0.554.0 Beta${!ADMUI.on()?'':` · Grafik: ${!window.GPU_BACKEND?"wird gestartet":window.GPU_BACKEND==="WebGPU"?"WebGPU":"WebGL 2 (Rückfall)"} · Geräusche: elevenlabs.io`}`;
   const box=$('worlds'); box.innerHTML='';
   /* 0.58.0: nur im Menü umstellen, nie während Laden/Fahrt (Freigaben kommen verzögert vom Server) */
   if ((!isUnlocked(WORLDS.find(w=>w.id===selWorld)||WORLDS[0]) || !wVis(WORLDS.find(w=>w.id===selWorld))) && $('menu').style.display!=='none' && !S.running) selWorld=wFallback();
@@ -38050,6 +38050,19 @@ function endRide(){
 btAvailable();
 
 // ================= Profile canvas =================
+/* 0.554.0 (Heiko 31.12.2026 12:53, Radcomputer: „unten, wo das Höhenprofil ist, das echte Höhenprofil anzeigen? Und dass sich das auch bitte ändert oder angezeigt wird, wo man sich befindet“):
+   ein Profil für Radcomputer und Bildschirm: die ganze Strecke, die gerade gilt (Runde oder nach dem Abbiegen die neue), immer in Fahrtrichtung von links nach rechts. x(d) = Stelle 0..1 zu Streckenmeter d.
+   A = mittlere Höhe je Spalte, lo/hi = tiefster und höchster Punkt dieser Strecke (minY/maxY gelten nur für die Grundrunde der Welt). Alle 10 s nachgerechnet (rund 0,2 ms), falls Höhen später dazukommen. */
+const HPR={ n:222, A:null, lo:0, hi:1, k:'', t:-1e9, P:null, r:0,
+  o(){ return !NET && RD.act && RD.act.s ? RD.act.s*L : 0; },   /* Welten ohne Abzweige: die Runde beginnt am gewählten Start */
+  x(d){ const q=(S.dir||1)<0?this.o()-d:d-this.o(); return (((q%L)+L)%L)/L; },
+  hol(){ const now=performance.now(), r=(S.dir||1)<0?-1:1, o=this.o(); if (this.A && this.P===pts && this.r===r && this.o0===o && now-this.t<10000) return this; this.t=now; this.P=pts; this.r=r; this.o0=o;
+    const n=this.n, m=4, A=new Float32Array(n+1), p=this.v||(this.v=new THREE.Vector3()); let lo=1e9, hi=-1e9, q=0; for (let i=0;i<=n;i++){ let a=0; for (let j=0;j<m;j++){ const y=posAt(o+r*L*clamp((i+(j+0.5)/m-0.5)/n,0,0.9999),p).y; a+=y; if (y<lo) lo=y; if (y>hi) hi=y; } A[i]=a/m; q=(q*31+Math.round(A[i]*4))|0; }
+    this.A=A; this.lo=lo; this.hi=hi; this.k=[Math.round(L),r,Math.round(o),q].join('|'); return this; },
+  y(x){ const A=this.A, i=clamp(x,0,1)*this.n, a=Math.min(this.n-1,Math.floor(i)); return A[a]+(A[a+1]-A[a])*(i-a); },
+  /* Steigung in % in Fahrtrichtung, über mindestens 120 m gemittelt */
+  st(i){ const n=this.n, w=Math.max(2,Math.round(60*n/L)), a=Math.max(0,i-w), b=Math.min(n,i+1+w); return (this.A[b]-this.A[a])/((b-a)*L/n)*100; } };
+window.HPR=HPR;
 const pc=$('profile'), pg=pc.getContext('2d');
 let profImg=null;
 function drawProfileBase(){
@@ -38057,21 +38070,22 @@ function drawProfileBase(){
   pg.clearRect(0,0,w,h); const pad=6*devicePixelRatio;
   const grd=pg.createLinearGradient(0,0,0,h); grd.addColorStop(0,'rgba(255,122,26,.75)'); grd.addColorStop(1,'rgba(255,122,26,.08)');
   pg.beginPath(); pg.moveTo(0,h);
-  for (let x=0;x<=w;x+=2){ const d=x/w*L, y=posAt(d).y; pg.lineTo(x, h-pad-(y-minY)/(maxY-minY)*(h-pad*3)); }
+  const H=window.OLD_PROFIL?null:HPR.hol(), lo=H?H.lo:minY, hi=H?H.hi:maxY; PROF.k=H?H.k:''; PROF.sp=Math.max(H?12:1e-3,hi-lo); PROF.lo=lo;
+  for (let x=0;x<=w;x+=2){ const y=H?H.y(x/w):posAt(x/w*L).y; pg.lineTo(x, h-pad-(y-lo)/PROF.sp*(h-pad*3)); }
   pg.lineTo(w,h); pg.closePath(); pg.fillStyle=grd; pg.fill();
   pg.fillStyle='rgba(255,255,255,.6)'; const sm=pc.clientWidth<300; pg.font=`${(sm?9:11)*devicePixelRatio}px system-ui`;
-  pg.fillText(sm?(pc.clientWidth<150?`${Math.round(maxY-minY)} m`:`${(L/1000).toFixed(1).replace('.',',')} km · ${Math.round(maxY-minY)} Hm`):`Runde ${(L/1000).toFixed(1)} km · ${Math.round(maxY-minY)} m Höhenunterschied`, (sm?5:8)*devicePixelRatio, (sm?11:16)*devicePixelRatio);
+  pg.fillText(sm?(pc.clientWidth<150?`${Math.round(hi-lo)} m`:`${(L/1000).toFixed(1).replace('.',',')} km · ${Math.round(hi-lo)} Hm`):`Runde ${(L/1000).toFixed(1)} km · ${Math.round(hi-lo)} m Höhenunterschied`, (sm?5:8)*devicePixelRatio, (sm?11:16)*devicePixelRatio);
   if (window.OLD_HUD) profImg=pg.getImageData(0,0,w,h); else { const c=document.createElement('canvas'); c.width=w; c.height=h; c.getContext('2d').drawImage(pc,0,0); profImg=c; }
 }
 /* 0.20.0: Höhenprofil nur 5x pro Sekunde und ohne clientWidth-Abfrage je Bild (erzwang nach den HUD-Texten jedes Bild ein komplettes Layout), Grundbild per drawImage statt putImageData. Alt: window.OLD_HUD */
-const PROF={t:0, cw:-1, ct:0};
+const PROF={t:0, cw:-1, ct:0, k:'', sp:1, lo:0};
 function drawProfile(){
   if (!window.OLD_HUD){ const now=performance.now(); if (now-PROF.t<200) return; PROF.t=now; if (PROF.cw<0 || now-PROF.ct>2000){ PROF.cw=pc.clientWidth; PROF.ct=now; } if (!PROF.cw) return;
-    if (!profImg || profImg.width!==Math.round(PROF.cw*devicePixelRatio)) drawProfileBase(); pg.clearRect(0,0,pc.width,pc.height); pg.drawImage(profImg,0,0); }
+    if (!profImg || profImg.width!==Math.round(PROF.cw*devicePixelRatio) || !window.OLD_PROFIL && HPR.hol().k!==PROF.k) drawProfileBase(); pg.clearRect(0,0,pc.width,pc.height); pg.drawImage(profImg,0,0); }
   else { if (!pc.clientWidth) return;
   if (!profImg || profImg.width!==Math.round(pc.clientWidth*devicePixelRatio)) drawProfileBase(); pg.putImageData(profImg,0,0); }
   const w=pc.width, h=pc.height;
-  const mk=(PROF.cw||pc.clientWidth)<300?0.6:1; const mark=(d,col,r)=>{ r*=mk; const x=((d%L)+L)%L/L*w, y=h-6*devicePixelRatio-(posAt(d).y-minY)/(maxY-minY)*(h-18*devicePixelRatio); pg.beginPath(); pg.arc(x,y,r*devicePixelRatio,0,7); pg.fillStyle=col; pg.fill(); pg.strokeStyle='#000'; pg.stroke(); };
+  const mk=(PROF.cw||pc.clientWidth)<300?0.6:1; const mark=(d,col,r)=>{ r*=mk; const x=(window.OLD_PROFIL?((d%L)+L)%L/L:HPR.x(d))*w, y=h-6*devicePixelRatio-(posAt(d).y-PROF.lo)/PROF.sp*(h-18*devicePixelRatio); pg.beginPath(); pg.arc(x,y,r*devicePixelRatio,0,7); pg.fillStyle=col; pg.fill(); pg.strokeStyle='#000'; pg.stroke(); };
   bots.forEach(b=>mark(b.d,b.col,4)); try{ MP.list().forEach(q=>mark(q.d,'#ffe08a',5)); }catch(e){}
   mark(S.dist,'#fff',6);
 }
@@ -38217,7 +38231,7 @@ window.POV=POV;
 /* 0.471.0 Radcomputer am eigenen Rad: sitzt in der Lenkgruppe (dreht mit). In der Ich-Perspektive größer und zum Auge gekippt, sonst wären die Zahlen nur wenige Pixel hoch.
    0.494.0 (Heiko 30.12.2026 10:14 „etwas kleiner“, 10:17 „ein Stück vor dem Lenker … Halterungen, die … den Computer ein Stück Richtung vor den Oberlenker bringen“): kleiner (K) und nicht mehr auf dem Vorbau, sondern auf einem Halter vor dem Lenker (B = Lenkermitte, V = Mitte des Geräts davor und darüber).
    0.484.0 (Heiko 29.12.2026 14:14: „der könnte noch ein bisschen mehr Realismus vertragen“): Gehäuse mit Glasfront, schwarzem Rand, Tasten und Halter mit Drehverschluss; Anzeige wie bei einem echten Gerät mit Kopfzeile (Uhrzeit, Satellit, Akku),
-   Leistung mit Zonenfarbe, Tempo, Puls, Distanz, Trittfrequenz, Fahrzeit und dem Höhenprofil der nächsten Kilometer samt Steigung. Im Glas spiegelt sich der Himmel. Tagsüber heller Schirm, nachts dunkel. Alt: window.OLD_RCO */
+   Leistung mit Zonenfarbe, Tempo, Puls, Distanz, Trittfrequenz, Fahrzeit, Steigung und dem Höhenprofil (seit 0.554.0 die ganze Runde mit eigener Position). Im Glas spiegelt sich der Himmel. Tagsüber heller Schirm, nachts dunkel. Alt: window.OLD_RCO */
 const RCO={ g:null, k:-1, t:0, txt:'', pt:0, W:0.058, H:0.096, CW:512, CH:848, K:0.38, V:[0.020,0.092],   /* K: so viel größer als echt in der Ich-Perspektive (bis 0.493.0: 0,58) */
   P:{ road:[0,0.885,0.445], gravel:[0,0.947,0.405], mtb:[0,1.020,0.385] },   /* Punkt auf dem Vorbau, nach dem sich Auge und Bildausschnitt richten (POV) */
   B:{ road:[0,0.860,0.520], gravel:[0,0.922,0.465], mtb:[0,0.995,0.425] },
@@ -38248,11 +38262,13 @@ const RCO={ g:null, k:-1, t:0, txt:'', pt:0, W:0.058, H:0.096, CW:512, CH:848, K
     this.t-=dt; if (this.t>0) return; this.t=POV.leibAus?0.5:1.5; this.mal(); },
   /* Leistungszone nach Coggan, Puls nach Anteil am Höchstpuls */
   zone(w){ const f=+store.get('ftp',0)||0; if (!f || !(w>0)) return null; const q=w/f; return q<0.55?['Z1','#8d9499']:q<0.75?['Z2','#2f86e0']:q<0.90?['Z3','#22a85a']:q<1.05?['Z4','#e8a80c']:q<1.20?['Z5','#ee6a1c']:['Z6','#dc3030']; },
-  /* Höhen der nächsten 3 km (kurz hinter mir beginnend), nur alle paar Sekunden neu */
-  profil(){ const now=performance.now(), d=S.dist||0; if (this.pr && now-this.pt<4000 && Math.abs(d-this.prD)<60) return this.pr; this.pt=now; this.prD=d; const n=60, vor=Math.min(3000,(L||3000)*0.5), A=[]; for (let i=0;i<=n;i++){ let y=0; try{ y=posAt((((d-vor*0.12+vor*i/n)%L)+L)%L).y; }catch(e){} A.push(y); } return (this.pr={A,vor,lo:Math.min(...A),hi:Math.max(...A)}); },
+  /* 0.554.0 Profil der ganzen Strecke (HPR) einmal vorgezeichnet: [0] gefahren (grau), [1] voraus (nach Steigung gefärbt); je Bild nur noch zwei Ausschnitte und der Punkt */
+  pbild(w,h,nacht,H){ const k=H.k+'|'+nacht+w+h; if (this.pb && this.pk===k) return this.pb; this.pk=k; const P=this.pb||(this.pb=[0,1].map(()=>document.createElement('canvas'))), n=H.n, sp=Math.max(12,H.hi-H.lo), py=this.py=v=>h-18-(v-H.lo)/sp*(h-18-22);
+    P.forEach((c,j)=>{ c.width=w; c.height=h; const g=c.getContext('2d'); for (let i=0;i<n;i++){ const x0=w*i/n, x1=w*(i+1)/n+0.7, s=H.st(i); g.fillStyle=!j?(nacht?'#59636b':'#8d9694'):s>9?'#c9302c':s>6?'#e8651a':s>3?'#eaa91a':s>-1?'#4fae5b':'#3f8fd8'; g.beginPath(); g.moveTo(x0,h); g.lineTo(x0,py(H.A[i])); g.lineTo(x1,py(H.A[i+1])); g.lineTo(x1,h); g.fill(); }
+      g.strokeStyle=nacht?'#f4f7f9':'#0b0d0f'; g.lineWidth=5; g.lineJoin='round'; g.beginPath(); H.A.forEach((v,i)=>g.lineTo(w*i/n,py(v))); g.stroke(); }); return P; },
   mal(){ const nacht=ATMO.dark()&&(ATMO.night()||ATMO.tod!=='abend'), P=S.running&&!S.paused, km=(S.odo!==undefined?S.odo:S.dist)/1000||0, h=document.getElementById('hr'), hr=h?h.textContent.trim():'', ko=(v,n)=>v.toFixed(n).replace('.',','), W0=Math.max(0,Math.round(S.power||0)), jetzt=new Date(), uhr=jetzt.getHours()+':'+String(jetzt.getMinutes()).padStart(2,'0');
     const zt=Math.max(0,Math.floor(S.time||0)), zeit=zt>=3600?Math.floor(zt/3600)+':'+String(Math.floor(zt/60)%60).padStart(2,'0')+':'+String(zt%60).padStart(2,'0'):Math.floor(zt/60)+':'+String(zt%60).padStart(2,'0'), gr=+(S.grade||0), gp=Math.abs(gr)<1&&gr!==0&&Math.abs(gr)<0.35?gr*100:gr;
-    const Z=this.zone(W0), T=[W0+'', ko((S.speed||0)*3.6,1), /^\d+$/.test(hr)?hr:'– –', ko(km,km<100?2:1), Math.max(0,Math.round(S.cadence||0))+'', zeit, P?'':'II', uhr, ko(gp,1)], pr=this.profil(), k=T.join('|')+nacht+(Z?Z[0]:'')+Math.round((S.dist||0)/25); if (k===this.txt) return; this.txt=k;
+    const Z=this.zone(W0), T=[W0+'', ko((S.speed||0)*3.6,1), /^\d+$/.test(hr)?hr:'– –', ko(km,km<100?2:1), Math.max(0,Math.round(S.cadence||0))+'', zeit, P?'':'II', uhr, ko(gp,1)], pr=HPR.hol(), px=pr.x(S.dist||0), k=T.join('|')+nacht+(Z?Z[0]:'')+Math.round(px*444)+pr.k; if (k===this.txt) return; this.txt=k;
     const g=this.x, W=this.CW, H=this.CH, vo=nacht?'#f4f7f9':'#0b0d0f', hi=nacht?'#0a0c0f':'#e9ecea', li=nacht?'#2f363c':'#b9bfbc', kl=nacht?'#9aa5ad':'#4c5653', or='#f0701a', R=(x,y,w,h,r)=>{ g.beginPath(); g.roundRect?g.roundRect(x,y,w,h,r):g.rect(x,y,w,h); };
     const F=(t,px,x,y,mx,w,al)=>{ g.textAlign=al||'center'; g.font=`${w||700} ${px}px "Helvetica Neue",Arial,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif`; g.fillText(t,x,y,mx); };
     /* schwarzes Glas, darin der aktive Bereich */
@@ -38261,14 +38277,14 @@ const RCO={ g:null, k:-1, t:0, txt:'', pt:0, W:0.058, H:0.096, CW:512, CH:848, K
     g.fillStyle=nacht?'#15191d':'#1d2225'; g.fillRect(X,Y,B,46); g.fillStyle='#f4f7f9'; F(T[7],30,X+16,Y+34,120,700,'left'); if (!P){ g.fillStyle=or; F('PAUSE',26,W/2,Y+33,120,800); } g.fillStyle='#f4f7f9'; for (let i=0;i<4;i++){ g.globalAlpha=1; g.fillRect(X+B-132+i*9,Y+33-6-i*5,6,6+i*5); }
     const ak=clamp(0.94-zt/3600*0.05,0.12,1); g.strokeStyle='#f4f7f9'; g.lineWidth=3; R(X+B-74,Y+13,46,20,4); g.stroke(); g.fillRect(X+B-26,Y+18,5,10); g.fillStyle=ak<0.2?'#ee4a35':'#5bd06c'; g.fillRect(X+B-70,Y+17,38*ak,12);
     /* Leistung groß */
-    let y=Y+46; g.fillStyle=kl; F('LEISTUNG',33,X+16,y+38,230,700,'left'); F('W',33,X+B-16,y+38,60,700,'right'); g.fillStyle=vo; F(T[0],182,W/2,y+174,B-30,800); if (Z){ g.fillStyle=Z[1]; g.fillRect(X,y+188,B,12); g.fillStyle=Z[1]; R(X+B-104,y+10,52,34,8); g.fill(); g.fillStyle='#fff'; F(Z[0],25,X+B-78,y+36,48,800); } else { g.fillStyle=or; g.fillRect(X,y+194,B,6); }
+    let y=Y+46; g.fillStyle=kl; F('LEISTUNG',33,X+16,y+38,230,700,'left'); F('W',33,X+B-16,y+38,60,700,'right'); g.fillStyle=vo; F(T[0],158,W/2,y+161,B-30,800); if (Z){ g.fillStyle=Z[1]; g.fillRect(X,y+174,B,12); g.fillStyle=Z[1]; R(X+B-104,y+10,52,34,8); g.fill(); g.fillStyle='#fff'; F(Z[0],25,X+B-78,y+36,48,800); } else { g.fillStyle=or; g.fillRect(X,y+180,B,6); }
     /* vier Felder */
-    y+=200; const hb=B/2, zf=(i,j,l,t,px,col)=>{ const x=X+hb*i, yy=y+138*j; g.fillStyle=kl; F(l,32,x+hb/2,yy+34,hb-18,700); g.fillStyle=col||vo; F(t,px,x+hb/2,yy+122,hb-14,800); }; zf(0,0,'KM/H',T[1],98); zf(1,0,'PULS',T[2],98,nacht?'#ff7a6c':'#c8281b'); zf(0,1,'KM',T[3],88); zf(1,1,'KADENZ',T[4],98);
-    g.fillStyle=li; g.fillRect(X,y+137,B,3); g.fillRect(X+hb-1,y,3,276); g.fillRect(X,y+275,B,3);
-    /* Höhenprofil: gefahrener Teil grau, voraus nach Steigung gefärbt */
-    y+=278; const hp=Y+Hh-y, A=pr.A, n=A.length-1, sp=Math.max(18,pr.hi-pr.lo), py=v=>y+hp-14-(v-pr.lo)/sp*(hp-76); g.fillStyle=kl; F(T[5],36,X+B-14,y+38,170,700,'right'); g.fillStyle=vo; F(T[8]+' %',42,X+14,y+40,190,800,'left');
-    for (let i=0;i<n;i++){ const x0=X+B*i/n, x1=X+B*(i+1)/n+0.6, s=(A[i+1]-A[i])/(pr.vor/n)*100, me8=i/n<0.12; g.fillStyle=me8?(nacht?'#444c53':'#a9b0ad'):s>9?'#c9302c':s>6?'#e8651a':s>3?'#eaa91a':s>-1?'#4fae5b':'#3f8fd8'; g.beginPath(); g.moveTo(x0,y+hp); g.lineTo(x0,py(A[i])); g.lineTo(x1,py(A[i+1])); g.lineTo(x1,y+hp); g.fill(); }
-    g.strokeStyle=vo; g.lineWidth=4; g.lineJoin='round'; g.beginPath(); A.forEach((v,i)=>g.lineTo(X+B*i/n,py(v))); g.stroke(); { const i=0.12*n, a=Math.floor(i), v=A[a]+(A[a+1]-A[a])*(i-a), x=X+B*0.12; g.fillStyle=or; g.strokeStyle='#fff'; g.lineWidth=4; g.beginPath(); g.arc(x,py(v),11,0,7); g.fill(); g.stroke(); } g.restore();
+    y+=186; const hb=B/2, zf=(i,j,l,t,px,col)=>{ const x=X+hb*i, yy=y+130*j; g.fillStyle=kl; F(l,32,x+hb/2,yy+33,hb-18,700); g.fillStyle=col||vo; F(t,px,x+hb/2,yy+112,hb-14,800); }; zf(0,0,'KM/H',T[1],92); zf(1,0,'PULS',T[2],92,nacht?'#ff7a6c':'#c8281b'); zf(0,1,'KM',T[3],86); zf(1,1,'KADENZ',T[4],92);
+    g.fillStyle=li; g.fillRect(X,y+129,B,3); g.fillRect(X+hb-1,y,3,260); g.fillRect(X,y+259,B,3);
+    /* Höhenprofil der ganzen Runde: links Start, rechts Ziel, Strich und Punkt = hier bin ich; gefahren grau, voraus nach Steigung gefärbt */
+    y+=262; const hp=Y+Hh-y, ph=hp-50, y0=y+50, bi=this.pbild(B,ph,nacht,pr), mx=px*B, my=y0+this.py(pr.y(px)); g.fillStyle=kl; F(T[5],36,X+B-14,y+40,170,700,'right'); g.fillStyle=vo; F(T[8]+' %',42,X+14,y+42,190,800,'left');
+    if (mx>=1) g.drawImage(bi[0],0,0,mx,ph,X,y0,mx,ph); if (B-mx>=1) g.drawImage(bi[1],mx,0,B-mx,ph,X+mx,y0,B-mx,ph);
+    { const x=X+clamp(mx,17,B-17); g.fillStyle=nacht?'#0a0c0f':'#fff'; g.fillRect(X+mx-7,my,14,y+hp-my); g.fillStyle=vo; g.fillRect(X+mx-3.5,my,7,y+hp-my); g.strokeStyle=nacht?'#0a0c0f':'#fff'; g.lineWidth=6; g.beginPath(); g.arc(x,my,17,0,7); g.fill(); g.stroke(); } g.restore();
     g.fillStyle='#8b9298'; F('HICORE',24,W/2,H-26,200,800); const he=nacht?0.55:ATMO.dark()?0.72:0.92; if (this.hell){ this.hell.value.set(he,nacht?0.25:ATMO.dark()?0.45:1); GURtouch(); } else this.sm.color.setScalar(he); this.tx.needsUpdate=true; } };
 window.RCO=RCO;
 /* ===== 0.484.0 Echte Arme in der Ich-Perspektive (Heiko 29.12.2026 14:14: „sind die Arme nicht ganz zu sehen, wenn ich schwenke … die Arme und Hände und sowas viel realistischer … dass sie wirklich echt aussehen … die Hände, wie sie
