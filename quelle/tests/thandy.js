@@ -45,13 +45,15 @@ const {chromium}=require('playwright'); const serve=require('./serve'); const fs
  // Vorwahl ohne Kreuzung
  await g.evaluate(()=>{ NET.pend=null; NET.appl.clear(); junUI(null); const d0=S.dist; for (let d=d0+3; d<d0+L-200; d+=3){ S.dist=d; NET.pend=null; NET.appl.clear(); gNetStep(); if (!NET.pend){ junUI(null); return; } } });
  // Wenden, Geste, Pause, Kamera
- const dir0=await g.evaluate(()=>S.dir||1); await h.click('button[data-a="U"]'); await g.waitForTimeout(1500); ok('Wenden', await g.evaluate(d=>(S.dir||1)===-d, dir0));
- await g.waitForTimeout(3500); await h.click('button[data-x="wave"]'); await g.waitForTimeout(400); ok('Geste Grüßen', await g.evaluate(()=>GEST.id==='wave'));
+ // 0.559.0: seit 0.68.0 erst Schulterblick, dann Bogen; im Straßennetz dreht gReverse danach die Route um (S.dir wieder 1). Darum auf das Ende warten und die Fahrtrichtung vergleichen
+ const ri=()=>g.evaluate(()=>headingAt(S.dist)+((S.dir||1)<0?Math.PI:0)); await g.evaluate(()=>{ window.__gew=0; const o=gReverse; gReverse=function(){ window.__gew++; return o.apply(this,arguments); }; });
+ const ri0=await ri(); await h.click('button[data-a="U"]'); await g.waitForFunction(()=>window.__gew>0 && !S.ut && !S.utW,null,{timeout:240000}).catch(()=>{});
+ const dr=Math.abs(Math.atan2(Math.sin(await ri()-ri0),Math.cos(await ri()-ri0))); ok('Wenden', dr>2.4, {gradGedreht:Math.round(dr*57.3), ...(await g.evaluate(()=>({umgedreht:window.__gew, ut:!!S.ut, utW:!!S.utW, utV:!!S.utV, hinweis:($('toast')||{}).textContent})))}); await h.click('button[data-x="wave"]'); await g.waitForTimeout(400); ok('Geste Grüßen', await g.evaluate(()=>GEST.id==='wave'));
  const cam0=await g.evaluate(()=>camMode); await h.click('button[data-a="C"]'); await g.waitForTimeout(800); ok('Kamera', await g.evaluate(c=>camMode!==c, cam0));
  await h.click('#bP'); await g.waitForTimeout(1500); ok('Pause', await g.evaluate(()=>S.paused)); await h.waitForTimeout(1200); ok('Handy zeigt Weiter', await h.evaluate(()=>/Weiter/.test(document.getElementById('bP').textContent)));
  await h.screenshot({path:OUT+'/handy_pause.png'}); await h.click('#bP'); await g.waitForTimeout(1000);
  // Vorwahl links ohne Kreuzung, danach Kreuzung anfahren: Wunsch wird angewendet
- await g.evaluate(()=>{ S.ut=null; S.dir=1; meP.dir=1; NET.pend=null; junUI(null); CMP.want=null; });
+ await g.evaluate(()=>{ S.ut=null; S.utW=null; S.dir=1; meP.dir=1; NET.pend=null; NET.appl.clear(); junUI(null); CMP.want=null; const d0=S.dist; for (let d=d0+3; d<d0+L-200; d+=3){ S.dist=d; NET.pend=null; NET.appl.clear(); gNetStep(); if (!NET.pend){ junUI(null); return; } } });
  await h.click('#aL'); await g.waitForTimeout(1500); const wa=await g.evaluate(()=>CMP.want&&CMP.want.a); ok('Vorwahl gespeichert', wa==='L', wa);
  const ap=await g.evaluate(()=>{ const d0=S.dist; for (let d=d0+3; d<d0+L-200; d+=3){ S.dist=d; gNetStep(); const P=NET.pend; if (P && P.opts.some(o=>o.a<=-28)){ CMP.frame(0.016,true); const o=P.opts.find(x=>x.e===NET.pick); return {gewaehlt:o&&o.label, a:o&&Math.round(o.a), rest:!!CMP.want}; } } return null; });
  ok('Vorwahl an nächster Kreuzung angewendet', ap && ap.a<=-28 && !ap.rest, ap);
