@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.552.0 (aus UEBERGABE.md verschoben am 31.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.552.0** | **Schaltet öfter und passender, Kette schwingt im Gelände, alle Räder, alle Welten, auch Bots und Mitfahrer, fest** (Heiko 31.12. 10:42: „könnte vielleicht noch ein bisschen öfter geschalten werden und genau darauf geachtet, in welchen Steigung und wie Geschwindigkeit“, im Gelände soll „der Käfig durch das Schwingen der Kette … mitfedern“, vor allem „der untere Teil der Kette“ auf und ab schwingen). **Gangwahl** (`GANG.fahr`): schaltet schon ab 0,68 Gängen Abweichung statt 0,95, nach 0,4 s statt 1,1 s und mit 1,3 bis 3,5 s Pause statt 5 bis 11 s; dazu rechnet er 1,3 s voraus, aus der Beschleunigung und der Steigung vor dem Rad (`gradeAt` an `r._gdS`). Jetzt und gleich müssen in dieselbe Richtung zeigen, sonst kein Griff (kein Hin und Her). Mit den Händen am Oberlenker wartet er länger (`OBEN`), nach dem Schalten bleiben die Hände 5 bis 10 s an den Hebeln (`A.hh`). Gemessen (200 W, `tschalt_snip.js`): Sächsische Schweiz 2,1 bis 3,3 → 4,5 bis 5,7 Griffe je Minute, ERZTALER 3,8 bis 4,3 → 6,2 bis 7,4; auf 3 km ERZTALER 26 → 44 Griffe und 56 → 85 % der Zeit im passenden Gang; beim Bremsen weiter 0. **Schwingen** (`GANG.SW`, `schwing`, `feder`, `grund`): das untere Kettenstück ist eine gedämpfte Saite (5 Hz), angestoßen von Rauheit mal Tempo, von Stößen (Wurzel, Fuge, Huckel, Treppe) und vom Gangwechsel. Die Kette bleibt gleich lang, was sie für den Bogen braucht, gibt der Käfig nach vorn her, darum nickt er mit. Schotter rund 8 mm im Mittel und bis 30 mm, Asphalt unter 1 mm. Oben schlägt sie nur beim Rollen leicht. Der Käfig ist dafür ein eigenes Netz (ein Zeichenaufruf mehr je nahem Fahrer), Rechenzeit rund 0,015 ms je Fahrer und Bild samt Kette. Kein Geräusch. Alt: `window.OLD_KETTSCHW=1`. |
+
 ## Versionsnotiz 0.551.0 (aus UEBERGABE.md verschoben am 31.12.2026)
 
 | Version | Inhalt |
