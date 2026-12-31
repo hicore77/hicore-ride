@@ -437,3 +437,6 @@ cp tmitrechnen_snip.js /tmp/km/in/m.js   # 0.557.0 Was kostet ein echter Mitfahr
 
 (echo "window.__SEEDS=10;window.__MIN=5;"; cat tweide_snip.js) > /tmp/w1/in/s.js   # 0.558.0 Weidetiere, Hasen, Hühner auf Straße oder Weg? Sitzung vorher: W=insel|sax|zittau|elbe|erz40|dolo GFX=1 JZ=sommer BIKE=gravel DIR=/tmp/w1 node tbau.js, erst nach BEREIT kopieren; alt PRE='window.OLD_WEIDE=1'. SEEDS = zufällige Bestückungen, MIN = nachgespielte Minuten; Soll start 0, lauf 0. FALLE: Im Standardbau fehlen manchmal Kühe (Modelle im Wettlauf geladen), dann neu starten; mit GFX=0 fehlen sie immer
 # 0.558.0 tweide_bild_snip.js = Bild vorher/nachher am Uferweg der Sonneninsel, für thalt.js (Kopf lesen, erst thalt_lib_snip.js)
+
+cp therde_snip.js /tmp/h1/in/h.js   # 0.560.0 Weidetiere an allen festen Runden: Sitzung vorher W=gwelt|sax|zittau GFX=1 JZ=sommer BIKE=gravel DIR=/tmp/h1 node tbau.js; fährt jede Runde ab (gwelt 1 s, sax 6 s, zittau 50 s), je Runde Tiere und Herden; Soll imWeg 0 (Dreiländereck 1 Hase am Teichrand), plopp leer, modelle unter 100. Laufen der Tiere danach mit tweide_snip.js (nimmt in diesen Welten Stellen verschiedener Runden)
+# 0.560.0 therde_bild_snip.js = Bilder der Herden aus Fahrersicht, für thalt.js (Kopf lesen, erst thalt_lib_snip.js); BEREIT dauert mit Bild 5 bis 9 min
