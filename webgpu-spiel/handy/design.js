@@ -6,7 +6,7 @@ const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const ACT=[['U','','undo-2','Wenden'],['P','','pause','Pause'],['C','','video','Kamera'],['H','','eye','Anzeige']];
 const GES=[['G','wave','hand','Grüßen'],['G','thumb','thumbs-up','Daumen'],['G','vorbei','hand-helping','Vorbei'],['G','drink','milk','Trinken'],['G','stretch','person-standing','Strecken']];
 /* 0.572.0 V = Vollbild am Spielgerät (vb vom Spiel: 1 an, 2 wartet auf das Tippen dort, 0 aus, -1 geht nicht); „Grafik neu“ steht seitdem in der Auswahl hinter „Design“ */
-const TOO=[['V','','maximize','Vollbild'],['Y','','camera','Bild holen'],['E','','flag','Beenden']];
+const TOO=[['V','','maximize','Vollbild'],['Y','','camera','Screenshot'],['E','','flag','Fahrt beenden']];
 const RI={L:['arrow-left','Links'],S:['arrow-up','Geradeaus'],R:['arrow-right','Rechts']};
 const k1=x=>(+x).toFixed(1).replace('.',',').replace('-','−'), k2=x=>(+x).toFixed(x<100?2:1).replace('.',',');
 const zeit=s=>{ s=Math.max(0,s|0); const h=s/3600|0, m=(s%3600)/60|0, x=s%60; return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0'); };
