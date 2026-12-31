@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.578.0 (aus UEBERGABE.md verschoben am 31.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.578.0** | **Handy-Code im Konto, dazu testweise Umsehen übers Handy, alle Welten, fest** (Heiko 31.12. 21:39: „unbedingt merken, mit welchem Handy es verbunden war … nicht auf dem Gerät, sondern bei dem Account“; 21:35/21:37: „mit der Companion-App … umschauen“, „testweise … mit lange drücken auf den Kameraknopf“). **Code:** bisher dachte sich jedes Spielgerät einen eigenen aus, nach dem Wechsel Mac/iPad war das Handy ab. Jetzt `profiles.settings.cmp={c,t}` (kein SQL nötig): `CMP.konto` gleicht ab, das Konto gewinnt außer gegen einen jüngeren Code („Neuer Code“, erst beim zweiten Tippen); `ACC.pushProf` liest vorher nach (`cmpLies`), damit ein zweites offenes Gerät keinen alten Code zurückschreibt. Angemeldete Geräte verbinden sich von selbst, außer dort wurde „Trennen“ gewählt (dann Knopf „Verbinden“). Abmelden nimmt den Code mit (`CMP.weg`). Hängt beim Umstellen ein Handy am alten Code, zieht es mit um (Nachricht `nc`). Weil Mac und iPad jetzt denselben Kanal haben: Spiel schickt `gi` (seine Kennung), das Handy zeigt das Gerät, auf dem gefahren wird (`quelle()`), Befehle tragen `g` und wirken nur dort. Handy verbindet sich nach dem Aufwecken und nach 12 s ohne Verbindung neu. **Umsehen:** `UM` in `handy/index.html` (Wischfläche, zwei Finger, doppelt tippen, „Nach vorn“, „Fertig“, 10 s Ruhe schließt, Abzweige bleiben wählbar, Android „Zurück“ schließt nur die Fläche), Nachricht `l` mit Summen höchstens alle 120 ms, im Spiel `CMP.blick` → `orbitFern`/`orbitZug` (führt in 0,2 s gleichmäßig nach). Der eingestellte Blick bleibt nach „Fertig“ stehen wie beim Ziehen am Bild. Alt: `OLD_CMPKONTO`. Tests `tkoppeln.js`, `tumsehen.js` |
+
 ## Versionsnotiz 0.575.0 (aus UEBERGABE.md verschoben am 31.12.2026)
 
 | Version | Inhalt |
