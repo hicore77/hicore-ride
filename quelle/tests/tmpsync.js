@@ -41,7 +41,7 @@ const {chromium}=require('playwright'); const serve=require('./serve');
   // Regeln Überholen / Windschatten
   window.OLD_MPSYNC=0; [...MP.peers.keys()].forEach(k=>MP.drop(k)); performance.now=real;
   const H=0.7, rp={x:0,z:0}, Fx=Math.sin(H), Fz=Math.cos(H), Lx=Math.cos(H), Lz=-Math.sin(H), mk=(rel,lat,v)=>({id:'T', r:{g:{visible:true}}, wx:Fx*rel, wz:Fz*rel, wh:H, lane:lat, v});
-  const pf=(q,myL,rv)=>{ MP.peers.clear(); MP.peers.set('T',q); return MP.passFor(rp,H,myL,-1.5,rv); }, df=(q,myL)=>{ MP.peers.clear(); MP.peers.set('T',q); return +MP.draftFor(rp,H,myL).toFixed(3); };
+  const pf=(q,myL,rv)=>{ MP.peers.clear(); MP.peers.set('T',q); return MP.passFor(rp,H,myL,-1.5,rv); }, df=(q,myL)=>{ MP.peers.clear(); MP.peers.set('T',q); MP._S=0; let r=1; for (let i=0;i<200;i++) r=MP.draftFor(rp,H,myL); return +r.toFixed(3); }   /* seit 0.535.0 stellt sich der Windschatten allmählich ein */;
   const rules={ 'langsamer 8 m vor mir rechts → ausscheren':pf(mk(8,-1.5,6),-1.5,10)===true, 'gleich schnell vor mir → nicht ausscheren':pf(mk(8,-1.5,10),-1.5,10)===false,
     'langsamer 40 m vor mir → noch nicht':pf(mk(40,-1.5,6),-1.5,10)===false, 'hinter mir → nicht':pf(mk(-5,-1.5,6),-1.5,10)===false,
     'neben mir rechts, ich draußen → draußen bleiben':pf(mk(0.5,-1.5,10),1.0,10)===true, 'vorbei (4 m hinter mir) → wieder rechts':pf(mk(-4,-1.5,8),1.0,10)===false,

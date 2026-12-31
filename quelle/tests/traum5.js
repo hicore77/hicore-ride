@@ -1,4 +1,4 @@
-// 0.563.0 Raum auf 5 Fahrer begrenzt (Heiko 31.12.2026): prüft EWE.pruefRaum/voll mit nachgestellter Anwesenheitsliste, ohne Weltstart. Aufruf: node traum5.js   (rund 10 s)
+// 0.565.0 Raum auf 5 Fahrer begrenzt (Heiko 31.12.2026): prüft EWE.pruefRaum/voll mit nachgestellter Anwesenheitsliste, ohne Weltstart. Aufruf: node traum5.js   (rund 10 s)
 const {chromium}=require('playwright'); const serve=require('./serve');
 (async()=>{ const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']}), ctx=await b.newContext({viewport:{width:900,height:600}}); await serve(ctx); const p=await ctx.newPage(), errs=[]; p.on('pageerror',e=>errs.push(e.message));
  await p.goto('http://127.0.0.1:8765/index.html?gl=1'); await p.waitForFunction(()=>window.EWE&&window.glbRiderReady,null,{timeout:120000});
