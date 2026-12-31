@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.543.0 (aus UEBERGABE.md verschoben am 31.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.543.0** | **14 neue Trikots, angelehnt an bekannte, ohne Logos und Teamnamen, alle Räder, alle Welten, fest für alle** (Heiko 30.12. 22:16: „noch mehr Trikots machen, vielleicht angelehnt an bekannte Trikots, die es so gibt“). Einstellungen › Fahrer & Rad › „Rad, Helm und Trikot gestalten“, neuer Reiter „Trikot“: 21 Kacheln mit Bild von vorn und hinten, dazu gewonnene Wertungstrikots; die Vorschau zeigt den Fahrer damit und bleibt beim Blättern stehen. Quelle der Kacheln ist weiter die (versteckte) Liste `#jersey`, Speichern und Gruppenfahrt unverändert; alte Versionen zeigen bei neuen Kennungen das orange Standardtrikot. Navy, Sand, Patchwork, Sprint und Berg sind mit scharfen Kanten neu gezeichnet, unlesbare Schrift auf dem Rücken des Standardtrikots ist jetzt „HICORE“. **Zeichnen:** `werkzeuge/trikots.py` malt je Bildpunkt nach der Lage am Körper, Nähte passen dadurch von selbst. **Trikottaschen:** `rtex/taschen.jpg` jetzt 5 × 5 Kacheln (`TASCHEN.g`). **Speicher:** Trikots, die niemand trägt, gehen 1,5 s nach einem Wechsel aus dem Grafikspeicher (`jerseyFrei`). Vier Bots tragen passende Farben (`BOTG.KIT`). Dateien +15 MB im Repo, geladen wird nur das getragene Trikot (rund 1,1 MB), dazu die Menübilder (zusammen 0,3 MB) beim Öffnen des Reiters. |
+
 ## Versionsnotiz 0.542.0 (aus UEBERGABE.md verschoben am 31.12.2026)
 
 | Version | Inhalt |
