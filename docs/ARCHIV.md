@@ -11,6 +11,12 @@
 - **0.442.0 und 0.434.0 am iPad (Sonneninsel, Querweg Süd und Nord mit dem Rennrad; Gravelbike, „Gravelrunde Platten und See“ und „Gravelrunde Wald und Wiese“; danach Sächsische Schweiz, eine längere Gravelrunde):** Laufen Fußgänger jetzt richtig, stören sie auf der Straße? Kommen Alltagsradler selten genug? Wanderer zu oft, zu selten, treten sie früh genug zur Seite? Fährt er noch irgendwo durch jemanden durch (bitte Welt, Runde, km)? Stellschrauben: `SPR.TIEF` (ab wie viel tieferem Rand auf die Straße), `SPR.INNEN` (m von der Kante), `SPR.AB` (wie weit sie Autos ausweichen); `ORT.pause` (s bis zum nächsten Radler), `ORT.LAND`, `ORT.N`/`R` (ab wie vielen Häusern im Umkreis ist es ein Ort); `WAND.neu` letzte Zeile `200+R()*280` (s bis zu den nächsten Wanderern), `WAND.RAND` (m neben dem Weg), `4.5` in `WAND.geht` (s vorher). **Falle:** Auf Insel-Wegen führt `iwVerkehr` die Spur, nicht `TRAFFIC.step`; Regeln fürs Ausweichen immer in beiden. Autos beachten in `altObst()` nur Einträge mit `w` ab 0,34. Dolomiten ungeprüft (Speicher der Cloud).
 - **0.427.0 am iPad (Dreiländereck, Rennrad „Dörferrunde“, Felder bei Bertsdorf und Hörnitz):** Stehen noch Bäume oder Sträucher mitten im Korn, oder fehlt auf einer Wiese etwas? Schwellen in `werkzeuge/feld_baeume.py` (Dauergrün 33, laut OSM Wiese 27, Wegabstand 3/6 m).
 
+## Versionsnotiz 0.548.0 (aus UEBERGABE.md verschoben am 31.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.548.0** | **Familien und Handy ohne Durchdringung, alle Welten, fest** (Heikos Regel 30.12. 23:02). Nachgemessen wurden Paare, Familien und Leute mit Telefon: Paare waren gut. `gruFam(w)` setzt einmal je Familie den Abstand von Kind und Erwachsenem nach den gemessenen Körperbreiten (0,63 bis 0,72 m statt fest 0,42), die Hände treffen sich neben der Hüfte des Erwachsenen so tief, wie dessen Arm reicht, das vorauslaufende Kind geht neben dem Kinderwagen (steckte vorher in jedem Bild darin), die Gruppe bleibt mittig. Regler `GRF` (v Hand neben der Hüfte, el und ke Ellbogen nach außen). Telefon erst sichtbar, wenn die Hand vom Bein weg ist (`GELENK.HDYK`). Test `tpaar_snip.js`. Alt: `OLD_FAMI` |
+
 ## Versionsnotiz 0.547.0 (aus UEBERGABE.md verschoben am 31.12.2026)
 
 | Version | Inhalt |
