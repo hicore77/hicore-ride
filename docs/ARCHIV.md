@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.579.1 (aus UEBERGABE.md verschoben am 31.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.579.1** | **Startklang und Menümusik neu, fest** (Heiko 31.12. 22:28: Musik „zu weihnachtshaft oder so komisch … eher so ambientmäßig“; 22:30 Fassung mit leisem Schotter gewünscht; 22:35 Jingle aus dem „Freilaufrattern einer schönen“ Nabe). `werkzeuge/klang_logo.py` neu geschrieben: sieben Jingles, vier Ambient-Fassungen (72 s im Kreis, sechs Akkorde zu 12 s, ohne Glocken und Zupfen), alle zum Anhören auf `hicore-ride-vorschau/klangprobe.html`. Eingebaut als Empfehlung Jingle 1 (`nabe`) und Musik A (`weite`), **Heikos Wahl offen**. Wechsel: gewählte Datei nach `quelle/klang/jingle.mp3` bzw. `musik.mp3`, bauen; `KLA.L` = 72 gilt für alle vier. Test `tlogo.js` 12 von 12. |
+
 ## Versionsnotiz 0.579.0 (aus UEBERGABE.md verschoben am 31.12.2026)
 
 | Version | Inhalt |
