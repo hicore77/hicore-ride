@@ -1,4 +1,4 @@
-# Welche Neuerung in welcher Welt (Stand 0.574.0, 31.12.2026)
+# Welche Neuerung in welcher Welt (Stand 0.575.0, 31.12.2026)
 
 Prüfen: `tests/tstand_welten_snip.js` (Schneesturm, alles bis 0.537) und `tests/tstand_neu_snip.js` (Menschen, Geräte, Schalten, Müllabfuhr, Reiter, Kutsche, 0.532 bis 0.548) melden, was in einer Welt wirklich läuft, Aufrufe in `docs/TESTS.md`. Letzte ganze Runde über alle sieben Welten: 31.12.2026 mit 0.549.0. Bei neuen Neuerungen Zeile ergänzen.
 
@@ -18,6 +18,7 @@ Kurz: Insel = Sonneninsel, DLE = Dreiländereck, Sax = Sächsische Schweiz, ERZ 
 | Satteltasche als Spritzschutz: Tasche unten dreckig, Rücken sauberer, auch Bots (0.555) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Weidetiere und Hasen bleiben von Straßen und Wegen weg (0.558) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Kühe, Schafe, Pferde und Hasen an allen Runden (0.560: Dreiländereck, Sächsische Schweiz, Gravelparadies; die anderen hatten sie schon an ihrer Strecke) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Wildtiere statt Nutztiere: Elch, Hirsche, Rehe, Koniks, braune Kühe, Wisente, Wildschweine, Kraniche (0.575, `WLD`) | nein, nur fürs Gravelparadies gewünscht | nein | nein | nein | nein | ✓ | nein |
 | Trinken mit gegriffener Flasche, Flaschenhalter (0.514) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Bäume am Hang auf dem Boden (0.508) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Ferne Bäume als Baumbilder (0.509) | – C | ✓ | ✓ | ✓ | ✓ | ✓ | – C |
