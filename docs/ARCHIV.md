@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.550.0 (aus UEBERGABE.md verschoben am 31.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.550.0** | **Beine der Reiter am Pferd, alle Welten, fest** (Heiko 31.12. 10:22: Beine „stehen ein bisschen zu weit ab“, Knie leicht angewinkelt, „mehr ans Pferd ran gepresst“). Ursache war das Pferdemodell: Rumpf 71 cm breit, die Beine spreizten darüber. `PROP_FIX.pferd.bx` 0,82 macht alle Pferde quer schmaler (Rumpf 58 cm), Sattel, Trense und Geschirr rechnen sich daraus neu. `RZG.beine` legt Knie und Unterschenkel enger an, Regler `RZG.BEIN` (Erklärung im Code). Knöchel 38 bis 42 cm neben der Mitte statt 50 bis 52, Unterschenkel 8 bis 14 Grad nach außen statt 18 bis 44, Kniewinkel rund 118 Grad. Test `treiter.js` (Zeile „bein“). Alt, nur vor dem Laden: `OLD_REITBEIN` |
+
 ## Versionsnotiz 0.549.0 (aus UEBERGABE.md verschoben am 31.12.2026)
 
 | Version | Inhalt |

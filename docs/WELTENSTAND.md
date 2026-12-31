@@ -1,4 +1,4 @@
-# Welche Neuerung in welcher Welt (Stand 0.552.0, 31.12.2026)
+# Welche Neuerung in welcher Welt (Stand 0.553.0, 31.12.2026)
 
 Prüfen: `tests/tstand_welten_snip.js` (Schneesturm, alles bis 0.537) und `tests/tstand_neu_snip.js` (Menschen, Geräte, Schalten, Müllabfuhr, Reiter, Kutsche, 0.532 bis 0.548) melden, was in einer Welt wirklich läuft, Aufrufe in `docs/TESTS.md`. Letzte ganze Runde über alle sieben Welten: 31.12.2026 mit 0.549.0. Bei neuen Neuerungen Zeile ergänzen.
 
@@ -11,6 +11,7 @@ Kurz: Insel = Sonneninsel, DLE = Dreiländereck, Sax = Sächsische Schweiz, ERZ 
 | Räumfahrzeug, ganze Runde, Schneekante, breites Schwenkschild (0.497, 0.504, 0.510.1, 0.515) | ✓ | ✓ | ✓ | ✓ | ✓ | – A | ✓ |
 | Winterverkehr mit Wintertempo (0.499, 0.505) | ✓ | ✓ | ✓ | ✓ | ✓ | – A | ✓ |
 | Autos überholen Kutsche, Traktor, Gespann (0.518) | ✓ | ✓ | ✓ | ✓ | ✓ | – A | ✓ |
+| Kein Überholen in den Gegenverkehr, breite Fahrzeuge weichen aus (0.553) | ✓ | ✓ | ✓ | ✓ | ✓ | – A | ✓ |
 | Linien verschneit, Matsch- und Pfützenklang (0.498, 0.500) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Winterfelder (0.492) | ✓ | ✓ | ✓ | ✓ | – B | ✓ | ✓ |
 | Hände, Griffe, Bremsen, Radcomputer, Umschauen, entspannte Haltung, ausgeformte Hände außen (0.484 bis 0.525) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
