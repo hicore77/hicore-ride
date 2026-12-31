@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.554.0 (aus UEBERGABE.md verschoben am 31.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.554.0** | **Echtes Höhenprofil im Radcomputer, alle Welten, alle Räder, fest** (Heiko 31.12. 12:53: „unten, wo das Höhenprofil ist, das echte Höhenprofil anzeigen? Und dass sich das auch bitte ändert oder angezeigt wird, wo man sich befindet“). Vorher nur die nächsten höchstens 3 km, der Punkt stand immer bei 12 %. Jetzt die ganze Strecke, die gerade gilt (Runde, nach dem Abbiegen die neue), immer in Fahrtrichtung von links nach rechts; Strich und Punkt wandern mit, gefahren grau, voraus nach Steigung gefärbt (grün, gelb ab 3 %, orange ab 6 %, rot ab 9 %, blau bergab). Modul `HPR` (222 Spalten aus `posAt`, `hol()` rechnet bei neuer Strecke, neuer Richtung und alle 10 s nach; `x(d)` Stelle 0 bis 1), gezeichnet in `RCO.pbild`/`RCO.mal`, Leistungsfeld und Felder dafür etwas flacher. **Mitbehoben:** Das kleine Profil oben rechts nahm auf festen Runden die Höhen der Grundrunde der Welt (Gravelparadies, Dolomiten, Sächsische Schweiz, falsch skaliert oder aus dem Bild) und lief in Gegenrichtung rückwärts; es nutzt jetzt auch `HPR`, alt nur dort `OLD_PROFIL`. Rechnen 0,1 ms, Zeichnen unter 0,1 ms. Test `trco_snip.js` |
+
 ## Versionsnotiz 0.553.0 (aus UEBERGABE.md verschoben am 31.12.2026)
 
 | Version | Inhalt |
