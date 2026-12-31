@@ -9,6 +9,11 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Hicore Ride">
 <title>Hicore Ride · Handy</title>
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script>/* 0.559.0 Installierbar: Android/Chrome über das Manifest (Vollbild). Auf iOS bewusst OHNE Manifest: dann merkt sich das Symbol die Adresse samt Code
+   (dort teilen sich Safari und die installierte App keinen Speicher, mit start_url müsste man den Code neu eintippen) */
+const IOS='standalone' in navigator; if (!IOS){ const l=document.createElement('link'); l.rel='manifest'; l.href='manifest.webmanifest'; document.head.appendChild(l); }</script>
 <style>
 :root{--bg:#0d1117;--card:#161b22;--line:#30363d;--txt:#e6edf3;--mut:#8b949e;--acc:#ff7a1a;--ok:#3fb950;--err:#f85149;--sel:#1f6feb}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -62,9 +67,12 @@ h5{margin:2px 0 -4px;font-size:11px;color:var(--mut);text-transform:uppercase;le
 #main{display:flex;flex-direction:column;gap:10px}
 .off #main .ctl{opacity:.45}
 .note{font-size:12px;color:var(--mut);text-align:center}
+#inst{display:none;gap:8px;align-items:stretch}#inst button{height:46px}#instGo{flex:1;font-weight:600;background:var(--acc);border-color:var(--acc);color:#111}#instNo{width:46px;color:var(--mut)}
+#ios{position:fixed;inset:0;background:rgba(10,13,18,.94);z-index:8;display:none;align-items:center;justify-content:center;padding:18px}#ios ol{text-align:left;margin:0;padding-left:22px;line-height:1.7}#ios button{background:var(--acc);border-color:var(--acc);color:#111}
 </style>
 </head>
 <body class="off">
+<div id="inst"><button id="instGo">📲 Als App installieren (Vollbild)</button><button id="instNo" aria-label="Nicht jetzt">✕</button></div>
 <div id="pair">
   <h1>🚴 Hicore Ride · Handy</h1>
   <p>Im Spiel oben rechts auf 📱 tippen (oder im Menü unter „1 · Welt“ › Handy koppeln). Dann den QR-Code scannen oder den Code hier eingeben.</p>
@@ -108,6 +116,7 @@ h5{margin:2px 0 -4px;font-size:11px;color:var(--mut);text-transform:uppercase;le
 </div>
 <div id="file" style="display:none"><div class="fbox"><div style="font-size:34px">📄</div><b id="fName"></b><span id="fInfo" class="note"></span><img id="fImg" style="display:none;max-width:100%;max-height:40vh;border-radius:10px">
   <button id="fShare">📤 Teilen / Sichern</button><a id="fDl" download>⬇️ Herunterladen</a><button id="fClose" class="sec">Schließen</button></div></div>
+<div id="ios"><div class="fbox"><b>Als App auf den Home-Bildschirm</b><ol><li>In Safari unten auf <b>Teilen</b> tippen (Kasten mit Pfeil nach oben)</li><li><b>Zum Home-Bildschirm</b> wählen</li><li><b>Als Web-App öffnen</b> eingeschaltet lassen, dann <b>Hinzufügen</b></li></ol><span class="note">Danach über das neue Symbol starten. Der Code ist schon gespeichert.</span><button id="iosX">Verstanden</button></div></div>
 <div id="msg"></div>
 <script src="supabase.js"></script>
 <script>
@@ -122,7 +131,7 @@ function clean(c){ return String(c||'').toUpperCase().replace(/[^A-Z0-9]/g,'').s
 function showPair(err){ $('pair').style.display='flex'; $('main').style.display='none'; $('pCode').value=H.code||LS.get('code',''); $('pErr').textContent=err||''; }
 function connect(code){ code=clean(code); if (code.length<4){ showPair('Der Code hat 6 Zeichen.'); return; }
   if (!window.supabase || !supabase.createClient){ showPair('Verbindungsbaustein konnte nicht geladen werden. Seite neu laden.'); return; }
-  H.code=code; LS.set('code',code); try{ history.replaceState(null,'','?c='+code); }catch(e){}
+  H.code=code; LS.set('code',code); try{ history.replaceState(null,'','index.html?c='+code); }catch(e){}
   $('pair').style.display='none'; $('main').style.display='flex'; $('codeBtn').textContent='Code '+code;
   try{ if (H.ch) H.sb.removeChannel(H.ch); }catch(e){}
   if (!H.sb) H.sb=supabase.createClient(URL_SB,KEY,{auth:{persistSession:false,autoRefreshToken:false}, realtime:{params:{eventsPerSecond:10}}});
@@ -177,13 +186,21 @@ $('codeBtn').onclick=()=>{ try{ if (H.ch) H.sb.removeChannel(H.ch); }catch(e){} 
 async function wake(){ try{ if ('wakeLock' in navigator && !H.wl && document.visibilityState==='visible'){ H.wl=await navigator.wakeLock.request('screen'); H.wl.addEventListener('release',()=>{ H.wl=null; }); } }catch(e){ $('note').textContent='Tipp: Automatische Bildschirmsperre am Handy während der Fahrt ausschalten.'; } }
 document.addEventListener('visibilitychange',()=>{ if (document.visibilityState==='visible'){ wake(); status(); } });
 setInterval(status,1000);
-const q=new URLSearchParams(location.search).get('c'); const c0=clean(q||LS.get('code',''));
+const q=new URLSearchParams(location.search).get('c'); const c0=clean(navigator.standalone===true?(LS.get('code','')||q):(q||LS.get('code','')));   /* iOS-App: die Adresse des Symbols bleibt beim alten Code, der zuletzt benutzte gilt */
 if (c0.length>=4) connect(c0); else showPair('');
 /* 0.134.0: Grafik am iPad neu starten (zweite Abfrage bietet das Neuladen der Seite an, Fahrt geht weiter) */
 $('gX').onclick=()=>{ if (!confirm('Grafik am iPad neu starten? Die Fahrt läuft weiter.')) return; send('X'); };
 $('gX').addEventListener('contextmenu',e=>e.preventDefault());
 /* 0.227.0: Fahrt am iPad beenden (Konto + Strava), FIT-Datei kommt zusätzlich aufs Handy */
 $('gE').onclick=()=>{ if (!confirm('Fahrt am iPad beenden und speichern? Die FIT-Datei kommt zusätzlich aufs Handy.')) return; send('E'); };
+/* 0.559.0 Installieren (Heiko 31.12.: „nicht als WebApp installieren“): Android mit dem Knopf des Browsers, iOS mit Anleitung (geht dort nur von Hand) */
+const INST={ ev:null, app(){ return navigator.standalone===true || ['fullscreen','standalone','minimal-ui'].some(m=>matchMedia('(display-mode: '+m+')').matches); },
+  ui(){ $('inst').style.display=!this.app() && LS.get('instNo','')!=='1' && (IOS || this.ev)?'flex':'none'; } };
+addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); INST.ev=e; INST.ui(); });
+addEventListener('appinstalled',()=>{ INST.ev=null; INST.ui(); msg('Installiert. Du findest Hicore Ride jetzt bei deinen Apps.'); });
+$('instGo').onclick=async()=>{ if (IOS){ $('ios').style.display='flex'; return; } const e=INST.ev; if (!e) return; INST.ev=null; try{ e.prompt(); await e.userChoice; }catch(x){} INST.ui(); };
+$('instNo').onclick=()=>{ LS.set('instNo','1'); INST.ui(); }; $('iosX').onclick=()=>{ $('ios').style.display='none'; }; INST.ui();
+try{ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{}); }catch(e){}
 $('fClose').onclick=()=>{ $('file').style.display='none'; };
 $('fShare').onclick=async()=>{ if (!FR.f || !navigator.share){ msg('Teilen geht hier nicht, nimm „Herunterladen“', true); return; }
   let f=FR.f; if (navigator.canShare && !navigator.canShare({files:[f]})){ try{ const g=new File([f], f.name, {type:'application/octet-stream'}); if (navigator.canShare({files:[g]})) f=g; }catch(e){} }
