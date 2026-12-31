@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.544.0 (aus UEBERGABE.md verschoben am 31.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.544.0** | **Geräte echt, nichts geht hindurch, alle Welten, fest für alle** (Heiko 30.12. 22:47: „die Gegenstände, die sie benutzen … richtig realistisch“; 23:02: Regel „nichts durch irgendwelche Gegenstände“). Modul `GER`: Besen, Laubrechen, Gehstock, Schirm, Schaukel, Haltestelle mit Bank, Hundeleine, je 1.400 bis 7.500 Dreiecke nah, ab 38 m 48 bis 264; `GER.lege` passt die Stiellänge an den Menschen an. Abläufe neu: `GELENK.fegen`, `harken`, `stock`, `schirm`, `schaukel`; Hilfen `front` (Brustvorderkante), `unten` (Sitzfläche des Körpers aus dem Netz), `weit` (kürzerer Strich, wenn ein Arm nicht reicht). Hund weicht beim Umkehren aus, Mensch dreht über links, Hundebeutel mit der linken Hand. **Rohrlicht:** `MAH.H.rohr` hatte den Umlaufsinn verkehrt, alle Rohre an Alltagsrädern, Kinderwagen und Mähern bekamen das Licht von der falschen Seite. **Rad schieben an der Bank:** Körper weiter hinten und links (`RASTA.XR/HZ/AX`), Hand im Bogen über den Lenker (`drueber`). **Kutsche:** Dach 42 cm höher (Kutscher saß mit dem Kopf darin), Fußbrett, Gäste mit den Füßen auf dem Boden. Alt für alles zusammen: `OLD_GER` |
+
 ## Versionsnotiz 0.543.0 (aus UEBERGABE.md verschoben am 31.12.2026)
 
 | Version | Inhalt |
