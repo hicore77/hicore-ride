@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.580.0 (aus UEBERGABE.md verschoben am 31.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.580.0** | **Kamerafahrten statt harter Schnitte, alle Welten, Knopf, Taste C und Handy, fest** (Heiko 31.12. 22:12: „dass kein harter Cut ist. Kannst du das bei den anderen Sachen bitte auch machen … aufpassen, dass sie nicht durch den Fahrer durchschwenkt“). Modul `KFA` mit zwei Schichten. **`aussen()`** fährt zwischen den Außenkameras (hinten, Seite, Drohne) in Koordinaten neben dem Fahrer (links, Höhe, vorn) um ihn herum; von der Drohne herunter prüft `plan()` mit deren Höhenkarte Bäume und Häuser und geht dann erst hinter den Fahrer über die Straße, danach hinunter. **`auge()`** fährt zwischen Außenkamera und eigenen Augen (`POV.w`) auf einer Kurve über den Helm; Körper und eigene Arme wechseln bei `KFA.S.k`, dort steht nichts vom Fahrer im Bild. Mitten in der Fahrt weiterdrücken oder am Bild ziehen geht ohne Sprung. **Merken:** `camMode` allein löst jetzt eine Fahrt aus; wer sofort in der neuen Ansicht messen oder fotografieren will, setzt dazu `snapCam=true` (harter Schnitt, wie beim Start). **Gemessen** (Sonneninsel, Sächsische Schweiz, Dreiländereck; Straße, Gravel, Mountainbike, Wiegetritt, Rad tragen, gedrehter Blick, Hochformat, 10 % Steigung): Kamera nie im Fahrer (nächster Punkt über 1,1 m), beim Wechsel 0 Körperpunkte im Bild, Rechenzeit 0,01 ms je Bild. Im dichten Wald streift sie auf den letzten Metern Äste, die über der Straße hängen, wie die Kamera von hinten auch. Alt `OLD_KFA`. Test `tkamerafahrt_snip.js`. |
+
 ## Versionsnotiz 0.579.2 (aus UEBERGABE.md verschoben am 31.12.2026)
 
 | Version | Inhalt |
