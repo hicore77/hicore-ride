@@ -20,7 +20,7 @@ const SKIP=new Set(['bank','schild_holz','fels_1','zs_schaufelrad','zs_muschel',
 /* Fahrzeuge im Verkehr lesen Bildpunkte (Lackfarbe, Rücklichter): dort zusätzlich ein kleines Bild (256 px) für die CPU, px:1 */
 const PX=/^(veh_|polizeiauto|auto_rot|jeep)/;
 /* 0.311.0 Menschen und Tiere (0,5 bis 2 m groß im Bild) als ETC1S: halb so viel Grafikspeicher wie UASTC und Dateien fast so klein wie die JPG */
-const ETC=/figuren_mo\/|props\/(fuchs|wildschwein|frischling|mdrescher)\.glb$/;
+const ETC=/figuren_mo\/|props\/(fuchs|wildschwein|frischling|mdrescher|elch|hirschkuh|konik|kuhbraun|wisent|kranich)\.glb$/;
 const glbs=[...fs.readdirSync(Q+'/figuren_mo').filter(f=>f.endsWith('.glb')).sort().map(f=>Q+'/figuren_mo/'+f), ...fs.readdirSync(Q+'/props').filter(f=>f.endsWith('.glb')).sort().map(f=>Q+'/props/'+f), Q+'/rider.glb', Q+'/bframe/frame.glb'].filter(f=>fs.existsSync(f));
 for (const f of glbs){ const nm=path.basename(f,'.glb'); if (SKIP.has(nm)) continue; const b=fs.readFileSync(f), jl=b.readUInt32LE(12), J=JSON.parse(b.slice(20,20+jl)), bin=20+jl+8;
   const use={}; const mark=(ti,kind)=>{ if (ti==null) return; const t=(J.textures||[])[ti]; if (!t || t.source==null) return; (use[t.source]=use[t.source]||new Set()).add(kind); };

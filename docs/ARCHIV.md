@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.572.1 (aus UEBERGABE.md verschoben am 31.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.572.1** | **Klarere Knöpfe am Handy** (Heiko 31.12. 21:15: „Beenden“ klinge, als würde die App beendet; „Was für ein Bild holen?“): „Fahrt beenden“ (auch in der Rückfrage und im Menü ⋯ des Spiels) und „Screenshot“ statt „Bild holen“. Untere Reihe mit ungleichen Spalten, „Fahrt beenden“ und „Vollbild aus“ dürfen quer zweizeilig werden (`.r.tools` in design.css). |
+
 ## Versionsnotiz 0.572.0 (aus UEBERGABE.md verschoben am 31.12.2026)
 
 | Version | Inhalt |
