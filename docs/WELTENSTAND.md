@@ -55,6 +55,7 @@ Kurz: Insel = Sonneninsel, DLE = Dreiländereck, Sax = Sächsische Schweiz, ERZ 
 | Echte Mitfahrer fahren bei Verbindungsaussetzern weiter und werden sanft nachgeführt, gemessen in Insel, DLE, Sax und Gravel (0.564) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Gruppe bleibt auf der Runde zusammen: Warnung, raus, wieder dabei, Handzeichen, gefahren in allen außer ERZ (dort keine Abzweige) (0.567) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Radler, Fußgänger, Reiter, Tiere und Bots im Raum für alle dieselben, mit zwei Spielseiten verglichen (0.569) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Feldarbeit, Höfe, Müllwerker, Züge und Dampfer im Raum für alle dieselben, soweit es sie in der Welt gibt, mit zwei Spielseiten verglichen in Insel, DLE, Sax und Elbe (0.575) | ✓ | ✓ | ✓ | ✓ | ✓ | – A | ✓ |
 | Ruhig aus- und einscheren (Fahrer, Bots, Mitfahrer), nach einem Hänger wieder zusammenfinden (0.574) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Finger gehen um den Bremshebel, Hand hebt beim Umgreifen ab (0.539) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Echte Mülltonnen in vier Farben, ordentlich aufgestellt und gezogen (0.540) | ✓ | ✓ | ✓ | ✓ | ✓ | – H | – I |
