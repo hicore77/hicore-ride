@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.574.0 (aus UEBERGABE.md verschoben am 31.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.574.0** | **Ruhig aus- und einscheren, nach einem Hänger wieder zusammenfinden, alle Welten, fest** (Heiko 31.12. 20:17: „wenn sich der Fahrer hinter mir oder vor mir einordnet, dann pendelt er so 2, 3 Mal hin und her“; 20:19: „Ausscheren und wieder einscheren ist ein bisschen zu … geschwungen“, auch am Schlagloch; 20:26 bis 20:28: „plötzlich auseinandergedriftet … nicht mehr richtig zusammengekommen“, „dass sich gemerkt wird … wie der Abstand war … fließend er wieder dorthin gelenkt wird“). **1. Spurwechsel** (`SPU.zieh` → `ruhig`/`wahl`/`bahn`): eine geplante Bahn mit weichem Anfang und Ende statt Nachregeln, nutzt die Strecke bis zum Hindernis (`eile` = Sekunden bis dahin); Schräglage und Kursschwung am Schlagloch rund halb so groß, Lochabstand gleich. Gilt für Fahrer und Bots, alt `OLD_SCHWUNG`. **2. Mitfahrer:** Ursache war, dass der Empfänger mit festen 0,9 m/s zur Seite weiterrechnete, der Fahrer selbst aber sanfter fährt: jede Nachricht (3 je s) setzte die Figur zurück. Jetzt geht die Bahn mit (`lb` = Quertempo, Querbeschleunigung, Restzeit), `MP.querNeu/querSoll/quer` fahren dieselbe; alt `OLD_MPQUER`. **3. Überholen** (`altRiderPlan`, Merker `_ueb`): Tempounterschied gemittelt, erst ausscheren, wenn er wirklich schneller und nah genug ist, dann draußen bleiben; alt `OLD_UEBRUHE`. **4. Hänger** (Modul `NACH` hinter `RAUM`, Kopfkommentar lesen; alt `OLD_NACH`): Jedes Bild rechnet höchstens 0,1 s, ein Hänger von 5 s kostete 40 m, die nie zurückkamen. Jetzt wird die Zeit nachgerechnet (`rest` in m): Gesendet wird der Platz, an den er gehört, die anderen stehen bei ihm um `rest` zurück, so bleibt der Abstand auf beiden Geräten gleich, und er rollt höchstens 3,5 m/s (über 120 m: 5 m/s) schneller, bis `rest` 0 ist. Bremsen und schwächer Treten gelten für den gedachten Platz mit, geschenkt wird nichts. Nur in der Gruppenfahrt, bis 90 s je Hänger; ab 15 m zählen so lange keine Wertungen. App kurz im Hintergrund: die ersten 30 s keine Meldung „steht“. Trainer getrennt: 30 s weitergerechnet. Tests: `tpendel.js`, `tnach.js`, `tlochschwung_snip.js`. |
+
 ## Versionsnotiz 0.573.0 (aus UEBERGABE.md verschoben am 31.12.2026)
 
 | Version | Inhalt |
