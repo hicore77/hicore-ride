@@ -280,6 +280,8 @@ if os.path.exists(D+'strassenbelag.json'):
         for _k,_m,*_ in _l:
             if abs(_e[_k][4]-_m)>max(3,_m*0.02): sys.exit('strassenbelag.json passt nicht zu '+_n+' (Kante %d): werkzeuge/osm_wege.py strassen neu laufen lassen' % _k)
     dlj+='<script>window.STRBEL='+json.dumps(_sb,separators=(',',':'))+';</script>'
+for _m,_k in (('%%JINGLE%%','jingle'),('%%MUSIK%%','musik')):   # 0.579.0 Startklang und Menümusik (quelle/klang, erzeugt von werkzeuge/klang_logo.py); nicht in sfx/, sonst lädt sie jede Fahrt mit
+    assert t.count(_m)==1, _m; t=t.replace(_m,imgf(D+'klang/'+_k+'.mp3','klang_'+_k+'.mp3'))
 t=t.replace('<script>/*SPK*/</script>',dlj+'<script>/*SPK*/</script>',1)
 t=t.replace('<script>/*SPK*/</script>',NPJS+'<script>window.ZG_FILE="data/'+zs+'";if(window.OLD_ZGKOPF||window.ZG_SOFORT)document.write(\'<script src="\'+ZG_FILE+\'"><\\/script>\');</script>',1)
 supa=open(D+'sbtest/package/dist/umd/supabase.js').read().replace('</script','<\\/script')
@@ -296,7 +298,7 @@ _ziel=os.environ.get('KLAR') or D+'gpu/index.html'; open(_ziel,'w').write(full)
 print('size', os.path.getsize(_ziel))
 # 0.23.0: Handy-Fernbedienung (Companion) unter gpu/handy/ (Seite, QR-Baustein fürs Spiel, Supabase-Baustein)
 shutil.rmtree(D+'gpu/handy',ignore_errors=True); os.makedirs(D+'gpu/handy',exist_ok=True)
-for f in ('index.html','qrcode.js','login.html','strava.html','manifest.webmanifest','sw.js','icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png','favicon-32.png','entwurf.html','design.css','design.js'): shutil.copy(D+'handy/'+f, D+'gpu/handy/'+f)
+for f in ('index.html','qrcode.js','login.html','strava.html','manifest.webmanifest','sw.js','logo.svg','logo-32.png','logo-48.png','logo-192.png','logo-512.png','logo-maskable-512.png','logo-apple-180.png','entwurf.html','design.css','design.js'): shutil.copy(D+'handy/'+f, D+'gpu/handy/'+f)
 shutil.copytree(D+'handy/schrift', D+'gpu/handy/schrift')   # 0.561.0 Schriften der fünf Designs
 _hp=open(D+'gpu/handy/index.html',encoding='utf8').read()
 for _f in ('design.css','design.js'):   # Prüfsumme an der Adresse: nach einem Update nie neue Seite mit altem Aussehen aus dem Zwischenspeicher

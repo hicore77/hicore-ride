@@ -6,6 +6,9 @@ Ausgelagert aus `UEBERGABE.md` (0.313.0). Alle Skripte liegen in `quelle/tests/`
 cd quelle && python3 build_gpu.py
 cd tests
 OUT=/tmp node tinst.js   # 0.559.0 Handy-Seite installierbar? Chromes eigene Prüfung, Manifest, Icons, ohne Netz, iOS-Fall (10 s)
+node tkoppeln.js   # 0.578.0 Handy-Code im Konto: Mac, iPad, drittes Gerät und Handy mit getrenntem Speicher; Umzug, zwei Spiele zugleich, „Trennen“, „Neuer Code“, Kontowechsel (30 s, Soll 20 von 20); nach jeder Änderung an CMP, ACC.sync/pushProf/wipe oder connect() am Handy
+OUT=/tmp/o node tumsehen.js   # 0.578.0 Umsehen übers Handy mit echten Berührungen: Kamera lange drücken, wischen, zoomen, Abzweige, alle Größen (30 s, Soll 24 von 24); WELT=1 dazu eine echte Fahrt auf der Sonneninsel mit allen vier Kameras (6 bis 12 min)
+node tlogo.js   # 0.579.0 Logo, Startbild, Startklang, Menümusik: Symbole in beiden Manifesten, Startbild mindestens 1,2 s, Klang mit und ohne Erlaubnis des Browsers, Naht der Schleife, Schalter ♪ (20 s, Soll 12 von 12); FAHRT=1 dazu eine Fahrt auf der Sonneninsel: Ladebild, Musik aus, Puffer frei, Logo oben links (Soll 14 von 14)
 xvfb-run -a node tapp.js   # 0.573.0 Spiel als App: installiert Spiel und Handy-App wirklich in Chrome, öffnet das Spiel im eigenen Fenster, erster Klick = Vollbild, iPad ohne Manifest (1 min, Soll 16 von 16); nach jeder Änderung an Manifest, Seitenkopf oder VB
 node tvoll.js   # 0.572.0 Vollbild: Menü, Handy an/aus, Hinweis, Losfahren, selbst verlassen, Neuladen (2 min, Soll 18 von 18); START=1 dazu ein echter Start auf der Sonneninsel (6 bis 12 min); nach jeder Änderung an VB, bGo/bSim, gfsReload oder CMP.rx
 node thdesign.js   # 0.561.0 Handy-App: 5 Designs × 26 Bildschirmgrößen × 12 Zustände, nichts scrollt, nichts abgeschnitten, jeder Weg hat einen Knopf (30 s); D=AC, SZ=393x873, OUT=Ordner für Bilder, ROOT=/pfad/quelle prüft quelle/handy ohne Bau
