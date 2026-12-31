@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.562.0 (aus UEBERGABE.md verschoben am 31.12.2026)
+
+| Version | Inhalt |
+|---|---|
+| **0.562.0** | **Handy zeigt jeden Abbiegehinweis des Spiels, alle Welten und Designs, fest** (Heiko 31.12. 17:07: „manche Abbiegehinweise“ fehlen am Handy, „aber nur manche“; 17:08 er wollte „von der Nebenstraße auf die Küstenrunde“). Ursachen: (1) `CMP.jun()` schwieg bei `S.dir<0`. Auf der Sonneninsel heißt das aber nur „gegen die Zählrichtung der Straße“, nicht „umgedreht“ (`iwStrasse` setzt es beim Abbiegen): dort fehlten 21 von 58 Hinweisen mit dem Gravelbike, die Pfeile waren gesperrt. (2) „Danach in … m“ (`NET.pend2v`) ging nie ans Handy. (3) Seit 0.561.0 stand bei mehreren Wegen auf einer Seite nur einer da (bis zu 4 im Gravelparadies). (4) Sonneninsel ohne Entfernung, Vorwahl dort mit dem Rennrad wirkungslos. Jetzt liefert `CMP.jun()` für alle drei Kreuzungslogiken (`gNetStep`, `rdNetStep`, `iwNetStep`) `{ah, ab, t, o:[…], z:{…}}` (`t` = Kennung der Kreuzung, `z` = zweite Kreuzung), Änderungen gehen in 0,1 s raus, ein Tippen auf eine schon passierte Kreuzung wird abgelehnt. Handy: jeder Weg ein eigener Knopf (`pfeile()`), zweite Kreuzung als kleine Pfeile neben der Entfernung (`danach()`). Geprüft: `thandyabzweig_snip.js` in Sonneninsel, Dreiländereck, Sächsischer Schweiz, Gravelparadies und Dolomiten (ERZTALER hat keine Abzweige) (je Radtyp 40 km, zufällig abgebogen): 0 fehlend, 0 falsche Vorauswahl, 0 falsche Entfernung; `thdesign.js`, `thandy.js`, `tinst.js`; an keinem echten Handy. Alt: `window.OLD_CMPJ=1` |
+
 ## Versionsnotiz 0.561.0 (aus UEBERGABE.md verschoben am 31.12.2026)
 
 | Version | Inhalt |

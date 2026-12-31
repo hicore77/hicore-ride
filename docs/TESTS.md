@@ -445,3 +445,6 @@ cp tmitrechnen_snip.js /tmp/km/in/m.js   # 0.557.0 Was kostet ein echter Mitfahr
 
 cp therde_snip.js /tmp/h1/in/h.js   # 0.560.0 Weidetiere an allen festen Runden: Sitzung vorher W=gwelt|sax|zittau GFX=1 JZ=sommer BIKE=gravel DIR=/tmp/h1 node tbau.js; fährt jede Runde ab (gwelt 1 s, sax 6 s, zittau 50 s), je Runde Tiere und Herden; Soll imWeg 0 (Dreiländereck 1 Hase am Teichrand), plopp leer, modelle unter 100. Laufen der Tiere danach mit tweide_snip.js (nimmt in diesen Welten Stellen verschiedener Runden)
 # 0.560.0 therde_bild_snip.js = Bilder der Herden aus Fahrersicht, für thalt.js (Kopf lesen, erst thalt_lib_snip.js); BEREIT dauert mit Bild 5 bis 9 min
+
+W=insel|elbe|sax|erz40|dolo|zittau [RD=r20c|zzz] [WEG=A|B] [RAUS=1] [TAKT=5] [MG=1] node teinewelt.js   # 0.565.0 gemeinsame Welt im Raum: zwei Spielseiten mit eigenen Uhren, B kommt später dazu, jede 0,1 s alle Fahrzeuge verglichen (1,5 bis 4 min, höchstens drei Läufe nebeneinander, Zittau mit höchstens einem weiteren); Soll fehlt unter 1 %, 95 % unter 1 m, anderes Modell 0, Umwelt gleich, Auftauchen in Sicht 0. Ernte: JZ=herbst PRE='window.ERN_T0=3;window.ERN_DT=9;window.MDR_FORCE="ma";window.MDR_T0=0'; andere Schalter im Kopf; alt ALT=1
+node traum5.js   # 0.565.0 Raum auf 5 Fahrer begrenzt, 10 Fälle mit nachgestellter Anwesenheitsliste (10 s)
