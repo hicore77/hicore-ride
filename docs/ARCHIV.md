@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.580.3 (aus UEBERGABE.md verschoben am 01.01.2027)
+
+| Version | Inhalt |
+|---|---|
+| **0.580.3** | **Startklang rollt länger aus, fest** (Heiko 31.12. 23:26: „ich würde die 18 nehmen … könnte noch ein bisschen ausrollen, bevor der letzte Klick kommt“). `klang_nabe.py` Art `rollt`: beginnt wie die 18, ab 2 s wird das Rad bis zum Stillstand langsamer (letzte Abstände 117, 135, 162, 212, 353 ms, letzter Klick bei 3,7 s, Datei 5,2 s). Die Menümusik setzt wie bisher 1,6 s vor Ende der Datei leise ein, also zum letzten Klick. Test `tlogo.js` 12 von 12. |
+
 ## Versionsnotiz 0.580.2 (aus UEBERGABE.md verschoben am 01.01.2027)
 
 | Version | Inhalt |
