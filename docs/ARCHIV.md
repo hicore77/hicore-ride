@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.590.0 (aus UEBERGABE.md verschoben am 02.01.2027)
+
+| Version | Inhalt |
+|---|---|
+| **0.590.0** | **Video vom Handy für alle freigegeben** (Heiko 01.01. 23:02: „Ja, bitte für alle freigeben, Aufnahmen zu machen“). Seine vier Messungen mit 0.589.0 (iPad Air, Bluefy, 22:53 bis 22:56): während der Aufnahme 29 bis 30 Bilder je Sekunde, alle 451 bis 460 Bilder da, 1 bis 1,6 ms je Bild, Ton da; MacBook Air in Chrome war schon in Ordnung. **Dazu:** `VID.da` ohne Admin-Konto; am Handy steht unter dem Video nur noch, was der Fahrer wissen muss (kein Ton und warum, Video abgeschnitten), die ganze Messung mit localStorage `hicoreHandy.viMess=1`; Satz bei „Handy als Fernbedienung“. **Verkleinern (`VID.last`):** Sein erstes Video hatte zu Unrecht auf die kleinere Stufe geschaltet (vorher im Mittel 38 mit Hängern, danach gleichmäßig 30, sehr wahrscheinlich die feste 30er-Begrenzung des Spiels). Jetzt zählt der übliche Bildabstand, nicht bei gewechselter Begrenzung, und erst beim zweiten Mal hintereinander; Merker neu (`vidQ3`), das iPad nimmt wieder 1152 × 692 auf. **Dateigröße:** Safari liefert das 1,8-Fache der bestellten Bitrate (16,9 MB je Video), dort wird jetzt 35 % weniger bestellt, erwartet rund 11 MB. Übertragung zählt beim kostenlosen Supabase-Tarif gegen 5 GB im Monat, das sind rund 300 bis 450 Videos. |
+
 ## Versionsnotiz 0.589.0 (aus UEBERGABE.md verschoben am 02.01.2027)
 
 | Version | Inhalt |
