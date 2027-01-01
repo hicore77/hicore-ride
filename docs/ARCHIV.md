@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.584.0 (aus UEBERGABE.md verschoben am 01.01.2027)
+
+| Version | Inhalt |
+|---|---|
+| **0.584.0** | **Taschen befestigt, Fuß auf dem Boden, Hals natürlicher, fest, alle Welten, alle Räder** (Heiko 01.01. 13:36 mit vier Fotos: Satteltasche „muss normalerweise … an der Sattelstütze und am Sattel unten am Sattelgestell befestigt werden“, Lenkerrolle „mit sogenannten Spacern dazwischen, damit man den Lenker anfassen kann“, der abgestellte Fuß „ist oftmals versunken im Untergrund“, der Hals „ein bisschen überstreckt … Vielleicht auch ein bisschen lang“; 13:40: Startklang „wenn jetzt 100 wäre, dann bitte auf 80“). **Taschen** (Modul `RADW`): Sattel hat ein Gestell aus zwei Streben (`gestell`), die Nase der Tasche liegt an der Stütze (`nase`, `SN`), Klettband um die Stütze (`klett`), zwei Gurte mit Schnallen über die Streben (`gurte`, `LX`, `GE`); Rolle mit zwei Gurten und je drei Schaumklötzen vor dem Lenker (`halter`), 4 cm Luft für die Finger. Alt `OLD_TASCHBEF`. Nebenbei: Der Sattel war seit 0.69.1 nach innen gestülpt, Umlaufsinn gedreht. **Fuß** (Modul `FUB`): Sohle lag 3 bis 4,6 cm unter dem Boden, weil das Gelenk statt der Sohle auf Höhe 0 gesetzt wurde und die gerechnete Wegmitte galt; jetzt werden Ferse und Spitze beim Halt am Boden gemessen (`boden`, `lage`), beim eigenen Fahrer am gezeichneten Straßen- oder Wegnetz (`decke`, rund 0,5 ms je Halt), auch in Pfützen und am Hang. Alt `OLD_FUSSB`. **Hals** (Modul `HALS`): Beugung auf Nacken und Kopf verteilt, Hals beim Fahren 24°, im Stand 29° nach vorn, 12 bis 18 % kürzer; dazu Umschauen, Tragen und Rast nachgezogen. Alt `OLD_HALS`. **Startklang** ×0,8 in `jingle`, Menümusik unverändert. Tests `tgurt_snip.js`, `tfussboden_snip.js`. |
+
 ## Versionsnotiz 0.583.1 (aus UEBERGABE.md verschoben am 01.01.2027)
 
 | Version | Inhalt |

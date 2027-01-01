@@ -5,8 +5,8 @@ Ausgelagert aus `UEBERGABE.md` (0.313.0). Alle Skripte liegen in `quelle/tests/`
 ```bash
 cd quelle && python3 build_gpu.py
 cd tests
-node tvideo.js   # 0.585.0 kurzes Video vom Handy aus (VID): lange drücken, Stopp, Ton, Übertragung in Stücken, gestörtes Speicherfach, Auflösungswechsel, Fahrtende (1 min, Soll 20 von 20); WELT=1 stattdessen echte Aufnahme auf der Sonneninsel (rund 10 min, Soll 8 von 8); OUT=Ordner für Videos
-node tmp4.js   # 0.585.0 mp4Glatt: jedes Paket vorher/nachher gleich, mit H.264, AAC, B-Bildern, spät einsetzendem Ton (5 s, Soll 0 Fehler); weitere Dateien als Argumente
+node tvideo.js   # 0.585.0 kurzes Video vom Handy aus (VID): lange drücken, Stopp, Ton, Übertragung in Stücken, gestörtes Speicherfach, Auflösungswechsel, Fahrtende; 0.587.0 angehaltener Ton wird geweckt, Hinweis wenn nicht, Takt der Aufnahme (1 min, Soll 0 Fehler von 26); WELT=1 stattdessen echte Aufnahme auf der Sonneninsel (rund 10 min, Soll 8 von 8); OUT=Ordner für Videos
+node tmp4.js   # 0.585.0 mp4Glatt: jedes Paket vorher/nachher gleich, mit H.264, AAC, B-Bildern, spät einsetzendem Ton; 0.587.0 Bildzeiten nach sprunghafter Tonuhr, fehlenden Bildern, falsch gehender Uhr (8 s, Soll 0 Fehler); weitere Dateien als Argumente
 OUT=/tmp node tinst.js   # 0.559.0 Handy-Seite installierbar? Chromes eigene Prüfung, Manifest, Icons, ohne Netz, iOS-Fall (10 s)
 node tkoppeln.js   # 0.578.0 Handy-Code im Konto: Mac, iPad, drittes Gerät und Handy mit getrenntem Speicher; Umzug, zwei Spiele zugleich, „Trennen“, „Neuer Code“, Kontowechsel (30 s, Soll 20 von 20); nach jeder Änderung an CMP, ACC.sync/pushProf/wipe oder connect() am Handy
 OUT=/tmp/o node tumsehen.js   # 0.578.0 Umsehen übers Handy mit echten Berührungen: Kamera lange drücken, wischen, zoomen, Abzweige, alle Größen (30 s, Soll 24 von 24); WELT=1 stattdessen eine echte Fahrt auf der Sonneninsel mit allen vier Kameras (rund 20 min, Soll 3 von 3)
