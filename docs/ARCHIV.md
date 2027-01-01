@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.591.0 (aus UEBERGABE.md verschoben am 02.01.2027)
+
+| Version | Inhalt |
+|---|---|
+| **0.591.0** | **Tempo auf losem Boden begrenzt, alle Welten mit Wegen, alle Räder, auch Mitfahrer und Gruppe, fest** (Heiko 01.01. 23:27: „bei Nacht nicht schneller wie 35 km/h. Also das ist schon das Maximum … auf schmalen Wegen, wie die nur Trails sind, also wo nur eine Spur ist … vielleicht auch bloß 30 in der Nacht und tagsüber auch bloß 40, maximal 45 … Gerade wenn es … bergab geht mit 14, 15 bis zu 20%“; 23:28: „gerade vor engen Kurven soll er wirklich abbremsen … Da kann man mit 30 um irgendeine Kurve auf Schotter, da fliegt man raus“; „ab und zu kann … das Hinterrad blockieren“). **Grenzen (`GEL.ZT`):** loser Boden nachts 32,5 bis 35, schmaler Weg nachts 27,5 bis 30, schmaler Weg am Tag 40 bis 45; das obere Ende wird nie überschritten. Schmal = Pfad, Fuß- oder Reitweg unter 2,15 m (`GEL.art` = 2), Feldwege mit zwei Spuren nicht. Nacht = `ATMO.night()`, nicht Abend. **Eigene Auslegung:** ab 14 % Gefälle gelten die 40 bis 45 am Tag auch auf breiten losen Wegen (`GS`), sonst bleibt es dort bei 55 bis 60 (0.420.0). Bergab bremst und hält er, in der Ebene tritt er weiter und wird nur nicht schneller. Strengere Grenze voraus: er bremst schon davor (`voraus`). Asphalt unverändert, auch nachts. **Kurven (`ECK`):** Seitenkraft auf losem Boden 1,7/2,0/2,3 m/s² (Rennrad/Gravel/MTB) statt 4, Gas erst am Ende der Kurve. **Gemessen** (105 km Gravelrunden Sächsische Schweiz, 190 W, alt → neu): nachts lose 60 → 35, schmal 57 → 30, am Tag schmal 57 → 45 km/h; Kurven unter 6 m Radius 16 → 11, 6 bis 10 m 24 → 17, 10 bis 16 m 31 → 20, 16 bis 25 m 38 → 26 km/h; Hinterrad blockiert am Tag alle 4, nachts alle 3½ Minuten; Fahrzeit am Tag +3 %, nachts +7 %. Alt `OLD_GELT`, `OLD_ECKLOS`. Test `tgelaende_snip.js`. |
+
 ## Versionsnotiz 0.590.0 (aus UEBERGABE.md verschoben am 02.01.2027)
 
 | Version | Inhalt |
