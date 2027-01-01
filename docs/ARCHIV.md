@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.583.1 (aus UEBERGABE.md verschoben am 01.01.2027)
+
+| Version | Inhalt |
+|---|---|
+| **0.583.1** | **Kartenbild zeigt die gewählte Runde, alle Welten, fest** (offener Punkt aus 0.582.0). Auf „Deine Fahrt“ steht jetzt die Linie der angetippten Runde mit grünem Startpunkt und Pfeilen in Fahrtrichtung (Modul `RKART`), auch für die Zufallsrunde (Linie wird nach dem Würfeln gemerkt, `rdZufLn_<rad>`). Linien und Kartengrund aller 188 Runden sind vorberechnet in `quelle/rundenkarte/` (zusammen 1 MB, je Welt 10 bis 530 KB, geladen erst auf dieser Seite). **Ändern sich Runden, Straßennetz oder Wege einer Welt: `cd quelle/tests && node trundenkarte.js <welt>`, danach build**; die Probe darin vergleicht jede Linie mit der Länge in der Rundenliste. Das Osterzgebirge nutzt weiter seine fünf eigenen Bilder. **Dabei gefunden und behoben:** „Runde auf der Karte ansehen“ zeigte im Menü im Gravelparadies und in der Sächsischen Schweiz falsche Linien mit vielen Stichwegen (Netz nach den Regeln der zuletzt gebauten Welt, jetzt `rdNetz(def)`), ebenso Gravelrunden im Dreiländereck. Nach einer Fahrt in den Dolomiten lud das vorberechnete Zittauer Netz nicht mehr (`NETPRE.load` merkte sich „aus“), der Start rechnete es live. Gefahren wurde immer die richtige Runde. Tests `trkarte.js` (jede Runde, 1 min), `trkstart.js` (Start nach dem Blick auf die Karte). |
+
 ## Versionsnotiz 0.583.0 (aus UEBERGABE.md verschoben am 01.01.2027)
 
 | Version | Inhalt |
