@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.580.2 (aus UEBERGABE.md verschoben am 01.01.2027)
+
+| Version | Inhalt |
+|---|---|
+| **0.580.2** | **Menümusik „The Pattern“ und Nabe ohne Doppelklang, fest** (Heiko 31.12. 23:17 zu Klangprobe 3: „K ist super … wenn es in der Schleife besser laufen könnte, weil der Schluss ist ein bisschen anders“; zur Nabe „irgendwie so ein Doppelklang drinne“). **Musik:** Freesound 529291 (Sondre Drakensson, CC0), `werkzeuge/klang_musik.py` schneidet die Schleife neu: Im Original setzt 2,7 s vor Schluss das Schlagzeug aus und ein Rauschen steigt an; der Schluss kommt jetzt aus Abschnitt 5, der Anfang aus Abschnitt 2, Blenden auf dem Schlagraster (97 Schläge je Minute, 6 mal 16 Schläge, `KLA.L` = 59,3814). **Nabe:** In der Aufnahme greifen die Sperrklinken oft 4 bis 12 ms nacheinander, und die tiefere Kopie kam verspätet: 98 Anschläge statt rund 45. `klang_nabe.py` nimmt nur noch die 9 saubersten Einzelklicks und legt beide Lagen auf dieselbe Spitze, Tempo wie vorher. Test `tlogo.js` 12 von 12. Heiko 23:26: „Die Musik passt so“ (abgenommen), Nabe siehe 0.580.3. |
+
 ## Versionsnotiz 0.580.1 (aus UEBERGABE.md verschoben am 01.01.2027)
 
 | Version | Inhalt |
