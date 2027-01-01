@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.588.0 (aus UEBERGABE.md verschoben am 02.01.2027)
+
+| Version | Inhalt |
+|---|---|
+| **0.588.0** | **Schaltet bergab auch im Gelände, alle Welten, alle Räder, auch Mitfahrer, fest** (Heiko 01.01. 21:35: „im Gelände berghoch schaltet er schön in die leichteren Gänge … Aber bergab im Gelände schaltet er dann nicht wieder runter in die kleineren Ritzel“). Modul `GANG`. **1. Hauptursache:** `r._ka` (Modul `WKA`, Lupfer über die Kante der Fahrrinne) gibt es auf gewölbten Wegen dauernd; `GANG.frei` sperrte das Schalten deshalb auf Feld- und Waldwegen fast ganz. Jetzt sperrt nur noch der Lupfer selbst. **2. Finger bremsbereit:** ab 5,5 % Gefälle lagen die Finger am Bremshebel und verboten das Schalten; jetzt gehen sie kurz weg (`GANG.darf`, `A.will`, `BRE.finge`), nie während er bremst. **3. Rollenlassen:** ohne Treten wurde nie geschaltet; jetzt zählt dann Tempo und Gefälle (`TF`, `ROLL`), und die Figur kurbelt leer und leicht mit (`GANG.mit`, `MK`), bis die Kette liegt. Satteltasche bleibt dabei ruhig (`GANG.leer`). Schnell bergab bleiben die Hände nach dem Schalten nur kurz oben, damit der Unterlenker weiter vorkommt. **Gemessen:** steilste Abfahrt der Sächsischen Schweiz (12 %, 36 km/h, Gravelbike, 6 Mitfahrer): vorher blieb er je nach Lauf bei 15 oder die ganze Abfahrt bei 38 Zähnen hängen, jetzt geht er bis 10 oder 11, im Mittel 14, zu leichter Gang höchstens 3 % der Zeit; die Mitfahrer erreichen alle 10 bis 12 Zähne, hinken beim starken Beschleunigen aber teils noch etwas nach; Runden ohne Zeichnen (Gravelbike) 46 → 11 % beim Treten, 60 → 4 % beim Rollen; Anstiege unverändert. Alt `window.OLD_ROLLSCH`. Tests `tschalt_ab_snip.js`, `tschalt_bergab_welt_snip.js`. |
+
 ## Versionsnotiz 0.587.0 (aus UEBERGABE.md verschoben am 01.01.2027)
 
 | Version | Inhalt |
