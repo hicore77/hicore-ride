@@ -8,7 +8,7 @@ const {chromium}=require('playwright'); const serve=require('./serve');
  const out=process.env.OUT||'/tmp/erzb'; require('fs').mkdirSync(out,{recursive:true});
  await p.goto('http://127.0.0.1:8765/index.html?gl=1'); await p.waitForFunction(()=>window.glbRiderReady,null,{timeout:800000});
  await p.evaluate(()=>{ try{ const t=[...document.querySelectorAll('button,div')].find(e=>/^Welt$/.test((e.textContent||'').trim())); if (t) t.click(); }catch(e){} }); await p.waitForTimeout(800);
- const card=await p.$('#rwCard'); if (card){ await card.scrollIntoViewIfNeeded(); await p.waitForTimeout(400); await card.screenshot({path:out+'/menue_runden.png'}); console.log('BILD menue'); }
+ await p.evaluate(()=>MEN.seite('wpRunde')); const card=await p.$('#menu .card'); if (card){ await card.scrollIntoViewIfNeeded(); await p.waitForTimeout(400); await card.screenshot({path:out+'/menue_runden.png'}); console.log('BILD menue'); }
  await p.evaluate(()=>{ selWorld=window.__TW||'erz'; $('bots').value='0'; ATMO.wx='sonne'; ATMO.tod='mittag'; try{ ATMO.apply(); }catch(e){} $('bSim').click(); }); await p.waitForFunction(()=>S.running,null,{timeout:1500000,polling:500});
  await p.evaluate(()=>{ document.querySelectorAll('body>div').forEach(e=>{if(!e.querySelector('canvas'))e.style.visibility='hidden'}); TRAFFIC.nextT=1e9; $('simW').value=0; });
  if (process.env.ATLAS){ const d=await p.evaluate(()=>facadeTextures().atlasFn().image.toDataURL('image/png')); require('fs').writeFileSync(out+'/atlas.png',Buffer.from(d.split(',')[1],'base64')); console.log('BILD atlas'); }
