@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.583.0 (aus UEBERGABE.md verschoben am 01.01.2027)
+
+| Version | Inhalt |
+|---|---|
+| **0.583.0** | **Eigene Figur, alle Welten, fest** (Heiko 01.01. 13:36: „dass man eventuell auch seinen Avatar eben ändern kann und vor allen Dingen auch männlich und weiblich. Beziehungsweise heute ja auch divers“; Vorschlag „Körperform statt Geschlecht“ angenommen: „Leg bitte gleich los.“). **Auswahl** unter „Fahrer & Rad“ › „Fahrer“ (`#avBox`): Figur eher männlich / eher weiblich, Statur schlank / sportlich / kräftig, 8 Hauttöne, 9 Frisuren (Glatze, kurz rasiert, kurz, kinnlang, schulterlang, Locken, Pferdeschwanz, Zopf, Dutt), 12 Haarfarben, 6 Bärte, alles frei kombinierbar, dazu „Zufällig“ und „Original“; Original ist Standard und bleibt Punkt für Punkt gleich. Beim Antippen von Haaren oder Bart fährt die Vorschau nah an den Kopf. **Modul `AVA`** in `src.html`: Kennung aus 6 Zeichen `k s h f r b` (Körper, Statur, Haut, Haarfarbe, Frisur, Bart), `000000` = Original, je Konto gespeichert (`ACC` `ava`), in der Gruppenfahrt Feld `av`; fehlende oder ungültige Kennung (ältere Fassung) = Original. Körperform verschiebt Punkte derselben `rider.glb` (`BOTG.verf`, `femDef`), gleiche Knochen, darum passen Trikots, Winterkleidung, Regenjacke, Dreck, Trinken und Griffe ohne zweites Modell; Haare sind ein kleines eigenes Netz am Kopfknochen und liegen unter Helm und Mütze an, lange Haare hängen nach. Gegen Flimmern aus der Spielkamera: `AVA.glatt` (Normalen in 4 Stufen von Strähne zu Fläche, je nach Bildpunktgröße) und `fwidth` im Haar-Shader. Ich-Perspektive nimmt den Hautton. Ladezeit: keine neue Datei. Alt `window.OLD_AVA` (vor dem Laden). Tests `tavatar.js` (Menü, Gruppenfahrt), `tjkblatt.js` mit `AV=`. **Bekannt:** Bei der weiblichen Figur am Gravelbike mit Rahmentasche streift die Flasche beim Trinken am Unterlenker die Tasche 5 bis 7 mm. Die Ruderwelt hat weiter die alte Figur. Bots behalten ihre eigenen Figuren. |
+
 ## Versionsnotiz 0.582.0 (aus UEBERGABE.md verschoben am 01.01.2027)
 
 | Version | Inhalt |
