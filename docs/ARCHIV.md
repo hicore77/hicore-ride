@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.582.0 (aus UEBERGABE.md verschoben am 01.01.2027)
+
+| Version | Inhalt |
+|---|---|
+| **0.582.0** | **Menü auf Seiten, fest** (Heiko 01.01. 13:39: „dass man erstmal nur die Welten hat … wenn man die anklickt, dann kommt man in ein nächstes Menü … auf 2 oder 3 Seiten … nicht erst hin und her überlegen muss, was könnte wo sein“). **Vier Reiter:** „Fahren“, „Fahrer & Rad“ (vorher in den Einstellungen), „Geräte“, „Einstellungen“. **„Fahren“ hat drei Seiten** (Modul `MEN` in `src.html`): `wpWelt` nur die Welten (die fünf ERZTALER stehen als eine Kachel „Osterzgebirge“), `wpRunde` Radtyp und Runden der Welt, jede mit Länge, Höhenmetern und einem Satz, was sie ist, `wpFahrt` „Deine Fahrt“ mit Startpunkt, Wetter und Jahreszeit, Gruppe, Mitfahrern und Training. Zurück-Knopf auf jeder Seite; die Startleiste unten zeigt immer Welt, Runde und Rad, Losfahren geht von überall. **Einstellungen als Kacheln:** Grafik, Anzeige, Ton, Spielwelt (Badegäste, nur wenn das Dreiländereck freigeschaltet ist), Feedback, Test und Diagnose (nur Admin: Leistungsanzeige, Winterwetter auslösen, KI-Schlüssel), Über das Spiel (Version, Datenquellen und Lizenzen). Während der Fahrt öffnet das Menü auf „Deine Fahrt“; andere Welten ansehen baut nichts um (`MEN.vor` merkt die alte). Nur die Mitte `#mBody` scrollt. Kein Alt-Schalter, das alte Menü ist entfernt. Regeln zum Erweitern: Kasten `rdZPanel(box,r)` für besondere Runden, Kachel-Kurztext je Welt im Feld `kurz`, Region mit mehreren Welten in `MEN.REG`. Tests `tmenu.js` (192 Punkte in vier Größen, 30 s), `tmenufahrt.js` (echte Fahrt), `tmenubild.js` (Bilder). |
+
 ## Versionsnotiz 0.581.0 (aus UEBERGABE.md verschoben am 01.01.2027)
 
 | Version | Inhalt |
