@@ -51,6 +51,7 @@ Kurz: Insel = Sonneninsel, DLE = Dreiländereck, Sax = Sächsische Schweiz, ERZ 
 | Mountainbike mit neuer Federgabel, neuem Lenker und Rahmen, Griff mit Daumen unten, Bremsen mit zwei Fingern (0.533) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Schalten sichtbar: Finger, Schaltwerk, Umwerfer, Kette, auch bei Mitfahrern (0.538) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Schaltet nach Steigung und Tempo, Kette und Käfig schwingen im Gelände (0.552) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Schaltet bergab auch auf Feldwegen und beim Rollenlassen, auch Mitfahrer (0.588), gemessen in Sax, Gravelparadies, Dreiländereck, Erz | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Reifenspuren und Schneespuren auch von Bots, Gruppe und Mitfahrern (0.535) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Bots bremsen vor Kurven, manchmal blockiert das Hinterrad (0.535) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Echte Mitfahrer: ausweichen, Platz machen auf Pfaden, Windschatten, keine Namensschilder, gemessen in Insel und Sax (0.535) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
