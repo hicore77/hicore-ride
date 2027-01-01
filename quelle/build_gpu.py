@@ -289,6 +289,16 @@ if os.path.exists(D+'strassenbelag.json'):
 for _m,_k in (('%%JINGLE%%','jingle'),('%%MUSIK%%','musik')):   # 0.579.0 Startklang und Menümusik (quelle/klang, seit 0.580.2 aus werkzeuge/klang_nabe.py und klang_musik.py); nicht in sfx/, sonst lädt sie jede Fahrt mit
     assert t.count(_m)==1, _m; t=t.replace(_m,imgf(D+'klang/'+_k+'.mp3','klang_'+_k+'.mp3'))
 t=t.replace('<script>/*SPK*/</script>',dlj+'<script>/*SPK*/</script>',1)
+# 0.586.0 Vorladen im Menü (Modul VLD): Baupläne der Shader-Arten (rezepte/rezepte.bin) und Startdateien je Welt (rezepte/dateien.json, hier mit Inhalts-Hash versehen), beide erzeugt von tests/trezepte_bau.js
+if os.path.exists(D+'rezepte/rezepte.bin'):
+    _vh=lambda b: _hl.md5(b).hexdigest()[:8]; _vr=open(D+'rezepte/rezepte.bin','rb').read(); open(D+'gpu/data/rezepte.bin','wb').write(_vr)
+    _vd=json.load(open(D+'rezepte/dateien.json'))
+    for _n in ('','60','80','150'):   # ERZTALER-Runden: aufgezeichnet ist nur die 40er, die anderen unterscheiden sich in den Weltdaten und (150) im nahen Satellitenbild
+        _vd['erz'+_n]=[_f.replace('erzgebirge40.js','erzgebirge'+_n+'.js').replace('erz_sat_near','erz150_sat_near' if _n=='150' else 'erz_sat_near') for _f in _vd.get('erz40',[])]
+    _vl={_w:[_f+'?h='+_vh(open(D+'gpu/'+_f,'rb').read()) for _f in _l if os.path.exists(D+'gpu/'+_f)] for _w,_l in _vd.items()}
+    _vj=json.dumps(_vl,separators=(',',':')).encode(); open(D+'gpu/data/vorladen.json','wb').write(_vj)
+    NPJS+='<script>window.VLD_FILE={r:"data/rezepte.bin?h='+_vh(_vr)+'",d:"data/vorladen.json?h='+_vh(_vj)+'"};</script>'
+    print('Vorladen', {_w:len(_l) for _w,_l in _vl.items()}, 'fehlend', sum(1 for _l in _vd.values() for _f in _l if not os.path.exists(D+'gpu/'+_f)))
 t=t.replace('<script>/*SPK*/</script>',NPJS+'<script>window.ZG_FILE="data/'+zs+'";if(window.OLD_ZGKOPF||window.ZG_SOFORT)document.write(\'<script src="\'+ZG_FILE+\'"><\\/script>\');</script>',1)
 supa=open(D+'sbtest/package/dist/umd/supabase.js').read().replace('</script','<\\/script')
 _a=t.index('<script>\n"use strict";')+8; _e=t.index('</script>',_a)
