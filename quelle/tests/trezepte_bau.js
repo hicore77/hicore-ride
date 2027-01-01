@@ -1,13 +1,14 @@
 // Rezepte für das Vorladen im Menü neu erzeugen (Modul VLD in gpu/src.html): startet jede Welt einmal in der Cloud, zeichnet alle Shader-Arten (WGSL-Text, Bindungen, Zeichenzustand) und die Startdateien auf
 // und packt sie nach quelle/rezepte/rezepte.bin (gzip) und quelle/rezepte/dateien.json. Wann: nach Änderungen an Materialien, Licht, Nebel, Schatten, Wetter, neuen Objekten mit eigenem Material oder neuen Start-Dateien.
 // Veraltete Rezepte schaden nicht, sie wärmen nur weniger vor. Vorher bauen (python3 build_gpu.py), danach noch einmal bauen.
-// Aufruf: node trezepte_bau.js            alles (ca. 6 min, 3 zugleich)        NUR=insel,sax  nur diese Aufnahmen neu, Rest aus DIR
+// Aufruf: node trezepte_bau.js            alles (ca. 12 min, 3 zugleich)        NUR=insel,sax  nur diese Aufnahmen neu, Rest aus DIR
 //         PRUEF=1 node trezepte_bau.js    nur prüfen: Sonneninsel starten und zeigen, wie viele Shader-Arten noch zu den Rezepten passen (ca. 1 min). Unter 85 %: neu erzeugen.
 const {spawn}=require('child_process'), fs=require('fs'), path=require('path'), zlib=require('zlib'); const E=process.env, DIR=E.DIR||'/tmp/rezepte', Q=path.join(__dirname,'..'), ZIEL=path.join(Q,'rezepte');
-const ls=(k,v)=>`localStorage.setItem('hicoreRide.${k}',${JSON.stringify(JSON.stringify(v))});`, GR="window.__BOTS='6';"+ls('bloom',1), W=GR+ls('jz','winter');
-/* Name → Aufruf. Name_w = Winter. extra: Gravelrad, Nacht. g05/g1: andere Grafikstufen (nur Sonneninsel, zeigt, was dort gleich ist) */
+const ls=(k,v)=>`localStorage.setItem('hicoreRide.${k}',${JSON.stringify(JSON.stringify(v))});`, GR="window.__BOTS='6';"+ls('bloom',1), W=GR+ls('jz','winter'), NI=ls('gfx','0.5');
+/* Name → Aufruf. Name_w = Winter, Name_n = Grafikstufe „Niedrig“ (keine Schatten, Heikos iPad am 01.01.2027), Name_wn = beides. extra: Gravelrad, Nacht. g1: „Hoch“ (nur Sonneninsel). Höchstens 31 Aufnahmen (ein Bit je Aufnahme) */
 const A={ zittau:{W:'zittau',PRE:GR}, sax:{W:'sax',PRE:GR}, insel:{W:'insel',PRE:GR}, zittau_w:{W:'zittau',PRE:W}, sax_w:{W:'sax',PRE:W}, insel_w:{W:'insel',PRE:W}, dolo:{W:'dolo',PRE:GR}, erz40:{W:'erz40',PRE:GR}, erz40_w:{W:'erz40',PRE:W}, gwelt:{W:'gwelt',PRE:GR}, gwelt_w:{W:'gwelt',PRE:W}, elbe:{W:'elbe',PRE:GR},
-  extra:{W:'insel',PRE:GR+ls('tod','nacht')+"window.__BIKE='gravel';"}, g05:{W:'insel',PRE:GR+ls('gfx','0.5')}, g1:{W:'insel',MAC:'1',PRE:GR+ls('gfx','1')} };
+  extra:{W:'insel',PRE:GR+ls('tod','nacht')+"window.__BIKE='gravel';"}, insel_n:{W:'insel',PRE:GR+NI}, g1:{W:'insel',MAC:'1',PRE:GR+ls('gfx','1')} };
+for (const w of ['zittau','sax','dolo','erz40','gwelt','elbe']) A[w+'_n']={W:w,PRE:GR+NI}; for (const w of ['insel','zittau','sax','erz40','gwelt']) A[w+'_wn']={W:w,PRE:W+NI};
 const lauf=n=>new Promise(res=>{ const t=Date.now(), c=spawn('node',[path.join(__dirname,'tvorlade.js')],{env:Object.assign({},E,{MENU:'2',RUNDE:'3',FAHRT:'4',REC:path.join(DIR,n+'.json'),REZMODUS:'1'},A[n]),stdio:['ignore','pipe','pipe']}); let o=''; c.stdout.on('data',d=>o+=d); c.stderr.on('data',d=>o+=d);
   c.on('close',k=>{ console.log(n,k?'FEHLER '+o.slice(-400):'fertig',Math.round((Date.now()-t)/1000)+' s'); res(!k); }); });
 /* gleiche Streuzahl wie VLD.h in gpu/src.html */
@@ -22,7 +23,7 @@ function packen(){ const N=Object.keys(A), L=[], li=new Map(), G=[], gi=new Map(
   const kopf=Buffer.from(JSON.stringify({v:1, n:N, g:G, d:D, c:off, p:[...P].map(([k,e])=>[k,e.m,...e.r])})), txt=Buffer.from(L.join('\n')), pad=(4-(12+kopf.length)%4)%4, K=Buffer.alloc(12); K.writeUInt32LE(0x31444c56,0); K.writeUInt32LE(kopf.length+pad,4); K.writeUInt32LE(idx.length,8);
   const bin=Buffer.concat([K,kopf,Buffer.alloc(pad,32),Buffer.from(idx.buffer),txt]), gz=zlib.gzipSync(bin,{level:9}); fs.mkdirSync(ZIEL,{recursive:true}); fs.writeFileSync(path.join(ZIEL,'rezepte.bin'),gz);
   /* Dateien: was jede Welt beim Start braucht („alle“), dazu je Welt der Rest; nur was in Sommer und Winter gleich ist */
-  const WL=N.filter(n=>!/_w$|^(extra|g05|g1)$/.test(n)), S={}; for (const w of WL) S[w]=[...DAT[w]].filter(f=>!DAT[w+'_w']||DAT[w+'_w'].has(f)); const alle=S[WL[0]].filter(f=>WL.every(w=>S[w].includes(f))), q={alle}, gr=f=>{ try{ return fs.statSync(path.join(Q,'gpu',f)).size; }catch(e){ return 0; } }; for (const w of WL) q[w]=S[w].filter(f=>!alle.includes(f));
+  const WL=N.filter(n=>!/_(w|n|wn)$|^(extra|g1)$/.test(n)), S={}; for (const w of WL) S[w]=[...DAT[w]].filter(f=>!DAT[w+'_w']||DAT[w+'_w'].has(f)); const alle=S[WL[0]].filter(f=>WL.every(w=>S[w].includes(f))), q={alle}, gr=f=>{ try{ return fs.statSync(path.join(Q,'gpu',f)).size; }catch(e){ return 0; } }; for (const w of WL) q[w]=S[w].filter(f=>!alle.includes(f));
   for (const w in q){ q[w].sort((a,b)=>(/\.js$/.test(b)-/\.js$/.test(a))||gr(b)-gr(a)); console.log('Dateien',w,q[w].length,(q[w].reduce((s,f)=>s+gr(f),0)/1048576).toFixed(1)+' MB'); } fs.writeFileSync(path.join(ZIEL,'dateien.json'),JSON.stringify(q,null,0).replace(/\],/g,'],\n'));
   console.log('Rezepte',P.size,'Shader-Arten,',C.length,'Texte,',(roh/1e6).toFixed(1),'MB roh,',(bin.length/1e6).toFixed(1),'MB entpackt,',(gz.length/1e6).toFixed(2),'MB Datei; ausgelassen (fehlerhaft)',bad); N.forEach((n,b)=>console.log(' ',n,[...P.values()].filter(e=>e.m>>b&1).length)); }
 (async()=>{ fs.mkdirSync(DIR,{recursive:true});
