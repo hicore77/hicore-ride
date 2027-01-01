@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.587.0 (aus UEBERGABE.md verschoben am 01.01.2027)
+
+| Version | Inhalt |
+|---|---|
+| **0.587.0** | **Video vom Handy: Ton bleibt da, Bewegung gleichmäßiger (Video weiter nur Admin-Konto, Spielton für alle)** (Heiko 01.01. 21:02, iPad Bluefy: „Hat auch funktioniert. Teilweise … ganz leicht geruckelt. Und die ersten Videos waren mit Ton, die letzten dann ohne Ton“). **1. Ton:** Hält der Browser den Spielton an (App-Wechsel, Anruf, Kopfhörer wandert zu einem anderen Gerät), kam er bisher erst beim Tippen auf das Spiel zurück; wer übers Handy steuert, tippt dort nie, und das Video hatte dann keine Tonspur. `AMB.wach` weckt ihn jetzt selbst (alle 1,5 s, später alle 10 s, nicht während das Mikrofon zuhört; alt `window.OLD_WACH`), und vor jeder Aufnahme wird bis 1,5 s auf ihn gewartet. Geht es nicht, sagt das Handy es gleich beim Start. Das ist die wahrscheinlichste Ursache nach dem WebKit-Quelltext, am Gerät nicht bewiesen; darum misst `VID` jetzt den Pegel und `mp4Glatt` die Tonmenge (`tonText` nennt den Grund). **2. Ruckeln:** Aufgenommen wird jedes k-te Spielbild statt starr 30 je Sekunde (`VID.schritt`; bei 45 FPS wechselten die Abstände 22/44 ms), am iPad unter 50 FPS jedes Bild. Safari stempelt die Bilder mit der Tonuhr, die in Sprüngen läuft; `bildZeit` ordnet sie den Zeichenzeiten des Spiels zu und setzt die Zeiten neu. Nachgestellt mit 21-ms-Sprüngen: mittlerer Abstandsfehler 20 → höchstens 1,1 ms. Unter „Messung“ steht dazu eine Zeile „Technik“. Tests `tvideo.js`, `tmp4.js` erweitert. |
+
 ## Versionsnotiz 0.586.0 (aus UEBERGABE.md verschoben am 01.01.2027)
 
 | Version | Inhalt |
