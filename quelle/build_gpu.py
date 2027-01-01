@@ -306,6 +306,11 @@ _a=t.index('<script>\n"use strict";')+8; _e=t.index('</script>',_a)
 import re as _re, collections as _co
 _dop=[_n for _n,_c in _co.Counter(_re.findall(r'^(?:async )?function\s*\*?\s*([\w$]+)\s*\(',t[_a:_e],_re.M)).items() if _c>1]
 if _dop: sys.exit('Doppelte Funktion in src.html: '+', '.join(_dop)+' (eine davon umbenennen)')
+# 0.592.0 Jede Aufrufstelle von GUR bekommt ihre Nummer (Rang der gemeinsamen Shaderwerte, Modul UORD): sonst hinge die Reihenfolge im Shader davon ab, was in der Sitzung zuerst gebaut wurde
+_gk=[0]
+def _gur(_m): _gk[0]+=1; return 'GURn(%d,'%_gk[0]
+_t2=_re.sub(r'(?<![\w$.])(?<!function )GUR\(',_gur,t[_a:_e])
+t=t[:_a]+_t2+t[_e:]; _e=t.index('</script>',_a); print('GUR-Stellen', _gk[0])
 t=t[:_a]+_jk.ascii_js(t[_a:_e] if os.environ.get('KLAR') else _jk.js_klein(t[_a:_e]))+t[_e:]   # nur das Hauptskript; die Bausteine sind schon klein. KLAR=/pfad/index.html: unverkleinert dorthin (für Tests, die Messpunkte in den Quelltext setzen)
 full=t.replace('<script>/*SUPA*/</script>','<script>'+_jk.ascii_js(supa)+'</script>',1).replace('<script>/*THREE*/</script>','<script>'+_jk.ascii_js(three)+'</script>',1).replace('<script>/*GLTF*/</script>','<script>'+_jk.ascii_js(gltf)+'</script>',1).replace('<script>/*PROPS*/</script>','<script>'+pj+'</script>',1).replace('<script>/*RIDER*/</script>','<script src="data/'+wfile('media.js',rj)+'"></script>',1)
 # 0.237.0: Kennung des Spielstands (md5 der fertigen Seite) für gemerkte Quelltext-Schlüssel (BAUPRE, localStorage)
