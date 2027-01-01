@@ -30,9 +30,9 @@ function wa(j){ const o=JSON.parse(j);
  const st=p=>p.evaluate(()=>({sel:selWorld, adm:WA.admin, setup:WA.setup, box:getComputedStyle($('accAdm')).display, n:document.querySelectorAll('#accAdmL input').length, hint:/Vorbereitung/.test($('worlds').textContent)}));
  const login=async(p,mail)=>{ await p.evaluate(m=>{ ACC.show(); $('accMail').value=m; },mail); await p.evaluate(()=>ACC.sendCode()); await p.evaluate(()=>{ $('accCode').value='123456'; return ACC.verify(); }); await p.waitForTimeout(1500); };
 
- const SIMPLE=['bSim','log','unlockAll','bloom','dres','fpsShow','wxForceSel','aiKey'], ALLV=['gfx','jersey','mass','diff','bots','trainMode','tod','wx','bike','bGo','vHud','sndOn'];
- const ui=p=>p.evaluate(([S,A])=>{ const v=id=>{ let x=$(id); if (!x) return false; while (x && x!==document.body){ if (getComputedStyle(x).display==='none' && !x.classList.contains('pane') && !x.classList.contains('spage') && !['menu','accModal','accOut','accIn'].includes(x.id)) return false; x=x.parentElement; } return true; };
-   return { adm:document.body.classList.contains('isAdm'), hid:S.filter(v), shown:A.filter(id=>!v(id)), kz:KZ.on, ktx:VERS.ktx, tex:window.TEX_NEU, post:POST.on, ua:$('unlockAll').checked, bl:$('bloom').value, fps:$('fpsShow').value, prog:$('prog').textContent,
+ const SIMPLE=['bSim','log','unlockAll','bloom','dres','fpsShow','wxForceSel','aiKey'], ALLV=['gfx','rgTabs','mass','diff','bots','trainMode','tod','jz','bikeSeg','bGo','vHud','sndOn'];
+ const ui=p=>p.evaluate(([S,A])=>{ const v=id=>{ let x=$(id); if (!x) return false; while (x && x!==document.body){ if (x.classList.contains('admOnly') && getComputedStyle(x).display==='none' && !document.body.classList.contains('isAdm')) return false; if (getComputedStyle(x).display==='none' && !x.classList.contains('pane') && !x.classList.contains('spage') && !x.classList.contains('wp') && !['menu','accModal','accOut','accIn'].includes(x.id)) return false; x=x.parentElement; } return true; };
+   return { adm:document.body.classList.contains('isAdm'), hid:S.filter(v), shown:A.filter(id=>!v(id)), kz:KZ.on, ktx:VERS.ktx, tex:window.TEX_NEU, post:POST.on, ua:$('unlockAll').checked, bl:$('bloom').value, fps:$('fpsShow').value, prog:$('prog').textContent, ub:(showSub('sUeber'),$('ubInfo').textContent),
      lsKz:localStorage.getItem('hicoreRide.ktxz'), lsBl:localStorage.getItem('hicoreRide.bloom'), lsUa:localStorage.getItem('hicoreRide.unlockAll'), lsTx:localStorage.getItem('hicoreRide.tex') }; },[SIMPLE,ALLV]);
  const PRESET=()=>{ try{ if (!sessionStorage.getItem('x')){ localStorage.setItem('hicoreRide.ktxz','0'); localStorage.setItem('hicoreRide.bloom','0'); localStorage.setItem('hicoreRide.unlockAll','true'); localStorage.setItem('hicoreRide.vers',JSON.stringify({ktx:'uastc',gter:2})); localStorage.setItem('hicoreRide.tex','"alt"'); localStorage.setItem('hicoreRide.tex21','1'); sessionStorage.setItem('x',1); } }catch(e){} };
 
@@ -63,7 +63,7 @@ function wa(j){ const o=JSON.parse(j);
  ok('Admin: Prüfschalter sichtbar', u.hid.length===SIMPLE.length, u.hid);
  ok('Admin: gespeicherte Werte in den Schaltern', u.bl==='0' && u.ua===true && u.post===false, u);
  ok('Admin: FPS-Anzeige an', u.fps==='1', u.fps);
- ok('Admin: Kopfzeile mit Grafik-Hinweis', /Grafik:/.test(u.prog), u.prog);
+ ok('Über das Spiel: Version und Grafik', /Version 0\.\d+\.\d+ Beta/.test(u.ub) && /Grafik: \S/.test(u.ub), u.ub);
  // Neuladen als Admin: Versuchswerte greifen (Merker wadm)
  await go(p3); u=await ui(p3); ok('Admin nach Neuladen: alte gespeicherte Schalterwerte wirken nicht mehr (komprimiert an, neue Technik, Poly Haven)', u.adm && u.kz===true && u.ktx==='uastc' && u.tex===true, u);
  // 4) Admin meldet sich ab: wieder einfach

@@ -28,11 +28,11 @@ function wa(j){ const o=JSON.parse(j);
  const vis=p=>p.evaluate(()=>[...document.querySelectorAll('#worlds .wcard b')].map(e=>e.textContent.replace(/ 🔒/,'')));
  const st=p=>p.evaluate(()=>({sel:selWorld, adm:WA.admin, setup:WA.setup, box:getComputedStyle($('accAdm')).display, n:document.querySelectorAll('#accAdmL input').length, hint:/Vorbereitung/.test($('worlds').textContent)}));
  const login=async(p,mail)=>{ await p.evaluate(m=>{ ACC.show(); $('accMail').value=m; },mail); await p.evaluate(()=>ACC.sendCode()); await p.evaluate(()=>{ $('accCode').value='123456'; return ACC.verify(); }); await p.waitForTimeout(1500); };
- const ALL=['Sonneninsel','Zittauer Gebirge','Dolomiten','Elbsandstein'];
+ const ALL=['Sonneninsel','Dreiländereck','Dolomiten','Osterzgebirge','Sächsische Schweiz','Gravelparadies','Elbsandstein'];   /* 0.582.0 Kacheln der ersten Seite, ERZTALER als eine */
 
  // 1) SQL noch nicht ausgeführt: alles wie bisher
  DB.setup=false; let {ctx:c1,p:p1}=await mk(); await go(p1);
- ok('ohne Tabelle: alle Welten', JSON.stringify(await vis(p1))===JSON.stringify(ALL), await vis(p1));
+ ok('ohne Tabelle: alle Welten außer den reinen Admin-Welten', JSON.stringify(await vis(p1))===JSON.stringify(['Sonneninsel','Dreiländereck','Dolomiten','Elbsandstein']), await vis(p1));
  await c1.close();
 
  // 2) Besucher ohne Anmeldung, gespeicherte Welt Dolomiten → nur Sonneninsel
@@ -49,7 +49,7 @@ function wa(j){ const o=JSON.parse(j);
  // 4) Admin: alle Welten, Admin-Bereich, Zittau freischalten
  let {ctx:c3,p:p3}=await mk(); await go(p3); await login(p3,'admin@test.de'); const auid=await p3.evaluate(()=>ACC.user.id); DB.admins.add(auid);
  await p3.evaluate(()=>WA.check()); await p3.waitForTimeout(500); s=await st(p3);
- ok('Admin: alle Welten', JSON.stringify(await vis(p3))===JSON.stringify(ALL), await vis(p3)); ok('Admin: Bereich mit 4 Welten', s.box==='block' && s.n===4 && s.adm, s);
+ ok('Admin: alle Welten', JSON.stringify(await vis(p3))===JSON.stringify(ALL), await vis(p3)); ok('Admin: Bereich mit allen Welten', s.box==='block' && s.n===await p3.evaluate(()=>WORLDS.filter(w=>!w.hidden).length) && s.adm, s);
  await p3.evaluate(()=>{ const cb=document.querySelector('#accAdmL input[data-w="zittau"]'); cb.checked=true; cb.onchange(); }); await p3.waitForTimeout(800);
  ok('Admin: Zittau gespeichert', DB.wa.find(x=>x.world==='zittau').open===true, await p3.evaluate(()=>$('accStat').textContent));
  // letzte offene Welt nicht abschaltbar
@@ -58,7 +58,7 @@ function wa(j){ const o=JSON.parse(j);
  ok('Admin: letzte offene Welt bleibt', DB.wa.filter(x=>x.open).map(x=>x.world).join()==='insel', DB.wa);
  await tog('zittau',true); ok('Admin: Haken stimmen', await p3.evaluate(()=>[...document.querySelectorAll('#accAdmL input')].filter(c=>c.checked).map(c=>c.dataset.w).join())==='insel,zittau');
  // Nutzer sieht nach Neuladen die neue Freigabe
- await go(p2); ok('Nutzer nach Freigabe: Sonneninsel + Zittau', JSON.stringify((await vis(p2)).sort())===JSON.stringify(['Sonneninsel','Zittauer Gebirge'].sort()), await vis(p2));
+ await go(p2); ok('Nutzer nach Freigabe: Sonneninsel + Zittau', JSON.stringify((await vis(p2)).sort())===JSON.stringify(['Sonneninsel','Dreiländereck'].sort()), await vis(p2));
  // Nutzer fälscht den Admin-Merker im Browser: Server sagt nein → wieder gesperrt
  await p2.evaluate(()=>{ localStorage.setItem('hicoreRide.wadm',JSON.stringify(ACC.user.id)); }); await go(p2); await p2.waitForTimeout(1000);
  ok('gefälschter Admin-Merker wird vom Server korrigiert', !(await st(p2)).adm && (await vis(p2)).length===2, await vis(p2));
