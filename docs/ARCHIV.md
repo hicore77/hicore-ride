@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.586.0 (aus UEBERGABE.md verschoben am 01.01.2027)
+
+| Version | Inhalt |
+|---|---|
+| **0.586.0** | **Vorladen im Menü, alle Welten, fest** (Heiko 01.01. 14:23: „all die Dinge vorladen lassen, die eh in allen Welten gebraucht werden“). Modul `VLD` (Kopf lesen). **1. Grafikteile:** Bisher entstanden alle Shader-Arten (220 bis 430 je Welt) erst nach „Losfahren“. Jetzt liegen ihre Baupläne (WGSL, Bindungen, Zeichenzustand) in `quelle/rezepte/rezepte.bin` (1,4 MB), das Menü lässt sie einzeln übersetzen und wirft das Ergebnis weg: füllt nur den Shader-Speicher des Geräts. Erst was alle Welten teilen, dann der Rest der gewählten. Pause bei Berührung, in „Fahrer & Rad“ und im Hintergrund, Ende beim Losfahren; Merker je Gerät (`hicoreRide.vld`), drei Proben, ob der Gerätespeicher noch da ist; nach zwei Abstürzen beim Vorbereiten einen Tag aus (`vldX`). **2. Dateien:** erst was jede Welt beim Start braucht (9,5 MB), dann die der angetippten Welt (4 bis 27 MB), nur in den Dauer-Cache; Weltwechsel bricht ab. **3. Speicher:** Modelle und Daten vorher angetippter Welten werden freigegeben (`propsWeg`). **Gemessen (Cloud, WebGPU, 120 ms je neuer und 8 ms je bekannter Shader-Art nachgestellt, 60 Mbit/s, Menü 60 bis 75 s, erster Start):** Sonneninsel 69 → 48 s, Sächsische Schweiz 130 → 104 s, Dreiländereck 108 → 77 s, zweiter Start unverändert (61 und 65 s, da war der Gerätespeicher schon bisher gefüllt); neue Shader-Arten beim Start 312 → 7, 332 → 21, 418 → 12, Dateien beim Start 16 bis 40 MB → 0 bis 4 MB, Arbeitsspeicher auf der Fahrt gleich (419, 807, 1.091 MB), nach fünf angetippten Welten 468 → 430 MB, im Menü keine zusätzlichen Ruckler. Ob die Baupläne aus der Cloud am iPad genauso passen, zeigt erst das Ladeprotokoll (Zeilen „Vorladen“). **Nach Änderungen an Materialien, Licht, Nebel, Schatten oder Wetter: `cd quelle/tests && PRUEF=1 node trezepte_bau.js` (1 min); unter 85 % `node trezepte_bau.js` (9 min), danach build.** Veraltete Baupläne schaden nicht, sie wärmen nur weniger vor. Alt: `window.OLD_VORLADEN`, am Gerät `?vorladen=0`. |
+
 ## Versionsnotiz 0.585.0 (aus UEBERGABE.md verschoben am 01.01.2027)
 
 | Version | Inhalt |
