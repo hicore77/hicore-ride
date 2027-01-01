@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.581.0 (aus UEBERGABE.md verschoben am 01.01.2027)
+
+| Version | Inhalt |
+|---|---|
+| **0.581.0** | **Schatten am Rad, Fischernetze im Wind, lebende Katze, Rauch aus bewohnten Häusern, fest** (Heiko 01.01. 11:45, vier Fotos von der Sonneninsel). **Fahrerschatten, alle Welten:** Auf den Querwegen liegt die Wiese rund 0,75 m tiefer als die Straße; bei 7,5° Abendsonne fiel der Schatten deshalb erst 5,7 m neben dem Rad auf den Boden (rechnerisch richtig, sah aber falsch aus). Jetzt rechnet `fshFilter` Boden unterhalb der Reifen auf Reifenhöhe zurück (höchstens `FSH.TIEF` 2 m), der Schatten beginnt am Reifen. In der Luft (Sprung, Kante) bleibt der echte Abstand (`fshLuft`). Alt `window.OLD_FSHANG`. Andere Fahrer nutzen weiter die große Schattenkarte. **Fischerdorf:** Netze lehnen, pendeln und wellen sich mit der Windstärke `WIND.k` (Shader `fdNetzPos`, Hebel je Punkt im Attribut `fdWind`, alt `OLD_FDNETZ`). Die Katze sitzt, liegt, schaut, schlendert über den Hof und trabt weg, wenn du dicht vorbeifährst (`fdKatze`, Plätze `FD_KAT`, alt `OLD_FDKATZE`). Das verlassene Haus raucht nicht mehr. **Schornsteinrauch, alle Welten:** Gab es in den Kachelwelten schon, im Sommer aber nie und im Gravelparadies gar nicht. Jetzt rauchen auch im Sommer 5 % der Schornsteine (Frühling 16, Herbst 26, Winter 42, `hxHeat`), im Gravelparadies die bewohnten Blockhütten (`gwoRauchDa`), eingefallene nie; der Rauch zieht mit dem Wind. Die Fahne ist höher, breiter und dichter als früher (`HX_SM`: Höhe 5,6 statt 3,3 m, Deckkraft 0,6 statt 0,3; aus 40 m war sie vorher nicht zu sehen), alt `OLD_HXRAUCH`. Nachgezählt an 160 Punkten je Runde (`trauch_snip.js`), Anteil der Ortspunkte mit Rauch im Sommer/Winter: Sächsische Schweiz 64/95 %, Dreiländereck 39/97, ERZTALER 40 km 53/95, Dolomiten 23/79, Insel 19/51, Elbsandstein 0/92 (nur 10 Häuser). Tests `tschattenhang_snip.js`, `tfdorf.js`. |
+
 ## Versionsnotiz 0.580.4 (aus UEBERGABE.md verschoben am 01.01.2027)
 
 | Version | Inhalt |
