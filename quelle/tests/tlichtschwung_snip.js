@@ -1,4 +1,4 @@
-// 0.591.0 Radlicht im Wiegetritt in der Welt (thalt.js, vorher thalt_lib_snip.js): steilste Stelle suchen (oder window.__LD=Meter), nachts fahren, je Kippwinkel links/Mitte/rechts ein Bild, alt (ls_a*) und neu (ls_n*);
+// 0.592.0 Radlicht im Wiegetritt in der Welt (thalt.js, vorher thalt_lib_snip.js): steilste Stelle suchen (oder window.__LD=Meter), nachts fahren, je Kippwinkel links/Mitte/rechts ein Bild, alt (ls_a*) und neu (ls_n*);
 // window.__LC=4 Kamera (4 = Ich-Perspektive, 0 = hinten). Zahlen: Ziel des Spotlichts quer in m je Kippwinkel, Ausschlag des Flecks am Boden
 (async()=>{ const out={imgs:{},z:[]}, w=ms=>new Promise(r=>setTimeout(r,ms)), L0=BKL.LI, AL={y:2.3, z:0.8, Z:8.4, a:0.46, n:0.14, b:1, w:0, SW:0}, nm=window.__LN||'ls';
  let d=window.__LD; if (!d){ let b=0; for (let q=300;q<L-300;q+=10){ let g=0; for (let j=0;j<5;j++) g+=gradeAt(q+j*6)/5; if (g>b && g<0.17){ b=g; d=q; } } out.steil=[d,+b.toFixed(3)]; }

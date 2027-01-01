@@ -1,4 +1,4 @@
-# Welche Neuerung in welcher Welt (Stand 0.591.0, 02.01.2027)
+# Welche Neuerung in welcher Welt (Stand 0.592.0, 02.01.2027)
 
 Prüfen: `tests/tstand_welten_snip.js` (Schneesturm, alles bis 0.537) und `tests/tstand_neu_snip.js` (Menschen, Geräte, Schalten, Müllabfuhr, Reiter, Kutsche, 0.532 bis 0.548) melden, was in einer Welt wirklich läuft, Aufrufe in `docs/TESTS.md`. Letzte ganze Runde über alle sieben Welten: 31.12.2026 mit 0.549.0. Bei neuen Neuerungen Zeile ergänzen.
 
@@ -16,6 +16,7 @@ Kurz: Insel = Sonneninsel, DLE = Dreiländereck, Sax = Sächsische Schweiz, ERZ 
 | Winterfelder (0.492) | ✓ | ✓ | ✓ | ✓ | – B | ✓ | ✓ |
 | Hände, Griffe, Bremsen, Radcomputer mit Höhenprofil der ganzen Runde, Umschauen, weiter Startausschnitt, entspannte Haltung, ausgeformte Hände außen (0.484 bis 0.563) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Eigene Figur wählbar: Körperform, Statur, Haut, Haare, Bart; auch Mitfahrer (0.583) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Tempogrenzen auf losem Boden (nachts, Trails) und langsamere Kurven auf Schotter (0.591) | ✓ | ✓ | ✓ | nur Asphalt | ✓ | ✓ | nur Asphalt |
 | Satteltasche als Spritzschutz: Tasche unten dreckig, Rücken sauberer, auch Bots (0.555) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Weidetiere und Hasen bleiben von Straßen und Wegen weg (0.558) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Kühe, Schafe, Pferde und Hasen an allen Runden (0.560: Dreiländereck, Sächsische Schweiz, Gravelparadies; die anderen hatten sie schon an ihrer Strecke) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
@@ -51,7 +52,7 @@ Kurz: Insel = Sonneninsel, DLE = Dreiländereck, Sax = Sächsische Schweiz, ERZ 
 | Mountainbike mit neuer Federgabel, neuem Lenker und Rahmen, Griff mit Daumen unten, Bremsen mit zwei Fingern (0.533) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Schalten sichtbar: Finger, Schaltwerk, Umwerfer, Kette, auch bei Mitfahrern (0.538) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Schaltet nach Steigung und Tempo, Kette und Käfig schwingen im Gelände (0.552) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Radlicht schwingt im Wiegetritt mit, nachts breiter und näher (0.591), gemessen in Sax | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Radlicht schwingt im Wiegetritt mit, nachts breiter und näher (0.592), gemessen in Sax | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Schaltet bergab auch auf Feldwegen und beim Rollenlassen, auch Mitfahrer (0.588), gemessen in Sax, Gravelparadies, Dreiländereck, Erz | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Reifenspuren und Schneespuren auch von Bots, Gruppe und Mitfahrern (0.535) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Bots bremsen vor Kurven, manchmal blockiert das Hinterrad (0.535) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |

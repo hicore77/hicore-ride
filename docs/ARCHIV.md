@@ -1,6 +1,12 @@
 # Hicore Ride: Archiv
 
-## Versionsnotiz 0.588.0 (aus UEBERGABE.md verschoben am 02.01.2027)
+## Versionsnotiz 0.589.0 (aus UEBERGABE.md verschoben am 02.01.2027)
+
+| Version | Inhalt |
+|---|---|
+| **0.589.0** | **Video vom Handy: Aufnahme hält das Spiel nicht mehr an (Video weiter nur Admin-Konto)** (Heikos Messfotos 01.01. 22:03 bis 22:18). **iPad Air, Bluefy, 0.587.0:** während der Aufnahme 30 → 18 und 60 → 17 Bilder je Sekunde, „Kopie“ 27 bis 32 ms, Ton in allen sechs Videos da. **MacBook Air, Chrome:** fünf Messungen, 30 → 30, Kopie 0 ms, Ton da, in Ordnung; die geteilte Datei hat 449 verschiedene Bilder im Abstand von 32 bis 34 ms. **Ursache iPad:** `drawImage` von der WebGPU-Fläche liest dort jedes Bild sofort aus und wartet dabei auf die Grafik. **Lösung, Klasse `VGP` (Kopf lesen):** Spielfläche → eigene Textur → verkleinert → Puffer → `mapAsync`, das Bild kommt ein bis drei Bilder später von selbst in die 2D-Fläche (`willReadFrequently`), die `MediaRecorder` aufnimmt. Vier Puffer reihum, sind alle unterwegs, fällt ein Videobild aus statt dass das Spiel wartet. Auf WebKit immer, sonst nur, wenn ein Gerät über 5 ms je Kopie braucht (`vidWeg`); Chrome am Mac behält den alten Weg. Kommt nach 2,5 s kein Bild, ist es schwarz oder gibt es einen Grafikfehler, springt der alte Weg ein (`gAus`). Größenstufe neu gemerkt (`vidQ2`), damit das iPad wieder mit 720p beginnt. Aufnahme 0,15 s länger, sonst zeigt der Player 0:14. Messtext: „Kopie x ms schnell, y ms später, z ausgelassen“. Test `WG=1 node tvideo.js`. In der Cloud geprüft: ganze Aufnahme von einer WebGPU-Testfläche (458 von 458 Bildern, Spiel bleibt bei 60, 1,2 ms je Bild) und Einzelbilder vom echten Renderer des Spiels; eine ganze Welt zeichnet dort in WebGPU zu langsam dafür. Am iPad selbst noch nicht geprüft. |
+
+## Versionsnotiz 0.588.0 (aus UEBERGABE.md verschoben am 01.01.2027)
 
 | Version | Inhalt |
 |---|---|
