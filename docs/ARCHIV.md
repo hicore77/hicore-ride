@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.585.0 (aus UEBERGABE.md verschoben am 01.01.2027)
+
+| Version | Inhalt |
+|---|---|
+| **0.585.0** | **PROBE, nur mit Admin-Konto: kurzes Video vom Handy aus** (Heiko 01.01. 14:15: „ein kurzes Video von 15 Sekunden … wenn man lange auf den Screenshot Button drückt“). In der Handy-App „Screenshot“ lange drücken: 15 s Video mit Spielton, der Knopf wird zum roten „Stopp 12“, Tippen stoppt früher; danach erscheint es am Handy zum Ansehen, Teilen, Herunterladen. Kurz tippen bleibt Screenshot. **Spiel, Modul `VID`:** nach jedem gezeichneten Bild (höchstens 30 je Sekunde) Kopie der Spielfläche in eine feste 2D-Fläche, `MediaRecorder` nimmt sie mit dem Spielton auf (nicht direkt von der WebGPU-Fläche, siehe Kopf des Moduls). Anzeigen sind nicht im Video. Größe je Gerät: Computer bis Full HD 9 Mbit/s, iPad 720p 5 Mbit/s; bricht die Bildrate um mehr als 12 % ein, nimmt das Gerät ab dem nächsten Mal eine Stufe kleiner (`vidQ`). `mp4Glatt` schreibt das Verzeichnis des MP4 neu (Browser liefern es ohne Länge). **Weg:** 4-MB-Stücke ins private Speicherfach (`fit`, `<Konto>/video/`), das Handy lädt über 15 min gültige Links, dann werden sie gelöscht; Ersatz: langsamer Kanal wie beim Screenshot. **Messung:** unter dem Video stehen Bilder je Sekunde und Hänger vor und während der Aufnahme. Freigabe für alle: `VID.da()` ohne `WA.admin`. Alt `window.OLD_VID`. Tests `tvideo.js`, `tmp4.js`. An echten Geräten ist nichts geprüft, die Cloud kennt kein H.264. |
+
 ## Versionsnotiz 0.584.0 (aus UEBERGABE.md verschoben am 01.01.2027)
 
 | Version | Inhalt |
