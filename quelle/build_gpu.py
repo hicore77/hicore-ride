@@ -105,6 +105,12 @@ if os.path.isdir(D+'wthumb/'):
     for f in sorted(os.listdir(D+'wthumb/')):
         if f.endswith('.jpg'): _wt[f[:-4]]=imgf(D+'wthumb/'+f,'wthumb_'+f)
 rj=rj+'window.WTHUMB_FILES='+json.dumps(_wt)+';'
+# 0.583.1 Kartenbild der gewählten Runde im Menü (tests/trundenkarte.js): Linien und Kartengrund je Welt, geladen erst auf „Deine Fahrt“
+_rk={}
+if os.path.isdir(D+'rundenkarte/'):
+    for f in sorted(os.listdir(D+'rundenkarte/')):
+        if f.endswith('.json'): _rk[f[:-5]]=[imgf(D+'rundenkarte/'+f,'rk_'+f), imgf(D+'rundenkarte/'+f[:-5]+'.webp','rk_'+f[:-5]+'.webp')]
+rj=rj+'window.RKART_FILES='+json.dumps(_rk)+';'
 # 0.96.0 Laubbäume Sonneninsel (EZ-Tree): Zweigfotos nur für die Sonneninsel, werden erst beim Start dort geladen
 _ez={}
 if os.path.isdir(D+'eztree/'):

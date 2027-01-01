@@ -1,4 +1,4 @@
-# Welche Neuerung in welcher Welt (Stand 0.583.0, 01.01.2027)
+# Welche Neuerung in welcher Welt (Stand 0.583.1, 01.01.2027)
 
 Prüfen: `tests/tstand_welten_snip.js` (Schneesturm, alles bis 0.537) und `tests/tstand_neu_snip.js` (Menschen, Geräte, Schalten, Müllabfuhr, Reiter, Kutsche, 0.532 bis 0.548) melden, was in einer Welt wirklich läuft, Aufrufe in `docs/TESTS.md`. Letzte ganze Runde über alle sieben Welten: 31.12.2026 mit 0.549.0. Bei neuen Neuerungen Zeile ergänzen.
 
