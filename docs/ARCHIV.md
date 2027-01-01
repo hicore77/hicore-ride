@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.580.4 (aus UEBERGABE.md verschoben am 01.01.2027)
+
+| Version | Inhalt |
+|---|---|
+| **0.580.4** | **Niemand steht mehr im Weg, alle Welten, fest** (Heiko 31.12. 23:52 vom Querweg Süd, Einmündung des Waldwegs: „Auf der Sonneninsel standen Leute im Weg, an denen ich nicht vorbeigekommen bin“). **Ursache:** Der Weg einer Wanderergruppe (`WAND.weg`) lief durch Einmündungen hindurch und konnte mitten auf der anderen Fahrbahn enden; dort blieb sie stehen, solange der Fahrer näher als 90 m war, und er kroch mit 1 km/h dahinter (bis 19 s). **Jetzt:** (1) Wege der Wanderer enden vor jeder Einmündung (`WAND.strasse`, `WAND.muend`), am Ende warten sie neben der Straße; auf den acht Inselrunden 135 → 0 mögliche Stellen, Zittau (13 km) 17 → 0, dafür 5 bis 10 % weniger mögliche Startpunkte. (2) Steht trotzdem jemand auf der Fahrbahn, sucht der Fahrer die Lücke an allen vorbei (Modul `LUE` hinter altOncoming: Abstand `G` 0,85 m, sonst 0,6 m), über die Mitte nur ohne Gegenverkehr; kommt ein Auto, hält er `VOR` 5,5 m davor und fährt danach vorbei. (3) Auf schmalen Wegen treten Wanderer auch zur Seite, wenn er sehr langsam fährt. Alt: `window.OLD_WANDENDE`, `window.OLD_LUECKE`. Test `twandende_snip.js`. **Bekannt:** Stellt der Test Leute künstlich genau in die Ecke, in der ein Waldweg in die Straße mündet, kommt er vorbei, aber zu dicht; dort bleibt seit dieser Version niemand mehr stehen. |
+
 ## Versionsnotiz 0.580.3 (aus UEBERGABE.md verschoben am 01.01.2027)
 
 | Version | Inhalt |
