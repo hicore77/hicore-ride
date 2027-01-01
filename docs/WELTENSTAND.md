@@ -1,4 +1,4 @@
-# Welche Neuerung in welcher Welt (Stand 0.593.0, 02.01.2027)
+# Welche Neuerung in welcher Welt (Stand 0.594.0, 02.01.2027)
 
 Prüfen: `tests/tstand_welten_snip.js` (Schneesturm, alles bis 0.537) und `tests/tstand_neu_snip.js` (Menschen, Geräte, Schalten, Müllabfuhr, Reiter, Kutsche, 0.532 bis 0.548) melden, was in einer Welt wirklich läuft, Aufrufe in `docs/TESTS.md`. Letzte ganze Runde über alle sieben Welten: 31.12.2026 mit 0.549.0. Bei neuen Neuerungen Zeile ergänzen.
 
@@ -52,6 +52,7 @@ Kurz: Insel = Sonneninsel, DLE = Dreiländereck, Sax = Sächsische Schweiz, ERZ 
 | Mountainbike mit neuer Federgabel, neuem Lenker und Rahmen, Griff mit Daumen unten, Bremsen mit zwei Fingern (0.533) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Schalten sichtbar: Finger, Schaltwerk, Umwerfer, Kette, auch bei Mitfahrern (0.538) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Schaltet nach Steigung und Tempo, Kette und Käfig schwingen im Gelände (0.552) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Lange Runden in Etappen, Weiterfahren an der gemerkten Stelle (0.594), nur ERZTALER 80/100/150 (Heiko: „erstmal für den Erztaler“) | – | – | – | ✓ | – | – | – |
 | Radlicht schwingt im Wiegetritt mit, nachts breiter und näher (0.593), gemessen in Sax | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Schaltet bergab auch auf Feldwegen und beim Rollenlassen, auch Mitfahrer (0.588), gemessen in Sax, Gravelparadies, Dreiländereck, Erz | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Reifenspuren und Schneespuren auch von Bots, Gruppe und Mitfahrern (0.535) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
