@@ -299,6 +299,40 @@ if os.path.exists(D+'rezepte/rezepte.bin'):
     _vj=json.dumps(_vl,separators=(',',':')).encode(); open(D+'gpu/data/vorladen.json','wb').write(_vj)
     NPJS+='<script>window.VLD_FILE={r:"data/rezepte.bin?h='+_vh(_vr)+'",d:"data/vorladen.json?h='+_vh(_vj)+'"};</script>'
     print('Vorladen', {_w:len(_l) for _w,_l in _vl.items()}, 'fehlend', sum(1 for _l in _vd.values() for _f in _l if not os.path.exists(D+'gpu/'+_f)))
+# 0.596.0 Welt auf dem Gerät speichern (Modul WSPK): data/pakete.json = s je Datei [Inhalts-Hash, Bytes], k je Modell die Schlüssel seiner komprimierten Bilder (KTX_Z), w je Weltdatei alle Dateien, auf die sie verweist (samt Kacheln). Was eine Welt braucht, entscheidet das Spiel selbst (WSPK.teile)
+def _pakete():
+    import struct
+    def fnv(b):
+        h=0x811c9dc5
+        for x in b: h=((h^x)*0x01000193)&0xffffffff
+        return '%08x'%h
+    s={}; k={}; w={}; lens={int(x[1:].split('_')[0]) for x in _kz if x[0]=='g'}
+    for o in ('data','props','figuren'):
+        for d,_x,fs in os.walk(D+'gpu/'+o):
+            for f in fs:
+                p=os.path.relpath(os.path.join(d,f),D+'gpu')
+                if p=='data/pakete.json': continue   # vom vorigen Bau
+                b=open(os.path.join(d,f),'rb').read(); s[p]=[_hl.md5(b).hexdigest()[:8],len(b)]
+                if f.endswith('.glb'):
+                    n=struct.unpack_from('<I',b,12)[0]; j=json.loads(b[20:20+n]); l=[]
+                    for im in j.get('images',[]):
+                        e=im.get('extras') or {}
+                        if e.get('hrkz'): l.append(e['hrkz'])
+                        elif im.get('bufferView') is not None:
+                            v=j['bufferViews'][im['bufferView']]; a=28+n+v.get('byteOffset',0)
+                            if v['byteLength'] in lens: l.append('g%d_%s'%(v['byteLength'],fnv(b[a:a+v['byteLength']])))
+                    l=[x for x in l if x in _kz]
+                    if l: k[p]=l
+    import re as _r
+    for p in s:
+        if p.startswith('data/') and p.endswith('.js') and p.count('/')==1 and p!='data/media.js':
+            w[p]=sorted({m.decode() for m in _r.findall(rb'((?:data|props|figuren)/[A-Za-z0-9_./-]+)\?h=[0-9a-f]{8}',open(D+'gpu/'+p,'rb').read())})
+            fehlt=[f for f in w[p] if f not in s]
+            if fehlt: sys.exit('pakete.json: '+p+' verweist auf fehlende Dateien '+str(fehlt[:5]))
+    w['data/'+zs.split('?')[0]]+=sorted(p for p in s if p.startswith(('data/kacheln/k_','data/region/kc/')))
+    return {'s':s,'k':k,'w':w}
+_pk=json.dumps(_pakete(),separators=(',',':')).encode(); open(D+'gpu/data/pakete.json','wb').write(_pk)
+NPJS+='<script>window.WSPK_FILE="data/pakete.json?h='+_hl.md5(_pk).hexdigest()[:8]+'";</script>'
 t=t.replace('<script>/*SPK*/</script>',NPJS+'<script>window.ZG_FILE="data/'+zs+'";if(window.OLD_ZGKOPF||window.ZG_SOFORT)document.write(\'<script src="\'+ZG_FILE+\'"><\\/script>\');</script>',1)
 supa=open(D+'sbtest/package/dist/umd/supabase.js').read().replace('</script','<\\/script')
 _a=t.index('<script>\n"use strict";')+8; _e=t.index('</script>',_a)

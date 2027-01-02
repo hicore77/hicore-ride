@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.593.0 (aus UEBERGABE.md verschoben am 02.01.2027)
+
+| Version | Inhalt |
+|---|---|
+| **0.593.0** | **Radlicht schwingt im Wiegetritt mit, alle Welten, alle Räder, auch Mitfahrer, fest** (Heiko 01.01. 23:33, Video vom Handy, Ich-Perspektive nachts: „wackelt zwar der Lichtkegel vor der Lampe … aber das, was auf den Boden auftrifft oder auf den Hintergrund, das ist mir zu still … Lichtkegel nachts insgesamt ein bisschen weiter auch nach unten und zur Seite … aber nicht zu viel“). Modul `BKL`, Werte `BKL.LI`. **Ursache:** Das Spotlicht zielte auf einen Bodenpunkt genau auf der Achse, um die das Rad kippt, der Fleck konnte sich nicht bewegen. **Jetzt** dreht `r.lean` (nur das Schaukeln beim Treten, nicht die Kurvenlage) Licht und Kegel gemeinsam zur selben Seite (`BKL.schwung`, `SW`). Dazu Öffnung 0,46 → 0,56 rad, Ziel 8,4 → 7,6 m, Kegel in der Luft 12 % breiter und etwas steiler. Von hinten und aus der Ich-Perspektive läuft der Kegel vorn länger und sanfter aus (`w`), vorher gerade Kante. **Gemessen** (Sächsische Schweiz, 16 % Steigung, Wiegetritt): Ziel des Lichts quer 1 cm → 1,3 m Ausschlag. Kein zusätzliches Licht, keine neuen Shader (Baupläne 344 von 348). Alt `window.OLD_LICHTSCHWUNG`. Test `tlichtschwung_snip.js`. |
+
 ## Versionsnotiz 0.592.0 (aus UEBERGABE.md verschoben am 02.01.2027)
 
 | Version | Inhalt |

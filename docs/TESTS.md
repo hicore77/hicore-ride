@@ -5,6 +5,8 @@ Ausgelagert aus `UEBERGABE.md` (0.313.0). Alle Skripte liegen in `quelle/tests/`
 ```bash
 cd quelle && python3 build_gpu.py
 cd tests
+node twspk.js   # 0.596.0 Welt auf dem Gerät speichern (WSPK): grau/farbig, gelöscht, Update, Abbruch, kein Netz, kein Platz, Handy, mit und ohne Service Worker (40 s, Soll 0 Fehler); START=1 W=zittau NUR=ohne startet die gespeicherte Welt wirklich, Soll 0 Dateien vom Server (3 min)
+DIR=/tmp/vk node twspk_liste.js   # 0.596.0 Dateiliste je Welt gegen aufgezeichnete Fahrten (vorher tverkehr_welt.js je Welt mit OUT=/tmp/vk/<welt>.json), „fehlt“ muss 0 sein (15 s)
 OUT=/tmp/o node tvbr.js   # 0.595.0 Verbrauch (VBR): zählen, melden, Reiter „Verbrauch“ mit Warnung, Takte MP.takt/CMP.takt, Konto löschen samt Unterordnern (15 s, Soll 29 OK)
 bash tvbr_sql.sh   # 0.595.0 supabase/verbrauch.sql an echter Postgres-Datenbank: Rechte, Deckel, Anzeige (als root, 5 s)
 W=insel OUT=/tmp/insel.json node tverkehr_welt.js   # 0.595.0 was lädt ein Gerät je Welt beim ersten Start (1 min)
