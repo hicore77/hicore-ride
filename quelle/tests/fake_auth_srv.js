@@ -16,7 +16,7 @@ module.exports=function(){ const S={users:{}, pw:{}, db:{profiles:[],rides:[],se
       if (q.act==='delete'){ S.db[q.t]=T.filter(x=>!(own(q.t,x,uid) && q.f.every(([k,v])=>x[k]===v))); return {data:null}; } }
     if (o.op==='up'){ if (o.path.split('/')[0]!==uid) return {error:'new row violates row-level security policy'}; const k=o.b+':'+o.path; if (S.files[k]) return {error:'The resource already exists'}; S.files[k]=o.d; return {ok:1}; }
     if (o.op==='down'){ if (o.path.split('/')[0]!==uid) return {error:'Object not found'}; const d=S.files[o.b+':'+o.path]; return d?{data:d}:{error:'Object not found'}; }
-    if (o.op==='list'){ if (o.pre!==uid) return {data:[]}; return {data:Object.keys(S.files).filter(k=>k.startsWith(o.b+':'+o.pre+'/')).map(k=>({name:k.split('/').pop()}))}; }
+    if (o.op==='list'){ if (o.pre.split('/')[0]!==uid) return {data:[]}; /* wie echt: nur eine Ebene, Unterordner mit id null */ const v=o.b+':'+o.pre+'/', M=new Map(); for (const k in S.files) if (k.startsWith(v)){ const [n,tief]=k.slice(v.length).split('/'); M.set(n,tief===undefined?'f-'+n:null); } return {data:[...M].map(([name,id])=>({name,id}))}; }
     if (o.op==='rm'){ o.paths.forEach(p=>{ if (p.split('/')[0]===uid) delete S.files[o.b+':'+p]; }); return {ok:1}; }
     if (o.op==='rpc' && o.n==='delete_my_account'){ for (const e in S.users) if (S.users[e].id===uid) delete S.users[e]; for (const t in S.db) S.db[t]=S.db[t].filter(x=>!own(t,x,uid)); return {ok:1}; }
     return {error:'unknown op'}; };

@@ -1,5 +1,11 @@
 # Hicore Ride: Archiv
 
+## Versionsnotiz 0.592.0 (aus UEBERGABE.md verschoben am 02.01.2027)
+
+| Version | Inhalt |
+|---|---|
+| **0.592.0** | **Weltwechsel lädt schneller, alle Welten, fest** (Heikos Ladeprotokoll 01.01. 21:35, iPad Bluefy, Gravelparadies → Sächsische Schweiz 104 s; 21:37: Leeren sei gut, „lieber länger laden“ als den Grafikspeicher vollmachen). **Ursachen:** Das Vorladen lief beim Wechsel nie, weil die Seite erst bei „Losfahren“ neu lud; er fährt Stufe „Niedrig“ (ohne Schatten = andere Shader), aufgezeichnet war sie nur auf der Insel; Bluefy hat keinen Service Worker und holte die Datenskripte jedes Mal neu; „Einschwingen“ lief immer in die Höchstzeit von 20 s; hinter dem Ladebild wurde mitgezeichnet. **Neu:** `FRI` leert gleich nach „Zum Hauptmenü“ (Seite neu, wartet auf Speichern, Strava und Handy-Video; alt `OLD_FRISCH`), `VLD` lädt danach für die nächste Welt vor; Aufnahmen `_n`/`_wn` für „Niedrig“; `UORD` legt die Reihenfolge der gemeinsamen Shaderwerte fest (three nahm die Reihenfolge des Entstehens; `build_gpu.py` nummeriert jede Stelle `GUR(` zu `GURn(n,`; alt `OLD_UORD`); `datSkript` (Datenskripte aus dem Dauer-Cache, `OLD_SKRC`); `fvZug` (Fernsicht in einem Zug, `OLD_FVZUG`); `GSPM` (gelernte Umkreisstufe je Welt, `OLD_GSPM`); `__STILL` (hinter dem Ladebild nicht zeichnen, `OLD_STILL`); Geländehülle auch für Sax und ERZTALER gemerkt (`OLD_HULLSAX`); `gtStream` baut die Startkachel nicht mehr doppelt. **Gemessen (Cloud, Zustand seines iPads, 120 ms je neuem Shader):** Gravelparadies → Sax 88 → 65 bis 69 s, Baupläne passen bei 288 von 297 (ohne feste Reihenfolge 165 von 295), Arbeitsspeicher im Menü 419 → 134 MB, Grafikspeicher auf der Fahrt 267 → 250 MB; erster Start Dreiländereck 113 → 108 s, Insel 74 → 73 s, Speicher gleich. Das Ladeprotokoll nennt jetzt, was das Einschwingen aufhält. |
+
 ## Versionsnotiz 0.591.0 (aus UEBERGABE.md verschoben am 02.01.2027)
 
 | Version | Inhalt |

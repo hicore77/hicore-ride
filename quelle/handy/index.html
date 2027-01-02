@@ -71,6 +71,7 @@ body.uhr::before{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-
 const URL_SB='https://snpmmskruuzqrvvsdztz.supabase.co', KEY='sb_publishable_a1YQq6t9obBaiHeQiEB5QQ_tpzzWHWR';
 const $=id=>document.getElementById(id);
 const LS={ get(k,d){ try{ const v=localStorage.getItem('hicoreHandy.'+k); return v===null?d:v; }catch(e){ return d; } }, set(k,v){ try{ localStorage.setItem('hicoreHandy.'+k,v); }catch(e){} } };
+const STILL=5000;   /* so lange ohne Nachricht gilt das Spiel als stumm (ms). Bis 0.594.1 3500 bei 2 Nachrichten je s, seit 0.595.0 sendet das Spiel im Stand nur alle 1,5 s */
 const H={ sb:null, ch:null, code:'', on:false, game:0, last:0, src:'', st:null, nid:1, pend:new Map(), wl:null, kurve:[] };
 let DES=LS.get('design','A'); if (!DESIGNS[DES]) DES='A';
 let msgT; function msg(t, err){ const m=$('msg'); m.textContent=t; m.className='show'+(err?' err':''); clearTimeout(msgT); msgT=setTimeout(()=>m.className=err?'err':'',Math.max(2400,t.length*60)); }
@@ -84,7 +85,7 @@ function connect(code){ code=clean(code); if (code.length<4){ showPair('Der Code
   try{ if (H.ch) H.sb.removeChannel(H.ch); }catch(e){}
   if (!H.sb) H.sb=supabase.createClient(URL_SB,KEY,{auth:{persistSession:false,autoRefreshToken:false}, realtime:{params:{eventsPerSecond:10}}});
   const ch=H.sb.channel('hc:'+code,{config:{broadcast:{self:false,ack:false}, presence:{key:'p'+Math.random().toString(36).slice(2,8)}}}); H.ch=ch; H.on=false; H.game=0; H.last=0; H.src='';
-  ch.on('broadcast',{event:'s'},({payload})=>{ if (!quelle(payload)) return; H.st=payload; H.last=Date.now(); if (payload&&payload.run&&!payload.pa){ H.kurve.push(payload.w||0); if (H.kurve.length>120) H.kurve.shift(); } render(); });
+  ch.on('broadcast',{event:'s'},({payload})=>{ if (!quelle(payload)) return; const dt=Date.now()-(H.last||0); H.st=payload; H.last=Date.now(); if (payload&&payload.run&&!payload.pa){ const w=payload.w||0, K=H.kurve; /* die Kurve zeigt die letzte Minute in Schritten von 0,5 s; seit 0.595.0 kommt meist nur 1 Wert je s, dann den mittleren dazu */ if (dt>750 && dt<1800 && K.length) K.push(Math.round((K[K.length-1]+w)/2)); K.push(w); while (K.length>120) K.shift(); } render(); });
   ch.on('broadcast',{event:'ack'},({payload})=>{ if (!payload) return; const p=H.pend.get(payload.id); if (p){ clearTimeout(p); H.pend.delete(payload.id); } if (payload.msg) msg(payload.msg, !payload.ok); else if (!payload.ok) msg('Ging nicht', true); });
   ch.on('broadcast',{event:'nc'},({payload})=>{ const c=clean(payload&&payload.c); if (H.ch!==ch || c.length!==6 || c===H.code) return; connect(c); msg('Code aus deinem Konto übernommen'); });   /* 0.578.0: das Spiel nimmt den Code des Kontos, das Handy zieht mit um */
   ch.on('broadcast',{event:'f'},({payload})=>fileRx(payload)); ch.on('broadcast',{event:'v'},({payload})=>videoRx(payload));
@@ -92,7 +93,7 @@ function connect(code){ code=clean(code); if (code.length<4){ showPair('Der Code
   ch.subscribe(s=>{ if (H.ch!==ch) return; if (s==='SUBSCRIBED'){ H.on=true; try{ ch.track({r:'phone'}); }catch(e){} } else if (s==='CHANNEL_ERROR'||s==='TIMED_OUT'){ H.on=false; } else if (s==='CLOSED') H.on=false; status(); });
   status(); wake(); }
 /* 0.578.0: ein Code je Konto, darum können zwei Spiele zugleich offen sein (Mac und iPad). Das Handy bleibt bei einem und wechselt nur, wenn dieses schweigt oder das andere fährt */
-function quelle(p){ const g=p&&p.gi||'', wert=x=>x&&x.run?x.pa?1:2:0; if (g!==H.src && H.src && Date.now()-H.last<3500 && wert(p)<=wert(H.st)) return false; if (g!==H.src){ H.src=g; H.kurve=[]; UM.zu(); } return true; }
+function quelle(p){ const g=p&&p.gi||'', wert=x=>x&&x.run?x.pa?1:2:0; if (g!==H.src && H.src && Date.now()-H.last<STILL && wert(p)<=wert(H.st)) return false; if (g!==H.src){ H.src=g; H.kurve=[]; UM.zu(); } return true; }
 /* 0.23.1: Datei vom Spiel (FIT, Fahrtbild): Stücke sammeln, dann Teilen/Herunterladen anbieten (iPad-Browser wie Bluefy können selbst nicht speichern) */
 const FR={id:'', parts:[], got:0, n:0, t:null, f:null, url:''};
 function fileRx(p){ if (!p || !p.id) return; if (FR.id!==p.id){ FR.id=p.id; FR.parts=new Array(p.n); FR.got=0; FR.n=p.n; }
@@ -122,14 +123,14 @@ async function videoRx(p){ if (!p || !p.id || !Array.isArray(p.u) || VI.id===p.i
   catch(e){ sag({ok:false,msg:String(e&&e.message||e).slice(0,80)}); msg('Direkter Weg ging nicht, das Video kommt jetzt langsamer …',true); } }
 /* 0.585.0 „Screenshot“ lange drücken nimmt am Spielgerät ein kurzes Video auf. Nur angeboten, wenn das Spiel vi meldet (der Browser am Spielgerät kann aufnehmen) */
 const VI={ id:'', alt:0, kann(){ const s=H.st; return !!(s&&s.run&&s.vi!==undefined); },
-  los(){ if (!H.on || Date.now()-H.last>3500){ msg('Das Spiel antwortet gerade nicht',true); return; } const v=H.st.vi; if (v&&v.p!==undefined){ msg('Das letzte Video ist noch unterwegs',true); return; } if (!(v&&v.s)) document.body.classList.add('film'); send('W',v&&v.s?'aus':'an'); buzz(45); },
+  los(){ if (!H.on || Date.now()-H.last>STILL){ msg('Das Spiel antwortet gerade nicht',true); return; } const v=H.st.vi; if (v&&v.p!==undefined){ msg('Das letzte Video ist noch unterwegs',true); return; } if (!(v&&v.s)) document.body.classList.add('film'); send('W',v&&v.s?'aus':'an'); buzz(45); },
   tipp(){ const n=+LS.get('viTipp',0); if (n<3 && this.kann()){ LS.set('viTipp',n+1); setTimeout(()=>msg('Tipp: „Screenshot“ lange drücken nimmt ein Video auf'),2600); } },
   bild(){ const v=H.st&&H.st.vi, a=v?v.s?1:2:0; if (a===this.alt) return; document.body.classList.toggle('film',a===1);   /* Meldungen oben, sonst verdecken sie den Stopp-Knopf */
     if (this.alt===1 && a===2){ msg('Video fertig, es kommt gleich aufs Handy'); buzz([40,60,40]); } this.alt=a; } };
 function farbe(c){ document.documentElement.style.background=document.body.style.background=c; document.querySelector('meta[name=theme-color]').content=c; }
 /* 0.561.0 Fernbedienung im gewählten Design (design.js/design.css) */
 function bau(){ const m=$('main'); m._k=''; m._z=''; m.innerHTML=seite(DES,H.st,H.kurve); farbe(DESIGNS[DES][1]); document.body.classList.toggle('uhr',!!DESIGNS[DES][2]&&navigator.standalone===true); status(); }
-function status(){ if (!$('dot')) return; const fresh=Date.now()-H.last<3500, st=H.st; let cls='aus', t='', w='';
+function status(){ if (!$('dot')) return; const fresh=Date.now()-H.last<STILL, st=H.st; let cls='aus', t='', w='';
   if (!H.on) t='Verbinde …';
   else if (!H.game && !fresh){ cls='wait'; t='Warte auf das Spiel'; w=H.code; }
   else if (!fresh){ cls='wait'; t='Warte auf Werte'; w=H.code; }
@@ -153,11 +154,11 @@ function trennen(){ try{ if (H.ch) H.sb.removeChannel(H.ch); }catch(e){} H.ch=nu
 let qCb=null; function frage(t,x,ja,cb){ $('qT').textContent=t; $('qX').textContent=x; $('qJ').textContent=ja; qCb=cb; $('frage').style.display='flex'; }
 $('qN').onclick=()=>{ $('frage').style.display='none'; }; $('qJ').onclick=()=>{ $('frage').style.display='none'; const f=qCb; qCb=null; if (f) f(); };
 function send(a, x, t){ buzz(); if (!H.ch || !H.on){ msg('Noch nicht verbunden', true); return; }
-  if (Date.now()-H.last>3500){ msg('Das Spiel antwortet nicht. Läuft es und ist das Handy gekoppelt?', true); }
+  if (Date.now()-H.last>STILL){ msg('Das Spiel antwortet nicht. Läuft es und ist das Handy gekoppelt?', true); }
   const id=H.nid++; H.pend.set(id, setTimeout(()=>{ H.pend.delete(id); msg('Keine Antwort vom Spiel', true); },2500));
   H.ch.send({type:'broadcast', event:'k', payload:{a, x, t, id, g:H.src||undefined}}).catch(()=>msg('Senden fehlgeschlagen', true)); wake(); }
 document.addEventListener('click',e=>{ if (e.target.closest('#codeBtn')){ wahl(); return; } const b=e.target.closest('#main button[data-a],#umJ button[data-a]'); if (!b) return; const a=b.dataset.a;
-  if (a==='V' && H.st && H.st.vb===undefined && Date.now()-H.last<3500){ msg('Dafür das Spiel einmal neu laden', true); return; }   /* Spiel noch in alter Fassung offen */
+  if (a==='V' && H.st && H.st.vb===undefined && Date.now()-H.last<STILL){ msg('Dafür das Spiel einmal neu laden', true); return; }   /* Spiel noch in alter Fassung offen */
   if (a==='E') frage('Fahrt beenden und speichern?','Die Fahrt wird im Spiel gespeichert. Die FIT-Datei kommt zusätzlich aufs Handy.','Fahrt beenden',()=>send('E'));   /* 0.227.0 */
   else if (a==='Y' && vsek(H.st)) send('W','aus');
   else { send(a, b.dataset.x, b.dataset.t); if (a==='C') UM.tipp(); else if (a==='Y') VI.tipp(); } });
@@ -165,7 +166,7 @@ document.addEventListener('click',e=>{ if (e.target.closest('#codeBtn')){ wahl()
    Gesendet wird die Summe der Bewegung seit Beginn (n = Kennung), höchstens alle 120 ms; das Spiel führt weich nach (CMP.blick, orbitZug). Wer 10 s nichts tut, landet wieder auf der Fernbedienung */
 const UM={ an:false, F:new Map(), n:'', x:0, y:0, z:0, sT:0, st:null, zT:null, k:'', tap:0, weg:0,
   neu(){ this.n=Date.now().toString(36)+Math.random().toString(36).slice(2,5); this.x=this.y=this.z=0; },
-  auf(){ const s=H.st, frisch=Date.now()-H.last<3500; if (!H.on || !frisch){ msg('Das Spiel antwortet gerade nicht', true); return; } if (s.lk===undefined){ msg('Dafür das Spiel einmal neu laden', true); return; } if (!s.run){ msg('Erst eine Fahrt starten', true); return; }
+  auf(){ const s=H.st, frisch=Date.now()-H.last<STILL; if (!H.on || !frisch){ msg('Das Spiel antwortet gerade nicht', true); return; } if (s.lk===undefined){ msg('Dafür das Spiel einmal neu laden', true); return; } if (!s.run){ msg('Erst eine Fahrt starten', true); return; }
     this.an=true; this.F.clear(); this.neu(); this.k=''; $('umI').innerHTML=ic('move'); $('um').style.display='flex'; document.body.classList.add('um'); $('msg').className=''; LS.set('umTipp',9); this.bild(); this.ruhe(); buzz(35); wake(); if (!IOS) try{ history.pushState({um:1},''); }catch(e){} },   /* Android: „Zurück“ schließt die Fläche statt der App */
   zu(zurueck){ if (!this.an) return; this.an=false; clearTimeout(this.zT); this.F.clear(); $('umF').classList.remove('an'); $('um').style.display='none'; document.body.classList.remove('um'); if (!zurueck && history.state && history.state.um) try{ history.back(); }catch(e){} },
   ruhe(){ clearTimeout(this.zT); this.zT=setTimeout(()=>{ if (this.F.size) this.ruhe(); else this.zu(); },10000); },
