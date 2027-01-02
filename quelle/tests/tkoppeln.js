@@ -30,7 +30,7 @@ const rt=page=>j=>{ const o=JSON.parse(j); if (o.op==='auf'){ K.set(o.id,{id:o.i
  const id=p=>p.evaluate(()=>CMP.id); const ma=await id(mac), pa=await id(pad); const lauf=(p,v)=>p.evaluate(v=>{ S.running=!!v; S.paused=v===1; CMP.sendT=0; },v);
  const ruf=p=>p.evaluate(()=>{ window.__c=0; camNext=()=>{ window.__c++; return ''; }; }); await ruf(mac); await ruf(pad); await lauf(pad,2); await W(900); q=await hs(); ok('Beide offen: Handy zeigt das Gerät, auf dem gefahren wird', q.src===pa, [q.src,pa]);
  await h.evaluate(()=>document.querySelector('#main button.C').click()); await W(700); ok('Nur dieses Gerät reagiert auf die Knöpfe', await pad.evaluate(()=>window.__c)===1 && await mac.evaluate(()=>window.__c)===0);
- await lauf(pad,1); await lauf(mac,2); await W(1200); ok('iPad in Pause, Mac fährt: Handy wechselt', (await hs()).src===ma); await lauf(pad,0); await lauf(mac,0); await W(700);
+ await lauf(pad,1); await lauf(mac,2); await W(1800); /* 0.595.0: 1 Nachricht je s, kommt die erste vor der Pause des iPads an, gilt erst die zweite */ ok('iPad in Pause, Mac fährt: Handy wechselt', (await hs()).src===ma); await lauf(pad,0); await lauf(mac,0); await W(700);
  // neues Gerät
  await an1(neu,A); await W(900); s=await st(neu); ok('Drittes Gerät: anmelden genügt, verbunden ohne Tippen', s.code===C && s.an && s.ph===1 && !s.fenster && s.knopf==='Code zeigen', s);
  await neu.evaluate(()=>CMP.stop()); await laden(neu); await fertig(neu); await W(2300); s=await st(neu); ok('„Trennen“ gilt weiter nach dem Neuladen, Knopf „Verbinden“', !s.an && s.code===C && s.knopf==='Verbinden', s); await neu.evaluate(()=>$('cmpOpen').click()); await W(700); s=await st(neu); ok('Ein Tippen auf „Verbinden“ genügt, kein Fenster', s.an && s.ph===1 && !s.fenster, s);

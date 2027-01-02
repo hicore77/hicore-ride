@@ -5,6 +5,11 @@ Ausgelagert aus `UEBERGABE.md` (0.313.0). Alle Skripte liegen in `quelle/tests/`
 ```bash
 cd quelle && python3 build_gpu.py
 cd tests
+OUT=/tmp/o node tvbr.js   # 0.595.0 Verbrauch (VBR): zählen, melden, Reiter „Verbrauch“ mit Warnung, Takte MP.takt/CMP.takt, Konto löschen samt Unterordnern (15 s, Soll 29 OK)
+bash tvbr_sql.sh   # 0.595.0 supabase/verbrauch.sql an echter Postgres-Datenbank: Rechte, Deckel, Anzeige (als root, 5 s)
+W=insel OUT=/tmp/insel.json node tverkehr_welt.js   # 0.595.0 was lädt ein Gerät je Welt beim ersten Start (1 min)
+W=insel SEK=40 node tverkehr_mp.js   # 0.595.0 Nachrichten und Bytes der Gruppenfahrt und des Handys, hochgerechnet auf 2 bis 5 Fahrer, Zählung im Spiel gegen den Testserver (80 s)
+VIELE=2 node tmpnetz.js   # 0.595.0 Mitfahrer mit dem Takt großer Gruppen (0,5 s), Soll wie ohne VIELE
 node tvideo.js   # 0.585.0 kurzes Video vom Handy aus (VID): lange drücken, Stopp, Ton, Übertragung in Stücken, gestörtes Speicherfach, Auflösungswechsel, Fahrtende; 0.587.0 angehaltener Ton wird geweckt, Hinweis wenn nicht, Takt der Aufnahme (1 min, Soll 0 Fehler von 26); WELT=1 stattdessen echte Aufnahme auf der Sonneninsel (rund 10 min, Soll 8 von 8); OUT=Ordner für Videos
 WG=1 node tvideo.js   # 0.589.0 schneller Aufnahmeweg VGP: Testfläche als WebGPU-Textur, Farben, richtig herum, Rückfall auf den alten Weg (45 s, Soll 0 Fehler); 0.590.0 ohne Admin-Konto, Regel zum Verkleinern; mit WELT=1 dazu geht es in der Cloud nicht, der Grafikprozess stürzt ab oder hängt. Eine selbst gebaute WebGPU-Leinwand verliert in der Cloud nach 18 Bildern das Gerät, und jedes Bild neu hochzuladen staut die Software-Grafik: darum fertige Texturen reihum
 node tmp4.js   # 0.585.0 mp4Glatt: jedes Paket vorher/nachher gleich, mit H.264, AAC, B-Bildern, spät einsetzendem Ton; 0.587.0 Bildzeiten nach sprunghafter Tonuhr, fehlenden Bildern, falsch gehender Uhr (8 s, Soll 0 Fehler); weitere Dateien als Argumente
